@@ -7,6 +7,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Too low, or text too large, for the board and the panel of the game to share the screen. */
+@custom-variant short (@media (width < 64rem) and (height < 35rem));
+
 @theme {
     --font-sans:
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
@@ -59,6 +62,38 @@
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* Static, because the board picks type and player colours by name at run time. */
+@theme static {
+    --color-game-navy: #0d1a33;
+    --color-game-tint: #e6f2ff;
+    --color-game-blue: #0059cc;
+    --color-game-muted: #4d5973;
+    --color-game-on-navy-muted: #ccd9e6;
+    --color-game-control: #738099;
+    --color-game-sky: #66ccff;
+    --color-game-danger: #b31a26;
+    --color-game-danger-tint: #ffe6e6;
+    --color-game-success: #006640;
+    --color-game-warning-tint: #ffe699;
+
+    --color-type-1: #e6bf26;
+    --color-type-2: #f28026;
+    --color-type-3: #408cff;
+    --color-type-4: #33b359;
+    --color-type-5: #f25959;
+    --color-type-8: #b380ff;
+    --color-type-ferry: #26bfd9;
+    --color-type-bike: #ff80bf;
+    --color-type-any: #8c99a6;
+    --color-type-taxi: #ffffff;
+
+    --color-player-0: #ffffff;
+    --color-player-1: #ffd9b3;
+    --color-player-2: #b3f2cc;
+    --color-player-3: #e6ccff;
+    --color-player-4: #f2f299;
 }
 
 :root {
@@ -139,5 +174,51 @@
 
     body {
         @apply bg-background text-foreground;
+    }
+}
+
+/* The game has one look in both appearances. Override the --color-* names, because Tailwind resolves the short ones at :root. */
+@layer components {
+    .game {
+        --color-background: #ffffff;
+        --color-card: #ffffff;
+        --color-popover: #ffffff;
+        --color-foreground: var(--color-game-navy);
+        --color-card-foreground: var(--color-game-navy);
+        --color-popover-foreground: var(--color-game-navy);
+        --color-secondary-foreground: var(--color-game-navy);
+        --color-accent-foreground: var(--color-game-navy);
+        --color-primary: var(--color-game-blue);
+        --color-ring: var(--color-game-blue);
+        --color-primary-foreground: #ffffff;
+        --color-secondary: var(--color-game-tint);
+        --color-accent: var(--color-game-tint);
+        --color-muted: var(--color-game-tint);
+        --color-muted-foreground: var(--color-game-muted);
+        --color-border: var(--color-game-on-navy-muted);
+        --color-input: var(--color-game-control);
+        --color-destructive: var(--color-game-danger);
+        --color-destructive-foreground: var(--color-game-danger);
+
+        color-scheme: light;
+        background-color: var(--color-game-navy);
+        color: var(--color-game-navy);
+    }
+}
+
+/* Here the page scrolls instead of the panel. Keeps what has the focus above the tab bar and the button that stick to the bottom. */
+html:has(.game) {
+    @variant short {
+        scroll-padding-bottom: 9rem;
+    }
+}
+
+/* Outside the layers, because the utilities layer would win over it. */
+@media (prefers-reduced-motion: reduce) {
+    .game *,
+    .game *::before,
+    .game *::after {
+        animation: none;
+        transition: none;
     }
 }

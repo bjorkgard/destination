@@ -1,0 +1,249 @@
+import { useEffect, useRef, useState } from 'react';
+import { TypeBadge } from '@/components/game/badges';
+import {
+    BusySpinner,
+    GameButton,
+    PanelHeading,
+    focusRing,
+} from '@/components/game/controls';
+import type { Moves } from '@/components/game/controls';
+import { TYPE_NAMES, canOnlyPass, plural } from '@/lib/game';
+import { cn } from '@/lib/utils';
+import type { GameData, VehicleType } from '@/types/game';
+
+const ROW_LENGTH = 5;
+
+export function DrawPanel({ game, moves }: { game: GameData; moves: Moves }) {
+    const { view, legalActions } = game;
+    const isSecondCard = view.phase === 'choose_second_card';
+
+    if (canOnlyPass(legalActions)) {
+        return (
+            <div className="flex flex-col items-start gap-3">
+                <PanelHeading>No moves left</PanelHeading>
+                <p>
+                    There are no cards or trips to draw, and you cannot pay for
+                    any route.
+                </p>
+                <GameButton
+                    isBusy={moves.pending !== null}
+                    onClick={() => moves.send(0)}
+                >
+                    Pass
+                </GameButton>
+            </div>
+        );
+    }
+
+    return (
+        <div className="flex flex-col gap-3">
+            <PanelHeading>
+                {isSecondCard ? 'Draw one more card' : 'Draw cards'}
+            </PanelHeading>
+            {view.faceUp.length === 0 ? (
+                <p>No face-up cards.</p>
+            ) : (
+                <div className="grid grid-cols-5 gap-2 max-[20rem]:grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))]">
+                    {Array.from({ length: ROW_LENGTH }, (_, index) =>
+                        index < view.faceUp.length ? (
+                            <FaceUpCard
+                                key={index}
+                                type={view.faceUp[index]}
+                                action={legalActions.findIndex(
+                                    (action) =>
+                                        action.kind === 'draw_face_up' &&
+                                        action.index === index,
+                                )}
+                                moves={moves}
+                            />
+                        ) : (
+                            <div
+                                key={index}
+                                className="min-h-22 rounded-md border border-dashed border-game-control"
+                            />
+                        ),
+                    )}
+                </div>
+            )}
+            <DrawFromDecks game={game} moves={moves} />
+        </div>
+    );
+}
+
+function FaceUpCard({
+    type,
+    action,
+    moves,
+}: {
+    type: VehicleType;
+    /** -1 when the card may not be taken. */
+    action: number;
+    moves: Moves;
+}) {
+    const isTaxi = type === 'taxi';
+    const isLegal = action !== -1;
+    const isBusy = isLegal && moves.pending === action;
+    const isInactive = !isLegal || moves.pending !== null;
+    const label = isTaxi
+        ? isLegal
+            ? 'Take taxi. Uses your whole turn.'
+            : 'Taxi. First card only.'
+        : `Take ${TYPE_NAMES[type]}`;
+
+    return (
+        <button
+            type="button"
+            aria-label={label}
+            aria-disabled={isInactive || undefined}
+            onClick={isInactive ? undefined : () => moves.send(action)}
+            className={cn(
+                'group flex min-h-22 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md border border-game-control bg-white text-center text-xs font-medium transition-colors hover:bg-game-tint aria-disabled:cursor-not-allowed aria-disabled:hover:bg-white',
+                focusRing,
+            )}
+        >
+            <span className="flex flex-col items-center gap-0.5 group-aria-disabled:opacity-50">
+                {isBusy ? (
+                    <BusySpinner className="size-7" />
+                ) : (
+                    <TypeBadge type={type} />
+                )}
+                {TYPE_NAMES[type]}
+            </span>
+            {isTaxi && (
+                <span className="text-game-muted">
+                    {isLegal ? 'Whole turn' : 'First card only'}
+                </span>
+            )}
+        </button>
+    );
+}
+
+function DrawFromDecks({ game, moves }: { game: GameData; moves: Moves }) {
+    const { view, legalActions } = game;
+    const [question, setQuestion] = useState<'asked' | 'cancelled' | null>(
+        null,
+    );
+    const blindAction = legalActions.findIndex(
+        ({ kind }) => kind === 'draw_blind',
+    );
+    const tripsAction = legalActions.findIndex(
+        ({ kind }) => kind === 'draw_trips',
+    );
+
+    if (question === 'asked' && tripsAction !== -1) {
+        return (
+            <div className="flex flex-col gap-2">
+                <DrawTripsQuestion />
+                <div className="grid grid-cols-2 gap-2">
+                    <GameButton
+                        aria-describedby="draw-trips-question"
+                        isBusy={moves.pending === tripsAction}
+                        isDisabled={moves.pending !== null}
+                        onClick={() => moves.send(tripsAction)}
+                    >
+                        Draw trips
+                    </GameButton>
+                    <GameButton
+                        variant="outline"
+                        isDisabled={moves.pending !== null}
+                        onClick={() => setQuestion('cancelled')}
+                    >
+                        Cancel
+                    </GameButton>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="grid grid-cols-2 gap-2">
+            <DeckButton
+                title="Draw from deck"
+                line={
+                    view.deckCount > 0
+                        ? `${plural(view.deckCount, 'card')} left`
+                        : view.discardCount > 0
+                          ? `Shuffles ${plural(view.discardCount, 'used card')}`
+                          : 'No cards left'
+                }
+                isLegal={blindAction !== -1}
+                isBusy={blindAction !== -1 && moves.pending === blindAction}
+                isSending={moves.pending !== null}
+                onClick={() => moves.send(blindAction)}
+            />
+            <DeckButton
+                title="Draw trips"
+                // Back to where the question was asked from.
+                autoFocus={question === 'cancelled'}
+                line={
+                    view.phase === 'choose_second_card'
+                        ? 'Not after a card'
+                        : view.tripDeckCount > 0
+                          ? 'Uses your whole turn'
+                          : 'No trips left'
+                }
+                isLegal={tripsAction !== -1}
+                isSending={moves.pending !== null}
+                onClick={() => setQuestion('asked')}
+            />
+        </div>
+    );
+}
+
+/** It takes the focus when it appears, so that a second press of the same key answers nothing. */
+function DrawTripsQuestion() {
+    const question = useRef<HTMLParagraphElement>(null);
+
+    useEffect(() => question.current?.focus(), []);
+
+    return (
+        <p
+            ref={question}
+            id="draw-trips-question"
+            tabIndex={-1}
+            className={cn('rounded-sm text-sm', focusRing)}
+        >
+            You must keep at least one trip. Missed trips take points away.
+        </p>
+    );
+}
+
+function DeckButton({
+    title,
+    line,
+    isLegal,
+    isBusy,
+    isSending,
+    autoFocus,
+    onClick,
+}: {
+    title: string;
+    line: string;
+    isLegal: boolean;
+    isBusy?: boolean;
+    isSending: boolean;
+    autoFocus?: boolean;
+    onClick: () => void;
+}) {
+    return (
+        <GameButton
+            variant="outline"
+            autoFocus={autoFocus}
+            isDisabled={!isLegal || isSending}
+            isBusy={isBusy}
+            onClick={onClick}
+            className={cn(
+                'min-h-18 px-2',
+                // The line says why, so it stays readable.
+                !isLegal && 'aria-disabled:opacity-100',
+            )}
+        >
+            <span className="flex flex-col">
+                <span className={cn(!isLegal && 'opacity-50')}>{title}</span>
+                <span className="text-sm font-normal text-game-muted">
+                    {line}
+                </span>
+            </span>
+        </GameButton>
+    );
+}

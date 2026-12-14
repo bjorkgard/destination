@@ -41,7 +41,8 @@ return [
             'busy_timeout' => null,
             'journal_mode' => null,
             'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // SQLite has no row locks. This takes the write lock first, as lockForUpdate does elsewhere.
+            'transaction_mode' => 'IMMEDIATE',
         ],
 
         'mysql' => [

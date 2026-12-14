@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Game\Map\GameMap;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(GameMap::class, fn () => GameMap::fromFile(resource_path('maps/goteborg.json')));
     }
 
     /**

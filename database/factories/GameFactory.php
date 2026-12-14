@@ -1,0 +1,48 @@
+<?php
+
+namespace Database\Factories;
+
+use App\Enums\BotLevel;
+use App\Game\Engine;
+use App\Game\Map\GameMap;
+use App\Game\Rules;
+use App\Models\Game;
+use App\Models\GameSeat;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Factories\Sequence;
+
+/**
+ * @extends Factory<Game>
+ */
+class GameFactory extends Factory
+{
+    /**
+     * Define the model's default state: a new game where every seat still chooses starting trips.
+     *
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        return [
+            'map_version' => app(GameMap::class)->version,
+            'seed' => bin2hex(random_bytes(32)),
+            'state' => fn (array $attributes) => app(Engine::class)->start(Rules::MIN_SEATS, $attributes['seed'])->state,
+            'version' => 1,
+        ];
+    }
+
+    /**
+     * Seat a person and the given bots.
+     */
+    public function withBots(BotLevel ...$levels): static
+    {
+        $seats = GameSeat::factory()->count(count($levels) + 1)->sequence(fn (Sequence $sequence) => [
+            'seat' => $sequence->index,
+            'bot_level' => [null, ...array_values($levels)][$sequence->index],
+        ]);
+
+        return $this->has($seats, 'seats')->state(fn (array $attributes) => [
+            'state' => app(Engine::class)->start(count($levels) + 1, $attributes['seed'])->state,
+        ]);
+    }
+}

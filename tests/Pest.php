@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Feature\Games\PlaysGames;
 use Tests\TestCase;
 
 /*
@@ -17,6 +18,8 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
+
+pest()->use(PlaysGames::class)->in('Feature/Games');
 
 /*
 |--------------------------------------------------------------------------
