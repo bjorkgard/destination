@@ -1,0 +1,1223 @@
+{
+    "version": 1,
+    "stations": [
+        {
+            "id": "aspero",
+            "name": "Asperö",
+            "lat": 57.64925,
+            "lon": 11.8073,
+            "x": 100,
+            "y": 655
+        },
+        {
+            "id": "kopstadso",
+            "name": "Köpstadsö",
+            "lat": 57.62519,
+            "lon": 11.80955,
+            "x": 45,
+            "y": 775
+        },
+        {
+            "id": "saltholmen",
+            "name": "Saltholmen",
+            "lat": 57.66065,
+            "lon": 11.84597,
+            "x": 215,
+            "y": 605
+        },
+        {
+            "id": "kungssten",
+            "name": "Kungssten",
+            "lat": 57.68048,
+            "lon": 11.90167,
+            "x": 348,
+            "y": 572
+        },
+        {
+            "id": "opaltorget",
+            "name": "Opaltorget",
+            "lat": 57.64273,
+            "lon": 11.90031,
+            "x": 311,
+            "y": 756
+        },
+        {
+            "id": "frolunda-torg",
+            "name": "Frölunda Torg",
+            "lat": 57.65278,
+            "lon": 11.91157,
+            "x": 438,
+            "y": 735
+        },
+        {
+            "id": "axel-dahlstroms-torg",
+            "name": "Axel Dahlströms torg",
+            "lat": 57.6724,
+            "lon": 11.92772,
+            "x": 503,
+            "y": 598
+        },
+        {
+            "id": "mariaplan",
+            "name": "Mariaplan",
+            "lat": 57.68662,
+            "lon": 11.92053,
+            "x": 443,
+            "y": 509
+        },
+        {
+            "id": "klippan",
+            "name": "Klippan",
+            "lat": 57.69269,
+            "lon": 11.91172,
+            "x": 364,
+            "y": 452
+        },
+        {
+            "id": "eriksberg",
+            "name": "Eriksberg",
+            "lat": 57.70049,
+            "lon": 11.91515,
+            "x": 411,
+            "y": 410
+        },
+        {
+            "id": "lindholmen",
+            "name": "Lindholmen",
+            "lat": 57.70553,
+            "lon": 11.93978,
+            "x": 527,
+            "y": 393
+        },
+        {
+            "id": "varvaderstorget",
+            "name": "Vårväderstorget",
+            "lat": 57.71295,
+            "lon": 11.89316,
+            "x": 253,
+            "y": 318
+        },
+        {
+            "id": "varmfrontsgatan",
+            "name": "Varmfrontsgatan",
+            "lat": 57.73678,
+            "lon": 11.89645,
+            "x": 341,
+            "y": 216
+        },
+        {
+            "id": "wieselgrensplatsen",
+            "name": "Wieselgrensplatsen",
+            "lat": 57.72066,
+            "lon": 11.93562,
+            "x": 468,
+            "y": 295
+        },
+        {
+            "id": "hjalmar-brantingsplatsen",
+            "name": "Hjalmar Brantingsplatsen",
+            "lat": 57.7206,
+            "lon": 11.95277,
+            "x": 615,
+            "y": 262
+        },
+        {
+            "id": "lundbystrand",
+            "name": "Lundbystrand",
+            "lat": 57.71049,
+            "lon": 11.9516,
+            "x": 569,
+            "y": 329
+        },
+        {
+            "id": "stenpiren",
+            "name": "Stenpiren",
+            "lat": 57.70602,
+            "lon": 11.95654,
+            "x": 641,
+            "y": 364
+        },
+        {
+            "id": "jarntorget",
+            "name": "Järntorget",
+            "lat": 57.70007,
+            "lon": 11.95294,
+            "x": 601,
+            "y": 414
+        },
+        {
+            "id": "brunnsparken",
+            "name": "Brunnsparken",
+            "lat": 57.70683,
+            "lon": 11.9682,
+            "x": 705,
+            "y": 361
+        },
+        {
+            "id": "drottningtorget",
+            "name": "Drottningtorget",
+            "lat": 57.70773,
+            "lon": 11.9732,
+            "x": 768,
+            "y": 360
+        },
+        {
+            "id": "vasaplatsen",
+            "name": "Vasaplatsen",
+            "lat": 57.69912,
+            "lon": 11.96983,
+            "x": 710,
+            "y": 434
+        },
+        {
+            "id": "linneplatsen",
+            "name": "Linnéplatsen",
+            "lat": 57.6901,
+            "lon": 11.95214,
+            "x": 598,
+            "y": 499
+        },
+        {
+            "id": "sahlgrenska",
+            "name": "Sahlgrenska",
+            "lat": 57.68364,
+            "lon": 11.96128,
+            "x": 678,
+            "y": 555
+        },
+        {
+            "id": "chalmers",
+            "name": "Chalmers",
+            "lat": 57.68996,
+            "lon": 11.97287,
+            "x": 753,
+            "y": 526
+        },
+        {
+            "id": "korsvagen",
+            "name": "Korsvägen",
+            "lat": 57.69699,
+            "lon": 11.98683,
+            "x": 788,
+            "y": 454
+        },
+        {
+            "id": "sankt-sigfrids-plan",
+            "name": "Sankt Sigfrids Plan",
+            "lat": 57.69871,
+            "lon": 11.99948,
+            "x": 868,
+            "y": 448
+        },
+        {
+            "id": "olskrokstorget",
+            "name": "Olskrokstorget",
+            "lat": 57.71464,
+            "lon": 11.99906,
+            "x": 867,
+            "y": 317
+        },
+        {
+            "id": "gamlestads-torg",
+            "name": "Gamlestads Torg",
+            "lat": 57.72779,
+            "lon": 12.00513,
+            "x": 866,
+            "y": 235
+        },
+        {
+            "id": "ostra-sjukhuset",
+            "name": "Östra Sjukhuset",
+            "lat": 57.72254,
+            "lon": 12.04769,
+            "x": 1003,
+            "y": 314
+        },
+        {
+            "id": "kortedala-torg",
+            "name": "Kortedala Torg",
+            "lat": 57.75285,
+            "lon": 12.03307,
+            "x": 1001,
+            "y": 138
+        },
+        {
+            "id": "komettorget",
+            "name": "Komettorget",
+            "lat": 57.75123,
+            "lon": 12.07113,
+            "x": 1130,
+            "y": 215
+        },
+        {
+            "id": "hjallbo",
+            "name": "Hjällbo",
+            "lat": 57.76938,
+            "lon": 12.02234,
+            "x": 886,
+            "y": 70
+        },
+        {
+            "id": "angered",
+            "name": "Angered",
+            "lat": 57.79585,
+            "lon": 12.04932,
+            "x": 1049,
+            "y": 40
+        },
+        {
+            "id": "molndal",
+            "name": "Mölndal",
+            "lat": 57.65632,
+            "lon": 12.01707,
+            "x": 869,
+            "y": 652
+        }
+    ],
+    "routes": [
+        {
+            "id": "aspero-kopstadso",
+            "from": "aspero",
+            "to": "kopstadso",
+            "length": 4,
+            "type": "ferry",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "aspero-saltholmen",
+            "from": "aspero",
+            "to": "saltholmen",
+            "length": 4,
+            "type": "ferry",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "kopstadso-saltholmen",
+            "from": "kopstadso",
+            "to": "saltholmen",
+            "length": 5,
+            "type": null,
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "saltholmen-kungssten-a",
+            "from": "saltholmen",
+            "to": "kungssten",
+            "length": 5,
+            "type": "1",
+            "parallel": "saltholmen-kungssten-b",
+            "retired": false
+        },
+        {
+            "id": "saltholmen-kungssten-b",
+            "from": "saltholmen",
+            "to": "kungssten",
+            "length": 5,
+            "type": "3",
+            "parallel": "saltholmen-kungssten-a",
+            "retired": false
+        },
+        {
+            "id": "saltholmen-opaltorget",
+            "from": "saltholmen",
+            "to": "opaltorget",
+            "length": 5,
+            "type": "bike",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "saltholmen-klippan",
+            "from": "saltholmen",
+            "to": "klippan",
+            "length": 6,
+            "type": "ferry",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "opaltorget-frolunda-torg-a",
+            "from": "opaltorget",
+            "to": "frolunda-torg",
+            "length": 2,
+            "type": "1",
+            "parallel": "opaltorget-frolunda-torg-b",
+            "retired": false
+        },
+        {
+            "id": "opaltorget-frolunda-torg-b",
+            "from": "opaltorget",
+            "to": "frolunda-torg",
+            "length": 2,
+            "type": "8",
+            "parallel": "opaltorget-frolunda-torg-a",
+            "retired": false
+        },
+        {
+            "id": "frolunda-torg-axel-dahlstroms-torg",
+            "from": "frolunda-torg",
+            "to": "axel-dahlstroms-torg",
+            "length": 3,
+            "type": "8",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "frolunda-torg-kungssten",
+            "from": "frolunda-torg",
+            "to": "kungssten",
+            "length": 4,
+            "type": "bike",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "frolunda-torg-molndal",
+            "from": "frolunda-torg",
+            "to": "molndal",
+            "length": 6,
+            "type": null,
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "kungssten-mariaplan",
+            "from": "kungssten",
+            "to": "mariaplan",
+            "length": 2,
+            "type": "bike",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "kungssten-klippan",
+            "from": "kungssten",
+            "to": "klippan",
+            "length": 2,
+            "type": "4",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "kungssten-axel-dahlstroms-torg",
+            "from": "kungssten",
+            "to": "axel-dahlstroms-torg",
+            "length": 3,
+            "type": null,
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "mariaplan-klippan",
+            "from": "mariaplan",
+            "to": "klippan",
+            "length": 1,
+            "type": "3",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "mariaplan-jarntorget-a",
+            "from": "mariaplan",
+            "to": "jarntorget",
+            "length": 4,
+            "type": "3",
+            "parallel": "mariaplan-jarntorget-b",
+            "retired": false
+        },
+        {
+            "id": "mariaplan-jarntorget-b",
+            "from": "mariaplan",
+            "to": "jarntorget",
+            "length": 4,
+            "type": null,
+            "parallel": "mariaplan-jarntorget-a",
+            "retired": false
+        },
+        {
+            "id": "mariaplan-linneplatsen",
+            "from": "mariaplan",
+            "to": "linneplatsen",
+            "length": 3,
+            "type": "bike",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "mariaplan-axel-dahlstroms-torg",
+            "from": "mariaplan",
+            "to": "axel-dahlstroms-torg",
+            "length": 3,
+            "type": null,
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "klippan-eriksberg",
+            "from": "klippan",
+            "to": "eriksberg",
+            "length": 1,
+            "type": "ferry",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "klippan-jarntorget",
+            "from": "klippan",
+            "to": "jarntorget",
+            "length": 4,
+            "type": "bike",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "axel-dahlstroms-torg-linneplatsen-a",
+            "from": "axel-dahlstroms-torg",
+            "to": "linneplatsen",
+            "length": 4,
+            "type": "1",
+            "parallel": "axel-dahlstroms-torg-linneplatsen-b",
+            "retired": false
+        },
+        {
+            "id": "axel-dahlstroms-torg-linneplatsen-b",
+            "from": "axel-dahlstroms-torg",
+            "to": "linneplatsen",
+            "length": 4,
+            "type": "2",
+            "parallel": "axel-dahlstroms-torg-linneplatsen-a",
+            "retired": false
+        },
+        {
+            "id": "axel-dahlstroms-torg-sahlgrenska",
+            "from": "axel-dahlstroms-torg",
+            "to": "sahlgrenska",
+            "length": 3,
+            "type": "8",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "axel-dahlstroms-torg-molndal",
+            "from": "axel-dahlstroms-torg",
+            "to": "molndal",
+            "length": 6,
+            "type": null,
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "eriksberg-lindholmen",
+            "from": "eriksberg",
+            "to": "lindholmen",
+            "length": 2,
+            "type": "ferry",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "eriksberg-varvaderstorget",
+            "from": "eriksberg",
+            "to": "varvaderstorget",
+            "length": 3,
+            "type": null,
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "varvaderstorget-varmfrontsgatan",
+            "from": "varvaderstorget",
+            "to": "varmfrontsgatan",
+            "length": 4,
+            "type": "5",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "varvaderstorget-wieselgrensplatsen",
+            "from": "varvaderstorget",
+            "to": "wieselgrensplatsen",
+            "length": 4,
+            "type": "5",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "varmfrontsgatan-wieselgrensplatsen",
+            "from": "varmfrontsgatan",
+            "to": "wieselgrensplatsen",
+            "length": 4,
+            "type": null,
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "varmfrontsgatan-hjalmar-brantingsplatsen",
+            "from": "varmfrontsgatan",
+            "to": "hjalmar-brantingsplatsen",
+            "length": 5,
+            "type": "3",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "wieselgrensplatsen-lindholmen",
+            "from": "wieselgrensplatsen",
+            "to": "lindholmen",
+            "length": 3,
+            "type": null,
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "wieselgrensplatsen-hjalmar-brantingsplatsen-a",
+            "from": "wieselgrensplatsen",
+            "to": "hjalmar-brantingsplatsen",
+            "length": 2,
+            "type": "5",
+            "parallel": "wieselgrensplatsen-hjalmar-brantingsplatsen-b",
+            "retired": false
+        },
+        {
+            "id": "wieselgrensplatsen-hjalmar-brantingsplatsen-b",
+            "from": "wieselgrensplatsen",
+            "to": "hjalmar-brantingsplatsen",
+            "length": 2,
+            "type": "4",
+            "parallel": "wieselgrensplatsen-hjalmar-brantingsplatsen-a",
+            "retired": false
+        },
+        {
+            "id": "lindholmen-lundbystrand",
+            "from": "lindholmen",
+            "to": "lundbystrand",
+            "length": 1,
+            "type": "bike",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "lindholmen-stenpiren",
+            "from": "lindholmen",
+            "to": "stenpiren",
+            "length": 2,
+            "type": "ferry",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "lundbystrand-stenpiren",
+            "from": "lundbystrand",
+            "to": "stenpiren",
+            "length": 1,
+            "type": "ferry",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "lundbystrand-hjalmar-brantingsplatsen",
+            "from": "lundbystrand",
+            "to": "hjalmar-brantingsplatsen",
+            "length": 2,
+            "type": null,
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "hjalmar-brantingsplatsen-brunnsparken-a",
+            "from": "hjalmar-brantingsplatsen",
+            "to": "brunnsparken",
+            "length": 3,
+            "type": "5",
+            "parallel": "hjalmar-brantingsplatsen-brunnsparken-b",
+            "retired": false
+        },
+        {
+            "id": "hjalmar-brantingsplatsen-brunnsparken-b",
+            "from": "hjalmar-brantingsplatsen",
+            "to": "brunnsparken",
+            "length": 3,
+            "type": "3",
+            "parallel": "hjalmar-brantingsplatsen-brunnsparken-a",
+            "retired": false
+        },
+        {
+            "id": "hjalmar-brantingsplatsen-gamlestads-torg",
+            "from": "hjalmar-brantingsplatsen",
+            "to": "gamlestads-torg",
+            "length": 4,
+            "type": "3",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "hjalmar-brantingsplatsen-hjallbo",
+            "from": "hjalmar-brantingsplatsen",
+            "to": "hjallbo",
+            "length": 6,
+            "type": null,
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "stenpiren-jarntorget",
+            "from": "stenpiren",
+            "to": "jarntorget",
+            "length": 1,
+            "type": null,
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "stenpiren-brunnsparken",
+            "from": "stenpiren",
+            "to": "brunnsparken",
+            "length": 1,
+            "type": "4",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "jarntorget-brunnsparken-a",
+            "from": "jarntorget",
+            "to": "brunnsparken",
+            "length": 2,
+            "type": "1",
+            "parallel": "jarntorget-brunnsparken-b",
+            "retired": false
+        },
+        {
+            "id": "jarntorget-brunnsparken-b",
+            "from": "jarntorget",
+            "to": "brunnsparken",
+            "length": 2,
+            "type": "5",
+            "parallel": "jarntorget-brunnsparken-a",
+            "retired": false
+        },
+        {
+            "id": "jarntorget-vasaplatsen",
+            "from": "jarntorget",
+            "to": "vasaplatsen",
+            "length": 2,
+            "type": "3",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "jarntorget-linneplatsen-a",
+            "from": "jarntorget",
+            "to": "linneplatsen",
+            "length": 2,
+            "type": "1",
+            "parallel": "jarntorget-linneplatsen-b",
+            "retired": false
+        },
+        {
+            "id": "jarntorget-linneplatsen-b",
+            "from": "jarntorget",
+            "to": "linneplatsen",
+            "length": 2,
+            "type": "2",
+            "parallel": "jarntorget-linneplatsen-a",
+            "retired": false
+        },
+        {
+            "id": "linneplatsen-vasaplatsen",
+            "from": "linneplatsen",
+            "to": "vasaplatsen",
+            "length": 2,
+            "type": "2",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "linneplatsen-sahlgrenska",
+            "from": "linneplatsen",
+            "to": "sahlgrenska",
+            "length": 2,
+            "type": "2",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "brunnsparken-drottningtorget-a",
+            "from": "brunnsparken",
+            "to": "drottningtorget",
+            "length": 1,
+            "type": "4",
+            "parallel": "brunnsparken-drottningtorget-b",
+            "retired": false
+        },
+        {
+            "id": "brunnsparken-drottningtorget-b",
+            "from": "brunnsparken",
+            "to": "drottningtorget",
+            "length": 1,
+            "type": "1",
+            "parallel": "brunnsparken-drottningtorget-a",
+            "retired": false
+        },
+        {
+            "id": "brunnsparken-vasaplatsen-a",
+            "from": "brunnsparken",
+            "to": "vasaplatsen",
+            "length": 1,
+            "type": "3",
+            "parallel": "brunnsparken-vasaplatsen-b",
+            "retired": false
+        },
+        {
+            "id": "brunnsparken-vasaplatsen-b",
+            "from": "brunnsparken",
+            "to": "vasaplatsen",
+            "length": 1,
+            "type": "2",
+            "parallel": "brunnsparken-vasaplatsen-a",
+            "retired": false
+        },
+        {
+            "id": "vasaplatsen-chalmers",
+            "from": "vasaplatsen",
+            "to": "chalmers",
+            "length": 2,
+            "type": null,
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "vasaplatsen-korsvagen-a",
+            "from": "vasaplatsen",
+            "to": "korsvagen",
+            "length": 2,
+            "type": "2",
+            "parallel": "vasaplatsen-korsvagen-b",
+            "retired": false
+        },
+        {
+            "id": "vasaplatsen-korsvagen-b",
+            "from": "vasaplatsen",
+            "to": "korsvagen",
+            "length": 2,
+            "type": "4",
+            "parallel": "vasaplatsen-korsvagen-a",
+            "retired": false
+        },
+        {
+            "id": "drottningtorget-korsvagen",
+            "from": "drottningtorget",
+            "to": "korsvagen",
+            "length": 2,
+            "type": "5",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "drottningtorget-olskrokstorget-a",
+            "from": "drottningtorget",
+            "to": "olskrokstorget",
+            "length": 3,
+            "type": "1",
+            "parallel": "drottningtorget-olskrokstorget-b",
+            "retired": false
+        },
+        {
+            "id": "drottningtorget-olskrokstorget-b",
+            "from": "drottningtorget",
+            "to": "olskrokstorget",
+            "length": 3,
+            "type": "3",
+            "parallel": "drottningtorget-olskrokstorget-a",
+            "retired": false
+        },
+        {
+            "id": "drottningtorget-gamlestads-torg",
+            "from": "drottningtorget",
+            "to": "gamlestads-torg",
+            "length": 4,
+            "type": "4",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "sahlgrenska-chalmers",
+            "from": "sahlgrenska",
+            "to": "chalmers",
+            "length": 2,
+            "type": "8",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "chalmers-korsvagen",
+            "from": "chalmers",
+            "to": "korsvagen",
+            "length": 2,
+            "type": "8",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "korsvagen-molndal-a",
+            "from": "korsvagen",
+            "to": "molndal",
+            "length": 6,
+            "type": "4",
+            "parallel": "korsvagen-molndal-b",
+            "retired": false
+        },
+        {
+            "id": "korsvagen-molndal-b",
+            "from": "korsvagen",
+            "to": "molndal",
+            "length": 6,
+            "type": "2",
+            "parallel": "korsvagen-molndal-a",
+            "retired": false
+        },
+        {
+            "id": "korsvagen-sankt-sigfrids-plan",
+            "from": "korsvagen",
+            "to": "sankt-sigfrids-plan",
+            "length": 1,
+            "type": "5",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "korsvagen-olskrokstorget",
+            "from": "korsvagen",
+            "to": "olskrokstorget",
+            "length": 3,
+            "type": "8",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "sankt-sigfrids-plan-olskrokstorget",
+            "from": "sankt-sigfrids-plan",
+            "to": "olskrokstorget",
+            "length": 3,
+            "type": "2",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "sankt-sigfrids-plan-ostra-sjukhuset",
+            "from": "sankt-sigfrids-plan",
+            "to": "ostra-sjukhuset",
+            "length": 5,
+            "type": "5",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "sankt-sigfrids-plan-molndal",
+            "from": "sankt-sigfrids-plan",
+            "to": "molndal",
+            "length": 6,
+            "type": "bike",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "olskrokstorget-gamlestads-torg-a",
+            "from": "olskrokstorget",
+            "to": "gamlestads-torg",
+            "length": 2,
+            "type": "8",
+            "parallel": "olskrokstorget-gamlestads-torg-b",
+            "retired": false
+        },
+        {
+            "id": "olskrokstorget-gamlestads-torg-b",
+            "from": "olskrokstorget",
+            "to": "gamlestads-torg",
+            "length": 2,
+            "type": null,
+            "parallel": "olskrokstorget-gamlestads-torg-a",
+            "retired": false
+        },
+        {
+            "id": "olskrokstorget-ostra-sjukhuset",
+            "from": "olskrokstorget",
+            "to": "ostra-sjukhuset",
+            "length": 4,
+            "type": "1",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "gamlestads-torg-ostra-sjukhuset",
+            "from": "gamlestads-torg",
+            "to": "ostra-sjukhuset",
+            "length": 4,
+            "type": null,
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "gamlestads-torg-kortedala-torg",
+            "from": "gamlestads-torg",
+            "to": "kortedala-torg",
+            "length": 4,
+            "type": null,
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "gamlestads-torg-hjallbo-a",
+            "from": "gamlestads-torg",
+            "to": "hjallbo",
+            "length": 6,
+            "type": "4",
+            "parallel": "gamlestads-torg-hjallbo-b",
+            "retired": false
+        },
+        {
+            "id": "gamlestads-torg-hjallbo-b",
+            "from": "gamlestads-torg",
+            "to": "hjallbo",
+            "length": 6,
+            "type": "8",
+            "parallel": "gamlestads-torg-hjallbo-a",
+            "retired": false
+        },
+        {
+            "id": "ostra-sjukhuset-kortedala-torg",
+            "from": "ostra-sjukhuset",
+            "to": "kortedala-torg",
+            "length": 5,
+            "type": "1",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "ostra-sjukhuset-komettorget",
+            "from": "ostra-sjukhuset",
+            "to": "komettorget",
+            "length": 5,
+            "type": "5",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "kortedala-torg-komettorget",
+            "from": "kortedala-torg",
+            "to": "komettorget",
+            "length": 3,
+            "type": null,
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "kortedala-torg-hjallbo",
+            "from": "kortedala-torg",
+            "to": "hjallbo",
+            "length": 3,
+            "type": "bike",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "komettorget-angered",
+            "from": "komettorget",
+            "to": "angered",
+            "length": 6,
+            "type": "2",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "hjallbo-angered-a",
+            "from": "hjallbo",
+            "to": "angered",
+            "length": 5,
+            "type": "4",
+            "parallel": "hjallbo-angered-b",
+            "retired": false
+        },
+        {
+            "id": "hjallbo-angered-b",
+            "from": "hjallbo",
+            "to": "angered",
+            "length": 5,
+            "type": "8",
+            "parallel": "hjallbo-angered-a",
+            "retired": false
+        }
+    ],
+    "trips": [
+        {
+            "id": "t01",
+            "from": "axel-dahlstroms-torg",
+            "to": "klippan",
+            "points": 4
+        },
+        {
+            "id": "t02",
+            "from": "hjalmar-brantingsplatsen",
+            "to": "jarntorget",
+            "points": 4
+        },
+        {
+            "id": "t03",
+            "from": "eriksberg",
+            "to": "wieselgrensplatsen",
+            "points": 5
+        },
+        { "id": "t04", "from": "lundbystrand", "to": "korsvagen", "points": 5 },
+        {
+            "id": "t05",
+            "from": "wieselgrensplatsen",
+            "to": "brunnsparken",
+            "points": 5
+        },
+        {
+            "id": "t06",
+            "from": "jarntorget",
+            "to": "olskrokstorget",
+            "points": 6
+        },
+        { "id": "t07", "from": "kungssten", "to": "lundbystrand", "points": 6 },
+        { "id": "t08", "from": "kungssten", "to": "vasaplatsen", "points": 7 },
+        { "id": "t09", "from": "lindholmen", "to": "sahlgrenska", "points": 7 },
+        {
+            "id": "t10",
+            "from": "drottningtorget",
+            "to": "molndal",
+            "points": 8
+        },
+        {
+            "id": "t11",
+            "from": "kungssten",
+            "to": "hjalmar-brantingsplatsen",
+            "points": 8
+        },
+        {
+            "id": "t12",
+            "from": "varmfrontsgatan",
+            "to": "stenpiren",
+            "points": 8
+        },
+        {
+            "id": "t13",
+            "from": "eriksberg",
+            "to": "gamlestads-torg",
+            "points": 9
+        },
+        {
+            "id": "t14",
+            "from": "frolunda-torg",
+            "to": "lindholmen",
+            "points": 9
+        },
+        {
+            "id": "t15",
+            "from": "mariaplan",
+            "to": "varmfrontsgatan",
+            "points": 9
+        },
+        {
+            "id": "t16",
+            "from": "frolunda-torg",
+            "to": "brunnsparken",
+            "points": 10
+        },
+        { "id": "t17", "from": "stenpiren", "to": "molndal", "points": 10 },
+        {
+            "id": "t18",
+            "from": "lindholmen",
+            "to": "ostra-sjukhuset",
+            "points": 11
+        },
+        {
+            "id": "t19",
+            "from": "mariaplan",
+            "to": "gamlestads-torg",
+            "points": 11
+        },
+        {
+            "id": "t20",
+            "from": "varvaderstorget",
+            "to": "chalmers",
+            "points": 11
+        },
+        { "id": "t21", "from": "opaltorget", "to": "korsvagen", "points": 12 },
+        {
+            "id": "t22",
+            "from": "varvaderstorget",
+            "to": "sankt-sigfrids-plan",
+            "points": 12
+        },
+        {
+            "id": "t23",
+            "from": "olskrokstorget",
+            "to": "angered",
+            "points": 13
+        },
+        {
+            "id": "t24",
+            "from": "vasaplatsen",
+            "to": "komettorget",
+            "points": 13
+        },
+        { "id": "t25", "from": "aspero", "to": "linneplatsen", "points": 14 },
+        {
+            "id": "t26",
+            "from": "opaltorget",
+            "to": "wieselgrensplatsen",
+            "points": 14
+        },
+        {
+            "id": "t27",
+            "from": "linneplatsen",
+            "to": "komettorget",
+            "points": 15
+        },
+        { "id": "t28", "from": "kopstadso", "to": "sahlgrenska", "points": 16 },
+        { "id": "t29", "from": "aspero", "to": "chalmers", "points": 17 },
+        { "id": "t30", "from": "klippan", "to": "komettorget", "points": 17 },
+        {
+            "id": "t31",
+            "from": "kopstadso",
+            "to": "drottningtorget",
+            "points": 18
+        },
+        { "id": "t32", "from": "saltholmen", "to": "hjallbo", "points": 18 },
+        {
+            "id": "t33",
+            "from": "frolunda-torg",
+            "to": "kortedala-torg",
+            "points": 19
+        },
+        {
+            "id": "t34",
+            "from": "kopstadso",
+            "to": "sankt-sigfrids-plan",
+            "points": 20
+        },
+        {
+            "id": "t35",
+            "from": "saltholmen",
+            "to": "ostra-sjukhuset",
+            "points": 20
+        },
+        {
+            "id": "t36",
+            "from": "axel-dahlstroms-torg",
+            "to": "angered",
+            "points": 21
+        },
+        {
+            "id": "t37",
+            "from": "opaltorget",
+            "to": "kortedala-torg",
+            "points": 21
+        },
+        { "id": "t38", "from": "aspero", "to": "hjallbo", "points": 22 }
+    ]
+}

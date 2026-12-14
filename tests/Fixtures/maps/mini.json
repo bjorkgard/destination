@@ -1,0 +1,205 @@
+{
+    "version": 1,
+    "stations": [
+        {
+            "id": "jarntorget",
+            "name": "Järntorget",
+            "lat": 57.6999,
+            "lon": 11.9527,
+            "x": 410,
+            "y": 520
+        },
+        {
+            "id": "linneplatsen",
+            "name": "Linnéplatsen",
+            "lat": 57.6905,
+            "lon": 11.9523,
+            "x": 400,
+            "y": 640
+        },
+        {
+            "id": "brunnsparken",
+            "name": "Brunnsparken",
+            "lat": 57.7069,
+            "lon": 11.9679,
+            "x": 600,
+            "y": 420
+        },
+        {
+            "id": "korsvagen",
+            "name": "Korsvägen",
+            "lat": 57.6966,
+            "lon": 11.9868,
+            "x": 720,
+            "y": 580
+        },
+        {
+            "id": "lindholmen",
+            "name": "Lindholmen",
+            "lat": 57.7068,
+            "lon": 11.938,
+            "x": 300,
+            "y": 400
+        },
+        {
+            "id": "angered",
+            "name": "Angered",
+            "lat": 57.7975,
+            "lon": 12.0494,
+            "x": 1000,
+            "y": 80
+        }
+    ],
+    "routes": [
+        {
+            "id": "jarntorget-linneplatsen-a",
+            "from": "jarntorget",
+            "to": "linneplatsen",
+            "length": 2,
+            "type": "1",
+            "parallel": "jarntorget-linneplatsen-b",
+            "retired": false
+        },
+        {
+            "id": "jarntorget-linneplatsen-b",
+            "from": "linneplatsen",
+            "to": "jarntorget",
+            "length": 2,
+            "type": "2",
+            "parallel": "jarntorget-linneplatsen-a",
+            "retired": false
+        },
+        {
+            "id": "jarntorget-brunnsparken",
+            "from": "jarntorget",
+            "to": "brunnsparken",
+            "length": 3,
+            "type": "3",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "brunnsparken-korsvagen-a",
+            "from": "brunnsparken",
+            "to": "korsvagen",
+            "length": 2,
+            "type": null,
+            "parallel": "brunnsparken-korsvagen-b",
+            "retired": false
+        },
+        {
+            "id": "brunnsparken-korsvagen-b",
+            "from": "brunnsparken",
+            "to": "korsvagen",
+            "length": 2,
+            "type": "5",
+            "parallel": "brunnsparken-korsvagen-a",
+            "retired": false
+        },
+        {
+            "id": "linneplatsen-korsvagen",
+            "from": "linneplatsen",
+            "to": "korsvagen",
+            "length": 3,
+            "type": "8",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "jarntorget-lindholmen",
+            "from": "jarntorget",
+            "to": "lindholmen",
+            "length": 1,
+            "type": "ferry",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "brunnsparken-lindholmen",
+            "from": "brunnsparken",
+            "to": "lindholmen",
+            "length": 4,
+            "type": null,
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "brunnsparken-angered",
+            "from": "brunnsparken",
+            "to": "angered",
+            "length": 6,
+            "type": "4",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "korsvagen-angered",
+            "from": "korsvagen",
+            "to": "angered",
+            "length": 5,
+            "type": "bike",
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "linneplatsen-lindholmen",
+            "from": "linneplatsen",
+            "to": "lindholmen",
+            "length": 4,
+            "type": null,
+            "parallel": null,
+            "retired": false
+        },
+        {
+            "id": "jarntorget-korsvagen",
+            "from": "jarntorget",
+            "to": "korsvagen",
+            "length": 4,
+            "type": "2",
+            "parallel": null,
+            "retired": true
+        }
+    ],
+    "trips": [
+        {
+            "id": "t01",
+            "from": "jarntorget",
+            "to": "linneplatsen",
+            "points": 3
+        },
+        {
+            "id": "t02",
+            "from": "jarntorget",
+            "to": "brunnsparken",
+            "points": 4
+        },
+        { "id": "t03", "from": "jarntorget", "to": "korsvagen", "points": 5 },
+        { "id": "t04", "from": "jarntorget", "to": "lindholmen", "points": 6 },
+        { "id": "t05", "from": "jarntorget", "to": "angered", "points": 7 },
+        {
+            "id": "t06",
+            "from": "linneplatsen",
+            "to": "brunnsparken",
+            "points": 8
+        },
+        { "id": "t07", "from": "linneplatsen", "to": "korsvagen", "points": 9 },
+        {
+            "id": "t08",
+            "from": "linneplatsen",
+            "to": "lindholmen",
+            "points": 10
+        },
+        { "id": "t09", "from": "linneplatsen", "to": "angered", "points": 11 },
+        { "id": "t10", "from": "brunnsparken", "to": "korsvagen", "points": 3 },
+        {
+            "id": "t11",
+            "from": "brunnsparken",
+            "to": "lindholmen",
+            "points": 4
+        },
+        { "id": "t12", "from": "brunnsparken", "to": "angered", "points": 5 },
+        { "id": "t13", "from": "korsvagen", "to": "lindholmen", "points": 6 },
+        { "id": "t14", "from": "korsvagen", "to": "angered", "points": 7 },
+        { "id": "t15", "from": "lindholmen", "to": "angered", "points": 8 }
+    ]
+}
