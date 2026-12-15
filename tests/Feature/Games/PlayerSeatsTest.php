@@ -86,3 +86,15 @@ it('lets a player leave a room and remove the others as host', function () {
 
     $this->assertDatabaseEmpty('game_seats');
 });
+
+it('tells the browser that a seat of an account is one', function () {
+    $game = $this->actingAs($this->player)->startGame('easy');
+
+    $this->get(route('games.show', $game))->assertOk()->assertInertia(fn ($page) => $page->where('game.isAccountSeat', true));
+});
+
+it('tells the browser that a guest seat is not an account seat', function () {
+    $game = $this->startGame('easy');
+
+    $this->get(route('games.show', $game))->assertOk()->assertInertia(fn ($page) => $page->where('game.isAccountSeat', false));
+});

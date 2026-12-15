@@ -1,12 +1,20 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import { Link } from '@inertiajs/react';
+import { useState } from 'react';
+import ProfileVisibilityController from '@/actions/App/Http/Controllers/Settings/ProfileVisibilityController';
 import HandleController from '@/actions/App/Http/Controllers/Settings/HandleController';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
 import { HANDLE_HELP, HandleField } from '@/components/handle-fields';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import {
+    ShareProfile,
+    VisibilityDetails,
+    profilePath,
+} from '@/components/players/visibility';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/profile';
@@ -173,8 +181,85 @@ export default function Profile({
                 </Form>
             </div>
 
+            <PublicProfile />
+
             <DeleteUser />
         </>
+    );
+}
+
+function PublicProfile() {
+    const { auth } = usePage<PageProps>().props;
+    const [isPublic, setIsPublic] = useState(auth.user.profile_is_public);
+    const handle = auth.user.handle ?? '';
+
+    return (
+        <div id="public-profile" className="scroll-mt-4 space-y-6">
+            <Heading
+                variant="small"
+                title="Public profile"
+                description="Decide whether others can see your statistics."
+            />
+
+            <Form
+                {...ProfileVisibilityController.update.form()}
+                transform={() => ({ profile_is_public: isPublic })}
+                options={{
+                    preserveScroll: true,
+                }}
+                className="space-y-6"
+            >
+                {({ processing, errors, recentlySuccessful }) => (
+                    <>
+                        <div className="flex items-center gap-3">
+                            <Checkbox
+                                id="profile_is_public"
+                                checked={isPublic}
+                                onCheckedChange={(checked) =>
+                                    setIsPublic(checked === true)
+                                }
+                            />
+                            <Label htmlFor="profile_is_public">
+                                Show my profile to anyone with the link
+                            </Label>
+                        </div>
+
+                        <InputError message={errors.profile_is_public} />
+
+                        <VisibilityDetails />
+
+                        {auth.user.profile_is_public && (
+                            <div className="space-y-2">
+                                <p className="text-sm break-all">
+                                    Your profile:{' '}
+                                    {window.location.origin +
+                                        profilePath(handle)}
+                                </p>
+                                <ShareProfile handle={handle} />
+                            </div>
+                        )}
+
+                        <div className="flex items-center gap-4">
+                            <Button
+                                disabled={processing}
+                                data-test="update-visibility-button"
+                            >
+                                Save
+                            </Button>
+
+                            {recentlySuccessful && (
+                                <p
+                                    role="status"
+                                    className="text-sm text-muted-foreground"
+                                >
+                                    Saved.
+                                </p>
+                            )}
+                        </div>
+                    </>
+                )}
+            </Form>
+        </div>
     );
 }
 

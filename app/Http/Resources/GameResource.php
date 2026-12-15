@@ -55,6 +55,7 @@ class GameResource extends JsonResource
             'deadline' => $this->deadline_at,
             'serverTime' => now(),
             'missedTurns' => $own->missed_turns,
+            'isAccountSeat' => $own->user_id !== null,
             'view' => SeatView::for($map, $state, $own->seat),
             'seats' => $this->seats->map(fn (GameSeat $seat) => [
                 'name' => $seat->is($own) ? 'You' : $seat->name,

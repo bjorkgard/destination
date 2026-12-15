@@ -14,7 +14,7 @@ use Illuminate\Testing\TestResponse;
  */
 const PUBLIC_FIELDS = [
     '' => [
-        'id', 'isRoom', 'version', 'status', 'deadline', 'serverTime', 'missedTurns', 'view', 'seats', 'legalActions',
+        'id', 'isRoom', 'version', 'status', 'deadline', 'serverTime', 'missedTurns', 'isAccountSeat', 'view', 'seats', 'legalActions',
         'completedTripIds', 'events', 'results',
     ],
     'view' => [

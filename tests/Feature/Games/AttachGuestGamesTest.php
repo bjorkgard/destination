@@ -171,8 +171,9 @@ it('does not fail when another request declined the same game meanwhile', functi
     $game = guestGame(GameStatus::Finished);
     logIn($this->player);
     $racing = false;
+    // The other request writes its decline right after this one read the offered seats, before this one writes.
     DB::listen(function ($query) use (&$racing, $game) {
-        if (! $racing && preg_match('/^select \* from [`"]declined_guest_seats[`"]/', $query->sql)) {
+        if (! $racing && preg_match('/^select \* from [`"]game_seats[`"].* [`"]declined_guest_seats[`"]/s', $query->sql)) {
             $racing = true;
             $this->player->declinedGuestSeats()->attach($game->seats[0]->id);
         }
@@ -180,7 +181,8 @@ it('does not fail when another request declined the same game meanwhile', functi
 
     $this->post(route('attach-games.store'), ['listed' => [$game->id]])->assertSessionHasNoErrors()->assertRedirect(route('dashboard'));
 
-    expect($this->player->declinedGuestSeats()->count())->toBe(1);
+    expect($racing)->toBeTrue()
+        ->and($this->player->declinedGuestSeats()->count())->toBe(1);
 });
 
 it('skips a game that vanished or was refused meanwhile with a note', function () {

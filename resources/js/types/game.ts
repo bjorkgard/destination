@@ -108,6 +108,8 @@ export type GameData = {
     serverTime: string;
     /** Own turns in a row whose time ran out. */
     missedTurns: number;
+    /** Whether the seat belongs to the logged-in account, not to a guest. */
+    isAccountSeat: boolean;
     view: {
         seat: number;
         phase: Phase;

@@ -51,6 +51,15 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public const int HANDLE_CHANGE_DAYS = 30;
 
     /**
+     * The model's default values for attributes, as in the database.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'profile_is_public' => false,
+    ];
+
+    /**
      * @return HasMany<GameSeat, $this>
      */
     public function seats(): HasMany

@@ -52,7 +52,7 @@ export function useVisit() {
 
     function visit(
         name: string,
-        route: RouteDefinition<'get' | 'post' | 'delete'>,
+        route: RouteDefinition<'get' | 'post' | 'patch' | 'delete'>,
         {
             onFail,
             findOut,

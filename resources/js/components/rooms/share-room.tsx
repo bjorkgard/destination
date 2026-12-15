@@ -29,6 +29,26 @@ export function ShareRoom({
     /** Whether a press comes too soon after the page changed. */
     isStray: () => boolean;
 }) {
+    return (
+        <ShareLink
+            path={show.url(code)}
+            text={`Join my game. Room code: ${code}`}
+            isStray={isStray}
+        />
+    );
+}
+
+/** Shares an address of this site, else copies it, else shows it to copy by hand. */
+export function ShareLink({
+    path,
+    text,
+    isStray = () => false,
+}: {
+    path: string;
+    text: string;
+    /** Whether a press comes too soon after the page changed. */
+    isStray?: () => boolean;
+}) {
     const canShare = useSyncExternalStore(
         subscribeToNothing,
         () => 'share' in navigator,
@@ -53,13 +73,13 @@ export function ShareRoom({
             return;
         }
 
-        const url = window.location.origin + show.url(code);
+        const url = window.location.origin + path;
 
         if (canShare) {
             try {
                 await navigator.share({
                     url,
-                    text: `Join my game. Room code: ${code}`,
+                    text,
                 });
 
                 return;

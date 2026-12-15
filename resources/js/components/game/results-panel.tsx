@@ -9,6 +9,7 @@ import {
     rowNameClass,
 } from '@/components/game/controls';
 import { NewGameLink } from '@/components/game/players';
+import { MakePublic } from '@/components/players/make-public';
 import {
     Collapsible,
     CollapsibleContent,
@@ -35,6 +36,11 @@ export function ResultsPanel({
     const longest = Math.max(
         ...results.map(({ longestRoute }) => longestRoute.length),
     );
+    // A seat that a bot held at the end left early, and never wins. A guest seat has no profile to make public.
+    const hasWon =
+        game.isAccountSeat &&
+        results.find(({ seat }) => seat === game.view.seat)?.placement === 1 &&
+        !game.seats[game.view.seat].heldByBot;
 
     return (
         <div className="flex flex-col gap-3">
@@ -56,6 +62,7 @@ export function ResultsPanel({
                         />
                     ))}
             </ol>
+            {hasWon && <MakePublic />}
             {game.isRoom ? (
                 <LinkButton href={create()}>New game</LinkButton>
             ) : (

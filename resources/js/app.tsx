@@ -23,6 +23,7 @@ void createInertiaApp({
             case name === 'site-password':
             case name.startsWith('games/'):
             case name.startsWith('rooms/'):
+            case name.startsWith('players/'):
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;

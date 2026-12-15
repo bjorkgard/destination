@@ -5,6 +5,7 @@ export type User = {
     /** Null for an account from before handles, until it chooses one. */
     handle: string | null;
     avatar: string | null;
+    profile_is_public: boolean;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
     created_at: string;

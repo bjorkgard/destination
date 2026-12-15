@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Settings\HandleController;
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\ProfileVisibilityController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Middleware\EnsureHasHandle;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -22,6 +23,7 @@ Route::middleware(['auth', EnsureHasHandle::class])->group(function () {
 
 Route::middleware(['auth', 'verified', EnsureHasHandle::class])->group(function () {
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::patch('settings/profile-visibility', [ProfileVisibilityController::class, 'update'])->name('profile-visibility.update');
 
     Route::get('settings/security', [SecurityController::class, 'edit'])
         ->middleware(RequirePassword::class)

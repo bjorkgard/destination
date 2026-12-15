@@ -7,6 +7,7 @@ use App\Http\Controllers\Games\GameSeatController;
 use App\Http\Controllers\Games\GameStateController;
 use App\Http\Controllers\Games\RoomController;
 use App\Http\Controllers\Games\RoomSeatController;
+use App\Http\Controllers\Players\PlayerController;
 use App\Http\Controllers\SitePasswordController;
 use App\Http\Middleware\EnsureHasHandle;
 use App\Http\Middleware\IdentifyGuest;
@@ -18,9 +19,11 @@ Route::inertia('/', 'welcome')->name('home');
 Route::get('losenord', [SitePasswordController::class, 'show'])->name('site-password.show');
 Route::post('losenord', [SitePasswordController::class, 'store'])->name('site-password.store');
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+Route::middleware(['auth', 'verified', EnsureHasHandle::class])->group(function () {
+    Route::get('dashboard', [PlayerController::class, 'own'])->name('dashboard');
 });
+
+Route::get('spelare/{handle}', [PlayerController::class, 'show'])->name('players.show');
 
 // Not behind EnsureHasHandle, which would forget the page that was asked for. The page sends a player without a handle on.
 Route::middleware(['auth', IdentifyGuest::class])->group(function () {

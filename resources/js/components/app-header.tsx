@@ -41,7 +41,7 @@ type Props = {
 
 const mainNavItems: NavItem[] = [
     {
-        title: 'Dashboard',
+        title: 'Profile',
         href: dashboard(),
         icon: LayoutGrid,
     },

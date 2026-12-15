@@ -99,7 +99,10 @@ export function scoreOf({ view, results }: GameData, seat: number): number {
     return results === null ? view.seats[seat].score : results[seat].score;
 }
 
-export function findStation(map: GameMap, id: string): Station {
+export function findStation(
+    map: Pick<GameMap, 'stations'>,
+    id: string,
+): Station {
     return map.stations.find((station) => station.id === id)!;
 }
 
@@ -114,7 +117,7 @@ export function findTrip(map: GameMap, id: string): Trip {
 /** "{from} – {to}" for a route or a trip. */
 export function endsLabel(
     { from, to }: Pick<Route, 'from' | 'to'>,
-    map: GameMap,
+    map: Pick<GameMap, 'stations'>,
     separator = '–',
 ): string {
     return `${findStation(map, from).name} ${separator} ${findStation(map, to).name}`;
@@ -539,7 +542,7 @@ export function parallelSide(route: Route): -1 | 0 | 1 {
 /** Where a route starts on the board, its angle in degrees and its length from station to station. */
 export function routeLine(
     route: Route,
-    map: GameMap,
+    map: Pick<GameMap, 'stations'>,
     parallelShift: number,
 ): Point & { angle: number; length: number } {
     const from = findStation(map, route.from);
