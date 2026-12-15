@@ -11,6 +11,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Fortify\Contracts\LoginResponse;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class HandleController extends Controller
 {
@@ -27,9 +29,9 @@ class HandleController extends Controller
     }
 
     /**
-     * Store the first handle and avatar, and go on to the page that was asked for.
+     * Store the first handle and avatar, and go on to the page that was asked for, as after logging in.
      */
-    public function store(HandleStoreRequest $request, ChangeHandle $changeHandle): RedirectResponse
+    public function store(HandleStoreRequest $request, ChangeHandle $changeHandle, LoginResponse $continueAfterLogin): SymfonyResponse
     {
         if ($request->user()->handle !== null) {
             return to_route('profile.edit');
@@ -38,7 +40,8 @@ class HandleController extends Controller
         $request->user()->update(['avatar' => $request->validated('avatar')]);
         $changeHandle->handle($request->user(), $request->validated('handle'));
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        // An account from before handles is asked about the guest games after logging in, once it has a handle.
+        return $continueAfterLogin->toResponse($request);
     }
 
     /**

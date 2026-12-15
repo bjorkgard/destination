@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -38,6 +39,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, GameSeat> $seats
+ * @property-read Collection<int, GameSeat> $declinedGuestSeats
  */
 #[Fillable(['name', 'email', 'password', 'handle', 'avatar'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
@@ -54,6 +56,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function seats(): HasMany
     {
         return $this->hasMany(GameSeat::class);
+    }
+
+    /**
+     * The guest seats of a browser that the player chose not to attach.
+     *
+     * @return BelongsToMany<GameSeat, $this>
+     */
+    public function declinedGuestSeats(): BelongsToMany
+    {
+        return $this->belongsToMany(GameSeat::class, 'declined_guest_seats');
     }
 
     /**

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Games\AttachGamesController;
 use App\Http\Controllers\Games\GameActionController;
 use App\Http\Controllers\Games\GameController;
 use App\Http\Controllers\Games\GameSeatController;
@@ -19,6 +20,12 @@ Route::post('losenord', [SitePasswordController::class, 'store'])->name('site-pa
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
+});
+
+// Not behind EnsureHasHandle, which would forget the page that was asked for. The page sends a player without a handle on.
+Route::middleware(['auth', IdentifyGuest::class])->group(function () {
+    Route::get('attach-games', [AttachGamesController::class, 'create'])->name('attach-games.create');
+    Route::post('attach-games', [AttachGamesController::class, 'store'])->name('attach-games.store');
 });
 
 Route::middleware([IdentifyGuest::class, EnsureHasHandle::class])->group(function () {

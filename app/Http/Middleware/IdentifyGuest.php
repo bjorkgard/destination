@@ -25,7 +25,7 @@ class IdentifyGuest
     {
         $token = $request->cookie(self::COOKIE);
 
-        if (! is_string($token) || preg_match('/^[0-9a-f]{64}$/D', $token) !== 1) {
+        if (! self::isToken($token)) {
             $token = bin2hex(random_bytes(32));
         }
 
@@ -41,5 +41,24 @@ class IdentifyGuest
     public static function hash(Request $request): string
     {
         return $request->attributes->getString(self::class);
+    }
+
+    /**
+     * Get the hash of the token in the cookie on a request that this middleware did not handle, such as a login. Null
+     * when the browser has none.
+     */
+    public static function hashOfCookie(Request $request): ?string
+    {
+        $token = $request->cookie(self::COOKIE);
+
+        return self::isToken($token) ? hash('sha256', $token) : null;
+    }
+
+    /**
+     * @phpstan-assert-if-true string $token
+     */
+    private static function isToken(mixed $token): bool
+    {
+        return is_string($token) && preg_match('/^[0-9a-f]{64}$/D', $token) === 1;
     }
 }

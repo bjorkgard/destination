@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Enums\Avatar;
+use App\Http\Responses\ContinueAfterLogin;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -12,8 +13,16 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\LoginResponse;
+use Laravel\Fortify\Contracts\RegisterResponse;
+use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Responses\LoginResponse as FortifyLoginResponse;
+use Laravel\Fortify\Http\Responses\RegisterResponse as FortifyRegisterResponse;
+use Laravel\Fortify\Http\Responses\TwoFactorLoginResponse as FortifyTwoFactorLoginResponse;
+use Laravel\Passkeys\Contracts\PasskeyLoginResponse;
+use Laravel\Passkeys\Http\Responses\PasskeyLoginResponse as PasskeysLoginResponse;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -22,7 +31,10 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(LoginResponse::class, fn () => new ContinueAfterLogin(new FortifyLoginResponse));
+        $this->app->singleton(TwoFactorLoginResponse::class, fn () => new ContinueAfterLogin(new FortifyTwoFactorLoginResponse));
+        $this->app->singleton(RegisterResponse::class, fn () => new ContinueAfterLogin(new FortifyRegisterResponse));
+        $this->app->singleton(PasskeyLoginResponse::class, fn () => new ContinueAfterLogin(new PasskeysLoginResponse));
     }
 
     /**

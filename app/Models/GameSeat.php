@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -33,6 +34,7 @@ use Illuminate\Support\Carbon;
  * @property list<string>|null $claimed_routes Route IDs in the order they were claimed.
  * @property bool $left_early Whether a bot held the seat of the person at the end. It keeps its score and placement, but never wins.
  * @property Carbon|null $finished_at
+ * @property-read Game $game
  */
 #[Fillable([
     'seat', 'name', 'bot_level', 'guest_hash', 'is_host', 'joined_at', 'missed_turns', 'held_by_bot', 'left_at', 'acted_version',
@@ -53,6 +55,14 @@ class GameSeat extends Model
     public const string FORMER_PLAYER_NAME = 'Former player';
 
     public $timestamps = false;
+
+    /**
+     * @return BelongsTo<Game, $this>
+     */
+    public function game(): BelongsTo
+    {
+        return $this->belongsTo(Game::class);
+    }
 
     /**
      * Whether the seat belongs to the guest of this browser or to the player who is logged in.
