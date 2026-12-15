@@ -1,9 +1,17 @@
 import { Link } from '@inertiajs/react';
+import { Bot, Check } from 'lucide-react';
 import { PlayerMarker } from '@/components/game/badges';
-import { focusRing, rowClass } from '@/components/game/controls';
-import { describeEvent, plural, scoreOf } from '@/lib/game';
+import {
+    PanelHeading,
+    focusRing,
+    rowClass,
+    rowNameClass,
+} from '@/components/game/controls';
+import { LeaveGame } from '@/components/game/leave-game';
+import { describeEvent, isChoosing, plural, scoreOf } from '@/lib/game';
 import { cn } from '@/lib/utils';
 import { create } from '@/routes/games';
+import { create as createRoom } from '@/routes/rooms';
 import type { GameData, GameMap, Rules } from '@/types/game';
 
 const LEVEL_NAMES = { easy: 'Easy', normal: 'Normal' };
@@ -12,53 +20,121 @@ const LEVEL_NAMES = { easy: 'Easy', normal: 'Normal' };
 const FEW_CARS = 5;
 
 /** Everyone in turn order, starting with the person. */
+function seatsFromOwn({ view: { seat, turnOrder } }: GameData): number[] {
+    const start = turnOrder.indexOf(seat);
+
+    return [...turnOrder.slice(start), ...turnOrder.slice(0, start)];
+}
+
 export function PlayerList({ game }: { game: GameData }) {
-    const { seat: person, seats, turnOrder } = game.view;
-    const start = turnOrder.indexOf(person);
+    const { seat: person, seats, activeSeat } = game.view;
 
     return (
         <ul>
-            {[...turnOrder.slice(start), ...turnOrder.slice(0, start)].map(
-                (seat) => {
-                    const { name, botLevel } = game.seats[seat];
-                    const { carsLeft, cardCount, tripCount } = seats[seat];
+            {seatsFromOwn(game).map((seat) => {
+                const { carsLeft, cardCount, tripCount } = seats[seat];
+                // Against bots only it is always the person's turn.
+                const isActive = game.isRoom && seat === activeSeat;
 
-                    return (
-                        <li
-                            key={seat}
-                            className="flex min-h-11 items-center gap-3 py-1"
-                        >
-                            <PlayerMarker seat={seat} className="size-6" />
-                            <div className="flex-1">
-                                <p className="flex flex-wrap items-baseline gap-x-2">
-                                    <span className="font-medium">{name}</span>
-                                    {botLevel !== null && (
-                                        <span className="text-sm text-game-muted">
-                                            {LEVEL_NAMES[botLevel]}
+                return (
+                    <li
+                        key={seat}
+                        aria-current={isActive || undefined}
+                        className={cn(
+                            '-mx-2 flex min-h-11 items-center gap-3 rounded-lg px-2 py-1',
+                            isActive && 'bg-game-tint',
+                        )}
+                    >
+                        <PlayerMarker seat={seat} className="size-6" />
+                        <div className="min-w-0 flex-1">
+                            <p className="flex items-baseline justify-between gap-x-2 max-[20rem]:flex-wrap">
+                                <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                                    <span className="min-w-0 font-medium wrap-break-word">
+                                        {game.seats[seat].name}
+                                    </span>
+                                    <SeatPlayer game={game} seat={seat} />
+                                </span>
+                                <span className="ms-auto shrink-0 tabular-nums">
+                                    {plural(scoreOf(game, seat), 'point')}
+                                </span>
+                            </p>
+                            <p className="text-sm text-game-muted tabular-nums">
+                                {isActive && (
+                                    <>
+                                        <span className="font-semibold text-game-navy">
+                                            Choosing
                                         </span>
+                                        {' · '}
+                                    </>
+                                )}
+                                <span
+                                    className={cn(
+                                        seat !== person &&
+                                            carsLeft <= FEW_CARS &&
+                                            'font-semibold text-game-navy',
                                     )}
-                                    <span className="ms-auto tabular-nums">
-                                        {plural(scoreOf(game, seat), 'point')}
-                                    </span>
-                                </p>
-                                <p className="text-sm text-game-muted tabular-nums">
-                                    <span
-                                        className={cn(
-                                            seat !== person &&
-                                                carsLeft <= FEW_CARS &&
-                                                'font-semibold text-game-navy',
-                                        )}
-                                    >
-                                        {plural(carsLeft, 'car')}
-                                    </span>
-                                    {` · ${plural(cardCount, 'card')} · ${plural(tripCount, 'trip')}`}
-                                </p>
-                            </div>
-                        </li>
-                    );
-                },
-            )}
+                                >
+                                    {plural(carsLeft, 'car')}
+                                </span>
+                                {` · ${plural(cardCount, 'card')} · ${plural(tripCount, 'trip')}`}
+                            </p>
+                        </div>
+                    </li>
+                );
+            })}
         </ul>
+    );
+}
+
+/** Says that a bot plays a seat, and since when: from the start, or because the person is away or has left. */
+function SeatPlayer({ game, seat }: { game: GameData; seat: number }) {
+    const { botLevel, heldByBot, left } = game.seats[seat];
+
+    if (heldByBot) {
+        return (
+            <span className="flex items-center gap-1 text-sm text-game-muted">
+                <Bot className="size-4 shrink-0" aria-hidden />
+                {left ? 'Left. Bot is playing' : 'Bot is playing'}
+            </span>
+        );
+    }
+
+    return (
+        botLevel !== null && (
+            <span className="text-sm text-game-muted">
+                {`${LEVEL_NAMES[botLevel]}${game.isRoom ? ' bot' : ''}`}
+            </span>
+        )
+    );
+}
+
+/** Who is still choosing, for a person who has chosen their starting trips. */
+export function StartingTripsWait({ game }: { game: GameData }) {
+    return (
+        <div className="flex flex-col gap-3">
+            <PanelHeading>Your trips are chosen</PanelHeading>
+            <p>The first turn starts when everyone has chosen.</p>
+            <ul>
+                {seatsFromOwn(game).map((seat) => (
+                    <li key={seat} className="flex min-h-11 items-center gap-3">
+                        <PlayerMarker seat={seat} className="size-6" />
+                        <span className={cn(rowNameClass, 'font-medium')}>
+                            {game.seats[seat].name}
+                        </span>
+                        {isChoosing(game.view, seat) ? (
+                            <span className="text-sm text-game-muted">
+                                Choosing…
+                            </span>
+                        ) : (
+                            <span className="flex items-center gap-1 text-sm text-game-success">
+                                <Check className="size-4" aria-hidden />
+                                Ready
+                            </span>
+                        )}
+                    </li>
+                ))}
+            </ul>
+        </div>
     );
 }
 
@@ -67,11 +143,13 @@ export function EventLog({
     map,
     rules,
     onSelectRoute,
+    onLeave,
 }: {
     game: GameData;
     map: GameMap;
     rules: Rules;
     onSelectRoute: (routeId: string) => void;
+    onLeave: (isLeaving: boolean, isUnknown?: boolean) => void;
 }) {
     const listed = game.events.flatMap((event) => {
         const text = describeEvent(event, game, map, rules);
@@ -95,7 +173,7 @@ export function EventLog({
                                     }
                                     className={cn(
                                         rowClass,
-                                        'min-h-11 text-game-blue',
+                                        'min-h-11 wrap-anywhere text-game-blue',
                                     )}
                                 >
                                     {text}
@@ -108,26 +186,35 @@ export function EventLog({
                 </ol>
             )}
             <div className="border-t border-border pt-2 text-sm">
-                <NewGameLink>New game</NewGameLink>
-                <p className="text-game-muted">
-                    This game stays at its current address.
-                </p>
+                {game.isRoom && game.results === null ? (
+                    <LeaveGame gameId={game.id} onLeave={onLeave} />
+                ) : (
+                    <NewGameLink isRoom={game.isRoom}>New game</NewGameLink>
+                )}
+                {!game.isRoom && (
+                    <p className="text-game-muted">
+                        This game stays at its current address.
+                    </p>
+                )}
             </div>
         </>
     );
 }
 
+/** To the start page for games with friends, or for games against bots. */
 export function NewGameLink({
     id,
+    isRoom = false,
     children,
 }: {
     id?: string;
+    isRoom?: boolean;
     children: string;
 }) {
     return (
         <Link
             id={id}
-            href={create()}
+            href={isRoom ? createRoom() : create()}
             className={cn(
                 'inline-flex min-h-11 items-center rounded-md text-base font-medium text-game-blue underline underline-offset-4',
                 focusRing,

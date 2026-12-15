@@ -7,6 +7,7 @@ use App\Game\Actions\DrawFaceUp;
 use App\Game\Actions\DrawTrips;
 use App\Game\Actions\KeepTrips;
 use App\Game\Bots\Bot;
+use App\Game\Bots\CheapestTrip;
 use App\Game\Bots\EasyBot;
 use App\Game\Bots\NormalBot;
 use App\Game\Engine;
@@ -227,3 +228,20 @@ it('makes the normal bot take the most points on its last turn', function () {
 
     expect(botChoice(new NormalBot, $state))->toEqual(new ClaimRoute('brunnsparken-angered', VehicleType::Line4, 0));
 });
+
+it('finds the trip that takes the fewest cars from the routes of the seat', function (array $seat, string $expected) {
+    $state = GameFixture::state([GameFixture::seat(...$seat), GameFixture::seat()], phase: Phase::ChooseTrips);
+
+    $choice = CheapestTrip::choose(SeatView::for(GameFixture::miniMap(), $state, 0));
+
+    expect($choice->tripIds)->toBe([$expected]);
+})->with([
+    'the shortest path' => [['offeredTrips' => ['t02', 't01', 't05']], 't01'],
+    'own routes are free' => [
+        ['offeredTrips' => ['t01', 't02', 't05'], 'claims' => [new ClaimRoute('jarntorget-brunnsparken', VehicleType::Line3, 0)]],
+        't02',
+    ],
+    'a trip within the cars left' => [['offeredTrips' => ['t05', 't12', 't04'], 'carsLeft' => 1], 't04'],
+    'the fewest points when none is possible' => [['offeredTrips' => ['t05', 't12', 't09'], 'carsLeft' => 1], 't12'],
+    'a path longer than the cars left' => [['offeredTrips' => ['t08', 't12'], 'carsLeft' => 2], 't12'],
+]);

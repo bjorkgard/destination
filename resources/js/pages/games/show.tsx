@@ -1,23 +1,36 @@
-import { Head, useHttp, useRemember } from '@inertiajs/react';
+import { Head, router, useHttp, useRemember } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Board } from '@/components/game/board';
 import type { BoardHandle } from '@/components/game/board';
 import type { MarkedTrip } from '@/components/game/board-shapes';
-import { PANEL_HEADING_ID, PanelHeading } from '@/components/game/controls';
+import {
+    PANEL_HEADING_ID,
+    PanelHeading,
+    ignoreHeldEnter,
+} from '@/components/game/controls';
 import { DrawPanel } from '@/components/game/draw-panel';
+import { GameHeader } from '@/components/game/game-header';
 import { Hand } from '@/components/game/hand';
 import { PANEL_ID, PanelTabs, tabId } from '@/components/game/panel-tabs';
 import type { Tab } from '@/components/game/panel-tabs';
-import { EventLog, PlayerList } from '@/components/game/players';
+import {
+    EventLog,
+    PlayerList,
+    StartingTripsWait,
+} from '@/components/game/players';
 import { BANNER_ACTION_ID, Recap } from '@/components/game/recap';
-import type { Notice } from '@/components/game/recap';
 import { ResultsPanel } from '@/components/game/results-panel';
 import { RoutesPanel, routeRowId } from '@/components/game/routes-panel';
 import type { RouteFilter } from '@/components/game/routes-panel';
 import { TRIP_LETTERS, TripChooser } from '@/components/game/trip-chooser';
 import { TripsPanel } from '@/components/game/trips-panel';
+import { useAnnouncements } from '@/hooks/use-announcements';
+import { useArrival } from '@/hooks/use-arrival';
+import { useFocusFallback } from '@/hooks/use-focus-fallback';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
+import { useIsTimeUp } from '@/hooks/use-seconds-left';
+import { useUpdates } from '@/hooks/use-updates';
 import {
     drawnTypes,
     findRoute,
@@ -25,13 +38,26 @@ import {
     findTrip,
     isChoosingTrips,
     isStrayPress,
-    newRouteIds,
-    plural,
-    scoreOf,
-    statusOf,
+    isWaiting,
 } from '@/lib/game';
+import {
+    NO_BANNERS,
+    PATIENCE,
+    bannersAfter,
+    clockDifference,
+    gameNews,
+    hasMovedOn,
+    hasOtherMoves,
+    inTime,
+    joinGames,
+    unconfirmedTakeBack,
+} from '@/lib/live';
+import type { Banners, Failure, Notice } from '@/lib/live';
 import { cn } from '@/lib/utils';
 import { store } from '@/routes/games/actions';
+import { store as takeSeat } from '@/routes/games/seat';
+import { show as showState } from '@/routes/games/state';
+import { create } from '@/routes/rooms';
 import type {
     GameData,
     GameMap,
@@ -44,6 +70,21 @@ import type {
 const CENTRAL_STATION = 'brunnsparken';
 
 type Props = { game: GameData; map: GameMap; rules: Rules };
+
+function noticeOnly(notice: Notice): Banners {
+    return { failure: null, notice };
+}
+
+/** Other tabs of the browser show it, so that a person who looks elsewhere sees when to come back. */
+function documentTitle(game: GameData): string {
+    if (!game.isRoom || game.results !== null || isWaiting(game)) {
+        return 'Game';
+    }
+
+    return game.view.phase === 'starting_trips'
+        ? 'Choose your trips'
+        : 'Your turn';
+}
 
 export default function ShowGame(props: Props) {
     return <GameTable key={props.game.id} {...props} />;
@@ -63,7 +104,17 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
         drawnTypes(game.events, game.view.seat),
     );
     const [pending, setPending] = useState<number | null>(null);
-    const [notice, setNotice] = useState<Notice | null>(null);
+    const [banners, setBanners] = useState(() =>
+        game.missedTurns === 1 ? noticeOnly('missed_turn') : NO_BANNERS,
+    );
+    const [isTakingBack, setIsTakingBack] = useState(false);
+    const [isLeaving, setIsLeaving] = useState(false);
+    /** Also true after a leave without an answer, until a position says otherwise. */
+    const hasAskedToLeave = useRef(false);
+    /** How far the clock of the server is ahead of performance.now(), which stays right when the clock of the computer is set. */
+    const [difference, setDifference] = useState(() =>
+        clockDifference(loadedGame.serverTime, performance.now()),
+    );
     const [chosenTab, setTab] = useState<Tab>('moves');
     const [filter, setFilter] = useState<RouteFilter>(null);
     const [routeId, setRouteId] = useState<string | null>(null);
@@ -71,6 +122,10 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
     const [shownTripId, setShownTripId] = useState<string | null>(null);
     const [focusIds, setFocusIds] = useState<string[]>([]);
     const board = useRef<BoardHandle>(null);
+    /** The same as the game on the page, for answers that arrive before the next render. */
+    const shown = useRef(game);
+    /** A position that arrived while a move was being sent. */
+    const held = useRef<GameData | null>(null);
     /** When the controls for a move last changed under the pointer, or a stray press was ignored. */
     const quietSince = useRef(-Infinity);
     const isDesktop = useIsDesktop();
@@ -78,9 +133,25 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
         version: 0,
         action: 0,
     });
+    const position = useHttp<Record<string, never>, GameData>({});
+    const seat = useHttp<Record<string, never>, GameData>({});
+    const { announcements, announce } = useAnnouncements();
 
     const { view } = game;
-    const own = view.seats[view.seat];
+    const isOver = game.results !== null;
+    const isBlocked =
+        banners.failure?.kind === 'not_found' ||
+        banners.failure?.kind === 'expired';
+    const deadline =
+        game.deadline === null ? null : Date.parse(game.deadline) - difference;
+    const { isLost, isAsking, askNow } = useUpdates({
+        gameId: game.isRoom && !isOver && !isBlocked ? game.id : null,
+        version: game.version,
+        isTimeUp: useIsTimeUp(deadline),
+        isPaused: pending !== null || isTakingBack || isLeaving,
+        request: fetchPosition,
+        onAnswer: handlePosition,
+    });
     const tab = isDesktop && chosenTab === 'cards' ? 'moves' : chosenTab;
     const claimable = new Set(
         game.legalActions.flatMap((action) =>
@@ -112,7 +183,22 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
             ?.focus();
     }, [focusIds]);
 
+    // After the effect above, which knows better where the focus belongs.
+    const focusFallback = useFocusFallback(
+        game.isRoom ? PANEL_HEADING_ID : null,
+    );
+
+    // Everyone in the lobby comes here when the host starts the game, perhaps in the middle of a press.
+    useArrival(() => {
+        if (game.isRoom) {
+            quietSince.current = performance.now();
+            setFocusIds([PANEL_HEADING_ID]);
+        }
+    });
+
     function showPosition(next: GameData, nextDrawn: VehicleType[]) {
+        announce(gameNews(shown.current, next, map, rules));
+        shown.current = next;
         setGame(next);
         setDrawn(nextDrawn);
         setTab('moves');
@@ -138,9 +224,171 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
         }
     }
 
-    function handleFailure(failure: Notice) {
-        setNotice(failure);
+    /** Shows a position that is not only the result of the person's own move. */
+    function showLatest(latest: GameData) {
+        showPosition(latest, drawnTypes(latest.events, view.seat));
+        setBanners(noticeOnly('outdated'));
+    }
+
+    function handleFailure(failure: Failure) {
+        setBanners({ failure, notice: null });
         setFocusIds([BANNER_ACTION_ID]);
+    }
+
+    /** For a request without an answer. The request for the position may have found a worse failure. */
+    function handleUnconfirmed(failure: Failure) {
+        setBanners((earlier) =>
+            earlier.failure === null ? { failure, notice: null } : earlier,
+        );
+        setFocusIds([BANNER_ACTION_ID]);
+        // Asking goes on every few seconds after a failed request, also while the socket seems open.
+        askNow();
+    }
+
+    /** The events are those after a version, or else those since the person's own last move. */
+    function fetchPosition(
+        since: number | null = shown.current.version,
+    ): Promise<GameData | null> {
+        return inTime((onCancelToken) =>
+            position
+                .get(showState.url(game.id, { query: { since } }), {
+                    onCancelToken,
+                    // The answer that took the least time tells the difference best, and that one is the highest.
+                    onSuccess: ({ serverTime }) => {
+                        hasAskedToLeave.current = false;
+                        setDifference((earlier) =>
+                            Math.max(
+                                earlier,
+                                clockDifference(serverTime, performance.now()),
+                            ),
+                        );
+                    },
+                    onHttpException: ({ status }) => {
+                        // The leave that got no answer did happen.
+                        if (status === 404 && hasAskedToLeave.current) {
+                            router.visit(create());
+                        } else if (status === 404 || status === 419) {
+                            setBanners({
+                                failure: {
+                                    kind:
+                                        status === 404
+                                            ? 'not_found'
+                                            : 'expired',
+                                },
+                                notice: null,
+                            });
+                        }
+                    },
+                })
+                .catch(() => null),
+        );
+    }
+
+    function handlePosition(next: GameData, isBack: boolean) {
+        if (isBack) {
+            announce('Connected again.');
+        }
+
+        if (pending === null) {
+            update(next);
+        } else {
+            held.current = next;
+        }
+    }
+
+    /** Shows what others did. Everything the person has open stays open, unless it is no longer possible. */
+    function update(next: GameData) {
+        const before = shown.current;
+        const after = joinGames(before, next);
+
+        if (after === before) {
+            return;
+        }
+
+        if (hasOtherMoves(before, after)) {
+            quietSince.current = performance.now();
+        }
+
+        shown.current = after;
+        setGame(after);
+        setDrawn((earlier) => [
+            ...earlier,
+            ...drawnTypes(
+                after.events.slice(before.events.length),
+                after.view.seat,
+            ),
+        ]);
+        setSelectedTripIds((ids) =>
+            ids.filter((id) => after.view.offeredTrips.includes(id)),
+        );
+        setBanners((earlier) => bannersAfter(earlier, before, after));
+        announce(gameNews(before, after, map, rules));
+    }
+
+    function takeBackSeat() {
+        if (isTakingBack) {
+            return;
+        }
+
+        setBanners(NO_BANNERS);
+        setIsTakingBack(true);
+
+        let isGivenUp = false;
+        const timer = setTimeout(seat.cancel, PATIENCE);
+
+        seat.post(takeSeat.url(game.id), {
+            onSuccess: handleSeatBack,
+            onNetworkError: () => handleFailure({ kind: 'take_back_offline' }),
+            onHttpException: ({ status }) =>
+                handleFailure({
+                    kind:
+                        status === 404
+                            ? 'not_found'
+                            : status === 419
+                              ? 'expired'
+                              : 'take_back_server',
+                }),
+            onCancel: () => {
+                isGivenUp = true;
+                void findOutSeat();
+            },
+            onFinish: () => {
+                clearTimeout(timer);
+
+                if (!isGivenUp) {
+                    setIsTakingBack(false);
+                }
+            },
+        }).catch(() => {
+            // Every failure is shown by the callbacks above.
+        });
+    }
+
+    function handleSeatBack(next: GameData) {
+        update(next);
+
+        if (next.results === null) {
+            setBanners(noticeOnly('taken_back'));
+        }
+
+        setFocusIds([PANEL_HEADING_ID]);
+    }
+
+    /** After a request to take the seat back that got no answer. */
+    async function findOutSeat() {
+        const latest = await fetchPosition();
+
+        if (latest !== null && !latest.seats[view.seat].heldByBot) {
+            handleSeatBack(latest);
+        } else {
+            handleUnconfirmed(unconfirmedTakeBack(latest));
+
+            if (latest !== null) {
+                update(latest);
+            }
+        }
+
+        setIsTakingBack(false);
     }
 
     /** Every move goes through here, so a double or triple press never makes a second one. */
@@ -154,7 +402,10 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
         }
 
         setPending(action);
-        setNotice(null);
+        setBanners(NO_BANNERS);
+
+        let isGivenUp = false;
+        const timer = setTimeout(http.cancel, PATIENCE);
 
         http.transform(() => ({ version: game.version, action }));
         http.submit(store(game.id), {
@@ -163,10 +414,7 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
             onNetworkError: () => handleFailure({ kind: 'offline', action }),
             onHttpException: ({ status, data }) => {
                 if (status === 409) {
-                    const latest = JSON.parse(data) as GameData;
-
-                    showPosition(latest, drawnTypes(latest.events, view.seat));
-                    setNotice({ kind: 'outdated' });
+                    showLatest(JSON.parse(data) as GameData);
                 } else if (status === 419) {
                     handleFailure({ kind: 'expired' });
                 } else if (status === 404) {
@@ -175,13 +423,47 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
                     handleFailure({ kind: 'server', action });
                 }
             },
+            onCancel: () => {
+                isGivenUp = true;
+                void findOutMove(action);
+            },
             onFinish: () => {
-                quietSince.current = performance.now();
-                setPending(null);
+                clearTimeout(timer);
+
+                if (!isGivenUp) {
+                    finishMove();
+                }
             },
         }).catch(() => {
             // Every failure is shown by the callbacks above.
         });
+    }
+
+    function finishMove() {
+        quietSince.current = performance.now();
+        setPending(null);
+
+        if (held.current !== null) {
+            update(held.current);
+            held.current = null;
+        }
+    }
+
+    /** After a move that got no answer. The server may have made it, so only the person can send it again. */
+    async function findOutMove(action: number) {
+        const latest = await fetchPosition(null);
+
+        if (latest !== null && hasMovedOn(shown.current, latest)) {
+            showLatest(latest);
+        } else {
+            handleUnconfirmed({ kind: 'offline', action });
+
+            if (latest !== null) {
+                update(latest);
+            }
+        }
+
+        finishMove();
     }
 
     function showOnBoard({ from, to }: Pick<Route, 'from' | 'to'>) {
@@ -201,13 +483,6 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
             ...(routeId === null ? [] : [routeRowId(routeId)]),
             PANEL_HEADING_ID,
         ]);
-    }
-
-    /** A key that is held down must not press whatever control comes next. */
-    function ignoreHeldEnter(event: KeyboardEvent) {
-        if (event.key === 'Enter' && event.repeat) {
-            event.preventDefault();
-        }
     }
 
     function handleEscape(event: KeyboardEvent) {
@@ -241,18 +516,10 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
     }
 
     const moves = { pending, send };
-    const status =
-        pending === null
-            ? statusOf(game)
-            : {
-                  title: 'Sending your move…',
-                  line: 'The bots play next if your turn is over.',
-              };
-    const newCount = newRouteIds(game).length;
 
     const tabs = (
         <PanelTabs
-            phase={view.phase}
+            game={game}
             isDesktop={isDesktop}
             active={tab}
             onSelect={setTab}
@@ -262,9 +529,10 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
     return (
         <main
             onKeyDownCapture={ignoreHeldEnter}
-            className="game flex h-dvh flex-col short:h-auto short:min-h-dvh"
+            {...focusFallback}
+            className="game flex h-dvh flex-col wrap-break-word short:h-auto short:min-h-dvh"
         >
-            <Head title="Game" />
+            <Head title={documentTitle(game)} />
             <a
                 href={`#${PANEL_HEADING_ID}`}
                 onClick={(event) => {
@@ -275,35 +543,33 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
             >
                 Skip to your moves
             </a>
-            <header className="flex min-h-14 shrink-0 items-center justify-between gap-4 px-4 py-1 text-white">
-                <div aria-live="polite" aria-atomic="true">
-                    <h1 className="text-base/5.5 font-semibold">
-                        {status.title}
-                    </h1>
-                    <p className="text-sm text-game-on-navy-muted">
-                        {status.line}
-                    </p>
-                    {pending === null && newCount > 0 && (
-                        <p className="sr-only">
-                            {`${plural(newCount, 'new route')} claimed.`}
-                        </p>
-                    )}
-                </div>
-                <div className="shrink-0 text-end text-sm tabular-nums lg:flex lg:gap-6 lg:text-base">
-                    <p>{plural(own.carsLeft, 'car')}</p>
-                    <p>{plural(scoreOf(game, view.seat), 'point')}</p>
-                </div>
-            </header>
+            <GameHeader
+                game={game}
+                deadline={deadline}
+                isSending={pending !== null}
+                announcements={announcements}
+                onAnnounce={announce}
+            />
             <div className="flex min-h-0 flex-1 max-lg:flex-col short:flex-none">
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col short:flex-none">
                     <Recap
                         game={game}
                         map={map}
                         rules={rules}
-                        notice={notice}
+                        banners={banners}
+                        isLost={isLost}
+                        isAsking={isAsking}
+                        isTakingBack={isTakingBack}
+                        isShowingResults={tab === 'moves'}
                         onRetry={send}
+                        onAskNow={askNow}
+                        onTakeBack={takeBackSeat}
+                        onShowResults={() => {
+                            setTab('moves');
+                            setFocusIds([PANEL_HEADING_ID]);
+                        }}
                         onDismiss={() => {
-                            setNotice(null);
+                            setBanners(NO_BANNERS);
                             setFocusIds([PANEL_HEADING_ID]);
                         }}
                         onShowLog={() => {
@@ -368,7 +634,7 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
                             'scroll-pb-24 overflow-y-auto p-4 short:h-auto short:overflow-visible',
                             isDesktop
                                 ? 'min-h-0 flex-1'
-                                : view.phase === 'finished'
+                                : isOver && (!game.isRoom || tab === 'moves')
                                   ? 'h-[60dvh]'
                                   : 'h-66',
                         )}
@@ -395,7 +661,11 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
                     );
                 }
 
-                return isChoosingTrips(view.phase) ? (
+                if (isWaiting(game) && view.phase === 'starting_trips') {
+                    return <StartingTripsWait game={game} />;
+                }
+
+                return isChoosingTrips(view.phase) && !isWaiting(game) ? (
                     <TripChooser
                         game={game}
                         map={map}
@@ -404,7 +674,12 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
                         moves={moves}
                     />
                 ) : (
-                    <DrawPanel key={game.version} game={game} moves={moves} />
+                    <DrawPanel
+                        // In a room the version changes while the person is in the middle of something.
+                        key={game.isRoom ? 'room' : game.version}
+                        game={game}
+                        moves={moves}
+                    />
                 );
             case 'routes':
                 return (
@@ -470,6 +745,16 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
                             onSelectRoute={(id) => {
                                 setRouteId(id);
                                 showOnBoard(findRoute(map, id));
+                            }}
+                            onLeave={(isOnTheWay, isUnknown) => {
+                                setIsLeaving(isOnTheWay);
+                                hasAskedToLeave.current =
+                                    isOnTheWay || isUnknown === true;
+
+                                // What became of a request to leave without an answer is not known yet.
+                                if (!isOnTheWay) {
+                                    askNow();
+                                }
                             }}
                         />
                     </div>

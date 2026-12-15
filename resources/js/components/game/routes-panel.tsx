@@ -16,6 +16,8 @@ import {
     findRoute,
     findStation,
     isChoosingTrips,
+    isSamePayment,
+    isWaiting,
     listRoutes,
     paymentLabel,
     paymentsFor,
@@ -25,6 +27,7 @@ import {
     typeName,
     unavailableReason,
 } from '@/lib/game';
+import type { Payment } from '@/lib/game';
 import { cn } from '@/lib/utils';
 import type { GameData, GameMap, Route, Rules } from '@/types/game';
 
@@ -109,15 +112,22 @@ export function RoutesPanel({
     }
 
     const { phase } = game.view;
-    const notNow = isChoosingTrips(phase)
-        ? 'Choose your trips first.'
-        : phase === 'choose_second_card'
-          ? 'You can claim routes on your next turn.'
-          : null;
+    const isWatching = isWaiting(game);
+    const notNow = isWatching
+        ? null
+        : isChoosingTrips(phase)
+          ? 'Choose your trips first.'
+          : phase === 'choose_second_card'
+            ? 'You can claim routes on your next turn.'
+            : null;
 
     return (
         <div className="flex flex-col gap-2">
-            <PanelHeading>{`Routes you can claim (${claimable.size})`}</PanelHeading>
+            <PanelHeading>
+                {isWatching
+                    ? 'Routes you can claim on your turn'
+                    : `Routes you can claim (${claimable.size})`}
+            </PanelHeading>
             {notNow !== null ? (
                 <p>{notNow}</p>
             ) : (
@@ -126,7 +136,9 @@ export function RoutesPanel({
                         <p>
                             {phase === 'finished'
                                 ? 'The game is over.'
-                                : 'You cannot pay for any route yet. Draw more cards.'}
+                                : isWatching
+                                  ? 'Wait for your turn.'
+                                  : 'You cannot pay for any route yet. Draw more cards.'}
                         </p>
                     )}
                     {list(
@@ -243,7 +255,11 @@ function RouteDetail({
     onBack: () => void;
 }) {
     const payments = paymentsFor(game.legalActions, route.id, game.view.cards);
-    const [chosenAction, setChosenAction] = useState(payments[0]?.action);
+    const [chosen, setChosen] = useState<Payment | null>(null);
+    const selected =
+        payments.find(
+            (payment) => chosen !== null && isSamePayment(payment, chosen),
+        ) ?? payments[0];
 
     return (
         <div className="flex flex-col gap-3">
@@ -279,26 +295,24 @@ function RouteDetail({
                             </legend>
                             {payments.map((payment) => (
                                 <label
-                                    key={payment.action}
+                                    key={`${payment.type}-${payment.taxis}`}
                                     className={cn(
                                         rowClass,
                                         'min-h-12 cursor-pointer',
-                                        payment.action === chosenAction &&
+                                        payment === selected &&
                                             'border-game-blue bg-game-tint',
                                     )}
                                 >
                                     <input
                                         type="radio"
                                         name="payment"
-                                        checked={
-                                            payment.action === chosenAction
-                                        }
+                                        checked={payment === selected}
                                         aria-disabled={
                                             moves.pending !== null || undefined
                                         }
                                         onChange={() => {
                                             if (moves.pending === null) {
-                                                setChosenAction(payment.action);
+                                                setChosen(payment);
                                             }
                                         }}
                                         className={cn(
@@ -314,8 +328,8 @@ function RouteDetail({
                     <StickyAction>
                         <GameButton
                             isDisabled={moves.pending !== null}
-                            isBusy={moves.pending === chosenAction}
-                            onClick={() => moves.send(chosenAction)}
+                            isBusy={moves.pending === selected.action}
+                            onClick={() => moves.send(selected.action)}
                             className="w-full"
                         >
                             Claim for{' '}

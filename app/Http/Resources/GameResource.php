@@ -16,6 +16,7 @@ use App\Game\Scoring\FinalScore;
 use App\Game\Scoring\TripCompletion;
 use App\Game\SeatView;
 use App\Game\State\SeatState;
+use App\Http\Middleware\IdentifyGuest;
 use App\Models\Game;
 use App\Models\GameEvent;
 use App\Models\GameSeat;
@@ -24,7 +25,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use LogicException;
 
 /**
- * A game as the person in it may see it. Only the fields listed here are sent.
+ * A started game as the guest who asks may see it from their seat. Only the fields listed here are sent. The events are
+ * those after the version in the query parameter "since", or else those from the guest's own last move on.
  *
  * @mixin Game
  */
@@ -41,22 +43,41 @@ class GameResource extends JsonResource
     {
         $map = app(GameMap::class);
         $state = $this->state;
+        $own = $this->seatOf(IdentifyGuest::hash($request)) ?? abort(404);
+        $since = $request->query('since') === null ? $own->acted_version : min($request->integer('since'), $this->version);
         $results = $state->phase === Phase::Finished ? FinalScore::for($map, $state) : null;
 
         return [
             'id' => $this->id,
+            'isRoom' => $this->isRoom(),
             'version' => $this->version,
-            'view' => SeatView::for($map, $state, Game::PERSON_SEAT),
-            'seats' => $this->seats->map(fn (GameSeat $seat) => ['name' => $seat->name, 'botLevel' => $seat->bot_level])->all(),
-            'legalActions' => array_map($this->action(...), app(Engine::class)->legalActions($state, Game::PERSON_SEAT)),
-            'completedTripIds' => $results === null
-                ? $this->completedTripIds($map, $state->seats[Game::PERSON_SEAT])
-                : array_merge(...array_column($results, 'completedTripIds')),
-            'events' => $this->events()->where('version', $this->version)->orderBy('sequence')->get()->map(fn (GameEvent $event) => [
-                'sequence' => $event->sequence,
-                'type' => $event->type,
-                'data' => [...$event->public, ...$event->private[Game::PERSON_SEAT] ?? []],
+            'status' => $this->status,
+            'deadline' => $this->deadline_at,
+            'serverTime' => now(),
+            'missedTurns' => $own->missed_turns,
+            'view' => SeatView::for($map, $state, $own->seat),
+            'seats' => $this->seats->map(fn (GameSeat $seat) => [
+                'name' => $seat->is($own) ? 'You' : $seat->name,
+                'botLevel' => $seat->bot_level,
+                'heldByBot' => $seat->held_by_bot,
+                'left' => $seat->left_at !== null,
             ])->all(),
+            'legalActions' => $this->isBotsTurn()
+                ? []
+                : array_map($this->action(...), app(Engine::class)->legalActions($state, $own->seat)),
+            'completedTripIds' => $results === null
+                ? $this->completedTripIds($map, $state->seats[$own->seat])
+                : array_merge(...array_column($results, 'completedTripIds')),
+            'events' => $this->events()
+                ->where('version', '>', $since)
+                ->where('version', '<=', $this->version) // The game may have moved on since it was loaded.
+                ->orderBy('sequence')
+                ->get()
+                ->map(fn (GameEvent $event) => [
+                    'sequence' => $event->sequence,
+                    'type' => $event->type,
+                    'data' => [...$event->public, ...$event->private[$own->seat] ?? []],
+                ])->all(),
             'results' => $results,
         ];
     }

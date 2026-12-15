@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers\Games;
 
-use App\Actions\Games\StartGame;
+use App\Actions\Games\CreateSoloGame;
 use App\Game\Map\GameMap;
 use App\Game\Rules;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\IdentifyGuest;
 use App\Http\Requests\Games\StoreGameRequest;
 use App\Http\Resources\GameResource;
 use App\Models\Game;
@@ -24,15 +25,11 @@ class GameController extends Controller
     }
 
     /**
-     * Start a game and remember in the session who started it.
+     * Start a game for this guest against bots.
      */
-    public function store(StoreGameRequest $request, StartGame $startGame): RedirectResponse
+    public function store(StoreGameRequest $request, CreateSoloGame $createSoloGame): RedirectResponse
     {
-        $game = $startGame->handle($request->bots());
-
-        $request->session()->push('games', $game->id);
-
-        return to_route('games.show', $game);
+        return to_route('games.show', $createSoloGame->handle($request->bots(), IdentifyGuest::hash($request)));
     }
 
     /**

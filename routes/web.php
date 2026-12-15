@@ -2,6 +2,11 @@
 
 use App\Http\Controllers\Games\GameActionController;
 use App\Http\Controllers\Games\GameController;
+use App\Http\Controllers\Games\GameSeatController;
+use App\Http\Controllers\Games\GameStateController;
+use App\Http\Controllers\Games\RoomController;
+use App\Http\Controllers\Games\RoomSeatController;
+use App\Http\Middleware\IdentifyGuest;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Route;
 
@@ -11,13 +16,28 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 });
 
-Route::get('spel', [GameController::class, 'create'])->name('games.create');
-Route::post('spel', [GameController::class, 'store'])->name('games.store');
+Route::middleware(IdentifyGuest::class)->group(function () {
+    Route::get('spel', [GameController::class, 'create'])->name('games.create');
+    Route::post('spel', [GameController::class, 'store'])->name('games.store');
 
-// An unknown game answers exactly as the policy does for a game that belongs to someone else.
-Route::middleware('can:play,game')->missing(fn () => throw (new AuthorizationException)->asNotFound())->group(function () {
-    Route::get('spel/{game}', [GameController::class, 'show'])->name('games.show');
-    Route::post('spel/{game}/actions', [GameActionController::class, 'store'])->name('games.actions.store');
+    Route::get('spel/rum', [RoomController::class, 'create'])->name('rooms.create');
+    Route::post('spel/rum', [RoomController::class, 'store'])->middleware('throttle:new-rooms')->name('rooms.store');
+
+    Route::middleware('throttle:room-codes')->missing(RoomController::unknown(...))->group(function () {
+        Route::get('spel/rum/{room:code}', [RoomController::class, 'show'])->name('rooms.show');
+        Route::post('spel/rum/{room:code}/platser', [RoomSeatController::class, 'store'])->name('rooms.seats.store');
+        Route::delete('spel/rum/{room:code}/platser/{seat}', [RoomSeatController::class, 'destroy'])->name('rooms.seats.destroy');
+        Route::post('spel/rum/{room:code}/start', [RoomController::class, 'start'])->can('host', 'room')->name('rooms.start');
+    });
+
+    // An unknown game answers exactly as the policy does for a game that belongs to someone else.
+    Route::middleware('can:play,game')->missing(fn () => throw (new AuthorizationException)->asNotFound())->group(function () {
+        Route::get('spel/{game}', [GameController::class, 'show'])->name('games.show');
+        Route::get('spel/{game}/lage', [GameStateController::class, 'show'])->middleware('throttle:game-state')->name('games.state.show');
+        Route::post('spel/{game}/actions', [GameActionController::class, 'store'])->name('games.actions.store');
+        Route::post('spel/{game}/plats', [GameSeatController::class, 'store'])->name('games.seat.store');
+        Route::delete('spel/{game}/plats', [GameSeatController::class, 'destroy'])->name('games.seat.destroy');
+    });
 });
 
 require __DIR__.'/settings.php';

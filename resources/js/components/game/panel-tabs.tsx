@@ -2,9 +2,9 @@ import { Layers, List, Route, Ticket, Trophy, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { KeyboardEvent } from 'react';
 import { focusRing } from '@/components/game/controls';
-import { isChoosingTrips } from '@/lib/game';
+import { isChoosingTrips, isWaiting } from '@/lib/game';
 import { cn } from '@/lib/utils';
-import type { Phase } from '@/types/game';
+import type { GameData } from '@/types/game';
 
 export const PANEL_ID = 'panel';
 
@@ -16,13 +16,18 @@ export function tabId(tab: Tab): string {
 }
 
 function tabsFor(
-    phase: Phase,
+    game: GameData,
     isDesktop: boolean,
 ): { tab: Tab; label: string; icon: LucideIcon }[] {
+    const { phase } = game.view;
+    // Another person can be choosing trips too. Only at the start does everyone.
+    const isChoosing =
+        phase === 'starting_trips' ||
+        (isChoosingTrips(phase) && !isWaiting(game));
     const moves =
         phase === 'finished'
             ? { label: 'Results', icon: Trophy }
-            : isChoosingTrips(phase)
+            : isChoosing
               ? { label: 'Choose', icon: Ticket }
               : { label: 'Draw', icon: Layers };
 
@@ -39,17 +44,17 @@ function tabsFor(
 }
 
 export function PanelTabs({
-    phase,
+    game,
     isDesktop,
     active,
     onSelect,
 }: {
-    phase: Phase;
+    game: GameData;
     isDesktop: boolean;
     active: Tab;
     onSelect: (tab: Tab) => void;
 }) {
-    const tabs = tabsFor(phase, isDesktop);
+    const tabs = tabsFor(game, isDesktop);
 
     function handleKeyDown(event: KeyboardEvent) {
         const index = tabs.findIndex(({ tab }) => tab === active);

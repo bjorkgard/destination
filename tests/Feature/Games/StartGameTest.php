@@ -56,6 +56,9 @@ it('sends the game, the map and the rules to the person who started it', functio
             ->component('games/show')
             ->where('game.id', $game->id)
             ->where('game.version', 1)
+            ->where('game.status', 'playing')
+            ->where('game.deadline', null)
+            ->has('game.serverTime')
             ->where('game.view.phase', 'starting_trips')
             ->where('game.seats.0.botLevel', null)
             ->where('game.seats.1.botLevel', 'easy')
@@ -87,13 +90,21 @@ it('rejects an invalid choice of bots', function (array $input, string $field) {
     'an empty level' => [['bots' => ['']], 'bots.0'],
 ]);
 
-it('returns 404 to another session', function () {
+it('sends a person who leaves a game against bots to the page for new games', function () {
     $game = $this->startGame('easy');
 
-    $this->flushSession();
+    $this->delete(route('games.seat.destroy', $game))->assertRedirectToRoute('games.create');
+});
+
+it('returns 404 to another guest', function () {
+    $game = $this->startGame('easy');
+
+    $this->actAsGuest('someone else');
 
     $this->get(route('games.show', $game))->assertNotFound();
     $this->sendAction($game, 1, 0)->assertNotFound();
+    $this->getJson(route('games.state.show', $game))->assertNotFound();
+    $this->delete(route('games.seat.destroy', $game))->assertNotFound();
     $this->postJson(route('games.actions.store', $game))->assertNotFound();
 
     expect($game->refresh()->version)->toBe(1);
@@ -102,7 +113,7 @@ it('returns 404 to another session', function () {
 it('answers the same for an unknown game as for the game of another person', function (string $method, string $route, array $headers) {
     config(['app.debug' => false]);
     $game = $this->startGame('easy');
-    $this->flushSession();
+    $this->actAsGuest('someone else');
 
     $answer = fn (string $id) => $this->call($method, route($route, $id), server: $this->transformHeadersToServerVars($headers))
         ->assertNotFound()
@@ -113,6 +124,8 @@ it('answers the same for an unknown game as for the game of another person', fun
 })->with([
     'the page' => ['GET', 'games.show'],
     'an action' => ['POST', 'games.actions.store'],
+    'the state' => ['GET', 'games.state.show'],
+    'leaving' => ['DELETE', 'games.seat.destroy'],
 ])->with([
     'as HTML' => [[]],
     'as JSON' => [['Accept' => 'application/json']],

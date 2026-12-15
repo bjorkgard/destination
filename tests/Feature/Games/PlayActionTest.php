@@ -87,9 +87,10 @@ it('keeps the stored game when a bot fails', function () {
 
     // The bots have not chosen starting trips yet, so Easy plays first and then Normal fails.
     $game = Game::factory()->withBots(BotLevel::Easy, BotLevel::Normal)->create();
+    $game->seats[0]->update(['guest_hash' => $this->guestHash('me')]);
     $before = storedGame($game);
 
-    $this->withSession(['games' => [$game->id]])->sendAction($game, 1, 0)->assertInternalServerError();
+    $this->sendAction($game, 1, 0)->assertInternalServerError();
 
     Exceptions::assertReported(fn (RuntimeException $exception) => $exception->getMessage() === 'The bot failed.');
     expect(storedGame($game))->toBe($before);

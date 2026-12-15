@@ -98,10 +98,21 @@ export type SeatResult = {
 
 export type GameData = {
     id: string;
+    /** Whether people meet in the game. It then has time limits. */
+    isRoom: boolean;
     version: number;
+    status: 'playing' | 'finished';
+    /** When the turn ends at the latest. Null when a bot is to act or there is no limit. */
+    deadline: string | null;
+    /** The clock that the deadline belongs to. */
+    serverTime: string;
+    /** Own turns in a row whose time ran out. */
+    missedTurns: number;
     view: {
         seat: number;
         phase: Phase;
+        /** Null while starting trips are chosen and after the end. */
+        activeSeat: number | null;
         turnOrder: number[];
         turnsLeft: number | null;
         faceUp: VehicleType[];
@@ -119,7 +130,13 @@ export type GameData = {
             claims: Claim[];
         }[];
     };
-    seats: { name: string; botLevel: BotLevel | null }[];
+    seats: {
+        name: string;
+        /** Null for a person, also while a bot holds their seat. */
+        botLevel: BotLevel | null;
+        heldByBot: boolean;
+        left: boolean;
+    }[];
     legalActions: LegalAction[];
     completedTripIds: string[];
     events: GameEvent[];

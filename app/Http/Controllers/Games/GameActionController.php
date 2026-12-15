@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Games;
 
 use App\Actions\Games\PlayAction;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\IdentifyGuest;
 use App\Http\Requests\Games\StoreGameActionRequest;
 use App\Http\Resources\GameResource;
 use App\Models\Game;
@@ -16,7 +17,8 @@ class GameActionController extends Controller
      */
     public function store(StoreGameActionRequest $request, Game $game, PlayAction $playAction): JsonResponse
     {
-        $played = $playAction->handle($game, $request->integer('version'), $request->integer('action'));
+        $seat = $game->seatOf(IdentifyGuest::hash($request));
+        $played = $playAction->handle($game, $seat, $request->integer('version'), $request->integer('action'));
 
         return $played === null
             ? GameResource::make($game->refresh())->response()->setStatusCode(JsonResponse::HTTP_CONFLICT)

@@ -23,7 +23,7 @@ class GameEventFactory extends Factory
             'sequence' => 1,
             'version' => 1,
             'type' => 'passed',
-            'public' => ['seat' => Game::PERSON_SEAT],
+            'public' => ['seat' => 0],
             'private' => [],
         ];
     }

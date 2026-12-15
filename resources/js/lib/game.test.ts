@@ -20,7 +20,9 @@ import {
     groupHand,
     isChoosingTrips,
     isClosedForAll,
+    isSamePayment,
     isStrayPress,
+    isWaiting,
     listRoutes,
     middleOf,
     minimumTrips,
@@ -89,10 +91,20 @@ function game(
 
     return {
         id: 'game',
+        isRoom: false,
         version: 2,
+        status: 'playing',
+        deadline: null,
+        serverTime: '2026-12-14T12:00:00.000000Z',
+        missedTurns: 0,
         seats: [
-            { name: 'You', botLevel: null },
-            { name: 'Birgitta', botLevel: 'easy' },
+            { name: 'You', botLevel: null, heldByBot: false, left: false },
+            {
+                name: 'Birgitta',
+                botLevel: 'easy',
+                heldByBot: false,
+                left: false,
+            },
         ],
         legalActions: [],
         completedTripIds: [],
@@ -102,6 +114,7 @@ function game(
         view: {
             seat: 0,
             phase: 'choose_action',
+            activeSeat: 0,
             turnOrder: [1, 0],
             turnsLeft: null,
             faceUp: [],
@@ -433,6 +446,127 @@ describe('statusOf', () => {
         expect(
             statusOf(game({ results, view: { phase: 'finished' } })),
         ).toEqual({ title: 'Game over', line });
+    });
+});
+
+describe('waiting in a room game', () => {
+    const person = { botLevel: null, heldByBot: false, left: false };
+    const seats = ['You', 'Anna', 'Bo'].map((name) => ({ name, ...person }));
+    const room = (
+        view: Partial<GameData['view']>,
+        rest: Partial<Omit<GameData, 'view'>> = {},
+    ) =>
+        game({
+            isRoom: true,
+            seats,
+            ...rest,
+            view: {
+                turnOrder: [2, 0, 1],
+                seats: [seat(), seat(), seat()],
+                ...view,
+            },
+        });
+
+    it.each<[string, GameData, string, string]>([
+        ['next', room({ activeSeat: 2 }), 'Bo is choosing', 'You are next.'],
+        [
+            'two turns away, across the end of the order',
+            room({ activeSeat: 1 }),
+            'Anna is choosing',
+            '2 turns until yours.',
+        ],
+        [
+            'last round, own turn to come',
+            room({ activeSeat: 2, turnsLeft: 2 }),
+            'Bo is choosing',
+            'You are next.',
+        ],
+        [
+            'last round, own turn over',
+            room({ activeSeat: 1, turnsLeft: 2 }),
+            'Anna is choosing',
+            'You have no more turns.',
+        ],
+        [
+            'the second card of another',
+            room({ activeSeat: 1, phase: 'choose_second_card' }),
+            'Anna is choosing',
+            '2 turns until yours.',
+        ],
+        [
+            'one person chooses starting trips',
+            room({
+                activeSeat: null,
+                phase: 'starting_trips',
+                seats: [seat(), seat(), seat({ tripCount: 0 })],
+            }),
+            'Waiting for the others',
+            'Bo is choosing trips.',
+        ],
+        [
+            'two people choose starting trips',
+            room({
+                activeSeat: null,
+                phase: 'starting_trips',
+                seats: [seat(), seat({ tripCount: 0 }), seat({ tripCount: 0 })],
+            }),
+            'Waiting for the others',
+            '2 players are choosing trips.',
+        ],
+        [
+            'a bot holds the seat',
+            room(
+                { activeSeat: 0 },
+                { seats: seats.with(0, { ...seats[0], heldByBot: true }) },
+            ),
+            'A bot has your seat',
+            'Take it back to play from your next turn.',
+        ],
+        [
+            'a bot finishes the turn after the seat was taken back',
+            room({ activeSeat: 0 }),
+            'A bot is playing your turn',
+            'You play from your next turn.',
+        ],
+    ])('%s', (_, position, title, line) => {
+        expect(statusOf(position)).toEqual({ title, line });
+    });
+
+    it('is waiting without actions, but not at the end or against bots only', () => {
+        expect(isWaiting(room({}))).toBe(true);
+        expect(isWaiting(room({}, { legalActions: [drawFirst] }))).toBe(false);
+        expect(isWaiting(room({}, { results: [] }))).toBe(false);
+        expect(isWaiting(game())).toBe(false);
+    });
+
+    it.each<[string, Partial<GameData['view']>, string]>([
+        [
+            'what it costs',
+            { activeSeat: 1, cards: ['3', '3', '3', '3', 'taxi'] },
+            'Not your turn. You need 3 Line 3 cards. You have 4, plus 1 taxi.',
+        ],
+        [
+            'the same during the second card of another',
+            { activeSeat: 1, phase: 'choose_second_card' },
+            'Not your turn. You need 3 Line 3 cards. You have 0, plus 0 taxis.',
+        ],
+        [
+            'too few cars, which no turn changes',
+            { activeSeat: 1, seats: [seat({ carsLeft: 2 }), seat(), seat()] },
+            'You need 3 cars and have 2 left.',
+        ],
+    ])('tells why a route cannot be claimed: %s', (_, view, reason) => {
+        expect(unavailableReason(routeById('a-b-a'), room(view), rules)).toBe(
+            reason,
+        );
+    });
+
+    it('finds a chosen payment again by what is paid, not by its number', () => {
+        const chosen = { action: 4, type: '1', taxis: 1 } as const;
+
+        expect(isSamePayment(chosen, { ...chosen, action: 9 })).toBe(true);
+        expect(isSamePayment(chosen, { ...chosen, taxis: 0 })).toBe(false);
+        expect(isSamePayment(chosen, { ...chosen, type: '2' })).toBe(false);
     });
 });
 

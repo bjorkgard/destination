@@ -4,6 +4,7 @@ import { PlayerMarker } from '@/components/game/badges';
 import { StartErrorBanner } from '@/components/game/banner';
 import {
     GameButton,
+    LinkButton,
     PanelHeading,
     rowNameClass,
 } from '@/components/game/controls';
@@ -16,6 +17,7 @@ import {
 import { useStartGame } from '@/hooks/use-start-game';
 import { endsLabel, findTrip, ordinal, plural, signed } from '@/lib/game';
 import { cn } from '@/lib/utils';
+import { create } from '@/routes/rooms';
 import type { GameData, GameMap, Rules, SeatResult } from '@/types/game';
 
 export function ResultsPanel({
@@ -54,18 +56,28 @@ export function ResultsPanel({
                         />
                     ))}
             </ol>
-            {error !== null && <StartErrorBanner error={error} />}
-            <GameButton
-                isBusy={isStarting}
-                onClick={() =>
-                    start(game.seats.flatMap(({ botLevel }) => botLevel ?? []))
-                }
-            >
-                {isStarting ? 'Starting…' : 'Play again'}
-            </GameButton>
-            <div className="text-center">
-                <NewGameLink>Change opponents</NewGameLink>
-            </div>
+            {game.isRoom ? (
+                <LinkButton href={create()}>New game</LinkButton>
+            ) : (
+                <>
+                    {error !== null && <StartErrorBanner error={error} />}
+                    <GameButton
+                        isBusy={isStarting}
+                        onClick={() =>
+                            start(
+                                game.seats.flatMap(
+                                    ({ botLevel }) => botLevel ?? [],
+                                ),
+                            )
+                        }
+                    >
+                        {isStarting ? 'Starting…' : 'Play again'}
+                    </GameButton>
+                    <div className="text-center">
+                        <NewGameLink>Change opponents</NewGameLink>
+                    </div>
+                </>
+            )}
         </div>
     );
 }
@@ -100,7 +112,7 @@ function SeatBlock({
                     {ordinal(result.placement)}
                 </span>
                 <PlayerMarker seat={seat} className="size-6" />
-                <span className="flex-1 font-medium">
+                <span className={cn(rowNameClass, 'font-medium')}>
                     {game.seats[seat].name}
                 </span>
                 <span className="text-xl/6.5 font-semibold">

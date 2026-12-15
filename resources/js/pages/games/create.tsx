@@ -3,6 +3,8 @@ import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { StartErrorBanner } from '@/components/game/banner';
 import { GameButton, focusRing } from '@/components/game/controls';
+import { GameTypeLinks } from '@/components/rooms/game-type-links';
+import { PageHeading } from '@/components/rooms/page-heading';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useStartGame } from '@/hooks/use-start-game';
 import { cn } from '@/lib/utils';
@@ -16,15 +18,12 @@ export default function CreateGame() {
         <main className="game min-h-dvh px-4 py-6 lg:py-16">
             <Head title="New game" />
             <div className="mx-auto flex max-w-[30rem] flex-col gap-6 rounded-lg bg-white p-4 lg:p-6">
-                <div className="flex flex-col gap-2">
-                    <h1 className="text-[1.75rem]/8.5 font-semibold">
-                        New game
-                    </h1>
-                    <p>
-                        Claim routes across Göteborg and connect the stations on
-                        your trips. You play against bots.
-                    </p>
-                </div>
+                <PageHeading>New game</PageHeading>
+                <GameTypeLinks current="bots" />
+                <p>
+                    Claim routes across Göteborg and connect the stations on
+                    your trips. You play against bots.
+                </p>
                 <fieldset className="min-w-0">
                     <legend className="mb-2 font-semibold">
                         Number of opponents

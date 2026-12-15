@@ -3,11 +3,17 @@
 namespace App\Providers;
 
 use App\Game\Map\GameMap;
+use App\Http\Middleware\IdentifyGuest;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Foundation\DevCommands;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -25,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureRateLimiting();
+        $this->configureDevCommands();
     }
 
     /**
@@ -47,5 +55,41 @@ class AppServiceProvider extends ServiceProvider
                 ->uncompromised()
             : null,
         );
+    }
+
+    /**
+     * Configure the limits for guests. The higher ones are for everyone on the same network together.
+     */
+    private function configureRateLimiting(): void
+    {
+        // Only wrong codes count, so that people in a room can load it as often as they like.
+        $isWrongCode = fn (Response $response) => $response->getStatusCode() === Response::HTTP_NOT_FOUND;
+        // A rejected name must not cost anyone a room. Laravel keeps the exception that a response was made from.
+        $isCreated = fn (Response $response) => $response->isRedirection() && ! ($response->exception ?? null);
+
+        RateLimiter::for('room-codes', fn (Request $request) => [
+            Limit::perMinute(10)->by(IdentifyGuest::hash($request))->after($isWrongCode),
+            Limit::perMinute(50)->by($request->ip())->after($isWrongCode),
+        ]);
+
+        RateLimiter::for('new-rooms', fn (Request $request) => [
+            Limit::perHour(10)->by(IdentifyGuest::hash($request))->after($isCreated),
+            Limit::perHour(50)->by($request->ip())->after($isCreated),
+        ]);
+
+        RateLimiter::for('game-state', fn (Request $request) => [
+            Limit::perMinute(180)->by(IdentifyGuest::hash($request)),
+            Limit::perMinute(1800)->by($request->ip()),
+        ]);
+    }
+
+    /**
+     * Configure what `php artisan dev` starts, besides its own commands and Reverb, which registers itself.
+     */
+    private function configureDevCommands(): void
+    {
+        // By default the worker sleeps for 3 seconds, which is longer than the pause of a bot.
+        DevCommands::artisan('queue:listen --tries=1 --timeout=0 --sleep=0.5', 'queue');
+        DevCommands::artisan('schedule:work', 'schedule');
     }
 }

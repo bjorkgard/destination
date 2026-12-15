@@ -3,7 +3,9 @@
 namespace App\Actions\Games;
 
 use App\Game\Engine;
+use App\Game\Phase;
 use App\Models\Game;
+use App\Models\GameSeat;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -15,29 +17,37 @@ final readonly class PlayAction
     ) {}
 
     /**
-     * Apply one action by the person and let the bots play until the person acts again.
+     * Apply one action by a person. Against bots only, the bots then play until the person is to act. In a room they have
+     * jobs of their own.
      *
-     * @param  int  $action  The position in the list of legal actions for the version.
-     * @return Game|null Null when the game has another version.
+     * People choose their starting trips at the same time, each from their own offer. So the version does not count
+     * then, and a person who has chosen has an outdated position instead.
+     *
+     * @param  int  $action  The position in the seat's list of legal actions for the version.
+     * @return Game|null Null when the position that the person acted on is outdated.
      *
      * @throws ValidationException
      */
-    public function handle(Game $game, int $version, int $action): ?Game
+    public function handle(Game $game, GameSeat $seat, int $version, int $action): ?Game
     {
-        return DB::transaction(function () use ($game, $version, $action) {
+        return DB::transaction(function () use ($game, $seat, $version, $action) {
             $game = Game::query()->lockForUpdate()->findOrFail($game->id);
 
-            if ($game->version !== $version) {
+            $legalActions = $game->isBotsTurn() ? [] : $this->engine->legalActions($game->state, $seat->seat);
+            $isOutdated = $game->state->phase === Phase::StartingTrips
+                ? $legalActions === []
+                : $game->version !== $version;
+
+            if ($isOutdated) {
                 return null;
             }
 
-            $chosen = $this->engine->legalActions($game->state, Game::PERSON_SEAT)[$action]
+            $chosen = $legalActions[$action]
                 ?? throw ValidationException::withMessages(['action' => __('The selected action is not possible.')]);
 
-            $game->advance($this->runBots->handle(
-                $this->engine->apply($game->state, Game::PERSON_SEAT, $chosen),
-                $game->seats->pluck('bot_level', 'seat')->filter()->all(),
-            ));
+            $game->seats->find($seat)->update(['acted_version' => $game->version, 'missed_turns' => 0]);
+            $transition = $this->engine->apply($game->state, $seat->seat, $chosen);
+            $game->advance($game->isRoom() ? $transition : $this->runBots->handle($transition, $game->botLevels()));
 
             return $game;
         });

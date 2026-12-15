@@ -20,7 +20,7 @@ class GameSeatFactory extends Factory
     {
         return [
             'game_id' => Game::factory(),
-            'seat' => Game::PERSON_SEAT,
+            'seat' => 0,
             'name' => fake()->firstName(),
             'bot_level' => null,
         ];

@@ -7,15 +7,20 @@ import {
     focusRing,
 } from '@/components/game/controls';
 import type { Moves } from '@/components/game/controls';
-import { TYPE_NAMES, canOnlyPass, plural } from '@/lib/game';
+import { TYPE_NAMES, canOnlyPass, isWaiting, plural } from '@/lib/game';
 import { cn } from '@/lib/utils';
 import type { GameData, VehicleType } from '@/types/game';
 
 const ROW_LENGTH = 5;
 
+function isOwnSecondCard(game: GameData): boolean {
+    return game.view.phase === 'choose_second_card' && !isWaiting(game);
+}
+
 export function DrawPanel({ game, moves }: { game: GameData; moves: Moves }) {
     const { view, legalActions } = game;
-    const isSecondCard = view.phase === 'choose_second_card';
+    const isWatching = isWaiting(game);
+    const isSecondCard = isOwnSecondCard(game);
 
     if (canOnlyPass(legalActions)) {
         return (
@@ -38,7 +43,11 @@ export function DrawPanel({ game, moves }: { game: GameData; moves: Moves }) {
     return (
         <div className="flex flex-col gap-3">
             <PanelHeading>
-                {isSecondCard ? 'Draw one more card' : 'Draw cards'}
+                {isWatching
+                    ? 'Draw on your turn'
+                    : isSecondCard
+                      ? 'Draw one more card'
+                      : 'Draw cards'}
             </PanelHeading>
             {view.faceUp.length === 0 ? (
                 <p>No face-up cards.</p>
@@ -54,6 +63,7 @@ export function DrawPanel({ game, moves }: { game: GameData; moves: Moves }) {
                                         action.kind === 'draw_face_up' &&
                                         action.index === index,
                                 )}
+                                isWatching={isWatching}
                                 moves={moves}
                             />
                         ) : (
@@ -73,22 +83,27 @@ export function DrawPanel({ game, moves }: { game: GameData; moves: Moves }) {
 function FaceUpCard({
     type,
     action,
+    isWatching,
     moves,
 }: {
     type: VehicleType;
     /** -1 when the card may not be taken. */
     action: number;
+    /** Whether it is the turn of another. The cards then stay easy to read, because people plan with them. */
+    isWatching: boolean;
     moves: Moves;
 }) {
     const isTaxi = type === 'taxi';
     const isLegal = action !== -1;
     const isBusy = isLegal && moves.pending === action;
     const isInactive = !isLegal || moves.pending !== null;
-    const label = isTaxi
-        ? isLegal
-            ? 'Take taxi. Uses your whole turn.'
-            : 'Taxi. First card only.'
-        : `Take ${TYPE_NAMES[type]}`;
+    const label = isWatching
+        ? `${TYPE_NAMES[type]}. Not your turn.`
+        : isTaxi
+          ? isLegal
+              ? 'Take taxi. Uses your whole turn.'
+              : 'Taxi. First card only.'
+          : `Take ${TYPE_NAMES[type]}`;
 
     return (
         <button
@@ -99,9 +114,15 @@ function FaceUpCard({
             className={cn(
                 'group flex min-h-22 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md border border-game-control bg-white text-center text-xs font-medium transition-colors hover:bg-game-tint aria-disabled:cursor-not-allowed aria-disabled:hover:bg-white',
                 focusRing,
+                isWatching && 'border-border',
             )}
         >
-            <span className="flex flex-col items-center gap-0.5 group-aria-disabled:opacity-50">
+            <span
+                className={cn(
+                    'flex flex-col items-center gap-0.5',
+                    !isWatching && 'group-aria-disabled:opacity-50',
+                )}
+            >
                 {isBusy ? (
                     <BusySpinner className="size-7" />
                 ) : (
@@ -111,7 +132,7 @@ function FaceUpCard({
             </span>
             {isTaxi && (
                 <span className="text-game-muted">
-                    {isLegal ? 'Whole turn' : 'First card only'}
+                    {isLegal || isWatching ? 'Whole turn' : 'First card only'}
                 </span>
             )}
         </button>
@@ -129,6 +150,11 @@ function DrawFromDecks({ game, moves }: { game: GameData; moves: Moves }) {
     const tripsAction = legalActions.findIndex(
         ({ kind }) => kind === 'draw_trips',
     );
+
+    // The turn can end while the question is open. It must not be there again on the next one.
+    if (question !== null && tripsAction === -1) {
+        setQuestion(null);
+    }
 
     if (question === 'asked' && tripsAction !== -1) {
         return (
@@ -176,7 +202,7 @@ function DrawFromDecks({ game, moves }: { game: GameData; moves: Moves }) {
                 // Back to where the question was asked from.
                 autoFocus={question === 'cancelled'}
                 line={
-                    view.phase === 'choose_second_card'
+                    isOwnSecondCard(game)
                         ? 'Not after a card'
                         : view.tripDeckCount > 0
                           ? 'Uses your whole turn'

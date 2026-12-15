@@ -7,6 +7,7 @@ use App\Game\Engine;
 use App\Game\Map\GameMap;
 use App\Game\SeatView;
 use App\Game\Transition;
+use LogicException;
 use Random\Randomizer;
 
 final readonly class RunBots
@@ -23,27 +24,52 @@ final readonly class RunBots
      */
     public function handle(Transition $transition, array $levels): Transition
     {
-        // Never derived from the seed of the game, because the bots could then predict the deck.
-        $random = new Randomizer;
-
         do {
             $hasActed = false;
 
             foreach ($levels as $seat => $level) {
-                $state = $transition->state;
-                $legalActions = $this->engine->legalActions($state, $seat);
-
-                if ($legalActions === []) {
-                    continue;
+                if ($this->engine->legalActions($transition->state, $seat) !== []) {
+                    $transition = $this->act($transition, $seat, $level);
+                    $hasActed = true;
                 }
-
-                $action = $level->bot()->choose(SeatView::for($this->map, $state, $seat), $legalActions, $random);
-                $next = $this->engine->apply($state, $seat, $action);
-                $transition = $transition->then($next->state, ...$next->events);
-                $hasActed = true;
             }
         } while ($hasActed);
 
         return $transition;
+    }
+
+    /**
+     * Let a bot play until the turn of the seat is over.
+     */
+    public function finishTurn(Transition $transition, int $seat, BotLevel $level): Transition
+    {
+        while ($transition->state->activeSeat === $seat) {
+            $transition = $this->act($transition, $seat, $level);
+        }
+
+        return $transition;
+    }
+
+    /**
+     * Let a bot make one action for a seat that has one to make.
+     */
+    public function act(Transition $transition, int $seat, BotLevel $level): Transition
+    {
+        $state = $transition->state;
+        $legalActions = $this->engine->legalActions($state, $seat);
+
+        if ($legalActions === []) {
+            throw new LogicException("Seat {$seat} has no action to make.");
+        }
+
+        $action = $level->bot()->choose(
+            SeatView::for($this->map, $state, $seat),
+            $legalActions,
+            // Never derived from the seed of the game, because the bots could then predict the deck.
+            new Randomizer,
+        );
+        $next = $this->engine->apply($state, $seat, $action);
+
+        return $transition->then($next->state, ...$next->events);
     }
 }

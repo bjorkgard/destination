@@ -81,6 +81,15 @@ export function routePoints(route: Route, rules: Rules): number {
     return rules.routePoints[route.length];
 }
 
+/** Whether the person can only watch in a room game. The phase is then about someone else. */
+export function isWaiting({
+    isRoom,
+    results,
+    legalActions,
+}: GameData): boolean {
+    return isRoom && results === null && legalActions.length === 0;
+}
+
 export function isChoosingTrips(phase: Phase): boolean {
     return phase === 'starting_trips' || phase === 'choose_trips';
 }
@@ -143,6 +152,11 @@ export function paymentsFor(
                 held(b.type) - held(a.type) ||
                 position(a.type) - position(b.type),
         );
+}
+
+/** The number of an action changes between versions, so a choice is known by what it pays. */
+export function isSamePayment(a: Payment, b: Payment): boolean {
+    return a.type === b.type && a.taxis === b.taxis;
 }
 
 export function paymentLabel(
@@ -266,11 +280,80 @@ export function statusOf(game: GameData): { title: string; line: string } {
         return { title: 'Game over', line: resultLine(game) };
     }
 
+    if (isWaiting(game)) {
+        return waitingStatus(game);
+    }
+
     const status = phaseStatus(view.phase, legalActions);
 
     return view.turnsLeft === null
         ? status
         : { ...status, title: 'Your last turn' };
+}
+
+function waitingStatus({ view, seats }: GameData): {
+    title: string;
+    line: string;
+} {
+    if (view.phase === 'starting_trips') {
+        const choosing = seats.filter((_, seat) => isChoosing(view, seat));
+
+        return {
+            title: 'Waiting for the others',
+            line:
+                choosing.length === 1
+                    ? `${choosing[0].name} is choosing trips.`
+                    : `${choosing.length} players are choosing trips.`,
+        };
+    }
+
+    if (seats[view.seat].heldByBot) {
+        return {
+            title: 'A bot has your seat',
+            line: 'Take it back to play from your next turn.',
+        };
+    }
+
+    if (view.activeSeat === view.seat) {
+        return {
+            title: 'A bot is playing your turn',
+            line: 'You play from your next turn.',
+        };
+    }
+
+    return {
+        title: `${seats[view.activeSeat!].name} is choosing`,
+        line: turnsLine(view),
+    };
+}
+
+/** Whether a seat has not chosen its starting trips yet. */
+export function isChoosing(view: GameData['view'], seat: number): boolean {
+    return view.seats[seat].tripCount === 0;
+}
+
+function turnsLine(view: GameData['view']): string {
+    if (!hasTurnLeft(view)) {
+        return 'You have no more turns.';
+    }
+
+    const turns = turnsUntilOwn(view);
+
+    return turns === 1 ? 'You are next.' : `${turns} turns until yours.`;
+}
+
+/** Whether the person's turn is still to come while another is to act. Only the last round has an end. */
+export function hasTurnLeft(view: GameData['view']): boolean {
+    return view.turnsLeft === null || turnsUntilOwn(view) < view.turnsLeft;
+}
+
+function turnsUntilOwn({ turnOrder, activeSeat, seat }: GameData['view']) {
+    return (
+        (turnOrder.indexOf(seat) -
+            turnOrder.indexOf(activeSeat!) +
+            turnOrder.length) %
+        turnOrder.length
+    );
 }
 
 function phaseStatus(
@@ -395,6 +478,12 @@ export function unavailableReason(
             return `Closed because ${seats[owners.get(route.parallel!)!].name} has the parallel route.`;
     }
 
+    if (isWaiting(game)) {
+        return carsLeft < route.length
+            ? carsReason(route, carsLeft)
+            : `Not your turn. ${cardsReason(route, view.cards)}`;
+    }
+
     if (isChoosingTrips(view.phase)) {
         return 'Choose your trips first.';
     }
@@ -403,16 +492,22 @@ export function unavailableReason(
         return 'Draw your second card first.';
     }
 
-    if (carsLeft < route.length) {
-        return `You need ${plural(route.length, 'car')} and have ${carsLeft} left.`;
-    }
+    return carsLeft < route.length
+        ? carsReason(route, carsLeft)
+        : cardsReason(route, view.cards);
+}
 
+function carsReason(route: Route, carsLeft: number): string {
+    return `You need ${plural(route.length, 'car')} and have ${carsLeft} left.`;
+}
+
+function cardsReason(route: Route, cards: VehicleType[]): string {
     if (route.type === null) {
         return `You need ${plural(route.length, 'card')} of one type. Taxis can replace any of them.`;
     }
 
     const held = (type: VehicleType) =>
-        view.cards.filter((card) => card === type).length;
+        cards.filter((card) => card === type).length;
 
     return `You need ${plural(route.length, `${TYPE_NAMES[route.type]} card`)}. You have ${held(route.type)}, plus ${plural(held('taxi'), 'taxi')}.`;
 }

@@ -1,5 +1,6 @@
-import type { ComponentProps, ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
+import { Link } from '@inertiajs/react';
+import type { ComponentProps, KeyboardEvent, ReactNode } from 'react';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 
@@ -17,6 +18,18 @@ export const rowClass = cn(
 /** The names in a row. With very large text they get a line of their own. */
 export const rowNameClass =
     'min-w-0 flex-1 wrap-break-word max-[20rem]:basis-full';
+
+const buttonClass = cn(
+    'h-auto min-h-11 px-4 text-base whitespace-normal shadow-none transition-colors has-[>svg]:px-4 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+    focusRing,
+);
+
+/** A key that is held down must not press whatever control comes next. */
+export function ignoreHeldEnter(event: KeyboardEvent) {
+    if (event.key === 'Enter' && event.repeat) {
+        event.preventDefault();
+    }
+}
 
 /** What the panels need to send a move. */
 export type Moves = {
@@ -47,8 +60,7 @@ export function GameButton({
             aria-disabled={isInactive || undefined}
             onClick={isInactive ? undefined : onClick}
             className={cn(
-                'h-auto min-h-11 px-4 text-base whitespace-normal shadow-none transition-colors has-[>svg]:px-4 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
-                focusRing,
+                buttonClass,
                 variant === 'ghost' && 'text-game-blue hover:text-game-blue',
                 className,
             )}
@@ -57,6 +69,19 @@ export function GameButton({
             {isBusy && <BusySpinner />}
             {children}
         </Button>
+    );
+}
+
+/** A link that is the main thing to do. */
+export function LinkButton({
+    className,
+    ...props
+}: ComponentProps<typeof Link>) {
+    return (
+        <Link
+            className={cn(buttonVariants(), buttonClass, className)}
+            {...props}
+        />
     );
 }
 
