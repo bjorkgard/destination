@@ -119,6 +119,23 @@ it('does not take an action or a state request as the address to land on', funct
     $this->post(route('site-password.store'), ['password' => 'secret'])->assertRedirect(route('home'));
 });
 
+it('lands on the page that an action came from', function () {
+    $this->delete('/spel/1/plats', headers: ['Referer' => url('/spel/1')]);
+
+    $this->post(route('site-password.store'), ['password' => 'secret'])->assertRedirect(url('/spel/1'));
+});
+
+it('does not land on another site that an action came from', function (string $referer) {
+    $this->post('/spel/rum', headers: ['Referer' => $referer]);
+
+    $this->post(route('site-password.store'), ['password' => 'secret'])->assertRedirect(route('home'));
+})->with([
+    'another host' => ['https://example.com/spel/rum/ABC234'],
+    'a host that starts the same' => ['http://localhost.example.com/spel'],
+    'another port' => ['http://localhost:8080/spel'],
+    'not an address' => ['spel/rum'],
+]);
+
 it('signs out everyone with the old password when the password changes', function () {
     config(['site.password' => 'changed']);
 

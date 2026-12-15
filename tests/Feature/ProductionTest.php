@@ -1,0 +1,47 @@
+<?php
+
+use App\Http\Controllers\SitePasswordController;
+use App\Http\Middleware\IdentifyGuest;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+
+afterEach(function () {
+    unset($_SERVER['APP_ENV'], $_SERVER['TRUSTED_PROXIES']);
+});
+
+it('sends cookies only over HTTPS and links to HTTPS in production', function (string $environment, bool $secure) {
+    // The settings come from the environment, as on the server.
+    $_SERVER['APP_ENV'] = $environment;
+    $this->refreshApplication();
+    $this->withoutVite();
+
+    $response = $this->get(route('games.create'))->assertOk();
+
+    foreach ([IdentifyGuest::COOKIE, 'XSRF-TOKEN', config('session.cookie')] as $name) {
+        expect($response->getCookie($name, decrypt: false)?->isSecure())->toBe($secure);
+    }
+
+    expect(str_starts_with(route('games.create'), 'https://'))->toBe($secure);
+})->with([
+    'production' => ['production', true],
+    'local' => ['local', false],
+]);
+
+it('takes the address of a person from the proxies in TRUSTED_PROXIES only', function (string $proxies, string $remoteAddress, string $countedAddress) {
+    $_SERVER['TRUSTED_PROXIES'] = $proxies;
+    $this->refreshApplication();
+    config(['site.password' => 'secret']);
+
+    $this->withServerVariables(['REMOTE_ADDR' => $remoteAddress])->withHeader('X-Forwarded-For', '203.0.113.7')
+        ->post(route('site-password.store'), ['password' => 'nope']);
+
+    expect(RateLimiter::attempts(SitePasswordController::limitKey($countedAddress)))->toBe(1);
+})->with([
+    'a trusted proxy' => ['10.0.0.1,10.0.0.2', '10.0.0.2', '203.0.113.7'],
+    'another address' => ['10.0.0.1', '10.0.0.9', '10.0.0.9'],
+    'no proxies' => ['', '10.0.0.1', '10.0.0.1'],
+]);
+
+it('talks to MySQL in UTC, whatever the time zone of the server', function () {
+    expect(DB::selectOne('select @@session.time_zone as zone')->zone)->toBe('+00:00');
+})->skip(fn () => DB::getDriverName() !== 'mysql', 'Needs MySQL.');

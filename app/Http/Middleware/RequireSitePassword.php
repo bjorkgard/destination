@@ -70,7 +70,8 @@ class RequireSitePassword
     }
 
     /**
-     * A page is remembered, to go back to it after the password. Requests for data and actions are not.
+     * A page is remembered, to go back to it after the password. For an action, the page of this site that it came from
+     * is remembered instead. Requests for data are not.
      */
     private function turnAway(Request $request): Response
     {
@@ -78,8 +79,12 @@ class RequireSitePassword
             abort(Response::HTTP_UNAUTHORIZED);
         }
 
+        $referer = (string) $request->headers->get('referer');
+
         if ($request->isMethod('GET')) {
             $request->session()->put('url.intended', $request->fullUrl());
+        } elseif (str_starts_with($referer, $request->getSchemeAndHttpHost().'/')) {
+            $request->session()->put('url.intended', $referer);
         }
 
         return redirect()->route('site-password.show');
