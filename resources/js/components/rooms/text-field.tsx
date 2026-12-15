@@ -58,6 +58,7 @@ export function TextField({
             </p>
             <InputError
                 id={`${id}-error`}
+                role="alert"
                 message={error}
                 className="text-game-danger dark:text-game-danger"
             />

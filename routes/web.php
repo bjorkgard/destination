@@ -6,11 +6,15 @@ use App\Http\Controllers\Games\GameSeatController;
 use App\Http\Controllers\Games\GameStateController;
 use App\Http\Controllers\Games\RoomController;
 use App\Http\Controllers\Games\RoomSeatController;
+use App\Http\Controllers\SitePasswordController;
 use App\Http\Middleware\IdentifyGuest;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
+
+Route::get('losenord', [SitePasswordController::class, 'show'])->name('site-password.show');
+Route::post('losenord', [SitePasswordController::class, 'store'])->name('site-password.store');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');

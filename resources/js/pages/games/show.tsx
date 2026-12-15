@@ -52,6 +52,7 @@ import {
     joinGames,
     unconfirmedTakeBack,
 } from '@/lib/live';
+import { reloadIfGated } from '@/lib/gate';
 import type { Banners, Failure, Notice } from '@/lib/live';
 import { cn } from '@/lib/utils';
 import { store } from '@/routes/games/actions';
@@ -264,6 +265,10 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
                         );
                     },
                     onHttpException: ({ status }) => {
+                        if (reloadIfGated(status)) {
+                            return;
+                        }
+
                         // The leave that got no answer did happen.
                         if (status === 404 && hasAskedToLeave.current) {
                             router.visit(create());
@@ -339,7 +344,11 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
         seat.post(takeSeat.url(game.id), {
             onSuccess: handleSeatBack,
             onNetworkError: () => handleFailure({ kind: 'take_back_offline' }),
-            onHttpException: ({ status }) =>
+            onHttpException: ({ status }) => {
+                if (reloadIfGated(status)) {
+                    return;
+                }
+
                 handleFailure({
                     kind:
                         status === 404
@@ -347,7 +356,8 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
                             : status === 419
                               ? 'expired'
                               : 'take_back_server',
-                }),
+                });
+            },
             onCancel: () => {
                 isGivenUp = true;
                 void findOutSeat();
@@ -413,6 +423,10 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
             onError: () => handleFailure({ kind: 'rejected' }),
             onNetworkError: () => handleFailure({ kind: 'offline', action }),
             onHttpException: ({ status, data }) => {
+                if (reloadIfGated(status)) {
+                    return;
+                }
+
                 if (status === 409) {
                     showLatest(JSON.parse(data) as GameData);
                 } else if (status === 419) {

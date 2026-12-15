@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { reloadIfGated } from '@/lib/gate';
 import { store } from '@/routes/games';
 import type { BotLevel } from '@/types/game';
 
@@ -24,6 +25,10 @@ export function useStartGame() {
             {
                 onError: () => setError('rejected'),
                 onHttpException: ({ status }) => {
+                    if (reloadIfGated(status)) {
+                        return false;
+                    }
+
                     setError(status === 419 ? 'expired' : 'server');
 
                     return false;

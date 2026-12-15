@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import type { VisitOptions } from '@inertiajs/core';
 import { useEffect, useRef, useState } from 'react';
+import { reloadIfGated } from '@/lib/gate';
 import { PATIENCE } from '@/lib/live';
 import type { RouteDefinition } from '@/wayfinder';
 
@@ -93,6 +94,10 @@ export function useVisit() {
             },
             onError: (messages) => fail({ kind: 'rejected', messages }),
             onHttpException: ({ status, headers }) => {
+                if (reloadIfGated(status)) {
+                    return false;
+                }
+
                 // An unknown room is a page too.
                 if (headers['x-inertia']) {
                     return;

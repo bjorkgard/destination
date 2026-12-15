@@ -4,6 +4,7 @@ use App\Http\Controllers\Games\RoomController;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IdentifyGuest;
+use App\Http\Middleware\RequireSitePassword;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -11,6 +12,8 @@ use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -22,10 +25,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->web(append: [
+            RequireSitePassword::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        // The password comes before everything that could answer, such as a login redirect or a missing room.
+        $middleware->appendToPriorityList(after: ShareErrorsFromSession::class, append: RequireSitePassword::class);
 
         // The limits and the policies need to know the guest.
         $middleware->prependToPriorityList(before: ThrottleRequests::class, prepend: IdentifyGuest::class);
@@ -38,4 +45,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        // Answers to errors do not pass the middleware on their way out.
+        $exceptions->respond(function (SymfonyResponse $response) {
+            if (RequireSitePassword::password() !== '') {
+                $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+            }
+
+            return $response;
+        });
     })->create();

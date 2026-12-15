@@ -20,6 +20,7 @@ void createInertiaApp({
     layout: (name) => {
         switch (true) {
             case name === 'welcome':
+            case name === 'site-password':
             case name.startsWith('games/'):
             case name.startsWith('rooms/'):
                 return null;

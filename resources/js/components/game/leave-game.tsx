@@ -6,6 +6,7 @@ import { GameButton, focusRing } from '@/components/game/controls';
 import { useVisit } from '@/hooks/use-visit';
 import type { VisitError } from '@/hooks/use-visit';
 import { isStrayPress } from '@/lib/game';
+import { reloadIfGated } from '@/lib/gate';
 import { inTime, isLeaveUnknown } from '@/lib/live';
 import { cn } from '@/lib/utils';
 import { destroy } from '@/routes/games/seat';
@@ -103,6 +104,7 @@ function LeaveQuestion({
                 .get(show.url(gameId), {
                     onCancelToken,
                     onHttpException: ({ status }) => {
+                        reloadIfGated(status);
                         hasLeft = status === 404;
                     },
                 })
