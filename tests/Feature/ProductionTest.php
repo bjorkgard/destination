@@ -28,9 +28,8 @@ it('sends cookies only over HTTPS and links to HTTPS in production', function (s
 ]);
 
 it('takes the address of a person from the proxies in TRUSTED_PROXIES only', function (string $proxies, string $remoteAddress, string $countedAddress) {
-    $_SERVER['TRUSTED_PROXIES'] = $proxies;
-    $this->refreshApplication();
-    config(['site.password' => 'secret']);
+    // Set through config, not the environment: a second boot reloads .env over $_SERVER when .env names the key.
+    config(['trustedproxy.proxies' => $proxies ?: null, 'site.password' => 'secret']);
 
     $this->withServerVariables(['REMOTE_ADDR' => $remoteAddress])->withHeader('X-Forwarded-For', '203.0.113.7')
         ->post(route('site-password.store'), ['password' => 'nope']);
