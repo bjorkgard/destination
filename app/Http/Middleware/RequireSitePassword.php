@@ -54,7 +54,7 @@ class RequireSitePassword
         return (string) config('site.password');
     }
 
-    private static function hasAccess(Request $request): bool
+    public static function hasAccess(Request $request): bool
     {
         $token = $request->cookie(self::COOKIE);
 

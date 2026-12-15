@@ -6,6 +6,7 @@ use App\Http\Middleware\RequireSitePassword;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -46,6 +47,17 @@ class SitePasswordController extends Controller
         Cookie::queue(Cookie::make(RequireSitePassword::COOKIE, RequireSitePassword::token(), RequireSitePassword::LIFETIME_MINUTES, httpOnly: true, sameSite: 'lax'));
 
         return redirect()->intended(route('home'));
+    }
+
+    /**
+     * Tell Nginx whether to open a socket: no content when the gate would let the request in, 401 otherwise. Never a
+     * redirect, and no session or cookie, since every socket connection asks.
+     */
+    public function check(Request $request): HttpResponse
+    {
+        $hasAccess = RequireSitePassword::password() === '' || RequireSitePassword::hasAccess($request);
+
+        return response()->noContent($hasAccess ? HttpResponse::HTTP_NO_CONTENT : HttpResponse::HTTP_UNAUTHORIZED);
     }
 
     public static function limitKey(string $ip): string

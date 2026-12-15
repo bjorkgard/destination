@@ -155,3 +155,39 @@ it('stops the sixth wrong try in a minute, even with the right password', functi
     $this->travel(61)->seconds();
     $this->post(route('site-password.store'), ['password' => 'secret'])->assertRedirect(route('home'));
 });
+
+it('lets a socket through with the password cookie, without a session or a cookie', function () {
+    config(['session.driver' => 'database']);
+
+    $response = $this->withCredentials()->withCookie('site_access', siteAccessCookie())
+        ->get(route('site-password.check'))->assertNoContent();
+
+    expect($response->headers->getCookies())->toBeEmpty();
+    $this->assertDatabaseCount('sessions', 0);
+});
+
+it('refuses a socket without a valid password cookie, never with a redirect', function (?string $cookie) {
+    config(['session.driver' => 'database']);
+    $this->freezeTime();
+
+    if ($cookie !== null) {
+        $this->withCredentials()->withCookie('site_access', $cookie);
+    }
+
+    $response = $this->get(route('site-password.check'))->assertUnauthorized();
+
+    expect($response->headers->getCookies())->toBeEmpty();
+    $this->assertDatabaseCount('sessions', 0);
+})->with([
+    'no cookie' => [null],
+    'a forged cookie' => fn () => time().'.'.hash_hmac('sha256', 'x', config('app.key')),
+    'an expired cookie' => fn () => siteAccessCookie(issuedAt: now()->subDays(30)->subSecond()->getTimestamp()),
+]);
+
+it('lets every socket through while the password is empty', function () {
+    config(['site.password' => '']);
+
+    $response = $this->get(route('site-password.check'))->assertNoContent();
+
+    expect($response->headers->getCookies())->toBeEmpty();
+});
