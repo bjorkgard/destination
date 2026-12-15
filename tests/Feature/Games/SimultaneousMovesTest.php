@@ -23,7 +23,7 @@ function race(Game $game, string ...$codes): array
             ->start([PHP_BINARY, 'artisan', 'tinker', '--execute', $code]);
         $waitUntil = hrtime(true) + 20e9;
 
-        while (DB::table('pg_locks')->where('granted', false)->count() < count($processes)) {
+        while (DB::table('performance_schema.data_locks')->where('lock_status', 'WAITING')->count() < count($processes)) {
             if (hrtime(true) > $waitUntil || ! end($processes)->running()) {
                 DB::rollBack();
                 throw new RuntimeException('The process never waited for the game: '.end($processes)->latestOutput());
@@ -93,7 +93,7 @@ it('lets exactly one win when a move and the end of the time meet', function (bo
             ->and($after->seats[$seat]->missed_turns)->toBe($isMoveFirst ? 0 : 1);
     });
 })->with(['move first' => true, 'time first' => false])
-    ->skip(fn () => DB::getDriverName() !== 'pgsql', 'Needs two connections to PostgreSQL.');
+    ->skip(fn () => DB::getDriverName() !== 'mysql', 'Needs two connections to MySQL.');
 
 it('lets exactly one of two simultaneous moves win', function () {
     ($this->withLastCardToDraw)(function (Game $game, int $seat) {
@@ -104,7 +104,7 @@ it('lets exactly one of two simultaneous moves win', function () {
             ->and($after->version)->toBe($game->version + 1)
             ->and($after->state->seats[$seat]->cards)->toHaveCount(6);
     });
-})->skip(fn () => DB::getDriverName() !== 'pgsql', 'Needs two connections to PostgreSQL.');
+})->skip(fn () => DB::getDriverName() !== 'mysql', 'Needs two connections to MySQL.');
 
 it('gives the last seat of a room to exactly one of two who join at once', function () {
     // Other connections see only what is stored for good, so the transaction around the test ends here.
@@ -123,7 +123,7 @@ it('gives the last seat of a room to exactly one of two who join at once', funct
         Game::query()->delete();
         DB::table('jobs')->delete();
     }
-})->skip(fn () => DB::getDriverName() !== 'pgsql', 'Needs two connections to PostgreSQL.');
+})->skip(fn () => DB::getDriverName() !== 'mysql', 'Needs two connections to MySQL.');
 
 beforeEach(function () {
     // Start a room for Anna and a bot, and let Anna draw cards until the bot is to act. Other connections see only what
@@ -173,7 +173,7 @@ it('takes a seat back after a bot has acted, not before', function () {
             ->and($game->fresh()->version)->toBe($game->version + 2)
             ->and($game->seats[0]->fresh()->held_by_bot)->toBeFalse();
     });
-})->skip(fn () => DB::getDriverName() !== 'pgsql', 'Needs two connections to PostgreSQL.');
+})->skip(fn () => DB::getDriverName() !== 'mysql', 'Needs two connections to MySQL.');
 
 it('gives a seat to a bot after a bot has acted, not before', function () {
     ($this->withBotsTurn)(function (Game $game) {
@@ -183,7 +183,7 @@ it('gives a seat to a bot after a bot has acted, not before', function () {
             ->and($game->fresh()->version)->toBe($game->version + 2)
             ->and($game->seats[0]->fresh()->left_at)->not->toBeNull();
     });
-})->skip(fn () => DB::getDriverName() !== 'pgsql', 'Needs two connections to PostgreSQL.');
+})->skip(fn () => DB::getDriverName() !== 'mysql', 'Needs two connections to MySQL.');
 
 it('lets a bot act once when two jobs for the same version meet', function () {
     ($this->withBotsTurn)(function (Game $game) {
@@ -196,4 +196,4 @@ it('lets a bot act once when two jobs for the same version meet', function () {
             ->and($game->fresh()->version)->toBe($game->version + 1)
             ->and(DB::table('jobs')->count())->toBe($queued + 1);
     });
-})->skip(fn () => DB::getDriverName() !== 'pgsql', 'Needs two connections to PostgreSQL.');
+})->skip(fn () => DB::getDriverName() !== 'mysql', 'Needs two connections to MySQL.');
