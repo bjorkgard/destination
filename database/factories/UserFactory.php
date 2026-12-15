@@ -47,6 +47,18 @@ class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the user plays under a handle with an avatar.
+     */
+    public function player(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'handle' => fake()->unique()->regexify('[a-z]{3,8}-[0-9]{2}'),
+            'handle_key' => fn (array $attributes) => Str::lower($attributes['handle']),
+            'avatar' => 'avatar-1',
+        ]);
+    }
+
+    /**
      * Indicate that the model has two-factor authentication configured.
      */
     public function withTwoFactor(): static

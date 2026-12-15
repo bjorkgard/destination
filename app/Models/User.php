@@ -24,6 +24,11 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property string|null $handle As the player typed it.
+ * @property string|null $handle_key The handle in lower case, which tells handles apart.
+ * @property string|null $avatar
+ * @property bool $profile_is_public
+ * @property Carbon|null $handle_changed_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -45,6 +50,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'profile_is_public' => 'boolean',
+            'handle_changed_at' => 'datetime',
         ];
     }
 }

@@ -6,7 +6,9 @@ use App\Enums\BotLevel;
 use App\Enums\GameStatus;
 use App\Events\GameChanged;
 use App\Game\GameEvent as EngineEvent;
+use App\Game\Map\GameMap;
 use App\Game\Phase;
+use App\Game\Scoring\FinalScore;
 use App\Game\State\GameState;
 use App\Game\Transition;
 use App\Jobs\EndTurnAtDeadline;
@@ -165,6 +167,7 @@ class Game extends Model
     public function advance(Transition $transition): void
     {
         $activeSeat = $transition->state->activeSeat;
+        $wasFinished = $this->status === GameStatus::Finished;
         $isSameTurn = $this->state !== null && $this->state->activeSeat === $activeSeat;
 
         $this->state = $transition->state;
@@ -178,6 +181,10 @@ class Game extends Model
 
         $this->version++;
         $this->save();
+
+        if ($this->status === GameStatus::Finished && ! $wasFinished) {
+            $this->recordResults();
+        }
 
         $lastSequence = (int) $this->events()->max('sequence');
 
@@ -195,6 +202,27 @@ class Game extends Model
             EndTurnAtDeadline::dispatch($this->id, $this->deadline_at)
                 ->delay($this->deadline_at->addSeconds(self::GRACE_SECONDS))
                 ->afterCommit();
+        }
+    }
+
+    /**
+     * Store the final result of every seat from the finished state, as finished when the game was last saved. A person
+     * whose seat a bot holds at the end left early.
+     */
+    public function recordResults(): void
+    {
+        foreach (FinalScore::for(app(GameMap::class), $this->state) as $result) {
+            $this->seats[$result->seat]->update([
+                'score' => $result->score,
+                'placement' => $result->placement,
+                'trips_completed' => count($result->completedTripIds),
+                'trips_missed' => count($result->missedTripIds),
+                'longest_route' => $result->longestRoute->length,
+                'cars_by_type' => $result->carsByType,
+                'claimed_routes' => $result->routeIds,
+                'left_early' => $this->seats[$result->seat]->held_by_bot,
+                'finished_at' => $this->updated_at,
+            ]);
         }
     }
 
