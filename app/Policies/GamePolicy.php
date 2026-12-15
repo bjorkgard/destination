@@ -10,7 +10,7 @@ use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 /**
- * People are guests, also when they are logged in, so the user is never asked for.
+ * A seat belongs to the guest of a browser, or to a player whichever browser they are logged in with.
  */
 class GamePolicy
 {
@@ -19,7 +19,7 @@ class GamePolicy
      */
     public function play(?User $user, Game $game): Response
     {
-        return $game->status !== GameStatus::Lobby && $this->seat($game) !== null
+        return $game->status !== GameStatus::Lobby && $this->seat($game, $user) !== null
             ? Response::allow()
             : Response::denyAsNotFound();
     }
@@ -29,7 +29,7 @@ class GamePolicy
      */
     public function host(?User $user, Game $room): Response
     {
-        return $this->seat($room)?->is_host
+        return $this->seat($room, $user)?->is_host
             ? Response::allow()
             : Response::deny(__('Only the host can do that.'));
     }
@@ -39,13 +39,13 @@ class GamePolicy
      */
     public function removeSeat(?User $user, Game $room, GameSeat $seat): Response
     {
-        return $this->seat($room)?->is($seat)
+        return $this->seat($room, $user)?->is($seat)
             ? Response::allow()
             : $this->host($user, $room);
     }
 
-    private function seat(Game $game): ?GameSeat
+    private function seat(Game $game, ?User $user): ?GameSeat
     {
-        return $game->seatOf(IdentifyGuest::hash(request()));
+        return $game->seatOf(IdentifyGuest::hash(request()), $user);
     }
 }

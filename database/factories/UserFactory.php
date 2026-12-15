@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\Avatar;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -33,7 +34,20 @@ class UserFactory extends Factory
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
+            'handle' => fake()->unique()->regexify('[a-z]{3,8}-[0-9]{2}'),
+            'avatar' => fake()->randomElement(Avatar::cases()),
         ];
+    }
+
+    /**
+     * Indicate that the account is from before handles and has none yet.
+     */
+    public function withoutHandle(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'handle' => null,
+            'avatar' => null,
+        ]);
     }
 
     /**
@@ -43,18 +57,6 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
-        ]);
-    }
-
-    /**
-     * Indicate that the user plays under a handle with an avatar.
-     */
-    public function player(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'handle' => fake()->unique()->regexify('[a-z]{3,8}-[0-9]{2}'),
-            'handle_key' => fn (array $attributes) => Str::lower($attributes['handle']),
-            'avatar' => 'avatar-1',
         ]);
     }
 

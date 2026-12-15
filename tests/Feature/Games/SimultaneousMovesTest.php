@@ -113,7 +113,7 @@ it('gives the last seat of a room to exactly one of two who join at once', funct
     try {
         $room = $this->createRoom(['Anna', 'Bo', 'Cia', 'Dag']);
         $join = fn (string $name) => "app(App\\Actions\\Games\\JoinRoom::class)->handle(
-            App\\Models\\Game::find('{$room->id}'), '{$name}', '{$this->guestHash($name)}',
+            App\\Models\\Game::find('{$room->id}'), '{$name}', '{$this->guestHash($name)}', null,
         ); echo 'done';";
 
         race($room, $join('Eva'), $join('Fia'));

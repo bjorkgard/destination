@@ -86,11 +86,11 @@ class Game extends Model
     }
 
     /**
-     * Get the seat of a guest. Those who left a running game have none.
+     * Get the seat of the guest of a browser or of the player who is logged in there. Those who left a running game have none.
      */
-    public function seatOf(string $guestHash): ?GameSeat
+    public function seatOf(string $guestHash, ?User $user): ?GameSeat
     {
-        return $this->seats->first(fn (GameSeat $seat) => $seat->guest_hash === $guestHash && $seat->left_at === null);
+        return $this->seats->first(fn (GameSeat $seat) => $seat->isOf($guestHash, $user) && $seat->left_at === null);
     }
 
     public function hasName(string $name): bool

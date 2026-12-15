@@ -1,25 +1,126 @@
 <?php
 
+use App\Models\ReleasedHandle;
+use App\Models\User;
 use Laravel\Fortify\Features;
 
 beforeEach(function () {
     $this->skipUnlessFortifyHas(Features::registration());
 });
 
-test('registration screen can be rendered', function () {
-    $response = $this->get(route('register'));
-
-    $response->assertOk();
-});
-
-test('new users can register', function () {
-    $response = $this->post(route('register.store'), [
+/**
+ * @return array<string, string>
+ */
+function registration(array $overrides = []): array
+{
+    return [
         'name' => 'Test User',
         'email' => 'test@example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
-    ]);
+        'handle' => 'Pär-1',
+        'avatar' => 'herring-gull',
+        ...$overrides,
+    ];
+}
+
+test('registration screen can be rendered', function () {
+    $response = $this->get(route('register'));
+
+    $response->assertOk()
+        ->assertInertia(fn ($page) => $page->has('avatars', 12)->where('avatars.0', ['value' => 'herring-gull', 'label' => 'Herring gull']));
+});
+
+test('new users can register', function () {
+    $response = $this->post(route('register.store'), registration());
 
     $this->assertAuthenticated();
     $response->assertRedirect(route('dashboard', absolute: false));
+    expect(User::query()->sole())
+        ->handle->toBe('Pär-1')
+        ->handle_key->toBe('pär-1')
+        ->avatar->value->toBe('herring-gull')
+        ->handle_changed_at->toBeNull();
+});
+
+test('a handle has 3 to 20 of a-z, å, ä, ö, digits and hyphens in either case', function (string $handle) {
+    $this->post(route('register.store'), registration(['handle' => $handle]))->assertSessionHasNoErrors();
+
+    expect(User::query()->sole()->handle)->toBe($handle);
+})->with([
+    'pär' => 'pär',
+    'Åsa' => 'Åsa',
+    'capitals' => 'ÄLVA-ÖÅ',
+    'digits' => '007',
+    '20 characters' => str_repeat('ö', 20),
+]);
+
+test('a handle with anything else is refused', function (string $handle) {
+    $this->post(route('register.store'), registration(['handle' => $handle]))
+        ->assertSessionHasErrors(['handle' => 'Use 3 to 20 characters: letters a to z, å, ä, ö, digits or hyphens.']);
+
+    $this->assertGuest();
+})->with([
+    'too short' => 'pä',
+    'too long' => str_repeat('a', 21),
+    'empty' => '',
+    'ä as a with a combining mark' => "pa\u{0308}r",
+    'Å as A with a combining ring' => "A\u{030A}sa",
+    'other Latin letter' => 'jørgen',
+    'accent' => 'josé',
+    'space' => 'anna b',
+    'underscore' => 'anna_b',
+    'Cyrillic look-alike' => "\u{0430}nna",
+    'full-width' => 'ａｎｎａ',
+]);
+
+test('a handle must be free regardless of case', function () {
+    User::factory()->create(['handle' => 'Pär']);
+
+    $this->post(route('register.store'), registration(['handle' => 'pÄR']))
+        ->assertSessionHasErrors(['handle' => 'That handle is taken. Choose another.']);
+
+    $this->assertGuest();
+});
+
+test('a handle that differs only by å, ä or ö is free', function () {
+    User::factory()->create(['handle' => 'par']);
+
+    $this->post(route('register.store'), registration(['handle' => 'pär']))->assertSessionHasNoErrors();
+
+    $this->assertAuthenticated();
+});
+
+test('a released handle is never free again', function () {
+    ReleasedHandle::query()->create(['key' => ReleasedHandle::keyFor('Gamla-Pär')]);
+
+    $this->post(route('register.store'), registration(['handle' => 'gamla-pär']))
+        ->assertSessionHasErrors(['handle' => 'That handle is taken. Choose another.']);
+});
+
+test('a reserved handle is refused, also with hyphens', function (string $handle) {
+    $this->post(route('register.store'), registration(['handle' => $handle]))
+        ->assertSessionHasErrors(['handle' => 'That handle is taken. Choose another.']);
+})->with(['Admin', 'ad-min', 'support', 'moderator', 'bot', 'guest', 'gast', 'spelare', 'spel', 'rum', 'losenord', 'settings', 'profil', 'dashboard']);
+
+test('a handle goes through the display name filter', function (string $handle) {
+    $this->post(route('register.store'), registration(['handle' => $handle]))
+        ->assertSessionHasErrors(['handle' => 'Choose another name.']);
+})->with(['you', 'Y-o-u', 'fuck-off']);
+
+test('an avatar from the set is required', function (?string $avatar) {
+    $this->post(route('register.store'), registration(['avatar' => $avatar]))
+        ->assertSessionHasErrors(['avatar' => 'Choose an avatar.']);
+})->with(['missing' => null, 'unknown' => 'avatar-1']);
+
+test('two people registering one handle at once get the taken message for the second, not an error', function () {
+    User::creating(function () {
+        User::flushEventListeners();
+        User::factory()->create(['handle' => 'Pär-1', 'email' => 'first@example.com']);
+    });
+
+    $this->post(route('register.store'), registration())
+        ->assertSessionHasErrors(['handle' => 'That handle is taken. Choose another.']);
+
+    $this->assertGuest();
 });

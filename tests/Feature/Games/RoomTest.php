@@ -52,14 +52,14 @@ it('replaces a token that is not one of its own', function () {
     expect($response->getCookie('guest')->getValue())->toMatch('/^[0-9a-f]{64}$/');
 });
 
-it('treats a person who is logged in as a guest', function () {
+it('seats a person who is logged in under the handle, never the name of the account', function () {
     $room = $this->createRoom(['Anna']);
 
-    $this->actingAs(User::factory()->create(['name' => 'Account name']));
+    $this->actingAs(User::factory()->create(['name' => 'Account name', 'handle' => 'Bosse']));
     assertRoomStatus($this->get(route('rooms.show', $room)), 'lobby');
-    $this->joinRoom($room, 'Bo');
+    $this->actAsGuest('Bo')->post(route('rooms.seats.store', $room))->assertSessionHasNoErrors();
 
-    expect($room->refresh()->seats->pluck('name')->all())->toBe(['Anna', 'Bo']);
+    expect($room->refresh()->seats->pluck('name')->all())->toBe(['Anna', 'Bosse']);
 });
 
 it('creates a room with a code and the host in it', function () {

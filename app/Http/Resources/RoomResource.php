@@ -24,7 +24,7 @@ class RoomResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $own = $this->seatOf(IdentifyGuest::hash($request));
+        $own = $this->seatOf(IdentifyGuest::hash($request), $request->user());
 
         return [
             'id' => $this->id,

@@ -17,7 +17,7 @@ class GameActionController extends Controller
      */
     public function store(StoreGameActionRequest $request, Game $game, PlayAction $playAction): JsonResponse
     {
-        $seat = $game->seatOf(IdentifyGuest::hash($request));
+        $seat = $game->seatOf(IdentifyGuest::hash($request), $request->user());
         $played = $playAction->handle($game, $seat, $request->integer('version'), $request->integer('action'));
 
         return $played === null

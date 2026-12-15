@@ -33,11 +33,11 @@ class RoomController extends Controller
     }
 
     /**
-     * Create a room with this guest as its host.
+     * Create a room with this guest, or the player who is logged in, as its host.
      */
     public function store(StoreRoomRequest $request, CreateRoom $createRoom): RedirectResponse
     {
-        return to_route('rooms.show', $createRoom->handle($request->validated('name'), IdentifyGuest::hash($request)));
+        return to_route('rooms.show', $createRoom->handle($request->validated('name'), IdentifyGuest::hash($request), $request->user()));
     }
 
     /**
@@ -52,7 +52,7 @@ class RoomController extends Controller
         $status = match (true) {
             $room->status !== GameStatus::Lobby => 'started',
             ! $room->isOpenRoom() => 'expired',
-            $room->seatOf(IdentifyGuest::hash($request)) !== null => 'lobby',
+            $room->seatOf(IdentifyGuest::hash($request), $request->user()) !== null => 'lobby',
             $room->seats->count() === Rules::MAX_SEATS => 'full',
             default => 'open',
         };

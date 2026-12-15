@@ -1,7 +1,9 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import { Link } from '@inertiajs/react';
+import HandleController from '@/actions/App/Http/Controllers/Settings/HandleController';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
+import { HANDLE_HELP, HandleField } from '@/components/handle-fields';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -18,9 +20,12 @@ type PageProps = {
 export default function Profile({
     mustVerifyEmail,
     status,
+    handleChangeableOn,
 }: {
     mustVerifyEmail: boolean;
     status?: string;
+    /** Null when the handle may change now. */
+    handleChangeableOn: string | null;
 }) {
     const { auth } = usePage<PageProps>().props;
 
@@ -116,6 +121,51 @@ export default function Profile({
                                     data-test="update-profile-button"
                                 >
                                     Save
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+            </div>
+
+            <div className="space-y-6">
+                <Heading
+                    variant="small"
+                    title="Handle"
+                    description="You can change your handle once every 30 days. Nobody can take your old handle, not even you."
+                />
+
+                <Form
+                    {...HandleController.update.form()}
+                    options={{
+                        preserveScroll: true,
+                    }}
+                    className="space-y-6"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <HandleField
+                                className="mt-1 block w-full"
+                                defaultValue={auth.user.handle ?? ''}
+                                required
+                                disabled={handleChangeableOn !== null}
+                                help={
+                                    handleChangeableOn === null
+                                        ? HANDLE_HELP
+                                        : `You can change your handle again on ${handleChangeableOn}.`
+                                }
+                                error={errors.handle}
+                            />
+
+                            <div className="flex items-center gap-4">
+                                <Button
+                                    disabled={
+                                        processing ||
+                                        handleChangeableOn !== null
+                                    }
+                                    data-test="update-handle-button"
+                                >
+                                    Change handle
                                 </Button>
                             </div>
                         </>

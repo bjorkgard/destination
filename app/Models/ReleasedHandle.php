@@ -32,10 +32,26 @@ class ReleasedHandle extends Model
     {
         $secret = (string) config('players.handle_hash_key');
 
-        if ($secret === '') {
+        if (trim($secret) === '') {
             throw new RuntimeException('HANDLE_HASH_KEY is not set.');
         }
 
         return hash_hmac('sha256', Str::lower($handle), $secret);
+    }
+
+    /**
+     * Keep a handle from ever being taken again. Releasing it twice changes nothing.
+     */
+    public static function release(string $handle, ?int $userId): void
+    {
+        self::query()->firstOrCreate(['key' => self::keyFor($handle)], ['user_id' => $userId]);
+    }
+
+    /**
+     * Whether a handle was given up, however it is written.
+     */
+    public static function isReleased(string $handle): bool
+    {
+        return self::query()->where('key', self::keyFor($handle))->exists();
     }
 }

@@ -17,14 +17,14 @@ use Illuminate\Support\Facades\Gate;
 class RoomSeatController extends Controller
 {
     /**
-     * Give a seat to this guest, or to a bot when the host asks. The page of the room tells when there was none to give.
+     * Give a seat to this guest or player, or to a bot when the host asks. The page of the room tells when there was none to give.
      */
     public function store(StoreRoomSeatRequest $request, Game $room, JoinRoom $joinRoom, AddBot $addBot): RedirectResponse
     {
         $bot = $request->enum('bot', BotLevel::class);
 
         if ($bot === null) {
-            $joinRoom->handle($room, $request->validated('name'), IdentifyGuest::hash($request));
+            $joinRoom->handle($room, $request->validated('name'), IdentifyGuest::hash($request), $request->user());
         } else {
             $addBot->handle($room, $bot);
         }
@@ -46,7 +46,7 @@ class RoomSeatController extends Controller
             $removeSeat->handle($room, $removed);
         }
 
-        return $removed?->guest_hash === IdentifyGuest::hash($request) && $room->seats()->whereKey($removed->id)->doesntExist()
+        return $removed?->isOf(IdentifyGuest::hash($request), $request->user()) && $room->seats()->whereKey($removed->id)->doesntExist()
             ? to_route('rooms.create')
             : to_route('rooms.show', $room);
     }

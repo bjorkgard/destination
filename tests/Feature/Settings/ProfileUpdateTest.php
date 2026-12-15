@@ -1,5 +1,8 @@
 <?php
 
+use App\Enums\GameStatus;
+use App\Models\Game;
+use App\Models\ReleasedHandle;
 use App\Models\User;
 
 test('profile page is displayed', function () {
@@ -106,6 +109,38 @@ test('user can delete their account', function () {
 
     $this->assertGuest();
     expect($user->fresh())->toBeNull();
+});
+
+test('a deleted account leaves its seats and results to the others, without its name, and its handle reserved', function () {
+    $user = User::factory()->create(['handle' => 'Borta']);
+    $other = User::factory()->create(['handle' => 'Kvar']);
+    $game = Game::factory()->create(['status' => GameStatus::Finished]);
+    $game->seats()->create(['seat' => 0, 'name' => 'Borta', 'user_id' => $user->id, 'score' => 42, 'placement' => 1]);
+    $game->seats()->create(['seat' => 1, 'name' => 'Kvar', 'user_id' => $other->id, 'score' => 30, 'placement' => 2]);
+
+    $this->actingAs($user)->delete(route('profile.destroy'), ['password' => 'password'])->assertSessionHasNoErrors();
+
+    expect($game->seats()->get()->map->only(['name', 'user_id', 'score', 'placement'])->all())->toBe([
+        ['name' => 'Former player', 'user_id' => null, 'score' => 42, 'placement' => 1],
+        ['name' => 'Kvar', 'user_id' => $other->id, 'score' => 30, 'placement' => 2],
+    ])->and(ReleasedHandle::query()->sole())->key->toBe(ReleasedHandle::keyFor('borta'))->user_id->toBeNull();
+});
+
+test('a deleted account leaves the lobbies it sat in as if it had left, and keeps started games', function () {
+    $user = User::factory()->create(['handle' => 'Borta']);
+    $lobby = Game::factory()->create(['status' => GameStatus::Lobby]);
+    $lobby->seats()->create(['seat' => 0, 'name' => 'Borta', 'user_id' => $user->id, 'is_host' => true, 'joined_at' => now()]);
+    $lobby->seats()->create(['seat' => 1, 'name' => 'Anna', 'guest_hash' => 'anna', 'joined_at' => now()]);
+    $alone = Game::factory()->create(['status' => GameStatus::Lobby]);
+    $alone->seats()->create(['seat' => 0, 'name' => 'Borta', 'user_id' => $user->id, 'is_host' => true, 'joined_at' => now()]);
+    $playing = Game::factory()->create(['status' => GameStatus::Playing]);
+    $playing->seats()->create(['seat' => 0, 'name' => 'Borta', 'user_id' => $user->id]);
+
+    $this->actingAs($user)->delete(route('profile.destroy'), ['password' => 'password'])->assertSessionHasNoErrors();
+
+    expect($lobby->seats()->get()->map->only(['name', 'seat', 'is_host'])->all())->toBe([['name' => 'Anna', 'seat' => 0, 'is_host' => true]])
+        ->and(Game::query()->find($alone->id))->toBeNull()
+        ->and($playing->seats()->sole())->name->toBe('Former player')->user_id->toBeNull();
 });
 
 test('correct password must be provided to delete account', function () {

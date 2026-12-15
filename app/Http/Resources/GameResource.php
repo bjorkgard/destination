@@ -43,7 +43,7 @@ class GameResource extends JsonResource
     {
         $map = app(GameMap::class);
         $state = $this->state;
-        $own = $this->seatOf(IdentifyGuest::hash($request)) ?? abort(404);
+        $own = $this->seatOf(IdentifyGuest::hash($request), $request->user()) ?? abort(404);
         $since = $request->query('since') === null ? $own->acted_version : min($request->integer('since'), $this->version);
         $results = $state->phase === Phase::Finished ? FinalScore::for($map, $state) : null;
 

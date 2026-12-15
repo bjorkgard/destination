@@ -2,14 +2,20 @@
 
 namespace App\Models;
 
+use App\Enums\Avatar;
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -24,20 +30,42 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
- * @property string|null $handle As the player typed it.
+ * @property string|null $handle As the player typed it. Setting it sets the key too. Null for an account from before handles.
  * @property string|null $handle_key The handle in lower case, which tells handles apart.
- * @property string|null $avatar
+ * @property Avatar|null $avatar
  * @property bool $profile_is_public
- * @property Carbon|null $handle_changed_at
+ * @property CarbonImmutable|null $handle_changed_at When the handle was last changed. Null while it is the first one.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property-read Collection<int, GameSeat> $seats
  */
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'handle', 'avatar'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+
+    public const int HANDLE_CHANGE_DAYS = 30;
+
+    /**
+     * @return HasMany<GameSeat, $this>
+     */
+    public function seats(): HasMany
+    {
+        return $this->hasMany(GameSeat::class);
+    }
+
+    /**
+     * Get the day from which the handle may change again, or null when it may change now. The days are whole days, so the
+     * change is allowed from the start of the day.
+     */
+    public function handleChangeableFrom(): ?CarbonImmutable
+    {
+        $from = $this->handle_changed_at?->startOfDay()->addDays(self::HANDLE_CHANGE_DAYS);
+
+        return $from?->isFuture() ? $from : null;
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -52,6 +80,17 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'two_factor_confirmed_at' => 'datetime',
             'profile_is_public' => 'boolean',
             'handle_changed_at' => 'datetime',
+            'avatar' => Avatar::class,
         ];
+    }
+
+    /**
+     * @return Attribute<string|null, string|null>
+     */
+    protected function handle(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value) => ['handle' => $value, 'handle_key' => $value === null ? null : Str::lower($value)],
+        );
     }
 }

@@ -12,11 +12,11 @@ it('keys a released handle by a keyed hash of its lower-case form', function () 
         ->not->toBe(ReleasedHandle::keyFor('asa-oberg'));
 });
 
-it('refuses to key a handle without a secret', function () {
-    config(['players.handle_hash_key' => '']);
+it('refuses to key a handle without a secret', function (?string $secret) {
+    config(['players.handle_hash_key' => $secret]);
 
     ReleasedHandle::keyFor('anna');
-})->throws(RuntimeException::class);
+})->with(['empty' => '', 'missing' => null, 'only whitespace' => " \t "])->throws(RuntimeException::class);
 
 it('keeps the released handle when its former owner is deleted', function () {
     $released = ReleasedHandle::factory()->create();
@@ -27,7 +27,7 @@ it('keeps the released handle when its former owner is deleted', function () {
 });
 
 it('tells handles with å, ä and ö apart from those without', function () {
-    $users = User::factory()->player()->count(2)->sequence(['handle' => 'Pär'], ['handle' => 'par'])->create();
+    $users = User::factory()->count(2)->sequence(['handle' => 'Pär'], ['handle' => 'par'])->create();
 
     expect($users->pluck('handle_key')->all())->toBe(['pär', 'par']);
 });

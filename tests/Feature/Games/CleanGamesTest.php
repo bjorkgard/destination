@@ -3,6 +3,8 @@
 use App\Enums\BotLevel;
 use App\Enums\GameStatus;
 use App\Models\Game;
+use App\Models\GameSeat;
+use Illuminate\Support\Str;
 
 beforeEach(fn () => $this->freezeSecond());
 
@@ -60,6 +62,32 @@ it('forgets who played a finished game after 90 days', function () {
     $this->get(route('games.show', $game))->assertNotFound();
 });
 
+it('records the results of finished games that have none, once', function () {
+    $game = $this->startGame('normal');
+    $this->playToTheEnd($game);
+    $recorded = $game->seats()->get()->map->only(['score', 'placement', 'claimed_routes', 'finished_at'])->all();
+    GameSeat::query()->update(['score' => null, 'placement' => null, 'claimed_routes' => null, 'finished_at' => null]);
+    $playing = $this->actAsGuest('other')->startRoom(['Anna', 'Bo']);
+
+    $this->artisan('game:clean')->assertSuccessful();
+    $this->artisan('game:clean')->assertSuccessful();
+
+    expect($game->seats()->get()->map->only(['score', 'placement', 'claimed_routes', 'finished_at'])->all())->toEqual($recorded)
+        ->and($playing->seats()->whereNotNull('placement')->exists())->toBeFalse();
+});
+
 it('is scheduled', function () {
     $this->artisan('schedule:list')->expectsOutputToContain('game:clean')->assertSuccessful();
+});
+
+it('records the results of every finished game without them, however many there are', function () {
+    $template = Game::factory()->withBots(BotLevel::Easy)->create(['status' => GameStatus::Finished]);
+    $games = collect(range(1, 1_100))->map(fn () => [...$template->getRawOriginal(), 'id' => (string) Str::ulid(), 'code' => null]);
+    $games->chunk(200)->each(fn ($chunk) => Game::query()->insert($chunk->all()));
+    $seats = $games->flatMap(fn ($game) => collect([0, 1])->map(fn ($seat) => ['game_id' => $game['id'], 'seat' => $seat, 'name' => "Seat {$seat}"]));
+    $seats->chunk(500)->each(fn ($chunk) => GameSeat::query()->insert($chunk->all()));
+
+    $this->artisan('game:clean')->assertSuccessful();
+
+    expect(GameSeat::query()->whereNull('placement')->count())->toBe(0);
 });

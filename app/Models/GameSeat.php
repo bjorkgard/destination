@@ -16,14 +16,14 @@ use Illuminate\Support\Carbon;
  * @property int $seat The number that the engine knows the seat by, from 0. It follows the order in which the seats were taken.
  * @property string $name
  * @property BotLevel|null $bot_level Null for a person.
- * @property string|null $guest_hash The hash of the token in the person's browser.
+ * @property string|null $guest_hash The hash of the token in the browser of a guest. Null for a player, who sits by the account.
  * @property bool $is_host
  * @property Carbon|null $joined_at
  * @property int $missed_turns Turns in a row whose time ran out.
  * @property bool $held_by_bot Whether a bot plays for the person.
  * @property Carbon|null $left_at When the person left for good.
  * @property int $acted_version The version of the game that the person made their last move in, or 0.
- * @property int|null $user_id The player who sat here, null for a guest or a bot.
+ * @property int|null $user_id The player who sits here, null for a guest or a bot. One account has one seat in a game at most.
  * @property int|null $score The final results, null until the game is finished.
  * @property int|null $placement From 1. Seats that tie on everything share it.
  * @property int|null $trips_completed
@@ -49,7 +49,28 @@ class GameSeat extends Model
         'Anna', 'Anders', 'Birgitta', 'Bengt', 'Elin', 'Erik', 'Ingrid', 'Johan', 'Karin', 'Lars', 'Maja', 'Nils',
     ];
 
+    /** The name of a seat whose account was deleted. */
+    public const string FORMER_PLAYER_NAME = 'Former player';
+
     public $timestamps = false;
+
+    /**
+     * Whether the seat belongs to the guest of this browser or to the player who is logged in.
+     */
+    public function isOf(string $guestHash, ?User $user): bool
+    {
+        return $this->guest_hash === $guestHash || ($user !== null && $this->user_id === $user->id);
+    }
+
+    /**
+     * Get the columns that give a new seat to the player who is logged in, or else to the guest of this browser.
+     *
+     * @return array{user_id: int}|array{guest_hash: string}
+     */
+    public static function ownerColumns(string $guestHash, ?User $user): array
+    {
+        return $user === null ? ['guest_hash' => $guestHash] : ['user_id' => $user->id];
+    }
 
     /**
      * Get the attributes that should be cast.

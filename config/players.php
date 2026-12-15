@@ -15,4 +15,19 @@ return [
 
     'handle_hash_key' => env('HANDLE_HASH_KEY'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Reserved Handles
+    |--------------------------------------------------------------------------
+    |
+    | Handles that nobody may take, because they would look like the site or
+    | like a page of it. They are compared in lower case and without hyphens.
+    |
+    */
+
+    'reserved_handles' => [
+        'admin', 'support', 'moderator', 'bot', 'guest', 'gast', 'spelare', 'spel', 'rum', 'losenord', 'settings', 'profil',
+        'dashboard',
+    ],
+
 ];

@@ -7,6 +7,7 @@ use App\Http\Controllers\Games\GameStateController;
 use App\Http\Controllers\Games\RoomController;
 use App\Http\Controllers\Games\RoomSeatController;
 use App\Http\Controllers\SitePasswordController;
+use App\Http\Middleware\EnsureHasHandle;
 use App\Http\Middleware\IdentifyGuest;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Route;
@@ -20,7 +21,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 });
 
-Route::middleware(IdentifyGuest::class)->group(function () {
+Route::middleware([IdentifyGuest::class, EnsureHasHandle::class])->group(function () {
     Route::get('spel', [GameController::class, 'create'])->name('games.create');
     Route::post('spel', [GameController::class, 'store'])->name('games.store');
 

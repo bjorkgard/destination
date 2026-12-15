@@ -19,7 +19,7 @@ class GameSeatController extends Controller
      */
     public function store(Request $request, Game $game, TakeBackSeat $takeBackSeat): JsonResponse
     {
-        return GameResource::make($takeBackSeat->handle($game, $game->seatOf(IdentifyGuest::hash($request))))->response();
+        return GameResource::make($takeBackSeat->handle($game, $game->seatOf(IdentifyGuest::hash($request), $request->user())))->response();
     }
 
     /**
@@ -27,7 +27,7 @@ class GameSeatController extends Controller
      */
     public function destroy(Request $request, Game $game, LeaveGame $leaveGame): RedirectResponse
     {
-        $leaveGame->handle($game, $game->seatOf(IdentifyGuest::hash($request)));
+        $leaveGame->handle($game, $game->seatOf(IdentifyGuest::hash($request), $request->user()));
 
         return to_route($game->isRoom() ? 'rooms.create' : 'games.create');
     }

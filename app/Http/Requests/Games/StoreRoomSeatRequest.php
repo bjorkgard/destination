@@ -27,14 +27,14 @@ class StoreRoomSeatRequest extends FormRequest
     }
 
     /**
-     * Get the validation rules that apply to the request.
+     * Get the validation rules that apply to the request. A player who is logged in plays under the handle and gives no name.
      *
      * @return array<string, array<mixed>>
      */
     public function rules(): array
     {
         return [
-            'name' => ['required_without:bot', ...$this->displayNameRules()],
+            'name' => $this->user() === null ? ['required_without:bot', ...$this->displayNameRules()] : ['exclude'],
             'bot' => ['nullable', 'prohibits:name', Rule::enum(BotLevel::class)],
         ];
     }

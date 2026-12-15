@@ -10,7 +10,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('game:clean')]
-#[Description('Delete abandoned rooms and games, and forget who played the old ones')]
+#[Description('Delete abandoned rooms and games, forget who played the old ones, and record missing results')]
 class CleanGames extends Command
 {
     private const int UNFINISHED_GAME_DAYS = 7;
@@ -19,6 +19,12 @@ class CleanGames extends Command
 
     public function handle(): int
     {
+        // A game that code from before results finished while the new code was being deployed has none yet.
+        Game::query()
+            ->where('status', GameStatus::Finished)
+            ->whereHas('seats', fn ($seats) => $seats->whereNull('placement'))
+            ->chunkById(500, fn ($games) => $games->each->recordResults());
+
         Game::query()
             ->where('status', GameStatus::Lobby)
             ->where('updated_at', '<', now()->subHours(Game::ROOM_LIFETIME_HOURS))

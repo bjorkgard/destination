@@ -1,4 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
+import { useState } from 'react';
+import { AvatarPicker, HandleField } from '@/components/handle-fields';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -8,12 +10,16 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
+import type { AvatarOption } from '@/types/player';
 
 type Props = {
     passwordRules: string;
+    avatars: AvatarOption[];
 };
 
-export default function Register({ passwordRules }: Props) {
+export default function Register({ passwordRules, avatars }: Props) {
+    const [handle, setHandle] = useState('');
+
     return (
         <>
             <Head title="Register" />
@@ -58,12 +64,29 @@ export default function Register({ passwordRules }: Props) {
                                 <InputError message={errors.email} />
                             </div>
 
+                            <HandleField
+                                required
+                                tabIndex={3}
+                                value={handle}
+                                onChange={(event) =>
+                                    setHandle(event.target.value)
+                                }
+                                error={errors.handle}
+                            />
+
+                            <AvatarPicker
+                                avatars={avatars}
+                                handle={handle}
+                                error={errors.avatar}
+                                tabIndex={4}
+                            />
+
                             <div className="grid gap-2">
                                 <Label htmlFor="password">Password</Label>
                                 <PasswordInput
                                     id="password"
                                     required
-                                    tabIndex={3}
+                                    tabIndex={5}
                                     autoComplete="new-password"
                                     name="password"
                                     placeholder="Password"
@@ -79,7 +102,7 @@ export default function Register({ passwordRules }: Props) {
                                 <PasswordInput
                                     id="password_confirmation"
                                     required
-                                    tabIndex={4}
+                                    tabIndex={6}
                                     autoComplete="new-password"
                                     name="password_confirmation"
                                     placeholder="Confirm password"
@@ -93,7 +116,7 @@ export default function Register({ passwordRules }: Props) {
                             <Button
                                 type="submit"
                                 className="mt-2 w-full"
-                                tabIndex={5}
+                                tabIndex={7}
                                 data-test="register-user-button"
                             >
                                 {processing && <Spinner />}
@@ -103,7 +126,7 @@ export default function Register({ passwordRules }: Props) {
 
                         <div className="text-center text-sm text-muted-foreground">
                             Already have an account?{' '}
-                            <TextLink href={login()} tabIndex={6}>
+                            <TextLink href={login()} tabIndex={8}>
                                 Log in
                             </TextLink>
                         </div>

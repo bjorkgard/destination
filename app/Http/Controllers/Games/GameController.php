@@ -29,7 +29,7 @@ class GameController extends Controller
      */
     public function store(StoreGameRequest $request, CreateSoloGame $createSoloGame): RedirectResponse
     {
-        return to_route('games.show', $createSoloGame->handle($request->bots(), IdentifyGuest::hash($request)));
+        return to_route('games.show', $createSoloGame->handle($request->bots(), IdentifyGuest::hash($request), $request->user()));
     }
 
     /**
