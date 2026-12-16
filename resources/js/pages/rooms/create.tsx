@@ -1,3 +1,4 @@
+import { GuideOffer, HowToPlayLink } from '@/components/game/guide-links';
 import { CardPage } from '@/components/rooms/card-page';
 import { FindRoomForm } from '@/components/rooms/find-room-form';
 import { GameTypeLinks } from '@/components/rooms/game-type-links';
@@ -20,13 +21,16 @@ export default function CreateRoom({
     suggestedName: string;
 }) {
     return (
-        <CardPage title={t('New game')}>
+        <CardPage title={t('New game')} banner={<GuideOffer />}>
             <GameTypeLinks current="friends" />
-            <p>
-                {t(
-                    'Claim routes across Göteborg and connect the stations on your trips. 2 to 5 players, each in their own browser.',
-                )}
-            </p>
+            <div className="flex flex-col gap-2">
+                <p>
+                    {t(
+                        'Claim routes across Göteborg and connect the stations on your trips. 2 to 5 players, each in their own browser.',
+                    )}
+                </p>
+                <HowToPlayLink />
+            </div>
             <section className="flex flex-col gap-4">
                 <h2 className="text-base/5.5 font-semibold">
                     {t('Create a room')}

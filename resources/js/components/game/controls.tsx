@@ -36,6 +36,13 @@ export type Moves = {
     /** The position of the action that is being sent. */
     pending: number | null;
     send: (action: number) => void;
+    /** Only in the guide, which waits for one move and sends nothing. */
+    guide?: {
+        /** The position of the action the step waits for, or null while it waits for none. */
+        expected: number | null;
+        /** Why another choice cannot be made. */
+        hint: string | null;
+    };
 };
 
 /** A button that keeps its focus while it is disabled, and shows a spinner while its own move is being sent. */

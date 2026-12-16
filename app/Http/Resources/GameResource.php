@@ -65,9 +65,9 @@ class GameResource extends JsonResource
             ])->all(),
             'legalActions' => $this->isBotsTurn()
                 ? []
-                : array_map($this->action(...), app(Engine::class)->legalActions($state, $own->seat)),
+                : array_map(self::action(...), app(Engine::class)->legalActions($state, $own->seat)),
             'completedTripIds' => $results === null
-                ? $this->completedTripIds($map, $state->seats[$own->seat])
+                ? self::completedTripIds($map, $state->seats[$own->seat])
                 : array_merge(...array_column($results, 'completedTripIds')),
             'events' => $this->events()
                 ->where('version', '>', $since)
@@ -86,7 +86,7 @@ class GameResource extends JsonResource
     /**
      * @return array<string, mixed>
      */
-    private function action(Action $action): array
+    public static function action(Action $action): array
     {
         return match (true) {
             $action instanceof KeepTrips => ['kind' => 'keep_trips', 'tripIds' => $action->tripIds],
@@ -107,7 +107,7 @@ class GameResource extends JsonResource
     /**
      * @return list<string>
      */
-    private function completedTripIds(GameMap $map, SeatState $seat): array
+    public static function completedTripIds(GameMap $map, SeatState $seat): array
     {
         $routes = array_map(fn (ClaimRoute $claim) => $map->route($claim->routeId), $seat->claims);
 

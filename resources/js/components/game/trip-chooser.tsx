@@ -34,7 +34,10 @@ export function TripChooser({
     moves: Moves;
 }) {
     const action = findKeepTripsAction(legalActions, selectedTripIds);
-    const isEnough = action !== -1;
+    // The guide allows only the trips it asks for.
+    const isEnough =
+        action !== -1 &&
+        (moves.guide === undefined || action === moves.guide.expected);
 
     return (
         <div className="flex flex-col gap-3">
@@ -64,6 +67,7 @@ export function TripChooser({
                                 )}
                             >
                                 <Checkbox
+                                    data-trip={tripId}
                                     checked={isSelected}
                                     aria-disabled={
                                         moves.pending !== null || undefined
@@ -96,6 +100,7 @@ export function TripChooser({
             </ul>
             <StickyAction>
                 <GameButton
+                    data-action={isEnough ? action : undefined}
                     isDisabled={!isEnough || moves.pending !== null}
                     isBusy={isEnough && moves.pending === action}
                     onClick={() => moves.send(action)}
@@ -110,9 +115,10 @@ export function TripChooser({
                               'Keep :count trip|Keep :count trips',
                               selectedTripIds.length,
                           )
-                        : t('Choose at least :count', {
+                        : (moves.guide?.hint ??
+                          t('Choose at least :count', {
                               count: minimumTrips(legalActions),
-                          })}
+                          }))}
                 </GameButton>
             </StickyAction>
         </div>

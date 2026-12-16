@@ -5,6 +5,7 @@ use App\Http\Controllers\Games\GameActionController;
 use App\Http\Controllers\Games\GameController;
 use App\Http\Controllers\Games\GameSeatController;
 use App\Http\Controllers\Games\GameStateController;
+use App\Http\Controllers\Games\GuideController;
 use App\Http\Controllers\Games\RoomController;
 use App\Http\Controllers\Games\RoomSeatController;
 use App\Http\Controllers\LocaleController;
@@ -27,6 +28,9 @@ Route::middleware(['auth', 'verified', EnsureHasHandle::class])->group(function 
 });
 
 Route::get('spelare/{handle}', [PlayerController::class, 'show'])->name('players.show');
+
+// Before the game routes, whose {game} would take the address. It knows no guest and stores nothing.
+Route::get('spel/sa-spelar-du', [GuideController::class, 'show'])->name('guide.show');
 
 // Not behind EnsureHasHandle, which would forget the page that was asked for. The page sends a player without a handle on.
 Route::middleware(['auth', IdentifyGuest::class])->group(function () {

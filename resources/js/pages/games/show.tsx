@@ -1,5 +1,5 @@
 import { Head, router, useHttp, useRemember } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Board } from '@/components/game/board';
 import type { BoardHandle } from '@/components/game/board';
@@ -10,6 +10,7 @@ import {
     ignoreHeldEnter,
 } from '@/components/game/controls';
 import { WashFilters } from '@/components/game/card-art';
+import { COACH_TEXT_ID, CoachBanner, stepHint } from '@/components/game/coach';
 import { DrawPanel } from '@/components/game/draw-panel';
 import { GameHeader } from '@/components/game/game-header';
 import { Hand } from '@/components/game/hand';
@@ -29,6 +30,7 @@ import { TripsPanel } from '@/components/game/trips-panel';
 import { useAnnouncements } from '@/hooks/use-announcements';
 import { useArrival } from '@/hooks/use-arrival';
 import { useFocusFallback } from '@/hooks/use-focus-fallback';
+import { rememberGuideOffered } from '@/hooks/use-guide-offer';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { useIsTimeUp } from '@/hooks/use-seconds-left';
 import { useUpdates } from '@/hooks/use-updates';
@@ -54,6 +56,19 @@ import {
     unconfirmedTakeBack,
 } from '@/lib/live';
 import { reloadIfGated } from '@/lib/gate';
+import {
+    COACH_START,
+    GUIDE_STEPS,
+    TRIP_DONE_STEP,
+    expectedAction,
+    isBotsPlaying,
+    nextBotPosition,
+    playBot,
+    pointerTargets,
+    press,
+    readOn,
+} from '@/lib/guide';
+import type { Coach, GuideScript, PointerTarget } from '@/lib/guide';
 import type { Banners, Failure, Notice } from '@/lib/live';
 import { cn } from '@/lib/utils';
 import { store } from '@/routes/games/actions';
@@ -72,7 +87,27 @@ import { t } from '@/lib/i18n';
 /** The middle of the map, where phones look after the starting trips. */
 const CENTRAL_STATION = 'brunnsparken';
 
+/** The pause before each bot action in the guide, as in a room. */
+const GUIDE_BOT_PAUSE = 1500;
+
+/** Marks the control that the guide waits for. */
+const POINTER_ATTRIBUTE = 'data-guide-pointer';
+
 type Props = { game: GameData; map: GameMap; rules: Rules };
+
+function pointerSelector(target: PointerTarget): string {
+    if ('tab' in target) {
+        return `#${tabId(target.tab)}`;
+    }
+
+    if ('trip' in target) {
+        return `[data-trip="${target.trip}"]`;
+    }
+
+    return 'routeRow' in target
+        ? `#${routeRowId(target.routeRow)}`
+        : `[data-action="${target.action}"]`;
+}
 
 function noticeOnly(notice: Notice): Banners {
     return { failure: null, notice };
@@ -93,12 +128,21 @@ export default function ShowGame(props: Props) {
     return <GameTable key={props.game.id} {...props} />;
 }
 
-function GameTable({ game: loadedGame, map, rules }: Props) {
-    // Remembered for the browser's back button, which brings back the position of the first load. The newest one counts.
-    const [rememberedGame, setGame] = useRemember(
-        loadedGame,
-        `game-${loadedGame.id}`,
+/** The game page, which the guide also uses: it then plays its script and sends nothing. */
+export function GameTable({
+    game: loadedGame,
+    map,
+    rules,
+    guide,
+}: Props & { guide?: GuideScript }) {
+    // The guide starts again at step 1 on every visit, so a page that the browser brings back must not bring back a later position.
+    const [rememberKey] = useState(() =>
+        guide === undefined
+            ? `game-${loadedGame.id}`
+            : `guide-${Math.random()}`,
     );
+    // Remembered for the browser's back button, which brings back the position of the first load. The newest one counts.
+    const [rememberedGame, setGame] = useRemember(loadedGame, rememberKey);
     const game =
         rememberedGame.version > loadedGame.version
             ? rememberedGame
@@ -123,7 +167,10 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
     const [routeId, setRouteId] = useState<string | null>(null);
     const [selectedTripIds, setSelectedTripIds] = useState<string[]>([]);
     const [shownTripId, setShownTripId] = useState<string | null>(null);
-    const [focusIds, setFocusIds] = useState<string[]>([]);
+    const [focusIds, setFocusIds] = useState<string[]>(
+        guide === undefined ? [] : [COACH_TEXT_ID],
+    );
+    const [coach, setCoach] = useState<Coach>(COACH_START);
     const board = useRef<BoardHandle>(null);
     /** The same as the game on the page, for answers that arrive before the next render. */
     const shown = useRef(game);
@@ -148,7 +195,10 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
     const deadline =
         game.deadline === null ? null : Date.parse(game.deadline) - difference;
     const { isLost, isAsking, askNow } = useUpdates({
-        gameId: game.isRoom && !isOver && !isBlocked ? game.id : null,
+        gameId:
+            guide === undefined && game.isRoom && !isOver && !isBlocked
+                ? game.id
+                : null,
         version: game.version,
         isTimeUp: useIsTimeUp(deadline),
         isPaused: pending !== null || isTakingBack || isLeaving,
@@ -193,7 +243,9 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
 
     // Everyone in the lobby comes here when the host starts the game, perhaps in the middle of a press.
     useArrival(() => {
-        if (game.isRoom) {
+        if (guide !== undefined) {
+            setFocusIds([COACH_TEXT_ID]);
+        } else if (game.isRoom) {
             quietSince.current = performance.now();
             setFocusIds([PANEL_HEADING_ID]);
         }
@@ -413,6 +465,12 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
             return;
         }
 
+        if (guide !== undefined) {
+            pressInGuide(guide, action);
+
+            return;
+        }
+
         setPending(action);
         setBanners(NO_BANNERS);
 
@@ -482,6 +540,103 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
         finishMove();
     }
 
+    /** The expected move shows its position at once; any other only shows the hint. */
+    function pressInGuide(script: GuideScript, action: number) {
+        const next = press(coach, script, action);
+
+        if (next.step === coach.step) {
+            setCoach(next);
+
+            return;
+        }
+
+        quietSince.current = performance.now();
+        handleAccepted(script.moves[coach.step].positions[0]);
+        enterStep(next, script);
+    }
+
+    /** The step text takes the focus, for the bots' turns and again when the step can be played. */
+    function enterStep(next: Coach, script: GuideScript) {
+        setCoach(next);
+        setFocusIds([COACH_TEXT_ID]);
+
+        if (isBotsPlaying(next, script)) {
+            return;
+        }
+
+        const completedTripId = shown.current.completedTripIds[0];
+
+        if (next.step === TRIP_DONE_STEP && completedTripId !== undefined) {
+            setTab('trips');
+            setShownTripId(completedTripId);
+            showOnBoard(findTrip(map, completedTripId));
+        }
+
+        if (next.step === GUIDE_STEPS) {
+            rememberGuideOffered();
+        }
+    }
+
+    function restartGuide(script: GuideScript) {
+        showPosition(
+            script.start,
+            drawnTypes(script.start.events, script.start.view.seat),
+        );
+        enterStep(COACH_START, script);
+    }
+
+    const playNextBot = useEffectEvent(() => {
+        const next = guide === undefined ? null : nextBotPosition(coach, guide);
+
+        if (guide === undefined || next === null) {
+            return;
+        }
+
+        update(next);
+
+        const after = playBot(coach);
+
+        if (isBotsPlaying(after, guide)) {
+            setCoach(after);
+        } else {
+            enterStep(after, guide);
+        }
+    });
+
+    useEffect(() => {
+        if (guide === undefined || !isBotsPlaying(coach, guide)) {
+            return;
+        }
+
+        const timer = setTimeout(playNextBot, GUIDE_BOT_PAUSE);
+
+        return () => clearTimeout(timer);
+    }, [coach, guide]);
+
+    // After every render, because the controls that it marks come and go with the panels.
+    useEffect(() => {
+        if (guide === undefined) {
+            return;
+        }
+
+        const marked = pointerTargets(coach, guide, game, {
+            tab,
+            routeId,
+            selectedTripIds,
+        }).flatMap((target) =>
+            Array.from(document.querySelectorAll(pointerSelector(target))),
+        );
+
+        marked.forEach((element) =>
+            element.setAttribute(POINTER_ATTRIBUTE, ''),
+        );
+
+        return () =>
+            marked.forEach((element) =>
+                element.removeAttribute(POINTER_ATTRIBUTE),
+            );
+    });
+
     function showOnBoard({ from, to }: Pick<Route, 'from' | 'to'>) {
         board.current?.show([findStation(map, from), findStation(map, to)]);
     }
@@ -531,7 +686,17 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
         }
     }
 
-    const moves = { pending, send };
+    const moves = {
+        pending,
+        send,
+        guide:
+            guide === undefined
+                ? undefined
+                : {
+                      expected: expectedAction(coach, guide),
+                      hint: stepHint(coach.step),
+                  },
+    };
 
     const tabs = (
         <PanelTabs
@@ -548,7 +713,11 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
             {...focusFallback}
             className="game flex h-dvh flex-col wrap-break-word short:h-auto short:min-h-dvh"
         >
-            <Head title={documentTitle(game)} />
+            <Head
+                title={
+                    guide === undefined ? documentTitle(game) : t('How to play')
+                }
+            />
             <WashFilters />
             <a
                 href={`#${PANEL_HEADING_ID}`}
@@ -569,31 +738,43 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
             />
             <div className="flex min-h-0 flex-1 max-lg:flex-col short:flex-none">
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col short:flex-none">
-                    <Recap
-                        game={game}
-                        map={map}
-                        rules={rules}
-                        banners={banners}
-                        isLost={isLost}
-                        isAsking={isAsking}
-                        isTakingBack={isTakingBack}
-                        isShowingResults={tab === 'moves'}
-                        onRetry={send}
-                        onAskNow={askNow}
-                        onTakeBack={takeBackSeat}
-                        onShowResults={() => {
-                            setTab('moves');
-                            setFocusIds([PANEL_HEADING_ID]);
-                        }}
-                        onDismiss={() => {
-                            setBanners(NO_BANNERS);
-                            setFocusIds([PANEL_HEADING_ID]);
-                        }}
-                        onShowLog={() => {
-                            setTab('players');
-                            setFocusIds([PANEL_HEADING_ID]);
-                        }}
-                    />
+                    {guide !== undefined ? (
+                        <CoachBanner
+                            coach={coach}
+                            isBotsPlaying={isBotsPlaying(coach, guide)}
+                            isWaitingForMove={
+                                guide.moves[coach.step] !== undefined
+                            }
+                            onReadOn={() => enterStep(readOn(coach), guide)}
+                            onRestart={() => restartGuide(guide)}
+                        />
+                    ) : (
+                        <Recap
+                            game={game}
+                            map={map}
+                            rules={rules}
+                            banners={banners}
+                            isLost={isLost}
+                            isAsking={isAsking}
+                            isTakingBack={isTakingBack}
+                            isShowingResults={tab === 'moves'}
+                            onRetry={send}
+                            onAskNow={askNow}
+                            onTakeBack={takeBackSeat}
+                            onShowResults={() => {
+                                setTab('moves');
+                                setFocusIds([PANEL_HEADING_ID]);
+                            }}
+                            onDismiss={() => {
+                                setBanners(NO_BANNERS);
+                                setFocusIds([PANEL_HEADING_ID]);
+                            }}
+                            onShowLog={() => {
+                                setTab('players');
+                                setFocusIds([PANEL_HEADING_ID]);
+                            }}
+                        />
+                    )}
                     <Board
                         ref={board}
                         map={map}
@@ -765,6 +946,7 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
                             game={game}
                             map={map}
                             rules={rules}
+                            isGuide={guide !== undefined}
                             onSelectRoute={(id) => {
                                 setRouteId(id);
                                 showOnBoard(findRoute(map, id));

@@ -3,6 +3,7 @@ import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { StartErrorBanner } from '@/components/game/banner';
 import { GameButton, focusRing } from '@/components/game/controls';
+import { GuideOffer, HowToPlayLink } from '@/components/game/guide-links';
 import { LanguageSwitch } from '@/components/language-switch';
 import { GameTypeLinks } from '@/components/rooms/game-type-links';
 import { PageHeading } from '@/components/rooms/page-heading';
@@ -23,13 +24,17 @@ export default function CreateGame() {
                 <LanguageSwitch className="text-white focus-visible:ring-white" />
             </div>
             <div className="mx-auto flex max-w-[30rem] flex-col gap-6 rounded-lg bg-white p-4 lg:p-6">
+                <GuideOffer />
                 <PageHeading>{t('New game')}</PageHeading>
                 <GameTypeLinks current="bots" />
-                <p>
-                    {t(
-                        'Claim routes across Göteborg and connect the stations on your trips. You play against bots.',
-                    )}
-                </p>
+                <div className="flex flex-col gap-2">
+                    <p>
+                        {t(
+                            'Claim routes across Göteborg and connect the stations on your trips. You play against bots.',
+                        )}
+                    </p>
+                    <HowToPlayLink />
+                </div>
                 <fieldset className="min-w-0">
                     <legend className="mb-2 font-semibold">
                         {t('Number of opponents')}

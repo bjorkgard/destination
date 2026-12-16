@@ -116,6 +116,7 @@ function FaceUpCard({
     return (
         <button
             type="button"
+            data-action={isLegal ? action : undefined}
             aria-label={label}
             aria-disabled={isInactive || undefined}
             onClick={isInactive ? undefined : () => moves.send(action)}
@@ -205,6 +206,7 @@ function DrawFromDecks({ game, moves }: { game: GameData; moves: Moves }) {
         <div className="grid grid-cols-2 gap-2">
             <DeckButton
                 title={t('Draw from deck')}
+                action={blindAction}
                 line={
                     view.deckCount > 0
                         ? tc(
@@ -225,6 +227,7 @@ function DrawFromDecks({ game, moves }: { game: GameData; moves: Moves }) {
             />
             <DeckButton
                 title={t('Draw trips')}
+                action={tripsAction}
                 // Back to where the question was asked from.
                 autoFocus={question === 'cancelled'}
                 line={
@@ -236,7 +239,12 @@ function DrawFromDecks({ game, moves }: { game: GameData; moves: Moves }) {
                 }
                 isLegal={tripsAction !== -1}
                 isSending={moves.pending !== null}
-                onClick={() => setQuestion('asked')}
+                // The guide shows its hint instead of the question.
+                onClick={() =>
+                    moves.guide === undefined
+                        ? setQuestion('asked')
+                        : moves.send(tripsAction)
+                }
             />
         </div>
     );
@@ -264,6 +272,7 @@ function DrawTripsQuestion() {
 
 function DeckButton({
     title,
+    action,
     line,
     isLegal,
     isBusy,
@@ -272,6 +281,8 @@ function DeckButton({
     onClick,
 }: {
     title: string;
+    /** -1 when it may not be drawn. */
+    action: number;
     line: string;
     isLegal: boolean;
     isBusy?: boolean;
@@ -282,6 +293,7 @@ function DeckButton({
     return (
         <GameButton
             variant="outline"
+            data-action={isLegal ? action : undefined}
             autoFocus={autoFocus}
             isDisabled={!isLegal || isSending}
             isBusy={isBusy}

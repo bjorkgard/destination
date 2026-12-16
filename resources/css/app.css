@@ -224,6 +224,17 @@ html:has(.game) {
     }
 }
 
+/* The guide's pointer to the control it waits for. Dashed, so that it differs from the focus ring. Outside the layers, as outline-none would win. */
+[data-guide-pointer] {
+    outline: 3px dashed var(--color-game-blue);
+    outline-offset: 4px;
+}
+
+/* The tab bar scrolls sideways and would cut off an outline outside the tab. */
+[role='tab'][data-guide-pointer] {
+    outline-offset: -4px;
+}
+
 /* Outside the layers, because the utilities layer would win over it. */
 @media (prefers-reduced-motion: reduce) {
     .game *,

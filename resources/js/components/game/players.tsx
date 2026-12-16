@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Bot, Check } from 'lucide-react';
 import { PlayerMarker } from '@/components/game/badges';
+import { HowToPlayLink } from '@/components/game/guide-links';
 import {
     PanelHeading,
     focusRing,
@@ -152,12 +153,15 @@ export function EventLog({
     game,
     map,
     rules,
+    isGuide = false,
     onSelectRoute,
     onLeave,
 }: {
     game: GameData;
     map: GameMap;
     rules: Rules;
+    /** The guide has its own way out, and no address to come back to. */
+    isGuide?: boolean;
     onSelectRoute: (routeId: string) => void;
     onLeave: (isLeaving: boolean, isUnknown?: boolean) => void;
 }) {
@@ -195,20 +199,25 @@ export function EventLog({
                     ))}
                 </ol>
             )}
-            <div className="border-t border-border pt-2 text-sm">
-                {game.isRoom && game.results === null ? (
-                    <LeaveGame gameId={game.id} onLeave={onLeave} />
-                ) : (
-                    <NewGameLink isRoom={game.isRoom}>
-                        {t('New game')}
-                    </NewGameLink>
-                )}
-                {!game.isRoom && (
-                    <p className="text-game-muted">
-                        {t('This game stays at its current address.')}
-                    </p>
-                )}
-            </div>
+            {!isGuide && (
+                <div className="border-t border-border pt-2 text-sm">
+                    {game.isRoom && game.results === null ? (
+                        <LeaveGame gameId={game.id} onLeave={onLeave} />
+                    ) : (
+                        <div className="flex flex-col items-start">
+                            <NewGameLink isRoom={game.isRoom}>
+                                {t('New game')}
+                            </NewGameLink>
+                            <HowToPlayLink />
+                        </div>
+                    )}
+                    {!game.isRoom && (
+                        <p className="text-game-muted">
+                            {t('This game stays at its current address.')}
+                        </p>
+                    )}
+                </div>
+            )}
         </>
     );
 }

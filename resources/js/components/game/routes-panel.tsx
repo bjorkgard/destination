@@ -341,6 +341,7 @@ function RouteDetail({
                     )}
                     <StickyAction>
                         <GameButton
+                            data-action={selected.action}
                             isDisabled={moves.pending !== null}
                             isBusy={moves.pending === selected.action}
                             onClick={() => moves.send(selected.action)}

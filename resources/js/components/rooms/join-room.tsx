@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { GuideOffer } from '@/components/game/guide-links';
 import { CardPage } from '@/components/rooms/card-page';
 import { NameForm } from '@/components/rooms/name-form';
 import { RoomCode } from '@/components/rooms/room-code';
@@ -46,7 +47,12 @@ export function JoinRoom({
                     {t('Join room')} <RoomCode code={code} />
                 </>
             }
-            banner={banner}
+            banner={
+                <>
+                    <GuideOffer />
+                    {banner}
+                </>
+            }
         >
             <section>
                 <h2 className="text-base/5.5 font-semibold">

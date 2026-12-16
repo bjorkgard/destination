@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { rememberGuideOffered } from '@/hooks/use-guide-offer';
 import { reloadIfGated } from '@/lib/gate';
 import { store } from '@/routes/games';
 import type { BotLevel } from '@/types/game';
@@ -18,6 +19,7 @@ export function useStartGame() {
 
         setError(null);
         setIsStarting(true);
+        rememberGuideOffered();
 
         router.post(
             store(),

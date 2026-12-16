@@ -6,6 +6,7 @@ import type { VisitErrorTexts } from '@/components/game/banner';
 import { GameButton } from '@/components/game/controls';
 import InputError from '@/components/input-error';
 import { TextField } from '@/components/rooms/text-field';
+import { rememberGuideOffered } from '@/hooks/use-guide-offer';
 import { useVisit } from '@/hooks/use-visit';
 import type { VisitError } from '@/hooks/use-visit';
 import type { User } from '@/types';
@@ -38,6 +39,8 @@ export function NameForm({
 
     function handleSubmit(event: FormEvent) {
         event.preventDefault();
+        // Creating or joining a room is a first game too.
+        rememberGuideOffered();
         visit('name', route, {
             data: typeof handle === 'string' ? {} : { name },
             findOut,
