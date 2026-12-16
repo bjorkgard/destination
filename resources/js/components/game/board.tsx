@@ -3,6 +3,8 @@ import type { LucideIcon } from 'lucide-react';
 import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent, Ref } from 'react';
 import {
+    AreaLabels,
+    Land,
     RouteBadge,
     RouteMarks,
     RouteShape,
@@ -231,6 +233,8 @@ export function Board({
                         onClick={handleTap}
                         className="m-auto shrink-0 select-none"
                     >
+                        <Land map={map} />
+                        {!isOverview && <AreaLabels />}
                         {map.routes.map((route) => (
                             <RouteMarks
                                 key={route.id}

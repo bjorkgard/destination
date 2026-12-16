@@ -9,6 +9,7 @@ import {
     PanelHeading,
     ignoreHeldEnter,
 } from '@/components/game/controls';
+import { WashFilters } from '@/components/game/card-art';
 import { DrawPanel } from '@/components/game/draw-panel';
 import { GameHeader } from '@/components/game/game-header';
 import { Hand } from '@/components/game/hand';
@@ -548,6 +549,7 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
             className="game flex h-dvh flex-col wrap-break-word short:h-auto short:min-h-dvh"
         >
             <Head title={documentTitle(game)} />
+            <WashFilters />
             <a
                 href={`#${PANEL_HEADING_ID}`}
                 onClick={(event) => {

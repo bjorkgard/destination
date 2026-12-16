@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { TypeBadge } from '@/components/game/badges';
+import { CardArt } from '@/components/game/card-art';
 import {
     BusySpinner,
     GameButton,
@@ -119,29 +120,39 @@ function FaceUpCard({
             aria-disabled={isInactive || undefined}
             onClick={isInactive ? undefined : () => moves.send(action)}
             className={cn(
-                'group flex min-h-22 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md border border-game-control bg-white text-center text-xs font-medium transition-colors hover:bg-game-tint aria-disabled:cursor-not-allowed aria-disabled:hover:bg-white',
+                'group flex min-h-22 min-w-0 flex-col justify-center gap-1 rounded-md border border-game-control bg-white p-1 text-center text-xs font-medium transition-colors hover:bg-game-tint aria-disabled:cursor-not-allowed aria-disabled:hover:bg-white',
                 focusRing,
                 isWatching && 'border-border',
             )}
         >
             <span
                 className={cn(
-                    'flex flex-col items-center gap-0.5',
+                    'flex flex-col gap-1',
                     !isWatching && 'group-aria-disabled:opacity-50',
                 )}
             >
-                {isBusy ? (
-                    <BusySpinner className="size-7" />
-                ) : (
-                    <TypeBadge type={type} />
-                )}
-                {typeName(type)}
+                <span className="relative">
+                    <CardArt type={type} isFront className="h-[44px] w-full" />
+                    {isBusy ? (
+                        <span className="absolute end-1 top-1 rounded-sm bg-white">
+                            <BusySpinner className="size-5.5" />
+                        </span>
+                    ) : (
+                        <TypeBadge
+                            type={type}
+                            isOnBoard
+                            className="absolute end-1 top-1 size-5.5"
+                        />
+                    )}
+                </span>
+                {/* The taxi shows its rule instead, so that the card keeps its height. The label names it. */}
+                {!isTaxi && typeName(type)}
             </span>
             {isTaxi && (
-                <span className="text-game-muted">
+                <span className="text-xs/3.5 text-game-muted">
                     {isLegal || isWatching
                         ? t('Whole turn')
-                        : t('First card only')}
+                        : t('1st card only')}
                 </span>
             )}
         </button>

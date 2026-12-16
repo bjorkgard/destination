@@ -7,6 +7,7 @@ import {
     typeColor,
 } from '@/components/game/badges';
 import { findStation, parallelSide, routeLine } from '@/lib/game';
+import { LAND, PARKS, shapePath } from '@/lib/land';
 import type { GameMap, Route, Station, Trip } from '@/types/game';
 
 /** The space that a route leaves free at each station, in board units like everything here. */
@@ -30,6 +31,48 @@ type RouteProps = {
     map: GameMap;
     parallelShift: number;
 };
+
+/** Land and parks over the water of the background. The stroke softens the corners. */
+export function Land({ map }: { map: GameMap }) {
+    return (
+        <g aria-hidden strokeWidth={6} strokeLinejoin="round">
+            {LAND.map((shape, index) => (
+                <path
+                    key={index}
+                    d={shapePath(shape, map)}
+                    className="fill-board-land stroke-board-land"
+                />
+            ))}
+            {PARKS.map((shape, index) => (
+                <path
+                    key={index}
+                    d={shapePath(shape, map)}
+                    className="fill-board-park stroke-board-park"
+                />
+            ))}
+        </g>
+    );
+}
+
+/** Proper names, the same in every language. */
+export function AreaLabels() {
+    return (
+        <g aria-hidden fontSize={16} className="fill-game-on-navy-muted">
+            <text x={250} y={446} textAnchor="middle" letterSpacing="0.05em">
+                Göta älv
+            </text>
+            <text
+                x={220}
+                y={120}
+                textAnchor="middle"
+                fontWeight={600}
+                letterSpacing="0.15em"
+            >
+                HISINGEN
+            </text>
+        </g>
+    );
+}
 
 /** Turns the x axis along the route, with the first car at 0. */
 function AlongRoute({
@@ -157,6 +200,7 @@ const BADGE_PLACES: Record<string, number> = {
     'lundbystrand-hjalmar-brantingsplatsen': 0.66,
     'hjalmar-brantingsplatsen-brunnsparken-b': 0.52,
     'linneplatsen-vasaplatsen': 0.3,
+    'jarntorget-brunnsparken-a': 0.45,
 };
 
 /** The type of an open route, or the owner of a claimed one. */
