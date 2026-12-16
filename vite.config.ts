@@ -72,6 +72,8 @@ export default defineConfig({
         ignorePatterns: [
             '.github/**',
             'composer.json',
+            'resources/maps/goteborg-geometry.json',
+            'tests/Fixtures/maps/goteborg-tracks.json',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
         ],
