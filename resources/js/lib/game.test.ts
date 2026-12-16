@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import type {
     GameData,
     GameEvent,
@@ -31,7 +31,6 @@ import {
     parallelSide,
     paymentLabel,
     paymentsFor,
-    plural,
     recapEvent,
     routeLine,
     routePoints,
@@ -41,8 +40,14 @@ import {
     signed,
     statusOf,
     typeName,
+    typeNameInSentence,
     unavailableReason,
 } from './game';
+import { setLocaleFrom } from './i18n';
+
+beforeAll(() =>
+    setLocaleFrom({ locale: 'en', translations: { locale: 'en', texts: {} } }),
+);
 
 /** Not the numbers of the real game, so that a copy of those in the code fails. */
 const rules: Rules = {
@@ -842,16 +847,6 @@ describe('labels', () => {
         expect(routePoints(routeById('b-c'), rules)).toBe(2);
     });
 
-    it.each([
-        [1, '1 point'],
-        [0, '0 points'],
-        [2, '2 points'],
-        [-1, '−1 point'],
-        [-4, '−4 points'],
-    ])('plural of %i', (count, label) => {
-        expect(plural(count, 'point')).toBe(label);
-    });
-
     it('names placements, types and ends', () => {
         expect([1, 2, 3, 4, 5].map(ordinal)).toEqual([
             '1st',
@@ -873,5 +868,23 @@ describe('labels', () => {
 describe('signed', () => {
     it('uses a real minus sign', () => {
         expect([signed(-3), signed(0), signed(4)]).toEqual(['−3', '0', '4']);
+    });
+});
+
+describe('typeNameInSentence', () => {
+    it('writes the name in lower case in Swedish only', () => {
+        setLocaleFrom({
+            locale: 'sv',
+            translations: { locale: 'sv', texts: { Bike: 'Cykel' } },
+        });
+
+        expect(typeNameInSentence('bike')).toBe('cykel');
+
+        setLocaleFrom({
+            locale: 'en',
+            translations: { locale: 'en', texts: {} },
+        });
+
+        expect(typeNameInSentence('bike')).toBe('Bike');
     });
 });

@@ -4,6 +4,7 @@ use App\Http\Controllers\Games\RoomController;
 use App\Http\Controllers\SitePasswordController;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\HandleLocale;
 use App\Http\Middleware\IdentifyGuest;
 use App\Http\Middleware\RequireSitePassword;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -26,7 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Nginx asks here before it opens a socket. Outside the web group, so it starts no session and sets no cookie.
         then: function (): void {
             Route::get('losenord/kontroll', [SitePasswordController::class, 'check'])
-                ->middleware(EncryptCookies::class)
+                ->middleware([EncryptCookies::class, HandleLocale::class])
                 ->name('site-password.check');
         },
     )
@@ -36,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             RequireSitePassword::class,
             HandleAppearance::class,
+            HandleLocale::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);

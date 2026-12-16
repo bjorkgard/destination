@@ -335,13 +335,13 @@ it('rejects a display name and says why', function (?string $name, string $messa
     'the same in disguise' => ['Y-ou', 'Choose another name.'],
 ]);
 
-it('rejects "You" as the name of someone who joins', function () {
+it('rejects "You", and "Du" in Swedish, as the name of someone who joins', function (string $name) {
     $room = $this->createRoom(['Anna']);
 
-    $this->joinRoom($room, 'You')->assertSessionHasErrors(['name' => 'Choose another name.']);
+    $this->joinRoom($room, $name)->assertSessionHasErrors(['name' => 'Choose another name.']);
 
     expect($room->refresh()->seats)->toHaveCount(1);
-});
+})->with(['You', 'Du']);
 
 it('rejects a name that is taken in the room, whatever its case', function () {
     $room = $this->createRoom(['Åsa'], ['easy']);

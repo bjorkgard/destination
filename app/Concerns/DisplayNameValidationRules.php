@@ -47,8 +47,8 @@ trait DisplayNameValidationRules
     {
         $letters = str_replace([' ', '-'], '', Str::lower($name));
 
-        // The game calls its reader "You", so nobody else can have that name.
-        if ($letters === 'you' || Str::contains($letters, config('game.blocked_words'))) {
+        // The game calls its reader "You", or "Du" in Swedish, so nobody else can have that name.
+        if (in_array($letters, ['you', 'du'], true) || Str::contains($letters, config('game.blocked_words'))) {
             $fail(__('Choose another name.'));
         }
     }

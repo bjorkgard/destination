@@ -12,14 +12,16 @@ import { cn } from '@/lib/utils';
 import { destroy } from '@/routes/games/seat';
 import { show } from '@/routes/games/state';
 import { create } from '@/routes/rooms';
+import { t } from '@/lib/i18n';
 
-const ERRORS = {
-    offline: 'No connection. You are still in the game. Try again.',
-    server: 'Something went wrong. You are still in the game. Try again.',
-    unconfirmed:
+const errors = () => ({
+    offline: t('No connection. You are still in the game. Try again.'),
+    server: t('Something went wrong. You are still in the game. Try again.'),
+    unconfirmed: t(
         'No connection. We could not confirm that you left. Try again.',
-    gone: 'You have left the game.',
-};
+    ),
+    gone: t('You have left the game.'),
+});
 
 /** Asks in place, because a person who leaves cannot come back. */
 export function LeaveGame({
@@ -46,7 +48,7 @@ export function LeaveGame({
             onClick={() => setQuestion('asked')}
             className="-ms-2 px-2 text-game-danger hover:text-game-danger"
         >
-            Leave game
+            {t('Leave game')}
         </GameButton>
     );
 }
@@ -136,11 +138,12 @@ function LeaveQuestion({
                 tabIndex={-1}
                 className={cn('rounded-sm', focusRing)}
             >
-                Leave this game? A bot takes your seat for good, and you cannot
-                come back.
+                {t(
+                    'Leave this game? A bot takes your seat for good, and you cannot come back.',
+                )}
             </p>
             {error !== null && (
-                <VisitErrorBanner error={error} texts={ERRORS} />
+                <VisitErrorBanner error={error} texts={errors()} />
             )}
             <div className="grid grid-cols-2 gap-2 max-[20rem]:grid-cols-1">
                 <GameButton
@@ -150,14 +153,14 @@ function LeaveQuestion({
                     onClick={leave}
                     className="dark:focus-visible:ring-ring"
                 >
-                    {isLeaving ? 'Leaving…' : 'Leave game'}
+                    {isLeaving ? t('Leaving…') : t('Leave game')}
                 </GameButton>
                 <GameButton
                     variant="outline"
                     isDisabled={isLeaving}
                     onClick={onStay}
                 >
-                    Stay
+                    {t('Stay')}
                 </GameButton>
             </div>
         </div>

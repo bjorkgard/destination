@@ -41,7 +41,7 @@ class SitePasswordController extends Controller
         if ($password === '' || ! hash_equals($password, $request->string('password')->toString())) {
             RateLimiter::hit($key, 60);
 
-            throw ValidationException::withMessages(['password' => 'That password is not right.']);
+            throw ValidationException::withMessages(['password' => __('That password is not right.')]);
         }
 
         Cookie::queue(Cookie::make(RequireSitePassword::COOKIE, RequireSitePassword::token(), RequireSitePassword::LIFETIME_MINUTES, httpOnly: true, sameSite: 'lax'));

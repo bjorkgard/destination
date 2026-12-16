@@ -8,13 +8,12 @@ import {
     rowNameClass,
 } from '@/components/game/controls';
 import { LeaveGame } from '@/components/game/leave-game';
-import { describeEvent, isChoosing, plural, scoreOf } from '@/lib/game';
+import { describeEvent, isChoosing, scoreOf } from '@/lib/game';
 import { cn } from '@/lib/utils';
 import { create } from '@/routes/games';
 import { create as createRoom } from '@/routes/rooms';
 import type { GameData, GameMap, Rules } from '@/types/game';
-
-const LEVEL_NAMES = { easy: 'Easy', normal: 'Normal' };
+import { t, tc } from '@/lib/i18n';
 
 /** From this many cars on, another player is close to ending the game. */
 const FEW_CARS = 5;
@@ -55,14 +54,17 @@ export function PlayerList({ game }: { game: GameData }) {
                                     <SeatPlayer game={game} seat={seat} />
                                 </span>
                                 <span className="ms-auto shrink-0 tabular-nums">
-                                    {plural(scoreOf(game, seat), 'point')}
+                                    {tc(
+                                        ':count point|:count points',
+                                        scoreOf(game, seat),
+                                    )}
                                 </span>
                             </p>
                             <p className="text-sm text-game-muted tabular-nums">
                                 {isActive && (
                                     <>
                                         <span className="font-semibold text-game-navy">
-                                            Choosing
+                                            {t('Choosing')}
                                         </span>
                                         {' · '}
                                     </>
@@ -74,9 +76,9 @@ export function PlayerList({ game }: { game: GameData }) {
                                             'font-semibold text-game-navy',
                                     )}
                                 >
-                                    {plural(carsLeft, 'car')}
+                                    {tc(':count car|:count cars', carsLeft)}
                                 </span>
-                                {` · ${plural(cardCount, 'card')} · ${plural(tripCount, 'trip')}`}
+                                {` · ${tc(':count card|:count cards', cardCount)} · ${tc(':count trip|:count trips', tripCount)}`}
                             </p>
                         </div>
                     </li>
@@ -94,7 +96,7 @@ function SeatPlayer({ game, seat }: { game: GameData; seat: number }) {
         return (
             <span className="flex items-center gap-1 text-sm text-game-muted">
                 <Bot className="size-4 shrink-0" aria-hidden />
-                {left ? 'Left. Bot is playing' : 'Bot is playing'}
+                {left ? t('Left. Bot is playing') : t('Bot is playing')}
             </span>
         );
     }
@@ -102,18 +104,26 @@ function SeatPlayer({ game, seat }: { game: GameData; seat: number }) {
     return (
         botLevel !== null && (
             <span className="text-sm text-game-muted">
-                {`${LEVEL_NAMES[botLevel]}${game.isRoom ? ' bot' : ''}`}
+                {botLevelName(botLevel, game.isRoom)}
             </span>
         )
     );
+}
+
+function botLevelName(level: 'easy' | 'normal', isRoom: boolean): string {
+    if (level === 'easy') {
+        return isRoom ? t('Easy bot') : t('Easy');
+    }
+
+    return isRoom ? t('Normal bot') : t('Normal');
 }
 
 /** Who is still choosing, for a person who has chosen their starting trips. */
 export function StartingTripsWait({ game }: { game: GameData }) {
     return (
         <div className="flex flex-col gap-3">
-            <PanelHeading>Your trips are chosen</PanelHeading>
-            <p>The first turn starts when everyone has chosen.</p>
+            <PanelHeading>{t('Your trips are chosen')}</PanelHeading>
+            <p>{t('The first turn starts when everyone has chosen.')}</p>
             <ul>
                 {seatsFromOwn(game).map((seat) => (
                     <li key={seat} className="flex min-h-11 items-center gap-3">
@@ -123,12 +133,12 @@ export function StartingTripsWait({ game }: { game: GameData }) {
                         </span>
                         {isChoosing(game.view, seat) ? (
                             <span className="text-sm text-game-muted">
-                                Choosing…
+                                {t('Choosing…')}
                             </span>
                         ) : (
                             <span className="flex items-center gap-1 text-sm text-game-success">
                                 <Check className="size-4" aria-hidden />
-                                Ready
+                                {t('Ready')}
                             </span>
                         )}
                     </li>
@@ -160,7 +170,7 @@ export function EventLog({
     return (
         <>
             {listed.length === 0 ? (
-                <p>Nothing has happened yet.</p>
+                <p>{t('Nothing has happened yet.')}</p>
             ) : (
                 <ol className="flex flex-col text-sm">
                     {listed.map(({ event, text }) => (
@@ -189,11 +199,13 @@ export function EventLog({
                 {game.isRoom && game.results === null ? (
                     <LeaveGame gameId={game.id} onLeave={onLeave} />
                 ) : (
-                    <NewGameLink isRoom={game.isRoom}>New game</NewGameLink>
+                    <NewGameLink isRoom={game.isRoom}>
+                        {t('New game')}
+                    </NewGameLink>
                 )}
                 {!game.isRoom && (
                     <p className="text-game-muted">
-                        This game stays at its current address.
+                        {t('This game stays at its current address.')}
                     </p>
                 )}
             </div>

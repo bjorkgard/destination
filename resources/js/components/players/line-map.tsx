@@ -6,6 +6,7 @@ import { claimTier } from '@/lib/profile';
 import type { ClaimTier } from '@/lib/profile';
 import { cn } from '@/lib/utils';
 import type { ProfileMap } from '@/types/profile';
+import { t } from '@/lib/i18n';
 
 const PARALLEL_SHIFT = 7;
 
@@ -22,12 +23,12 @@ const TIER_LINES: Record<
 
 const TIER_STAGGER = 120;
 
-export const LEGEND: { tier: ClaimTier; label: string }[] = [
-    { tier: 0, label: 'Not claimed' },
-    { tier: 1, label: '1 time' },
-    { tier: 2, label: '2–3 times' },
-    { tier: 3, label: '4–9 times' },
-    { tier: 4, label: '10 times or more' },
+const legend = (): { tier: ClaimTier; label: string }[] => [
+    { tier: 0, label: t('Not claimed') },
+    { tier: 1, label: t('1 time') },
+    { tier: 2, label: t('2–3 times') },
+    { tier: 3, label: t('4–9 times') },
+    { tier: 4, label: t('10 times or more') },
 ];
 
 /**
@@ -193,7 +194,7 @@ export function LineMap({
 export function LineMapLegend() {
     return (
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-game-on-navy-muted">
-            {LEGEND.map(({ tier, label }) => (
+            {legend().map(({ tier, label }) => (
                 <li key={tier} className="flex items-center gap-2">
                     <svg viewBox="0 0 24 12" aria-hidden className="h-3 w-6">
                         <line

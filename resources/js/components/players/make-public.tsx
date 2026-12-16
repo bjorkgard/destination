@@ -17,12 +17,16 @@ import { useVisit } from '@/hooks/use-visit';
 import { cn } from '@/lib/utils';
 import { update } from '@/routes/profile-visibility';
 import type { Auth } from '@/types';
+import { t } from '@/lib/i18n';
 
-const ERRORS = {
-    offline:
+const errors = () => ({
+    offline: t(
         'No connection. Your profile is still private. Check your connection and try again.',
-    server: 'Something went wrong. Your profile is still private. Try again.',
-};
+    ),
+    server: t(
+        'Something went wrong. Your profile is still private. Try again.',
+    ),
+});
 
 /**
  * After a win, offers to make the profile public and share it. It says what becomes visible before anything changes.
@@ -63,7 +67,7 @@ export function MakePublic() {
                 ) : (
                     <Globe className="size-5" aria-hidden />
                 )}
-                {isPublic ? 'Share profile' : 'Make public and share'}
+                {isPublic ? t('Share profile') : t('Make public and share')}
             </GameButton>
             <DialogContent
                 className="game flex flex-col gap-4 bg-white"
@@ -78,17 +82,17 @@ export function MakePublic() {
                     className={cn('rounded-sm text-xl/6.5', focusRing)}
                 >
                     {isPublic
-                        ? 'Your profile is public'
-                        : 'Show your profile to others?'}
+                        ? t('Your profile is public')
+                        : t('Show your profile to others?')}
                 </DialogTitle>
                 {isPublic ? (
                     <>
                         <DialogDescription className="text-base text-game-navy">
-                            Share the link with anyone you like.
+                            {t('Share the link with anyone you like.')}
                         </DialogDescription>
                         <ShareProfile handle={user.handle} />
                         <GameButton onClick={() => open(false)}>
-                            Done
+                            {t('Done')}
                         </GameButton>
                     </>
                 ) : (
@@ -99,21 +103,21 @@ export function MakePublic() {
                             </div>
                         </DialogDescription>
                         {error !== null && (
-                            <VisitErrorBanner error={error} texts={ERRORS} />
+                            <VisitErrorBanner error={error} texts={errors()} />
                         )}
                         <div className="grid grid-cols-2 gap-2 max-[20rem]:grid-cols-1">
                             <GameButton
                                 isBusy={pending !== null}
                                 onClick={makePublic}
                             >
-                                Make public
+                                {t('Make public')}
                             </GameButton>
                             <GameButton
                                 variant="ghost"
                                 isDisabled={pending !== null}
                                 onClick={() => open(false)}
                             >
-                                Not now
+                                {t('Not now')}
                             </GameButton>
                         </div>
                     </>

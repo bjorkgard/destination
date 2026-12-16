@@ -15,23 +15,24 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
+import { t } from '@/lib/i18n';
 
-const mainNavItems: NavItem[] = [
+const mainNavItems = (): NavItem[] => [
     {
-        title: 'Profile',
+        title: t('Profile'),
         href: dashboard(),
         icon: LayoutGrid,
     },
 ];
 
-const footerNavItems: NavItem[] = [
+const footerNavItems = (): NavItem[] => [
     {
-        title: 'Repository',
+        title: t('Repository'),
         href: 'https://github.com/laravel/react-starter-kit',
         icon: FolderGit2,
     },
     {
-        title: 'Documentation',
+        title: t('Documentation'),
         href: 'https://laravel.com/docs/starter-kits#react',
         icon: BookOpen,
     },
@@ -53,11 +54,11 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={mainNavItems} />
+                <NavMain items={mainNavItems()} />
             </SidebarContent>
 
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
+                <NavFooter items={footerNavItems()} className="mt-auto" />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

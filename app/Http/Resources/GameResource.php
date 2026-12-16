@@ -58,7 +58,7 @@ class GameResource extends JsonResource
             'isAccountSeat' => $own->user_id !== null,
             'view' => SeatView::for($map, $state, $own->seat),
             'seats' => $this->seats->map(fn (GameSeat $seat) => [
-                'name' => $seat->is($own) ? 'You' : $seat->name,
+                'name' => $seat->is($own) ? __('You') : $seat->name,
                 'botLevel' => $seat->bot_level,
                 'heldByBot' => $seat->held_by_bot,
                 'left' => $seat->left_at !== null,

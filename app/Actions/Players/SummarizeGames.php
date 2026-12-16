@@ -100,7 +100,7 @@ final readonly class SummarizeGames
             'favouriteType' => $favourite,
             'streak' => $seats->reverse()->takeWhile($isWin)->count(),
             'recent' => array_values($seats->slice(-self::RECENT_GAMES)->map(fn (GameSeat $seat) => [
-                'date' => $seat->finished_at->format('j M'),
+                'date' => $seat->finished_at->translatedFormat('j M'),
                 'score' => $seat->score,
                 'placement' => $seat->placement,
                 'isWin' => $isWin($seat),

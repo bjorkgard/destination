@@ -1,5 +1,5 @@
 import { TypeBadge } from '@/components/game/badges';
-import { TYPE_NAMES, groupHand } from '@/lib/game';
+import { groupHand, typeName } from '@/lib/game';
 import { cn } from '@/lib/utils';
 import type { VehicleType } from '@/types/game';
 
@@ -32,7 +32,7 @@ export function Hand({
                         )}
                     >
                         <span className="sr-only">
-                            {`${TYPE_NAMES[type]}: ${count}`}
+                            {`${typeName(type)}: ${count}`}
                         </span>
                         <span
                             aria-hidden
@@ -41,7 +41,7 @@ export function Hand({
                             <TypeBadge type={type} />
                             <span>
                                 <span className="block text-xs font-medium">
-                                    {TYPE_NAMES[type]}
+                                    {typeName(type)}
                                 </span>
                                 <span className="block text-base/5 font-semibold whitespace-nowrap tabular-nums">
                                     ×{count}

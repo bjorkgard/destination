@@ -12,6 +12,7 @@ import type {
     Trip,
     VehicleType,
 } from '@/types/game';
+import { currentLocale, t, tc } from './i18n';
 
 export const VEHICLE_TYPES: VehicleType[] = [
     '1',
@@ -24,20 +25,6 @@ export const VEHICLE_TYPES: VehicleType[] = [
     'bike',
     'taxi',
 ];
-
-export const TYPE_NAMES: Record<VehicleType, string> = {
-    '1': 'Line 1',
-    '2': 'Line 2',
-    '3': 'Line 3',
-    '4': 'Line 4',
-    '5': 'Line 5',
-    '8': 'Line 8',
-    ferry: 'Ferry',
-    bike: 'Bike',
-    taxi: 'Taxi',
-};
-
-const ORDINALS = ['', '1st', '2nd', '3rd', '4th', '5th'];
 
 /** How long a press may still belong to the one before it, in milliseconds. */
 const STRAY_PRESS_TIME = 400;
@@ -65,16 +52,30 @@ export function signed(value: number): string {
     return value < 0 ? `−${-value}` : `${value}`;
 }
 
-export function plural(count: number, noun: string): string {
-    return `${signed(count)} ${noun}${Math.abs(count) === 1 ? '' : 's'}`;
-}
-
 export function ordinal(placement: number): string {
-    return ORDINALS[placement];
+    return tc('{1} 1st|{2} 2nd|{3} 3rd|{4} 4th|{5} 5th', placement);
 }
 
-export function typeName(type: RouteType | null): string {
-    return type === null ? 'Any type' : TYPE_NAMES[type];
+export function typeName(type: VehicleType | null): string {
+    switch (type) {
+        case null:
+            return t('Any type');
+        case 'ferry':
+            return t('Ferry');
+        case 'bike':
+            return t('Bike');
+        case 'taxi':
+            return t('Taxi');
+        default:
+            return t('Line :number', { number: type });
+    }
+}
+
+/** The name of a card type inside a sentence: Swedish writes it in lower case. */
+export function typeNameInSentence(type: VehicleType | null): string {
+    const name = typeName(type);
+
+    return currentLocale() === 'sv' ? name.toLocaleLowerCase('sv') : name;
 }
 
 export function routePoints(route: Route, rules: Rules): number {
@@ -166,13 +167,15 @@ export function paymentLabel(
     { type, taxis }: Pick<Payment, 'type' | 'taxis'>,
     length: number,
 ): string {
+    const taxiCount = tc(':count taxi|:count taxis', taxis);
+
     if (type === null) {
-        return plural(taxis, 'taxi');
+        return taxiCount;
     }
 
-    const cards = `${length - taxis} × ${TYPE_NAMES[type]}`;
+    const cards = `${length - taxis} × ${typeNameInSentence(type)}`;
 
-    return taxis === 0 ? cards : `${cards} + ${plural(taxis, 'taxi')}`;
+    return taxis === 0 ? cards : `${cards} + ${taxiCount}`;
 }
 
 /** The text for the log, or null for an event that is not listed. */
@@ -186,31 +189,61 @@ export function describeEvent(
 
     switch (event.type) {
         case 'game_started':
-            return 'The game started.';
+            return t('The game started.');
         case 'trips_kept':
-            return `${name(event.data.seat)} kept ${plural(event.data.count, 'trip')}.`;
+            return tc(
+                ':name kept :count trip.|:name kept :count trips.',
+                event.data.count,
+                {
+                    name: name(event.data.seat),
+                },
+            );
         case 'trips_offered':
-            return `${name(event.data.seat)} drew trips.`;
+            return t(':name drew trips.', { name: name(event.data.seat) });
         case 'face_up_card_drawn':
-            return `${name(event.data.seat)} took ${TYPE_NAMES[event.data.type]}.`;
+            return t(':name took :type.', {
+                name: name(event.data.seat),
+                type: typeNameInSentence(event.data.type),
+            });
         case 'blind_card_drawn':
             return event.data.type === undefined
-                ? `${name(event.data.seat)} drew from the deck.`
-                : `${name(event.data.seat)} drew ${TYPE_NAMES[event.data.type]} from the deck.`;
+                ? t(':name drew from the deck.', {
+                      name: name(event.data.seat),
+                  })
+                : t(':name drew :type from the deck.', {
+                      name: name(event.data.seat),
+                      type: typeNameInSentence(event.data.type),
+                  });
         case 'route_claimed':
-            return `${name(event.data.seat)} claimed ${endsLabel(findRoute(map, event.data.routeId), map)} for ${plural(event.data.points, 'point')}.`;
+            return tc(
+                ':name claimed :route for :count point.|:name claimed :route for :count points.',
+                event.data.points,
+                {
+                    name: name(event.data.seat),
+                    route: endsLabel(findRoute(map, event.data.routeId), map),
+                },
+            );
         case 'passed':
-            return `${name(event.data.seat)} passed.`;
+            return t(':name passed.', { name: name(event.data.seat) });
         case 'row_filled':
             return null;
         case 'row_replaced':
-            return 'Three taxis were face up, so the row was replaced.';
+            return t('Three taxis were face up, so the row was replaced.');
         case 'deck_shuffled':
-            return 'The used cards were shuffled into the deck.';
+            return t('The used cards were shuffled into the deck.');
         case 'last_round_started':
-            return `${name(event.data.seat)} ${event.data.seat === game.view.seat ? 'have' : 'has'} ${plural(rules.lastRoundCars - 1, 'car')} or fewer left. Everyone gets one last turn.`;
+            return event.data.seat === game.view.seat
+                ? tc(
+                      'You have :count car or fewer left. Everyone gets one last turn.|You have :count cars or fewer left. Everyone gets one last turn.',
+                      rules.lastRoundCars - 1,
+                  )
+                : tc(
+                      ':name has :count car or fewer left. Everyone gets one last turn.|:name has :count cars or fewer left. Everyone gets one last turn.',
+                      rules.lastRoundCars - 1,
+                      { name: name(event.data.seat) },
+                  );
         case 'game_finished':
-            return 'The game is over.';
+            return t('The game is over.');
     }
 }
 
@@ -280,7 +313,7 @@ export function statusOf(game: GameData): { title: string; line: string } {
     const { view, legalActions } = game;
 
     if (game.results !== null) {
-        return { title: 'Game over', line: resultLine(game) };
+        return { title: t('Game over'), line: resultLine(game) };
     }
 
     if (isWaiting(game)) {
@@ -291,7 +324,7 @@ export function statusOf(game: GameData): { title: string; line: string } {
 
     return view.turnsLeft === null
         ? status
-        : { ...status, title: 'Your last turn' };
+        : { ...status, title: t('Your last turn') };
 }
 
 function waitingStatus({ view, seats }: GameData): {
@@ -302,30 +335,32 @@ function waitingStatus({ view, seats }: GameData): {
         const choosing = seats.filter((_, seat) => isChoosing(view, seat));
 
         return {
-            title: 'Waiting for the others',
+            title: t('Waiting for the others'),
             line:
                 choosing.length === 1
-                    ? `${choosing[0].name} is choosing trips.`
-                    : `${choosing.length} players are choosing trips.`,
+                    ? t(':name is choosing trips.', { name: choosing[0].name })
+                    : t(':count players are choosing trips.', {
+                          count: choosing.length,
+                      }),
         };
     }
 
     if (seats[view.seat].heldByBot) {
         return {
-            title: 'A bot has your seat',
-            line: 'Take it back to play from your next turn.',
+            title: t('A bot has your seat'),
+            line: t('Take it back to play from your next turn.'),
         };
     }
 
     if (view.activeSeat === view.seat) {
         return {
-            title: 'A bot is playing your turn',
-            line: 'You play from your next turn.',
+            title: t('A bot is playing your turn'),
+            line: t('You play from your next turn.'),
         };
     }
 
     return {
-        title: `${seats[view.activeSeat!].name} is choosing`,
+        title: t(':name is choosing', { name: seats[view.activeSeat!].name }),
         line: turnsLine(view),
     };
 }
@@ -337,12 +372,14 @@ export function isChoosing(view: GameData['view'], seat: number): boolean {
 
 function turnsLine(view: GameData['view']): string {
     if (!hasTurnLeft(view)) {
-        return 'You have no more turns.';
+        return t('You have no more turns.');
     }
 
     const turns = turnsUntilOwn(view);
 
-    return turns === 1 ? 'You are next.' : `${turns} turns until yours.`;
+    return turns === 1
+        ? t('You are next.')
+        : t(':count turns until yours.', { count: turns });
 }
 
 /** Whether the person's turn is still to come while another is to act. Only the last round has an end. */
@@ -367,38 +404,65 @@ function phaseStatus(
         return {
             title:
                 phase === 'starting_trips'
-                    ? 'Choose your trips'
-                    : 'Choose trips to keep',
-            line: `Keep at least ${minimumTrips(legalActions)}.`,
+                    ? t('Choose your trips')
+                    : t('Choose trips to keep'),
+            line: t('Keep at least :count.', {
+                count: minimumTrips(legalActions),
+            }),
         };
     }
 
     if (phase === 'choose_second_card') {
         return {
-            title: 'Draw one more card',
-            line: 'Choose a card or draw from the deck.',
+            title: t('Draw one more card'),
+            line: t('Choose a card or draw from the deck.'),
         };
     }
 
     if (canOnlyPass(legalActions)) {
-        return { title: 'No moves left', line: 'You can only pass this turn.' };
+        return {
+            title: t('No moves left'),
+            line: t('You can only pass this turn.'),
+        };
     }
 
     const has = (...kinds: LegalAction['kind'][]) =>
         legalActions.some(({ kind }) => kinds.includes(kind));
-    const options = [
-        has('draw_face_up', 'draw_blind') && 'draw cards',
-        has('claim_route') && 'claim a route',
-        has('draw_trips') && 'draw trips',
-    ].filter((option) => option !== false);
-    const line = [options.slice(0, -1).join(', '), options.at(-1)]
-        .filter(Boolean)
-        .join(' or ');
-
     return {
-        title: 'Your turn',
-        line: `${line.charAt(0).toUpperCase()}${line.slice(1)}.`,
+        title: t('Your turn'),
+        line: optionsLine(
+            has('draw_face_up', 'draw_blind'),
+            has('claim_route'),
+            has('draw_trips'),
+        ),
     };
+}
+
+/** Whole sentences, since the languages join the options differently. */
+function optionsLine(
+    canDraw: boolean,
+    canClaim: boolean,
+    canDrawTrips: boolean,
+): string {
+    if (canDraw && canClaim && canDrawTrips) {
+        return t('Draw cards, claim a route or draw trips.');
+    }
+
+    if (canDraw) {
+        return canClaim
+            ? t('Draw cards or claim a route.')
+            : canDrawTrips
+              ? t('Draw cards or draw trips.')
+              : t('Draw cards.');
+    }
+
+    if (canClaim) {
+        return canDrawTrips
+            ? t('Claim a route or draw trips.')
+            : t('Claim a route.');
+    }
+
+    return canDrawTrips ? t('Draw trips.') : '';
 }
 
 function resultLine({ results, view }: GameData): string {
@@ -406,11 +470,15 @@ function resultLine({ results, view }: GameData): string {
     const own = placements[view.seat];
     const isShared = placements.filter((other) => other === own).length > 1;
 
-    if (isShared) {
-        return `You share ${own === 1 ? 'first' : ordinal(own)} place.`;
-    }
-
-    return own === 1 ? 'You won.' : `You came ${ordinal(own)}.`;
+    return isShared
+        ? tc(
+              '{1} You share first place.|{2} You share 2nd place.|{3} You share 3rd place.|{4} You share 4th place.',
+              own,
+          )
+        : tc(
+              '{1} You won.|{2} You came 2nd.|{3} You came 3rd.|{4} You came 4th.|{5} You came 5th.',
+              own,
+          );
 }
 
 /** The seat that has claimed each route, by route ID. */
@@ -469,30 +537,38 @@ export function unavailableReason(
     const { carsLeft } = view.seats[view.seat];
 
     if (view.phase === 'finished') {
-        return 'The game is over.';
+        return t('The game is over.');
     }
 
     switch (routeStatus(route, owners, game, rules)) {
         case 'claimed':
-            return `Claimed by ${seats[owners.get(route.id)!].name}.`;
+            return owners.get(route.id) === view.seat
+                ? t('You claimed this route.')
+                : t('Claimed by :name.', {
+                      name: seats[owners.get(route.id)!].name,
+                  });
         case 'own_parallel':
-            return 'You already have the parallel route.';
+            return t('You already have the parallel route.');
         case 'closed':
-            return `Closed because ${seats[owners.get(route.parallel!)!].name} has the parallel route.`;
+            return t('Closed because :name has the parallel route.', {
+                name: seats[owners.get(route.parallel!)!].name,
+            });
     }
 
     if (isWaiting(game)) {
         return carsLeft < route.length
             ? carsReason(route, carsLeft)
-            : `Not your turn. ${cardsReason(route, view.cards)}`;
+            : t('Not your turn. :reason', {
+                  reason: cardsReason(route, view.cards),
+              });
     }
 
     if (isChoosingTrips(view.phase)) {
-        return 'Choose your trips first.';
+        return t('Choose your trips first.');
     }
 
     if (view.phase === 'choose_second_card') {
-        return 'Draw your second card first.';
+        return t('Draw your second card first.');
     }
 
     return carsLeft < route.length
@@ -501,18 +577,36 @@ export function unavailableReason(
 }
 
 function carsReason(route: Route, carsLeft: number): string {
-    return `You need ${plural(route.length, 'car')} and have ${carsLeft} left.`;
+    return tc(
+        'You need :count car and have :left left.|You need :count cars and have :left left.',
+        route.length,
+        { left: carsLeft },
+    );
 }
 
 function cardsReason(route: Route, cards: VehicleType[]): string {
     if (route.type === null) {
-        return `You need ${plural(route.length, 'card')} of one type. Taxis can replace any of them.`;
+        return tc(
+            'You need :count card of one type. Taxis can replace any of them.|You need :count cards of one type. Taxis can replace any of them.',
+            route.length,
+        );
     }
 
     const held = (type: VehicleType) =>
         cards.filter((card) => card === type).length;
 
-    return `You need ${plural(route.length, `${TYPE_NAMES[route.type]} card`)}. You have ${held(route.type)}, plus ${plural(held('taxi'), 'taxi')}.`;
+    return [
+        tc(
+            'You need :count :type card.|You need :count :type cards.',
+            route.length,
+            { type: typeNameInSentence(route.type) },
+        ),
+        tc(
+            'You have :held, plus :count taxi.|You have :held, plus :count taxis.',
+            held('taxi'),
+            { held: held(route.type) },
+        ),
+    ].join(' ');
 }
 
 /** Claimable routes first, then by points with the highest first, then by name. */

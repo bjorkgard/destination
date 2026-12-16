@@ -4,9 +4,10 @@ import {
     rowClass,
     rowNameClass,
 } from '@/components/game/controls';
-import { endsLabel, findTrip, plural } from '@/lib/game';
+import { endsLabel, findTrip } from '@/lib/game';
 import { cn } from '@/lib/utils';
 import type { GameData, GameMap } from '@/types/game';
+import { t, tc } from '@/lib/i18n';
 
 export function TripsPanel({
     game,
@@ -34,12 +35,15 @@ export function TripsPanel({
     return (
         <div className="flex flex-col gap-2">
             <PanelHeading>
-                {`Your trips (${completed} of ${trips.length} completed)`}
+                {t('Your trips (:completed of :count completed)', {
+                    completed,
+                    count: trips.length,
+                })}
             </PanelHeading>
             <p className="text-sm">
                 {trips.length === 0
-                    ? 'You have no trips yet.'
-                    : 'Missed trips take points away at the end.'}
+                    ? t('You have no trips yet.')
+                    : t('Missed trips take points away at the end.')}
             </p>
             <ul className="flex flex-col gap-1">
                 {trips.map((trip) => (
@@ -47,7 +51,7 @@ export function TripsPanel({
                         <button
                             type="button"
                             aria-pressed={trip.id === shownTripId}
-                            aria-label={`${endsLabel(trip, map, 'to')}, ${plural(trip.points, 'point')}, ${trip.isCompleted ? 'completed' : 'not completed'}`}
+                            aria-label={`${endsLabel(trip, map, t('to'))}, ${tc(':count point|:count points', trip.points)}, ${trip.isCompleted ? t('completed') : t('not completed')}`}
                             onClick={() => onToggle(trip.id)}
                             className={cn(
                                 rowClass,
@@ -60,16 +64,19 @@ export function TripsPanel({
                             </span>
                             <span className="shrink-0 text-end text-sm tabular-nums">
                                 <span className="block">
-                                    {plural(trip.points, 'point')}
+                                    {tc(
+                                        ':count point|:count points',
+                                        trip.points,
+                                    )}
                                 </span>
                                 {trip.isCompleted ? (
                                     <span className="flex items-center justify-end gap-1 text-game-success">
                                         <Check className="size-4" aria-hidden />
-                                        Completed
+                                        {t('Completed')}
                                     </span>
                                 ) : (
                                     <span className="block text-game-muted">
-                                        Not completed
+                                        {t('Not completed')}
                                     </span>
                                 )}
                             </span>

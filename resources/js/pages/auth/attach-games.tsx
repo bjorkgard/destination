@@ -2,7 +2,8 @@ import { Form, Head } from '@inertiajs/react';
 import AttachGamesController from '@/actions/App/Http/Controllers/Games/AttachGamesController';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { ordinal, plural } from '@/lib/game';
+import { ordinal } from '@/lib/game';
+import { t, tc } from '@/lib/i18n';
 
 type GuestGame = {
     id: string;
@@ -15,12 +16,12 @@ type GuestGame = {
 
 function gameStatus({ isFinished, placement }: GuestGame): string {
     if (!isFinished) {
-        return 'In progress';
+        return t('In progress');
     }
 
     return placement === null
-        ? 'Finished'
-        : `Finished, ${ordinal(placement)} place`;
+        ? t('Finished')
+        : t('Finished, :place place', { place: ordinal(placement) });
 }
 
 /** Tells the server which games this page showed, so only those can be declined. */
@@ -34,7 +35,7 @@ function ListedGames({ games }: { games: GuestGame[] }) {
 export default function AttachGames({ games }: { games: GuestGame[] }) {
     return (
         <>
-            <Head title="Attach your games" />
+            <Head title={t('Attach your games')} />
             <div className="flex flex-col gap-4">
                 <Form
                     {...AttachGamesController.store.form()}
@@ -45,7 +46,7 @@ export default function AttachGames({ games }: { games: GuestGame[] }) {
                         <>
                             <fieldset className="grid gap-2">
                                 <legend className="mb-2 text-sm font-medium">
-                                    Games played in this browser
+                                    {t('Games played in this browser')}
                                 </legend>
                                 {games.map((game) => (
                                     <label
@@ -61,10 +62,16 @@ export default function AttachGames({ games }: { games: GuestGame[] }) {
                                         />
                                         <span className="grid min-w-0 wrap-break-word">
                                             <span className="font-medium">
-                                                {game.date} as {game.name}
+                                                {t(':date as :name', {
+                                                    date: game.date,
+                                                    name: game.name,
+                                                })}
                                             </span>
                                             <span className="text-muted-foreground">
-                                                {plural(game.players, 'player')}
+                                                {tc(
+                                                    ':count player|:count players',
+                                                    game.players,
+                                                )}
                                                 {' · '}
                                                 {gameStatus(game)}
                                             </span>
@@ -75,7 +82,7 @@ export default function AttachGames({ games }: { games: GuestGame[] }) {
                             <ListedGames games={games} />
                             <Button type="submit" className="w-full">
                                 {processing && <Spinner />}
-                                Attach selected
+                                {t('Attach selected')}
                             </Button>
                         </>
                     )}
@@ -86,7 +93,7 @@ export default function AttachGames({ games }: { games: GuestGame[] }) {
                 >
                     <ListedGames games={games} />
                     <Button type="submit" variant="outline" className="w-full">
-                        None of these
+                        {t('None of these')}
                     </Button>
                 </Form>
             </div>
@@ -94,8 +101,9 @@ export default function AttachGames({ games }: { games: GuestGame[] }) {
     );
 }
 
-AttachGames.layout = {
-    title: 'Attach your games',
-    description:
+AttachGames.layout = () => ({
+    title: t('Attach your games'),
+    description: t(
         'These games were played as a guest in this browser. Attach the ones that are yours, and they count for your account.',
-};
+    ),
+});

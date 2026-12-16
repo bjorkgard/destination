@@ -1,12 +1,7 @@
-import {
-    describeEvent,
-    isWaiting,
-    newRouteIds,
-    plural,
-    statusOf,
-} from './game';
+import { describeEvent, isWaiting, newRouteIds, statusOf } from './game';
 import type { VisitError } from '@/hooks/use-visit';
 import type { GameData, GameMap, Phase, Rules } from '@/types/game';
+import { t, tc } from './i18n';
 
 /** From this many seconds on the countdown stands out and says what happens at the end. */
 export const FEW_SECONDS = 30;
@@ -88,19 +83,21 @@ export function timeAnnouncement(before: number, now: number): string | null {
         (seconds) => before > seconds && now <= seconds,
     );
 
-    return isDue && now > 0 ? `${plural(now, 'second')} left.` : null;
+    return isDue && now > 0
+        ? tc(':count second left.|:count seconds left.', now)
+        : null;
 }
 
 export function lastSecondsLine(phase: Phase): string {
     switch (phase) {
         case 'starting_trips':
-            return 'Trips A and B are kept when time is up.';
+            return t('Trips A and B are kept when time is up.');
         case 'choose_second_card':
-            return 'A bot draws your card when time is up.';
+            return t('A bot draws your card when time is up.');
         case 'choose_trips':
-            return 'A bot chooses for you when time is up.';
+            return t('A bot chooses for you when time is up.');
         default:
-            return 'A bot plays your turn when time is up.';
+            return t('A bot plays your turn when time is up.');
     }
 }
 
@@ -169,7 +166,9 @@ function seatNews(before: GameData, after: GameData): string[] {
         }
 
         if (left) {
-            return previous.left ? [] : [`${name} left. A bot plays for them.`];
+            return previous.left
+                ? []
+                : [t(':name left. A bot plays for them.', { name })];
         }
 
         if (heldByBot === previous.heldByBot) {
@@ -177,7 +176,9 @@ function seatNews(before: GameData, after: GameData): string[] {
         }
 
         return [
-            heldByBot ? `A bot now plays for ${name}.` : `${name} is back.`,
+            heldByBot
+                ? t('A bot now plays for :name.', { name })
+                : t(':name is back.', { name }),
         ];
     });
 }
@@ -196,7 +197,14 @@ export function positionNews(game: GameData): string {
 
         return [
             `${title}. ${line}`,
-            ...(claims > 0 ? [`${plural(claims, 'new route')} claimed.`] : []),
+            ...(claims > 0
+                ? [
+                      tc(
+                          ':count new route claimed.|:count new routes claimed.',
+                          claims,
+                      ),
+                  ]
+                : []),
         ].join(' ');
     }
 
@@ -208,7 +216,7 @@ export function positionNews(game: GameData): string {
 
     return botLevel !== null || heldByBot || view.activeSeat === view.seat
         ? ''
-        : `${name} is choosing.`;
+        : t(':name is choosing.', { name });
 }
 
 /** Whether the server may have done a leave that got no answer. The page then keeps the wish to leave until it knows. */

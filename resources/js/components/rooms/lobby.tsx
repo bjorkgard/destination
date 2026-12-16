@@ -30,6 +30,7 @@ import { start } from '@/routes/rooms';
 import { destroy, store } from '@/routes/rooms/seats';
 import type { BotLevel } from '@/types/game';
 import type { RoomData, RoomSeat, SeatLimits } from '@/types/room';
+import { t } from '@/lib/i18n';
 
 const SEATS_HEADING_ID = 'seats-heading';
 const STATUS_ID = 'room-status';
@@ -65,7 +66,7 @@ export function Lobby({
         request: reloadRoom,
         onAnswer: (_, isBack) => {
             if (isBack && !isBackTold.current) {
-                announce('Connected again.');
+                announce(t('Connected again.'));
             }
 
             isBackTold.current = false;
@@ -84,7 +85,7 @@ export function Lobby({
 
         if (isLost && before !== room) {
             isBackTold.current = true;
-            announce('Connected again.');
+            announce(t('Connected again.'));
         }
 
         // What the person could not do may have happened now, and "Nothing was changed" is no longer true.
@@ -160,10 +161,10 @@ export function Lobby({
 
     return (
         <CardPage
-            title={`Room ${code}`}
+            title={t('Room :code', { code })}
             heading={
                 <>
-                    Room <RoomCode code={code} />
+                    {t('Room')} <RoomCode code={code} />
                 </>
             }
             banner={banner()}
@@ -173,9 +174,13 @@ export function Lobby({
             <p id={STATUS_ID} className="-mt-4">
                 {isHost
                     ? canStart
-                        ? 'Start when everyone is here.'
-                        : 'Share the link or add a bot. You need at least 2 players.'
-                    : `Waiting for ${host.name} to start the game.`}
+                        ? t('Start when everyone is here.')
+                        : t(
+                              'Share the link or add a bot. You need at least 2 players.',
+                          )
+                    : t('Waiting for :name to start the game.', {
+                          name: host.name,
+                      })}
             </p>
             <ShareRoom code={code} isStray={isStray} />
             <section>
@@ -187,7 +192,10 @@ export function Lobby({
                         focusRing,
                     )}
                 >
-                    {`Players (${seats.length} of ${seatLimits.max})`}
+                    {t('Players (:seated of :max)', {
+                        seated: seats.length,
+                        max: seatLimits.max,
+                    })}
                 </h2>
                 <ul className="mt-1 divide-y divide-border">
                     {seats.map((seat, index) => (
@@ -200,13 +208,17 @@ export function Lobby({
             {isHost && (
                 <div className="flex flex-col gap-2">
                     <div className="grid grid-cols-2 gap-2 max-[20rem]:grid-cols-1">
-                        {addBot('easy', 'Add easy bot')}
-                        {addBot('normal', 'Add normal bot')}
+                        {addBot('easy', t('Add easy bot'))}
+                        {addBot('normal', t('Add normal bot'))}
                     </div>
                     <p className="text-sm text-game-muted">
                         {isFull
-                            ? 'The room is full. Remove someone to add a bot.'
-                            : 'Easy makes simple choices. Normal plans its trips.'}
+                            ? t(
+                                  'The room is full. Remove someone to add a bot.',
+                              )
+                            : t(
+                                  'Easy makes simple choices. Normal plans its trips.',
+                              )}
                     </p>
                 </div>
             )}
@@ -218,7 +230,7 @@ export function Lobby({
                         isDisabled={isBusy || !canStart}
                         onClick={() => press('start', start(code))}
                     >
-                        {pending === 'start' ? 'Starting…' : 'Start game'}
+                        {pending === 'start' ? t('Starting…') : t('Start game')}
                     </GameButton>
                 )}
                 <GameButton
@@ -229,7 +241,7 @@ export function Lobby({
                         press('leave', destroy({ room: code, seat: own.id }))
                     }
                 >
-                    {pending === 'leave' ? 'Leaving…' : 'Leave room'}
+                    {pending === 'leave' ? t('Leaving…') : t('Leave room')}
                 </GameButton>
             </div>
             <Announcements announcements={announcements} />
@@ -242,7 +254,7 @@ export function Lobby({
         return (
             <GameButton
                 variant="ghost"
-                aria-label={`Remove ${name}`}
+                aria-label={t('Remove :name', { name })}
                 isBusy={isRemoving}
                 isDisabled={isBusy}
                 onClick={() =>
@@ -268,11 +280,11 @@ export function Lobby({
                         icon={WifiOff}
                         action={
                             <BannerButton isBusy={isAsking} onClick={askNow}>
-                                Try now
+                                {t('Try now')}
                             </BannerButton>
                         }
                     >
-                        Connection lost. Trying again…
+                        {t('Connection lost. Trying again…')}
                     </Banner>
                 </div>
             );
@@ -293,12 +305,13 @@ export function Lobby({
                                     }
                                 }}
                             >
-                                OK
+                                {t('OK')}
                             </BannerButton>
                         }
                     >
-                        You are now the host. You can add bots and start the
-                        game.
+                        {t(
+                            'You are now the host. You can add bots and start the game.',
+                        )}
                     </Banner>
                 </div>
             )
@@ -308,12 +321,13 @@ export function Lobby({
 
 function errorTexts(error: VisitError) {
     return {
-        offline: 'No connection. Nothing was changed. Try again.',
-        server: 'Something went wrong. Nothing was changed. Try again.',
-        unconfirmed:
+        offline: t('No connection. Nothing was changed. Try again.'),
+        server: t('Something went wrong. Nothing was changed. Try again.'),
+        unconfirmed: t(
             'No connection. We could not confirm the change. Try again.',
-        outdated: 'The room had changed. This is how it is now.',
-        forbidden: 'Only the host can do that.',
+        ),
+        outdated: t('The room had changed. This is how it is now.'),
+        forbidden: t('Only the host can do that.'),
         // The server says whether there were too many players or too few.
         rejected:
             error.kind === 'rejected'

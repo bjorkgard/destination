@@ -5,7 +5,7 @@ import ProfileVisibilityController from '@/actions/App/Http/Controllers/Settings
 import HandleController from '@/actions/App/Http/Controllers/Settings/HandleController';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
-import { HANDLE_HELP, HandleField } from '@/components/handle-fields';
+import { HandleField, handleHelp } from '@/components/handle-fields';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import {
@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/profile';
 import type { Auth } from '@/types';
 import { send } from '@/routes/verification';
+import { t } from '@/lib/i18n';
 
 type PageProps = {
     auth: Auth;
@@ -39,15 +40,15 @@ export default function Profile({
 
     return (
         <>
-            <Head title="Profile settings" />
+            <Head title={t('Profile settings')} />
 
-            <h1 className="sr-only">Profile settings</h1>
+            <h1 className="sr-only">{t('Profile settings')}</h1>
 
             <div className="space-y-6">
                 <Heading
                     variant="small"
-                    title="Profile"
-                    description="Update your name and email address"
+                    title={t('Profile')}
+                    description={t('Update your name and email address')}
                 />
 
                 <Form
@@ -60,7 +61,7 @@ export default function Profile({
                     {({ processing, errors }) => (
                         <>
                             <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
+                                <Label htmlFor="name">{t('Name')}</Label>
 
                                 <Input
                                     id="name"
@@ -69,7 +70,7 @@ export default function Profile({
                                     name="name"
                                     required
                                     autoComplete="name"
-                                    placeholder="Full name"
+                                    placeholder={t('Full name')}
                                 />
 
                                 <InputError
@@ -79,7 +80,9 @@ export default function Profile({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                                <Label htmlFor="email">
+                                    {t('Email address')}
+                                </Label>
 
                                 <Input
                                     id="email"
@@ -89,7 +92,7 @@ export default function Profile({
                                     name="email"
                                     required
                                     autoComplete="username"
-                                    placeholder="Email address"
+                                    placeholder={t('Email address')}
                                 />
 
                                 <InputError
@@ -102,22 +105,26 @@ export default function Profile({
                                 auth.user.email_verified_at === null && (
                                     <div>
                                         <p className="-mt-4 text-sm text-muted-foreground">
-                                            Your email address is unverified.{' '}
+                                            {t(
+                                                'Your email address is unverified.',
+                                            )}{' '}
                                             <Link
                                                 href={send()}
                                                 as="button"
                                                 className="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
                                             >
-                                                Click here to re-send the
-                                                verification email.
+                                                {t(
+                                                    'Click here to re-send the verification email.',
+                                                )}
                                             </Link>
                                         </p>
 
                                         {status ===
                                             'verification-link-sent' && (
                                             <div className="mt-2 text-sm font-medium text-green-600">
-                                                A new verification link has been
-                                                sent to your email address.
+                                                {t(
+                                                    'A new verification link has been sent to your email address.',
+                                                )}
                                             </div>
                                         )}
                                     </div>
@@ -128,7 +135,7 @@ export default function Profile({
                                     disabled={processing}
                                     data-test="update-profile-button"
                                 >
-                                    Save
+                                    {t('Save')}
                                 </Button>
                             </div>
                         </>
@@ -139,8 +146,10 @@ export default function Profile({
             <div className="space-y-6">
                 <Heading
                     variant="small"
-                    title="Handle"
-                    description="You can change your handle once every 30 days. Nobody can take your old handle, not even you."
+                    title={t('Handle')}
+                    description={t(
+                        'You can change your handle once every 30 days. Nobody can take your old handle, not even you.',
+                    )}
                 />
 
                 <Form
@@ -159,8 +168,11 @@ export default function Profile({
                                 disabled={handleChangeableOn !== null}
                                 help={
                                     handleChangeableOn === null
-                                        ? HANDLE_HELP
-                                        : `You can change your handle again on ${handleChangeableOn}.`
+                                        ? handleHelp()
+                                        : t(
+                                              'You can change your handle again on :date.',
+                                              { date: handleChangeableOn },
+                                          )
                                 }
                                 error={errors.handle}
                             />
@@ -173,7 +185,7 @@ export default function Profile({
                                     }
                                     data-test="update-handle-button"
                                 >
-                                    Change handle
+                                    {t('Change handle')}
                                 </Button>
                             </div>
                         </>
@@ -197,8 +209,10 @@ function PublicProfile() {
         <div id="public-profile" className="scroll-mt-4 space-y-6">
             <Heading
                 variant="small"
-                title="Public profile"
-                description="Decide whether others can see your statistics."
+                title={t('Public profile')}
+                description={t(
+                    'Decide whether others can see your statistics.',
+                )}
             />
 
             <Form
@@ -220,7 +234,7 @@ function PublicProfile() {
                                 }
                             />
                             <Label htmlFor="profile_is_public">
-                                Show my profile to anyone with the link
+                                {t('Show my profile to anyone with the link')}
                             </Label>
                         </div>
 
@@ -231,7 +245,7 @@ function PublicProfile() {
                         {auth.user.profile_is_public && (
                             <div className="space-y-2">
                                 <p className="text-sm break-all">
-                                    Your profile:{' '}
+                                    {t('Your profile:')}{' '}
                                     {window.location.origin +
                                         profilePath(handle)}
                                 </p>
@@ -244,7 +258,7 @@ function PublicProfile() {
                                 disabled={processing}
                                 data-test="update-visibility-button"
                             >
-                                Save
+                                {t('Save')}
                             </Button>
 
                             {recentlySuccessful && (
@@ -252,7 +266,7 @@ function PublicProfile() {
                                     role="status"
                                     className="text-sm text-muted-foreground"
                                 >
-                                    Saved.
+                                    {t('Saved.')}
                                 </p>
                             )}
                         </div>
@@ -263,11 +277,11 @@ function PublicProfile() {
     );
 }
 
-Profile.layout = {
+Profile.layout = () => ({
     breadcrumbs: [
         {
-            title: 'Profile settings',
+            title: t('Profile settings'),
             href: edit(),
         },
     ],
-};
+});

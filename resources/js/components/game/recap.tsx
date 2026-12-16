@@ -14,6 +14,7 @@ import { NewGameLink } from '@/components/game/players';
 import { describeEvent, hasTurnLeft, isWaiting, recapEvent } from '@/lib/game';
 import type { Banners, Failure, Notice } from '@/lib/live';
 import type { GameData, GameMap, Rules } from '@/types/game';
+import { t } from '@/lib/i18n';
 
 export const BANNER_ACTION_ID = 'banner-action';
 
@@ -74,11 +75,11 @@ export function Recap({
                 icon={WifiOff}
                 action={
                     <ActionButton isBusy={isAsking} onClick={onAskNow}>
-                        Try now
+                        {t('Try now')}
                     </ActionButton>
                 }
             >
-                Connection lost. Trying again…
+                {t('Connection lost. Trying again…')}
             </Banner>
         );
     }
@@ -95,24 +96,26 @@ export function Recap({
                         isBusy={isTakingBack}
                         onClick={onTakeBack}
                     >
-                        Take back my seat
+                        {t('Take back my seat')}
                     </ActionButton>
                 }
             >
-                You missed two turns. A bot is playing for you.
+                {t('You missed two turns. A bot is playing for you.')}
             </Banner>
         );
     }
 
     if (notice !== null) {
-        const [Icon, text] = NOTICES[notice];
+        const [Icon, text] = noticeOf(notice);
 
         return (
             <Banner
                 key={notice}
                 tone="warning"
                 icon={Icon}
-                action={<ActionButton onClick={onDismiss}>OK</ActionButton>}
+                action={
+                    <ActionButton onClick={onDismiss}>{t('OK')}</ActionButton>
+                }
             >
                 {text}
             </Banner>
@@ -128,11 +131,11 @@ export function Recap({
                 isAlert={false}
                 action={
                     <ActionButton variant="default" onClick={onShowResults}>
-                        Show results
+                        {t('Show results')}
                     </ActionButton>
                 }
             >
-                The game is over.
+                {t('The game is over.')}
             </Banner>
         );
     }
@@ -140,7 +143,7 @@ export function Recap({
     if (game.view.turnsLeft !== null && !isOver) {
         return (
             <Banner key="last" tone="warning" icon={Flag} isAlert={false}>
-                {`Last round. ${lastTurnText(game)}`}
+                {t('Last round. :turns', { turns: lastTurnText(game) })}
             </Banner>
         );
     }
@@ -154,7 +157,7 @@ export function Recap({
         <div className="flex h-11 items-center gap-2 bg-white ps-4 text-sm short:h-auto short:min-h-11">
             <p className="min-w-0 flex-1 truncate">
                 {event === undefined
-                    ? 'Nothing has happened yet.'
+                    ? t('Nothing has happened yet.')
                     : describeEvent(event, game, map, rules)}
             </p>
             {event !== undefined && (
@@ -163,35 +166,46 @@ export function Recap({
                     onClick={onShowLog}
                     className="shrink-0 text-sm focus-visible:ring-offset-0 focus-visible:ring-inset"
                 >
-                    {`See all (${listedCount})`}
+                    {t('See all (:count)', { count: listedCount })}
                 </GameButton>
             )}
         </div>
     );
 }
 
-const NOTICES: Record<Notice, [LucideIcon, string]> = {
-    outdated: [History, 'The game had moved on. This is the latest position.'],
-    missed_turn: [
-        History,
-        'Time ran out, so a bot finished your turn. If you miss the next one, a bot takes your seat.',
-    ],
-    kept_trips: [History, 'Time ran out, so you kept trips A and B.'],
-    taken_back: [
-        Check,
-        'Your seat is yours again. You play from your next turn.',
-    ],
-};
+function noticeOf(notice: Notice): [LucideIcon, string] {
+    switch (notice) {
+        case 'outdated':
+            return [
+                History,
+                t('The game had moved on. This is the latest position.'),
+            ];
+        case 'missed_turn':
+            return [
+                History,
+                t(
+                    'Time ran out, so a bot finished your turn. If you miss the next one, a bot takes your seat.',
+                ),
+            ];
+        case 'kept_trips':
+            return [History, t('Time ran out, so you kept trips A and B.')];
+        case 'taken_back':
+            return [
+                Check,
+                t('Your seat is yours again. You play from your next turn.'),
+            ];
+    }
+}
 
 function lastTurnText(game: GameData): string {
     if (!isWaiting(game)) {
-        return 'This is your last turn.';
+        return t('This is your last turn.');
     }
 
     // While a bot finishes the own turn, no turn is left after it.
     return game.view.activeSeat !== game.view.seat && hasTurnLeft(game.view)
-        ? 'You have one turn left.'
-        : 'You have no more turns.';
+        ? t('You have one turn left.')
+        : t('You have no more turns.');
 }
 
 function FailureBanner({
@@ -207,7 +221,7 @@ function FailureBanner({
 }) {
     const load = (
         <ActionButton onClick={() => window.location.reload()}>
-            Load
+            {t('Load')}
         </ActionButton>
     );
 
@@ -219,11 +233,11 @@ function FailureBanner({
                     icon={WifiOff}
                     action={
                         <ActionButton onClick={() => onRetry(failure.action)}>
-                            Try again
+                            {t('Try again')}
                         </ActionButton>
                     }
                 >
-                    No connection. We could not confirm your move.
+                    {t('No connection. We could not confirm your move.')}
                 </Banner>
             );
         case 'server':
@@ -233,11 +247,11 @@ function FailureBanner({
                     icon={TriangleAlert}
                     action={
                         <ActionButton onClick={() => onRetry(failure.action)}>
-                            Try again
+                            {t('Try again')}
                         </ActionButton>
                     }
                 >
-                    Something went wrong. Your move was not made.
+                    {t('Something went wrong. Your move was not made.')}
                 </Banner>
             );
         case 'take_back_unconfirmed':
@@ -247,12 +261,13 @@ function FailureBanner({
                     icon={WifiOff}
                     action={
                         <ActionButton onClick={onTakeBack}>
-                            Try again
+                            {t('Try again')}
                         </ActionButton>
                     }
                 >
-                    No connection. We could not confirm that you took back your
-                    seat.
+                    {t(
+                        'No connection. We could not confirm that you took back your seat.',
+                    )}
                 </Banner>
             );
         case 'take_back_offline':
@@ -267,25 +282,27 @@ function FailureBanner({
                     }
                     action={
                         <ActionButton onClick={onTakeBack}>
-                            Try again
+                            {t('Try again')}
                         </ActionButton>
                     }
                 >
                     {failure.kind === 'take_back_offline'
-                        ? 'No connection. A bot still has your seat.'
-                        : 'Something went wrong. A bot still has your seat.'}
+                        ? t('No connection. A bot still has your seat.')
+                        : t('Something went wrong. A bot still has your seat.')}
                 </Banner>
             );
         case 'rejected':
             return (
                 <Banner tone="danger" icon={TriangleAlert} action={load}>
-                    That move is not possible. Load the latest position.
+                    {t('That move is not possible. Load the latest position.')}
                 </Banner>
             );
         case 'expired':
             return (
                 <Banner tone="danger" icon={TriangleAlert} action={load}>
-                    This page has been open too long. Load it again to continue.
+                    {t(
+                        'This page has been open too long. Load it again to continue.',
+                    )}
                 </Banner>
             );
         case 'not_found':
@@ -295,11 +312,11 @@ function FailureBanner({
                     icon={TriangleAlert}
                     action={
                         <NewGameLink id={BANNER_ACTION_ID} isRoom={isRoom}>
-                            New game
+                            {t('New game')}
                         </NewGameLink>
                     }
                 >
-                    This game cannot be opened in this browser.
+                    {t('This game cannot be opened in this browser.')}
                 </Banner>
             );
     }

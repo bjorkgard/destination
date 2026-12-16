@@ -24,6 +24,7 @@ import {
 import type { Point, Size } from '@/lib/game';
 import { cn } from '@/lib/utils';
 import type { GameData, GameMap, Route, Rules } from '@/types/game';
+import { t } from '@/lib/i18n';
 
 const WIDTH = 1200;
 const HEIGHT = 800;
@@ -205,7 +206,7 @@ export function Board({
             <div
                 ref={scroller}
                 role="region"
-                aria-label="Map. Use the arrow keys to move."
+                aria-label={t('Map. Use the arrow keys to move.')}
                 tabIndex={0}
                 className={cn(
                     'absolute inset-0 flex scheme-dark outline-none focus-visible:ring-[3px] focus-visible:ring-white focus-visible:ring-inset',
@@ -220,7 +221,10 @@ export function Board({
                 {scale > 0 && (
                     <svg
                         role="img"
-                        aria-label={`Map of Göteborg. ${owners.size} of ${map.routes.length} routes claimed. Use the Routes tab to choose a route.`}
+                        aria-label={t(
+                            'Map of Göteborg. :claimed of :count routes claimed. Use the Routes tab to choose a route.',
+                            { claimed: owners.size, count: map.routes.length },
+                        )}
                         width={WIDTH * scale}
                         height={HEIGHT * scale}
                         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
@@ -295,19 +299,19 @@ export function Board({
             </div>
             <div className="absolute start-2 top-2 flex gap-2">
                 <ZoomButton
-                    label="Zoom out"
+                    label={t('Zoom out')}
                     icon={ZoomOut}
                     isDisabled={previousStep === undefined}
                     onClick={() => zoomFromCentre(previousStep)}
                 />
                 <ZoomButton
-                    label="Zoom in"
+                    label={t('Zoom in')}
                     icon={ZoomIn}
                     isDisabled={nextStep === undefined}
                     onClick={() => zoomFromCentre(nextStep)}
                 />
                 <ZoomButton
-                    label="Show whole map"
+                    label={t('Show whole map')}
                     icon={Minimize2}
                     onClick={() => setView({ zoom: 'whole', centre: null })}
                 />

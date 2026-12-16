@@ -5,6 +5,7 @@ import type {
     Split,
     SplitStatistics,
 } from '@/types/profile';
+import { t } from './i18n';
 
 /** The times a route was claimed from which each line on the map is thicker. */
 const TIER_STARTS = [1, 2, 4, 10];
@@ -29,7 +30,12 @@ export function winRate({
     // Integers, half up. Never 0% with a win or 100% with a loss.
     const percent = Math.floor((200 * wins + games) / (2 * games));
 
-    return `${wins > 0 && wins < games ? Math.min(99, Math.max(1, percent)) : percent}%`;
+    return t(':percent%', {
+        percent:
+            wins > 0 && wins < games
+                ? Math.min(99, Math.max(1, percent))
+                : percent,
+    });
 }
 
 /** 0 for a route never claimed, up to 4 for one claimed 10 times or more. */
@@ -51,7 +57,7 @@ export function tripShare(completed: number, missed: number): number | null {
 }
 
 export function placeLabel({ placement, leftEarly }: RecentGame): string {
-    return leftEarly ? 'Left' : ordinal(placement);
+    return leftEarly ? t('Left') : ordinal(placement);
 }
 
 /** The most claimed first, then by the names of the ends. */

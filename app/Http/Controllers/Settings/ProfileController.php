@@ -23,7 +23,7 @@ class ProfileController extends Controller
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
-            'handleChangeableOn' => $request->user()->handleChangeableFrom()?->format('j F Y'),
+            'handleChangeableOn' => $request->user()->handleChangeableFrom()?->translatedFormat('j F Y'),
         ]);
     }
 

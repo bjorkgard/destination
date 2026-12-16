@@ -12,10 +12,10 @@ import {
     findKeepTripsAction,
     findTrip,
     minimumTrips,
-    plural,
 } from '@/lib/game';
 import { cn } from '@/lib/utils';
 import type { GameData, GameMap } from '@/types/game';
+import { t, tc } from '@/lib/i18n';
 
 /** The letters that mark the offered trips on the board. */
 export const TRIP_LETTERS = ['A', 'B', 'C'];
@@ -40,12 +40,13 @@ export function TripChooser({
         <div className="flex flex-col gap-3">
             <PanelHeading>
                 {view.phase === 'starting_trips'
-                    ? 'Choose your trips'
-                    : 'Choose trips to keep'}
+                    ? t('Choose your trips')
+                    : t('Choose trips to keep')}
             </PanelHeading>
             <p className="text-sm">
-                Completed trips add points. Missed trips take the same points
-                away.
+                {t(
+                    'Completed trips add points. Missed trips take the same points away.',
+                )}
             </p>
             <ul className="flex flex-col gap-1">
                 {view.offeredTrips.map((tripId, index) => {
@@ -83,7 +84,10 @@ export function TripChooser({
                                     {endsLabel(trip, map)}
                                 </span>
                                 <span className="shrink-0 text-sm tabular-nums">
-                                    {plural(trip.points, 'point')}
+                                    {tc(
+                                        ':count point|:count points',
+                                        trip.points,
+                                    )}
                                 </span>
                             </label>
                         </li>
@@ -102,8 +106,13 @@ export function TripChooser({
                     )}
                 >
                     {isEnough
-                        ? `Keep ${plural(selectedTripIds.length, 'trip')}`
-                        : `Choose at least ${minimumTrips(legalActions)}`}
+                        ? tc(
+                              'Keep :count trip|Keep :count trips',
+                              selectedTripIds.length,
+                          )
+                        : t('Choose at least :count', {
+                              count: minimumTrips(legalActions),
+                          })}
                 </GameButton>
             </StickyAction>
         </div>

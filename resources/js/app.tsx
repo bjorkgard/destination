@@ -1,4 +1,4 @@
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { configureEcho } from '@laravel/echo-react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -7,6 +7,7 @@ import { trackVisits } from '@/hooks/use-arrival';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { pageNeedsReload, setLocaleFrom } from '@/lib/i18n';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -14,6 +15,25 @@ const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 configureEcho({ broadcaster: 'reverb' });
 
 trackVisits();
+
+// Texts are looked up outside React too, so the language is kept with them. Logging in can change it.
+// A same-address answer fires no navigate, so a language change is caught here too. Load the answer's address, not the old one.
+router.on('beforeUpdate', (event) => {
+    if (pageNeedsReload(event.detail.page.props)) {
+        window.location.assign(event.detail.page.url);
+
+        return;
+    }
+
+    setLocaleFrom(event.detail.page.props);
+});
+
+// Fires for visits and history restores alike. A page in another language than this document needs a full load.
+router.on('navigate', (event) => {
+    if (pageNeedsReload(event.detail.page.props)) {
+        window.location.reload();
+    }
+});
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
@@ -34,7 +54,9 @@ void createInertiaApp({
         }
     },
     strictMode: true,
-    withApp(app) {
+    withApp(app, { page }) {
+        setLocaleFrom(page.props);
+
         return (
             <TooltipProvider delayDuration={0}>
                 {app}

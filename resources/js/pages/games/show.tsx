@@ -66,6 +66,7 @@ import type {
     Rules,
     VehicleType,
 } from '@/types/game';
+import { t } from '@/lib/i18n';
 
 /** The middle of the map, where phones look after the starting trips. */
 const CENTRAL_STATION = 'brunnsparken';
@@ -79,12 +80,12 @@ function noticeOnly(notice: Notice): Banners {
 /** Other tabs of the browser show it, so that a person who looks elsewhere sees when to come back. */
 function documentTitle(game: GameData): string {
     if (!game.isRoom || game.results !== null || isWaiting(game)) {
-        return 'Game';
+        return t('Game');
     }
 
     return game.view.phase === 'starting_trips'
-        ? 'Choose your trips'
-        : 'Your turn';
+        ? t('Choose your trips')
+        : t('Your turn');
 }
 
 export default function ShowGame(props: Props) {
@@ -291,7 +292,7 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
 
     function handlePosition(next: GameData, isBack: boolean) {
         if (isBack) {
-            announce('Connected again.');
+            announce(t('Connected again.'));
         }
 
         if (pending === null) {
@@ -555,7 +556,7 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
                 }}
                 className="sr-only rounded-md bg-white px-4 py-3 font-medium focus:not-sr-only focus:absolute focus:z-20 focus:m-1 focus:px-4 focus:py-3"
             >
-                Skip to your moves
+                {t('Skip to your moves')}
             </a>
             <GameHeader
                 game={game}
@@ -620,7 +621,9 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
                     {isDesktop && (
                         <section className="bg-white p-4">
                             <h2 className="sr-only">
-                                {`Your cards (${view.cards.length})`}
+                                {t('Your cards (:count)', {
+                                    count: view.cards.length,
+                                })}
                             </h2>
                             <Hand
                                 cards={view.cards}
@@ -633,7 +636,7 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
                 <div className="flex min-h-0 shrink-0 flex-col bg-white lg:w-86 lg:border-s lg:border-border">
                     {isDesktop && (
                         <section className="shrink-0 px-4 py-2">
-                            <h2 className="sr-only">Players</h2>
+                            <h2 className="sr-only">{t('Players')}</h2>
                             <PlayerList game={game} />
                         </section>
                     )}
@@ -720,7 +723,9 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
                 return (
                     <div className="flex flex-col gap-3">
                         <PanelHeading>
-                            {`Your cards (${view.cards.length})`}
+                            {t('Your cards (:count)', {
+                                count: view.cards.length,
+                            })}
                         </PanelHeading>
                         <Hand
                             cards={view.cards}
@@ -742,13 +747,15 @@ function GameTable({ game: loadedGame, map, rules }: Props) {
                 return (
                     <div className="flex flex-col gap-3">
                         {isDesktop ? (
-                            <PanelHeading>Since your last move</PanelHeading>
+                            <PanelHeading>
+                                {t('Since your last move')}
+                            </PanelHeading>
                         ) : (
                             <>
-                                <PanelHeading>Players</PanelHeading>
+                                <PanelHeading>{t('Players')}</PanelHeading>
                                 <PlayerList game={game} />
                                 <h3 className="font-semibold">
-                                    Since your last move
+                                    {t('Since your last move')}
                                 </h3>
                             </>
                         )}

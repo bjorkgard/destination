@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -41,6 +42,14 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'locale' => app()->getLocale(),
+            // Sent once per language, not with every visit. Inertia fills in a left-out prop with the one
+            // from the current page, so the texts carry their language and the client picks by it.
+            'translations' => Inertia::once(fn () => [
+                'locale' => app()->getLocale(),
+                'texts' => app('translator')->getLoader()->load(app()->getLocale(), '*', '*'),
+            ])
+                ->as('translations.'.app()->getLocale()),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

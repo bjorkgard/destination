@@ -8,6 +8,7 @@ import { Lobby } from '@/components/rooms/lobby';
 import { isOlderRoom } from '@/lib/room';
 import { create } from '@/routes/rooms';
 import type { RoomData, RoomStatus, SeatLimits } from '@/types/room';
+import { t } from '@/lib/i18n';
 
 type Props = {
     code: string;
@@ -73,7 +74,7 @@ function Room({ code, status, room, suggestedName, seatLimits }: Props) {
     const banner = loss === 'removed' && (
         <div className="overflow-hidden rounded-lg">
             <Banner tone="warning" icon={TriangleAlert}>
-                The host removed you from this room.
+                {t('The host removed you from this room.')}
             </Banner>
         </div>
     );

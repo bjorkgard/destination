@@ -8,25 +8,45 @@ import { focusPageHeading } from '@/components/rooms/page-heading';
 import { useVisit } from '@/hooks/use-visit';
 import { create, show } from '@/routes/rooms';
 import type { RoomStatus } from '@/types/room';
+import { t } from '@/lib/i18n';
 
-const CASES = {
-    full: [
-        'This room is full',
-        'All places are taken. Ask the host to make room, then try again.',
-    ],
-    started: ['This game has started', 'You can no longer join it.'],
-    expired: [
-        'This room has closed',
-        'Rooms close after 2 hours without activity. Ask for a new link, or create a room.',
-    ],
-    unknown: ['No room with this code', 'Check the code and try again.'],
-    limited: ['Too many tries', 'Wait a minute and try again.'],
-};
+function reasonTexts(
+    reason: Exclude<RoomStatus, 'open' | 'lobby'> | 'limited',
+): [string, string] {
+    switch (reason) {
+        case 'full':
+            return [
+                t('This room is full'),
+                t(
+                    'All places are taken. Ask the host to make room, then try again.',
+                ),
+            ];
+        case 'started':
+            return [
+                t('This game has started'),
+                t('You can no longer join it.'),
+            ];
+        case 'expired':
+            return [
+                t('This room has closed'),
+                t(
+                    'Rooms close after 2 hours without activity. Ask for a new link, or create a room.',
+                ),
+            ];
+        case 'unknown':
+            return [
+                t('No room with this code'),
+                t('Check the code and try again.'),
+            ];
+        case 'limited':
+            return [t('Too many tries'), t('Wait a minute and try again.')];
+    }
+}
 
-const RETRY_ERRORS = {
-    offline: 'No connection. Try again.',
-    server: 'Something went wrong. Try again.',
-};
+const retryErrors = () => ({
+    offline: t('No connection. Try again.'),
+    server: t('Something went wrong. Try again.'),
+});
 
 /** Why nobody can join, and what to do instead. */
 export function ClosedRoom({
@@ -40,7 +60,7 @@ export function ClosedRoom({
 }) {
     const { visit, pending, error } = useVisit();
     const reason = error?.kind === 'limited' ? 'limited' : status;
-    const [title, text] = CASES[reason];
+    const [title, text] = reasonTexts(reason);
 
     return (
         <CardPage title={title} banner={banner}>
@@ -49,7 +69,7 @@ export function ClosedRoom({
             {(reason === 'full' || reason === 'limited') && (
                 <>
                     {error !== null && error.kind !== 'limited' && (
-                        <VisitErrorBanner error={error} texts={RETRY_ERRORS} />
+                        <VisitErrorBanner error={error} texts={retryErrors()} />
                     )}
                     <GameButton
                         isBusy={pending !== null}
@@ -65,15 +85,15 @@ export function ClosedRoom({
                             })
                         }
                     >
-                        Try again
+                        {t('Try again')}
                     </GameButton>
                 </>
             )}
             {reason === 'started' || reason === 'expired' ? (
-                <LinkButton href={create()}>New game</LinkButton>
+                <LinkButton href={create()}>{t('New game')}</LinkButton>
             ) : (
                 <div className="-mt-4 text-center">
-                    <NewGameLink isRoom>New game</NewGameLink>
+                    <NewGameLink isRoom>{t('New game')}</NewGameLink>
                 </div>
             )}
         </CardPage>

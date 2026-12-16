@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { show } from '@/routes/rooms';
+import { t } from '@/lib/i18n';
 
 /** How long the button says that the link was copied, in milliseconds. */
 const COPIED_TIME = 3000;
@@ -32,7 +33,7 @@ export function ShareRoom({
     return (
         <ShareLink
             path={show.url(code)}
-            text={`Join my game. Room code: ${code}`}
+            text={t('Join my game. Room code: :code', { code })}
             isStray={isStray}
         />
     );
@@ -100,10 +101,10 @@ export function ShareLink({
 
     const [Icon, label] =
         copiedAt !== null
-            ? [Check, 'Link copied']
+            ? [Check, t('Link copied')]
             : canShare
-              ? [Share2, 'Share link']
-              : [Copy, 'Copy link'];
+              ? [Share2, t('Share link')]
+              : [Copy, t('Copy link')];
 
     return (
         <div className="flex flex-col gap-4">
@@ -125,7 +126,7 @@ function LinkField({ link }: { link: string }) {
     return (
         <div className="flex flex-col gap-2">
             <Label htmlFor={id} className="text-base/5.5">
-                Copy this link
+                {t('Copy this link')}
             </Label>
             <Input
                 ref={input}

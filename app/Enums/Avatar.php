@@ -23,12 +23,12 @@ enum Avatar: string
     public function label(): string
     {
         return match ($this) {
-            self::HerringGull => 'Herring gull',
-            self::HarbourSeal => 'Harbour seal',
-            self::Crab => 'Saltholmen crab',
-            self::Shrimp => 'Shrimp',
-            self::CinnamonBun => 'Big cinnamon bun',
-            self::Umbrella => 'Umbrella in rain',
+            self::HerringGull => __('Herring gull'),
+            self::HarbourSeal => __('Harbour seal'),
+            self::Crab => __('Saltholmen crab'),
+            self::Shrimp => __('Shrimp'),
+            self::CinnamonBun => __('Big cinnamon bun'),
+            self::Umbrella => __('Umbrella in rain'),
             self::Crane => 'Eriksbergskranen',
             self::Lipstick => 'Läppstiftet',
             self::FishChurch => 'Feskekôrka',

@@ -4,16 +4,17 @@ import { focusRing } from '@/components/game/controls';
 import { cn } from '@/lib/utils';
 import { create } from '@/routes/games';
 import { create as createRoom } from '@/routes/rooms';
+import { t } from '@/lib/i18n';
 
 /** The choice between the two start pages. It looks like the choices on them. */
 export function GameTypeLinks({ current }: { current: 'bots' | 'friends' }) {
     const links = [
-        { type: 'bots', label: 'Against bots', href: create() },
-        { type: 'friends', label: 'With friends', href: createRoom() },
+        { type: 'bots', label: t('Against bots'), href: create() },
+        { type: 'friends', label: t('With friends'), href: createRoom() },
     ];
 
     return (
-        <nav aria-label="Type of game" className="flex">
+        <nav aria-label={t('Type of game')} className="flex">
             {links.map(({ type, label, href }) => {
                 const isCurrent = type === current;
 

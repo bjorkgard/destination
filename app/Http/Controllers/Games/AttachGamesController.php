@@ -38,8 +38,9 @@ class AttachGamesController extends Controller
         return Inertia::render('auth/attach-games', [
             'games' => $seats->values()->map(fn (GameSeat $seat) => [
                 'id' => $seat->game_id,
-                'date' => $seat->game->created_at?->format('j F Y'),
-                'name' => $seat->name,
+                'date' => $seat->game->created_at?->translatedFormat('j F Y'),
+                // A guest's solo seat is named for the reader.
+                'name' => $seat->name === 'You' ? __('you') : $seat->name,
                 'players' => $seat->game->seats_count,
                 'placement' => $seat->placement,
                 'isFinished' => $seat->game->status === GameStatus::Finished,

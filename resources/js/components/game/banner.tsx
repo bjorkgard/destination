@@ -6,8 +6,10 @@ import { GameButton, focusRing } from '@/components/game/controls';
 import type { StartError } from '@/hooks/use-start-game';
 import type { VisitError } from '@/hooks/use-visit';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18n';
 
-const EXPIRED = 'This page has been open too long. Load it again to continue.';
+const expired = () =>
+    t('This page has been open too long. Load it again to continue.');
 
 export function Banner({
     tone,
@@ -55,13 +57,22 @@ export function BannerButton(props: ComponentProps<typeof GameButton>) {
     );
 }
 
-const START_ERRORS: Record<StartError, string> = {
-    offline:
-        'No connection. The game has not started. Check your connection and try again.',
-    server: 'Something went wrong. The game could not start. Try again.',
-    rejected: 'Choose 1 to 4 opponents and a level for each.',
-    expired: EXPIRED,
-};
+function startErrorText(error: StartError): string {
+    switch (error) {
+        case 'offline':
+            return t(
+                'No connection. The game has not started. Check your connection and try again.',
+            );
+        case 'server':
+            return t(
+                'Something went wrong. The game could not start. Try again.',
+            );
+        case 'rejected':
+            return t('Choose 1 to 4 opponents and a level for each.');
+        case 'expired':
+            return expired();
+    }
+}
 
 /** Why a game could not start. */
 export function StartErrorBanner({ error }: { error: StartError }) {
@@ -71,7 +82,7 @@ export function StartErrorBanner({ error }: { error: StartError }) {
             isOffline={error === 'offline'}
             isExpired={error === 'expired'}
         >
-            {START_ERRORS[error]}
+            {startErrorText(error)}
         </FocusedBanner>
     );
 }
@@ -99,7 +110,7 @@ export function VisitErrorBanner({
             isOutdated={error.kind === 'outdated'}
         >
             {error.kind === 'expired'
-                ? EXPIRED
+                ? expired()
                 : (texts[error.kind] ??
                   (isOffline ? texts.offline : texts.server))}
         </FocusedBanner>
@@ -142,7 +153,7 @@ function FocusedBanner({
                             variant="ghost"
                             onClick={() => window.location.reload()}
                         >
-                            Load
+                            {t('Load')}
                         </GameButton>
                     )
                 }

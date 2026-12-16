@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useRef } from 'react';
 import { Announcements } from '@/components/game/announcements';
 import type { Announcement } from '@/hooks/use-announcements';
 import { useSecondsLeft } from '@/hooks/use-seconds-left';
-import { isWaiting, newRouteIds, plural, scoreOf, statusOf } from '@/lib/game';
+import { isWaiting, newRouteIds, scoreOf, statusOf } from '@/lib/game';
 import {
     FEW_SECONDS,
     lastSecondsLine,
@@ -12,6 +12,7 @@ import {
 } from '@/lib/live';
 import { cn } from '@/lib/utils';
 import type { GameData } from '@/types/game';
+import { t, tc } from '@/lib/i18n';
 
 export function GameHeader({
     game,
@@ -59,13 +60,25 @@ export function GameHeader({
                     <p>{title}</p>
                     <p>{line}</p>
                     {!isSending && newCount > 0 && (
-                        <p>{`${plural(newCount, 'new route')} claimed.`}</p>
+                        <p>
+                            {tc(
+                                ':count new route claimed.|:count new routes claimed.',
+                                newCount,
+                            )}
+                        </p>
                     )}
                 </div>
             )}
             <div className="shrink-0 text-end text-sm tabular-nums lg:flex lg:gap-6 lg:text-base">
-                <p>{plural(view.seats[view.seat].carsLeft, 'car')}</p>
-                <p>{plural(scoreOf(game, view.seat), 'point')}</p>
+                <p>
+                    {tc(
+                        ':count car|:count cars',
+                        view.seats[view.seat].carsLeft,
+                    )}
+                </p>
+                <p>
+                    {tc(':count point|:count points', scoreOf(game, view.seat))}
+                </p>
             </div>
         </header>
     );
@@ -73,10 +86,10 @@ export function GameHeader({
     function status(): { title: string; line: string } {
         if (isSending) {
             return {
-                title: 'Sending your move…',
+                title: t('Sending your move…'),
                 line: game.isRoom
-                    ? 'The next player goes when your turn is over.'
-                    : 'The bots play next if your turn is over.',
+                    ? t('The next player goes when your turn is over.')
+                    : t('The bots play next if your turn is over.'),
             };
         }
 
@@ -85,7 +98,7 @@ export function GameHeader({
         if (seconds === 0) {
             return {
                 ...current,
-                line: 'Time is up. Getting the latest position…',
+                line: t('Time is up. Getting the latest position…'),
             };
         }
 
@@ -130,7 +143,8 @@ function Countdown({
             )}
         >
             <Timer className="size-4" aria-hidden />
-            <span className="sr-only">Time left</span> {timeLabel(seconds)}
+            <span className="sr-only">{t('Time left')}</span>{' '}
+            {timeLabel(seconds)}
         </span>
     );
 }

@@ -3,12 +3,14 @@ import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { StartErrorBanner } from '@/components/game/banner';
 import { GameButton, focusRing } from '@/components/game/controls';
+import { LanguageSwitch } from '@/components/language-switch';
 import { GameTypeLinks } from '@/components/rooms/game-type-links';
 import { PageHeading } from '@/components/rooms/page-heading';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useStartGame } from '@/hooks/use-start-game';
 import { cn } from '@/lib/utils';
 import type { BotLevel } from '@/types/game';
+import { t } from '@/lib/i18n';
 
 export default function CreateGame() {
     const [bots, setBots] = useState<BotLevel[]>(['easy', 'easy']);
@@ -16,20 +18,24 @@ export default function CreateGame() {
 
     return (
         <main className="game min-h-dvh px-4 py-6 lg:py-16">
-            <Head title="New game" />
+            <Head title={t('New game')} />
+            <div className="mx-auto -mt-4 mb-2 flex max-w-[30rem] justify-end lg:-mt-12">
+                <LanguageSwitch className="text-white focus-visible:ring-white" />
+            </div>
             <div className="mx-auto flex max-w-[30rem] flex-col gap-6 rounded-lg bg-white p-4 lg:p-6">
-                <PageHeading>New game</PageHeading>
+                <PageHeading>{t('New game')}</PageHeading>
                 <GameTypeLinks current="bots" />
                 <p>
-                    Claim routes across Göteborg and connect the stations on
-                    your trips. You play against bots.
+                    {t(
+                        'Claim routes across Göteborg and connect the stations on your trips. You play against bots.',
+                    )}
                 </p>
                 <fieldset className="min-w-0">
                     <legend className="mb-2 font-semibold">
-                        Number of opponents
+                        {t('Number of opponents')}
                     </legend>
                     <Choices
-                        label="Number of opponents"
+                        label={t('Number of opponents')}
                         options={['1', '2', '3', '4'].map((count) => ({
                             value: count,
                             label: count,
@@ -48,7 +54,7 @@ export default function CreateGame() {
                 </fieldset>
                 <fieldset className="min-w-0">
                     <legend className="mb-2 font-semibold">
-                        Opponent level
+                        {t('Opponent level')}
                     </legend>
                     <div className="flex flex-col gap-2">
                         {bots.map((bot, index) => (
@@ -56,15 +62,21 @@ export default function CreateGame() {
                                 key={index}
                                 className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
                             >
-                                <span>Opponent {index + 1}</span>
+                                <span>
+                                    {t('Opponent :number', {
+                                        number: index + 1,
+                                    })}
+                                </span>
                                 <div className="w-48 max-w-full">
                                     <Choices
-                                        label={`Opponent ${index + 1}`}
+                                        label={t('Opponent :number', {
+                                            number: index + 1,
+                                        })}
                                         options={[
-                                            { value: 'easy', label: 'Easy' },
+                                            { value: 'easy', label: t('Easy') },
                                             {
                                                 value: 'normal',
-                                                label: 'Normal',
+                                                label: t('Normal'),
                                             },
                                         ]}
                                         value={bot}
@@ -83,12 +95,14 @@ export default function CreateGame() {
                         ))}
                     </div>
                     <p className="mt-3 text-sm text-game-muted">
-                        Easy makes simple choices. Normal plans its trips.
+                        {t(
+                            'Easy makes simple choices. Normal plans its trips.',
+                        )}
                     </p>
                 </fieldset>
                 {error !== null && <StartErrorBanner error={error} />}
                 <GameButton isBusy={isStarting} onClick={() => start(bots)}>
-                    {isStarting ? 'Starting…' : 'Start game'}
+                    {isStarting ? t('Starting…') : t('Start game')}
                 </GameButton>
             </div>
         </main>

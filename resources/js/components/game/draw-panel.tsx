@@ -7,9 +7,15 @@ import {
     focusRing,
 } from '@/components/game/controls';
 import type { Moves } from '@/components/game/controls';
-import { TYPE_NAMES, canOnlyPass, isWaiting, plural } from '@/lib/game';
+import {
+    canOnlyPass,
+    isWaiting,
+    typeName,
+    typeNameInSentence,
+} from '@/lib/game';
 import { cn } from '@/lib/utils';
 import type { GameData, VehicleType } from '@/types/game';
+import { t, tc } from '@/lib/i18n';
 
 const ROW_LENGTH = 5;
 
@@ -25,16 +31,17 @@ export function DrawPanel({ game, moves }: { game: GameData; moves: Moves }) {
     if (canOnlyPass(legalActions)) {
         return (
             <div className="flex flex-col items-start gap-3">
-                <PanelHeading>No moves left</PanelHeading>
+                <PanelHeading>{t('No moves left')}</PanelHeading>
                 <p>
-                    There are no cards or trips to draw, and you cannot pay for
-                    any route.
+                    {t(
+                        'There are no cards or trips to draw, and you cannot pay for any route.',
+                    )}
                 </p>
                 <GameButton
                     isBusy={moves.pending !== null}
                     onClick={() => moves.send(0)}
                 >
-                    Pass
+                    {t('Pass')}
                 </GameButton>
             </div>
         );
@@ -44,13 +51,13 @@ export function DrawPanel({ game, moves }: { game: GameData; moves: Moves }) {
         <div className="flex flex-col gap-3">
             <PanelHeading>
                 {isWatching
-                    ? 'Draw on your turn'
+                    ? t('Draw on your turn')
                     : isSecondCard
-                      ? 'Draw one more card'
-                      : 'Draw cards'}
+                      ? t('Draw one more card')
+                      : t('Draw cards')}
             </PanelHeading>
             {view.faceUp.length === 0 ? (
-                <p>No face-up cards.</p>
+                <p>{t('No face-up cards.')}</p>
             ) : (
                 <div className="grid grid-cols-5 gap-2 max-[20rem]:grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))]">
                     {Array.from({ length: ROW_LENGTH }, (_, index) =>
@@ -98,12 +105,12 @@ function FaceUpCard({
     const isBusy = isLegal && moves.pending === action;
     const isInactive = !isLegal || moves.pending !== null;
     const label = isWatching
-        ? `${TYPE_NAMES[type]}. Not your turn.`
+        ? t(':type. Not your turn.', { type: typeName(type) })
         : isTaxi
           ? isLegal
-              ? 'Take taxi. Uses your whole turn.'
-              : 'Taxi. First card only.'
-          : `Take ${TYPE_NAMES[type]}`;
+              ? t('Take taxi. Uses your whole turn.')
+              : t('Taxi. First card only.')
+          : t('Take :type', { type: typeNameInSentence(type) });
 
     return (
         <button
@@ -128,11 +135,13 @@ function FaceUpCard({
                 ) : (
                     <TypeBadge type={type} />
                 )}
-                {TYPE_NAMES[type]}
+                {typeName(type)}
             </span>
             {isTaxi && (
                 <span className="text-game-muted">
-                    {isLegal || isWatching ? 'Whole turn' : 'First card only'}
+                    {isLegal || isWatching
+                        ? t('Whole turn')
+                        : t('First card only')}
                 </span>
             )}
         </button>
@@ -167,14 +176,14 @@ function DrawFromDecks({ game, moves }: { game: GameData; moves: Moves }) {
                         isDisabled={moves.pending !== null}
                         onClick={() => moves.send(tripsAction)}
                     >
-                        Draw trips
+                        {t('Draw trips')}
                     </GameButton>
                     <GameButton
                         variant="outline"
                         isDisabled={moves.pending !== null}
                         onClick={() => setQuestion('cancelled')}
                     >
-                        Cancel
+                        {t('Cancel')}
                     </GameButton>
                 </div>
             </div>
@@ -184,13 +193,19 @@ function DrawFromDecks({ game, moves }: { game: GameData; moves: Moves }) {
     return (
         <div className="grid grid-cols-2 gap-2">
             <DeckButton
-                title="Draw from deck"
+                title={t('Draw from deck')}
                 line={
                     view.deckCount > 0
-                        ? `${plural(view.deckCount, 'card')} left`
+                        ? tc(
+                              ':count card left|:count cards left',
+                              view.deckCount,
+                          )
                         : view.discardCount > 0
-                          ? `Shuffles ${plural(view.discardCount, 'used card')}`
-                          : 'No cards left'
+                          ? tc(
+                                'Shuffles :count used card|Shuffles :count used cards',
+                                view.discardCount,
+                            )
+                          : t('No cards left')
                 }
                 isLegal={blindAction !== -1}
                 isBusy={blindAction !== -1 && moves.pending === blindAction}
@@ -198,15 +213,15 @@ function DrawFromDecks({ game, moves }: { game: GameData; moves: Moves }) {
                 onClick={() => moves.send(blindAction)}
             />
             <DeckButton
-                title="Draw trips"
+                title={t('Draw trips')}
                 // Back to where the question was asked from.
                 autoFocus={question === 'cancelled'}
                 line={
                     isOwnSecondCard(game)
-                        ? 'Not after a card'
+                        ? t('Not after a card')
                         : view.tripDeckCount > 0
-                          ? 'Uses your whole turn'
-                          : 'No trips left'
+                          ? t('Uses your whole turn')
+                          : t('No trips left')
                 }
                 isLegal={tripsAction !== -1}
                 isSending={moves.pending !== null}
@@ -229,7 +244,9 @@ function DrawTripsQuestion() {
             tabIndex={-1}
             className={cn('rounded-sm text-sm', focusRing)}
         >
-            You must keep at least one trip. Missed trips take points away.
+            {t(
+                'You must keep at least one trip. Missed trips take points away.',
+            )}
         </p>
     );
 }

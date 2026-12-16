@@ -5,9 +5,13 @@ import { Label } from '@/components/ui/label';
 import { initialOf } from '@/lib/player';
 import { cn } from '@/lib/utils';
 import type { AvatarOption } from '@/types/player';
+import { t } from '@/lib/i18n';
 
-export const HANDLE_HELP =
-    '3 to 20 letters a to z, å, ä, ö, digits or hyphens. Others see it in games instead of your name.';
+export function handleHelp(): string {
+    return t(
+        '3 to 20 letters a to z, å, ä, ö, digits or hyphens. Others see it in games instead of your name.',
+    );
+}
 
 /** The disc that shows a player. Until the avatars are drawn, it shows the first letter of the handle. */
 export function PlayerAvatar({
@@ -33,7 +37,7 @@ export function PlayerAvatar({
 /** The handle field of the forms where a player chooses or changes it. */
 export function HandleField({
     error,
-    help = HANDLE_HELP,
+    help = handleHelp(),
     ...props
 }: ComponentProps<typeof Input> & {
     error: string | undefined;
@@ -41,7 +45,7 @@ export function HandleField({
 }) {
     return (
         <div className="grid gap-2">
-            <Label htmlFor="handle">Handle</Label>
+            <Label htmlFor="handle">{t('Handle')}</Label>
             <Input
                 id="handle"
                 name="handle"
@@ -75,7 +79,7 @@ export function AvatarPicker({
 }) {
     return (
         <fieldset className="grid gap-2">
-            <legend className="mb-2 text-sm font-medium">Avatar</legend>
+            <legend className="mb-2 text-sm font-medium">{t('Avatar')}</legend>
             <div className="grid grid-cols-1 gap-2 min-[22rem]:grid-cols-2">
                 {avatars.map((avatar) => (
                     <label

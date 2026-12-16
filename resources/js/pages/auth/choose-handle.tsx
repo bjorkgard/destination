@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { logout } from '@/routes';
 import type { AvatarOption } from '@/types/player';
+import { t } from '@/lib/i18n';
 
 /** For an account from before handles, before it plays or opens settings. */
 export default function ChooseHandle({ avatars }: { avatars: AvatarOption[] }) {
@@ -14,7 +15,7 @@ export default function ChooseHandle({ avatars }: { avatars: AvatarOption[] }) {
 
     return (
         <>
-            <Head title="Choose your handle" />
+            <Head title={t('Choose your handle')} />
             <Form
                 {...HandleController.store.form()}
                 disableWhileProcessing
@@ -36,13 +37,13 @@ export default function ChooseHandle({ avatars }: { avatars: AvatarOption[] }) {
                         />
                         <Button type="submit" className="w-full">
                             {processing && <Spinner />}
-                            Save and continue
+                            {t('Save and continue')}
                         </Button>
                         <TextLink
                             href={logout()}
                             className="mx-auto block text-sm"
                         >
-                            Log out
+                            {t('Log out')}
                         </TextLink>
                     </>
                 )}
@@ -51,8 +52,9 @@ export default function ChooseHandle({ avatars }: { avatars: AvatarOption[] }) {
     );
 }
 
-ChooseHandle.layout = {
-    title: 'Choose your handle',
-    description:
+ChooseHandle.layout = () => ({
+    title: t('Choose your handle'),
+    description: t(
         'Players now play under a handle and an avatar. Others see them instead of your name.',
-};
+    ),
+});

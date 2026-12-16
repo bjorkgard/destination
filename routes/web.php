@@ -7,6 +7,7 @@ use App\Http\Controllers\Games\GameSeatController;
 use App\Http\Controllers\Games\GameStateController;
 use App\Http\Controllers\Games\RoomController;
 use App\Http\Controllers\Games\RoomSeatController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Players\PlayerController;
 use App\Http\Controllers\SitePasswordController;
 use App\Http\Middleware\EnsureHasHandle;
@@ -18,6 +19,8 @@ Route::inertia('/', 'welcome')->name('home');
 
 Route::get('losenord', [SitePasswordController::class, 'show'])->name('site-password.show');
 Route::post('losenord', [SitePasswordController::class, 'store'])->name('site-password.store');
+
+Route::put('sprak', [LocaleController::class, 'update'])->name('locale.update');
 
 Route::middleware(['auth', 'verified', EnsureHasHandle::class])->group(function () {
     Route::get('dashboard', [PlayerController::class, 'own'])->name('dashboard');

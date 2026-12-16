@@ -21,7 +21,6 @@ import {
     listRoutes,
     paymentLabel,
     paymentsFor,
-    plural,
     routePoints,
     routeStatus,
     typeName,
@@ -30,6 +29,7 @@ import {
 import type { Payment } from '@/lib/game';
 import { cn } from '@/lib/utils';
 import type { GameData, GameMap, Route, Rules } from '@/types/game';
+import { t, tc } from '@/lib/i18n';
 
 /** Set by a tap on the board. */
 export type RouteFilter = { stationId: string } | { routeIds: string[] } | null;
@@ -39,7 +39,7 @@ export function routeRowId(routeId: string): string {
 }
 
 function routeFacts(route: Route, rules: Rules): string {
-    return `${typeName(route.type)} · ${plural(route.length, 'car')} · ${plural(routePoints(route, rules), 'point')}`;
+    return `${typeName(route.type)} · ${tc(':count car|:count cars', route.length)} · ${tc(':count point|:count points', routePoints(route, rules))}`;
 }
 
 export function RoutesPanel({
@@ -95,15 +95,18 @@ export function RoutesPanel({
                 <div className="flex items-center justify-between gap-2">
                     <PanelHeading>
                         {'stationId' in filter
-                            ? `Routes from ${findStation(map, filter.stationId).name}`
-                            : 'Routes here'}
+                            ? t('Routes from :station', {
+                                  station: findStation(map, filter.stationId)
+                                      .name,
+                              })
+                            : t('Routes here')}
                     </PanelHeading>
                     <GameButton
                         variant="ghost"
                         onClick={onShowAll}
                         className="-my-3 shrink-0"
                     >
-                        Show all
+                        {t('Show all')}
                     </GameButton>
                 </div>
                 {list(routes)}
@@ -116,17 +119,19 @@ export function RoutesPanel({
     const notNow = isWatching
         ? null
         : isChoosingTrips(phase)
-          ? 'Choose your trips first.'
+          ? t('Choose your trips first.')
           : phase === 'choose_second_card'
-            ? 'You can claim routes on your next turn.'
+            ? t('You can claim routes on your next turn.')
             : null;
 
     return (
         <div className="flex flex-col gap-2">
             <PanelHeading>
                 {isWatching
-                    ? 'Routes you can claim on your turn'
-                    : `Routes you can claim (${claimable.size})`}
+                    ? t('Routes you can claim on your turn')
+                    : t('Routes you can claim (:count)', {
+                          count: claimable.size,
+                      })}
             </PanelHeading>
             {notNow !== null ? (
                 <p>{notNow}</p>
@@ -135,10 +140,12 @@ export function RoutesPanel({
                     {claimable.size === 0 && (
                         <p>
                             {phase === 'finished'
-                                ? 'The game is over.'
+                                ? t('The game is over.')
                                 : isWatching
-                                  ? 'Wait for your turn.'
-                                  : 'You cannot pay for any route yet. Draw more cards.'}
+                                  ? t('Wait for your turn.')
+                                  : t(
+                                        'You cannot pay for any route yet. Draw more cards.',
+                                    )}
                         </p>
                     )}
                     {list(
@@ -156,8 +163,8 @@ export function RoutesPanel({
                         className="self-start"
                     >
                         {isShowingOpen
-                            ? 'Show only routes I can claim'
-                            : 'Show all open routes'}
+                            ? t('Show only routes I can claim')
+                            : t('Show all open routes')}
                     </GameButton>
                 </>
             )}
@@ -201,11 +208,13 @@ function RouteRow({
 }) {
     const ownerName = owner === undefined ? null : game.seats[owner].name;
     const label = [
-        endsLabel(route, map, 'to'),
+        endsLabel(route, map, t('to')),
         typeName(route.type),
-        plural(route.length, 'car'),
-        plural(routePoints(route, rules), 'point'),
-        ...(ownerName === null ? [] : [`claimed by ${ownerName}`]),
+        tc(':count car|:count cars', route.length),
+        tc(':count point|:count points', routePoints(route, rules)),
+        ...(ownerName === null
+            ? []
+            : [t('claimed by :name', { name: ownerName })]),
     ].join(', ');
 
     return (
@@ -228,7 +237,7 @@ function RouteRow({
                 <span className="block text-sm text-game-muted">
                     {ownerName === null
                         ? routeFacts(route, rules)
-                        : `Claimed by ${ownerName}`}
+                        : t('Claimed by :name', { name: ownerName })}
                 </span>
             </span>
             <ChevronRight
@@ -269,7 +278,7 @@ function RouteDetail({
                 className="-ms-2 -mt-2 -mb-2 self-start px-2 has-[>svg]:px-2"
             >
                 <ArrowLeft className="size-5" aria-hidden />
-                Back
+                {t('Back')}
             </GameButton>
             <div className="flex items-center gap-3">
                 <TypeBadge type={route.type} />
@@ -286,12 +295,17 @@ function RouteDetail({
                 <>
                     {payments.length === 1 ? (
                         <p>
-                            Pay with {paymentLabel(payments[0], route.length)}
+                            {t('Pay with :payment', {
+                                payment: paymentLabel(
+                                    payments[0],
+                                    route.length,
+                                ),
+                            })}
                         </p>
                     ) : (
                         <fieldset className="min-w-0">
                             <legend className="text-sm text-game-muted">
-                                Pay with
+                                {t('Pay with')}
                             </legend>
                             {payments.map((payment) => (
                                 <label
@@ -332,8 +346,10 @@ function RouteDetail({
                             onClick={() => moves.send(selected.action)}
                             className="w-full"
                         >
-                            Claim for{' '}
-                            {plural(routePoints(route, rules), 'point')}
+                            {tc(
+                                'Claim for :count point|Claim for :count points',
+                                routePoints(route, rules),
+                            )}
                         </GameButton>
                     </StickyAction>
                 </>

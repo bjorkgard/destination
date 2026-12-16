@@ -1,6 +1,6 @@
-import { plural } from './game';
 import type { VisitError } from '@/hooks/use-visit';
 import type { RoomData } from '@/types/room';
+import { t, tc } from './i18n';
 
 const CODE_LENGTH = 6;
 
@@ -12,15 +12,17 @@ export function cleanCode(input: string): string {
 /** Why a code cannot be right, or null. */
 export function codeError(code: string): string | null {
     if (code.length !== CODE_LENGTH) {
-        return `A room code has ${CODE_LENGTH} characters.`;
+        return t('A room code has :count characters.', {
+            count: CODE_LENGTH,
+        });
     }
 
     if (/[^A-Z0-9]/.test(code)) {
-        return 'Room codes have only letters and digits. Check the code.';
+        return t('Room codes have only letters and digits. Check the code.');
     }
 
     return /[0O1IL]/.test(code)
-        ? 'Room codes never contain 0, O, 1, I or L. Check the code.'
+        ? t('Room codes never contain 0, O, 1, I or L. Check the code.')
         : null;
 }
 
@@ -74,10 +76,10 @@ export function roomNews(
     const changes = [
         ...after.seats
             .filter(missingIn(before))
-            .map(({ name }) => `${name} joined.`),
+            .map(({ name }) => t(':name joined.', { name })),
         ...before.seats
             .filter(missingIn(after))
-            .map(({ name }) => `${name} left.`),
+            .map(({ name }) => t(':name left.', { name })),
     ];
     const host = after.seats.find(({ isHost }) => isHost);
     const wasHost = before.seats.some(
@@ -87,10 +89,18 @@ export function roomNews(
     return [
         ...changes,
         ...(changes.length > 0
-            ? [`${after.seats.length} of ${plural(maxSeats, 'player')}.`]
+            ? [
+                  tc(
+                      ':seated of :count player.|:seated of :count players.',
+                      maxSeats,
+                      {
+                          seated: after.seats.length,
+                      },
+                  ),
+              ]
             : []),
         ...(host === undefined || wasHost || host.isYou
             ? []
-            : [`${host.name} is now the host.`]),
+            : [t(':name is now the host.', { name: host.name })]),
     ].join(' ');
 }

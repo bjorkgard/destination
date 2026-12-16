@@ -20,7 +20,7 @@ import {
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { endsLabel, plural, signed, typeName } from '@/lib/game';
+import { endsLabel, signed, typeName } from '@/lib/game';
 import { claimedRoutes, defaultSplit, tripShare, winRate } from '@/lib/profile';
 import { cn } from '@/lib/utils';
 import { dashboard, home } from '@/routes';
@@ -33,16 +33,16 @@ import type {
     Split,
     SplitStatistics,
 } from '@/types/profile';
+import { t, tc } from '@/lib/i18n';
 
 /** The top routes before the rest is opened. */
 const TOP_ROUTES = 5;
 
 const ROUTES_SUMMARY_ID = 'routes-summary';
 
-const SPLIT_NAMES: Record<Split, string> = {
-    people: 'With people',
-    bots: 'Against bots',
-};
+function splitName(split: Split): string {
+    return split === 'people' ? t('With people') : t('Against bots');
+}
 
 const linkClass = cn(
     'inline-flex min-h-11 items-center gap-2 rounded-md text-white underline-offset-4 hover:underline',
@@ -68,12 +68,21 @@ export default function Show({
     const isPreview = isOwner && !isPublic && !url.startsWith(dashboard.url());
     const mapLabel =
         routes.length === 0
-            ? 'Map of Göteborg. No routes claimed yet.'
-            : `Map of Göteborg with ${player.handle}'s routes. ${claimed} of ${total} routes claimed. Most travelled: ${endsLabel(routes[0].route, map)}, ${plural(routes[0].count, 'time')}.`;
+            ? t('Map of Göteborg. No routes claimed yet.')
+            : tc(
+                  "Map of Göteborg with :name's routes. :claimed of :total routes claimed. Most travelled: :route, :count time.|Map of Göteborg with :name's routes. :claimed of :total routes claimed. Most travelled: :route, :count times.",
+                  routes[0].count,
+                  {
+                      name: player.handle,
+                      claimed,
+                      total,
+                      route: endsLabel(routes[0].route, map),
+                  },
+              );
 
     return (
         <main className="game min-h-dvh px-4 py-6 wrap-break-word lg:py-16">
-            <Head title={isOwner ? 'Your profile' : player.handle} />
+            <Head title={isOwner ? t('Your profile') : player.handle} />
             <div className="mx-auto flex max-w-5xl flex-col gap-4">
                 {isPreview && (
                     <div className="overflow-hidden rounded-lg">
@@ -89,11 +98,13 @@ export default function Show({
                                         )
                                     }
                                 >
-                                    Make public
+                                    {t('Make public')}
                                 </BannerButton>
                             }
                         >
-                            Only you see this page. The profile is private.
+                            {t(
+                                'Only you see this page. The profile is private.',
+                            )}
                         </Banner>
                     </div>
                 )}
@@ -102,18 +113,18 @@ export default function Show({
                         <>
                             <Link href={edit()} className={linkClass}>
                                 <Settings className="size-5" aria-hidden />
-                                Settings
+                                {t('Settings')}
                             </Link>
                             <LinkButton
                                 href={create()}
                                 className="focus-visible:ring-offset-game-navy"
                             >
-                                New game
+                                {t('New game')}
                             </LinkButton>
                         </>
                     ) : (
                         <Link href={home()} className={linkClass}>
-                            Play
+                            {t('Play')}
                         </Link>
                     )}
                 </nav>
@@ -152,7 +163,7 @@ export default function Show({
                                                 aria-hidden
                                             />
                                         )}
-                                        {isPublic ? 'Public' : 'Private'}
+                                        {isPublic ? t('Public') : t('Private')}
                                     </span>
                                 </Link>
                             )}
@@ -174,35 +185,54 @@ export default function Show({
                             isOwner={isOwner}
                         >
                             {/* The map and the routes show every game, not the split. */}
-                            <Card title={isOwner ? 'Your routes' : 'Routes'}>
+                            <Card
+                                title={isOwner ? t('Your routes') : t('Routes')}
+                            >
                                 <RouteList
                                     routes={routes}
-                                    claimed={claimed}
-                                    total={total}
                                     map={map}
-                                    who={
+                                    summary={
                                         isOwner
-                                            ? 'You have'
-                                            : `${player.handle} has`
+                                            ? t(
+                                                  'You have claimed :claimed of :total routes.',
+                                                  { claimed, total },
+                                              )
+                                            : t(
+                                                  ':name has claimed :claimed of :total routes.',
+                                                  {
+                                                      name: player.handle,
+                                                      claimed,
+                                                      total,
+                                                  },
+                                              )
                                     }
                                 />
                             </Card>
                         </Statistics>
                     </>
                 ) : (
-                    <Card title={isOwner ? 'Your map is dark' : 'No games yet'}>
+                    <Card
+                        title={
+                            isOwner ? t('Your map is dark') : t('No games yet')
+                        }
+                    >
                         {isOwner ? (
                             <>
                                 <p>
-                                    Every route you claim lights up here. The
-                                    more often, the brighter.
+                                    {t(
+                                        'Every route you claim lights up here. The more often, the brighter.',
+                                    )}
                                 </p>
                                 <LinkButton href={create()}>
-                                    Play your first game
+                                    {t('Play your first game')}
                                 </LinkButton>
                             </>
                         ) : (
-                            <p>{player.handle} has not played a game yet.</p>
+                            <p>
+                                {t(':name has not played a game yet.', {
+                                    name: player.handle,
+                                })}
+                            </p>
                         )}
                     </Card>
                 )}
@@ -253,15 +283,15 @@ function SplitChoice({
             <div className="flex flex-col gap-1 text-sm text-game-on-navy-muted">
                 <p>
                     {splits[0] === 'bots'
-                        ? 'All games were against bots.'
-                        : 'All games were with people.'}
+                        ? t('All games were against bots.')
+                        : t('All games were with people.')}
                 </p>
                 {isOwner && splits[0] === 'bots' && (
                     <Link
                         href={createRoom()}
                         className={cn(linkClass, 'w-fit underline')}
                     >
-                        Create a room and play with friends
+                        {t('Create a room and play with friends')}
                     </Link>
                 )}
             </div>
@@ -272,7 +302,7 @@ function SplitChoice({
         <ToggleGroup
             type="single"
             variant="outline"
-            aria-label="Show statistics for"
+            aria-label={t('Show statistics for')}
             value={split}
             onValueChange={(next) => {
                 if (next !== '') {
@@ -297,7 +327,7 @@ function SplitChoice({
                             aria-hidden
                         />
                     )}
-                    {SPLIT_NAMES[each]} · {statistics[each].games}
+                    {splitName(each)} · {statistics[each].games}
                 </ToggleGroupItem>
             ))}
         </ToggleGroup>
@@ -320,17 +350,26 @@ function Statistics({
 
     return (
         <>
-            <Card title="Key numbers">
+            <Card title={t('Key numbers')}>
                 <dl className="grid grid-cols-2 gap-4 max-[20rem]:grid-cols-1 lg:grid-cols-5">
-                    <KeyNumber label="Games" value={String(statistics.games)} />
-                    <KeyNumber label="Wins" value={String(statistics.wins)} />
-                    <KeyNumber label="Win rate" value={winRate(statistics)} />
                     <KeyNumber
-                        label="Total points"
+                        label={t('Games')}
+                        value={String(statistics.games)}
+                    />
+                    <KeyNumber
+                        label={t('Wins')}
+                        value={String(statistics.wins)}
+                    />
+                    <KeyNumber
+                        label={t('Win rate')}
+                        value={winRate(statistics)}
+                    />
+                    <KeyNumber
+                        label={t('Total points')}
                         value={signed(statistics.totalPoints)}
                     />
                     <KeyNumber
-                        label="Best score"
+                        label={t('Best score')}
                         value={
                             statistics.bestScore === null
                                 ? '–'
@@ -341,18 +380,25 @@ function Statistics({
                 </dl>
                 {leftEarly > 0 && (
                     <p className="text-sm text-game-muted">
-                        {plural(leftEarly, 'game')} {isOwner ? 'you' : handle}{' '}
-                        left {leftEarly === 1 ? 'counts' : 'count'} as played,
-                        not as {leftEarly === 1 ? 'a win' : 'wins'}.
+                        {isOwner
+                            ? tc(
+                                  ':count game you left counts as played, not as a win.|:count games you left count as played, not as wins.',
+                                  leftEarly,
+                              )
+                            : tc(
+                                  ':count game :name left counts as played, not as a win.|:count games :name left count as played, not as wins.',
+                                  leftEarly,
+                                  { name: handle },
+                              )}
                     </p>
                 )}
             </Card>
             <div className="grid gap-4 lg:grid-cols-2">
                 <div className="flex flex-col gap-4">
-                    <Card title="Points over time">
+                    <Card title={t('Points over time')}>
                         <PointsChart recent={statistics.recent} />
                     </Card>
-                    <Card title="Trips">
+                    <Card title={t('Trips')}>
                         <Trips
                             completed={statistics.tripsCompleted}
                             missed={statistics.tripsMissed}
@@ -360,7 +406,7 @@ function Statistics({
                     </Card>
                 </div>
                 <div className="flex flex-col gap-4">
-                    <Card title="Records">
+                    <Card title={t('Records')}>
                         <Records statistics={statistics} />
                     </Card>
                     {children}
@@ -393,7 +439,7 @@ function Trips({ completed, missed }: { completed: number; missed: number }) {
     const share = tripShare(completed, missed);
 
     if (share === null) {
-        return <p>No trips yet.</p>;
+        return <p>{t('No trips yet.')}</p>;
     }
 
     return (
@@ -408,14 +454,16 @@ function Trips({ completed, missed }: { completed: number; missed: number }) {
             <ul className="flex flex-col gap-1 tabular-nums">
                 <li className="flex items-center gap-2">
                     <Check className="size-5 text-game-success" aria-hidden />
-                    {completed} completed
+                    {t(':count completed', { count: completed })}
                 </li>
                 <li className="flex items-center gap-2">
                     <X className="size-5 text-game-danger" aria-hidden />
-                    {missed} missed
+                    {t(':count missed', { count: missed })}
                 </li>
             </ul>
-            <p className="text-sm text-game-muted">{share}% completed</p>
+            <p className="text-sm text-game-muted">
+                {t(':percent% completed', { percent: share })}
+            </p>
         </>
     );
 }
@@ -425,26 +473,29 @@ function Records({ statistics }: { statistics: SplitStatistics }) {
 
     return (
         <dl className="flex flex-col">
-            <RecordRow label="Favourite vehicle">
+            <RecordRow label={t('Favourite vehicle')}>
                 {favouriteType === null ? (
                     '–'
                 ) : (
                     <span className="flex flex-wrap items-center gap-2">
                         <TypeBadge type={favouriteType.type} />
                         {typeName(favouriteType.type)},{' '}
-                        {plural(favouriteType.cars, 'car')}
+                        {tc(':count car|:count cars', favouriteType.cars)}
                     </span>
                 )}
             </RecordRow>
-            <RecordRow label="Longest route">
-                {plural(longestRoute, 'car')}
+            <RecordRow label={t('Longest route')}>
+                {tc(':count car|:count cars', longestRoute)}
             </RecordRow>
-            <RecordRow label="Winning streak">
+            <RecordRow label={t('Winning streak')}>
                 <span className="flex items-center gap-2">
                     <Flame className="size-5" aria-hidden />
                     {streak === 0
-                        ? 'No streak right now'
-                        : `${plural(streak, 'win')} in a row`}
+                        ? t('No streak right now')
+                        : tc(
+                              ':count win in a row|:count wins in a row',
+                              streak,
+                          )}
                 </span>
             </RecordRow>
         </dl>
@@ -468,16 +519,12 @@ function RecordRow({
 
 function RouteList({
     routes,
-    claimed,
-    total,
     map,
-    who,
+    summary,
 }: {
     routes: ReturnType<typeof claimedRoutes>;
-    claimed: number;
-    total: number;
     map: ProfileMap;
-    who: string;
+    summary: string;
 }) {
     const [isOpen, setIsOpen] = useState(false);
     const row = ({ route, count }: (typeof routes)[number]) => (
@@ -488,17 +535,17 @@ function RouteList({
             <TypeBadge type={route.type} />
             <span className={rowNameClass}>
                 {endsLabel(route, map)}
-                {route.retired && ' (retired)'}
+                {route.retired && ` (${t('retired')})`}
             </span>
-            <span className="tabular-nums">{plural(count, 'time')}</span>
+            <span className="tabular-nums">
+                {tc(':count time|:count times', count)}
+            </span>
         </li>
     );
 
     return (
         <>
-            <p id={ROUTES_SUMMARY_ID}>
-                {who} claimed {claimed} of {total} routes.
-            </p>
+            <p id={ROUTES_SUMMARY_ID}>{summary}</p>
             <ul className="flex flex-col">
                 {routes.slice(0, TOP_ROUTES).map(row)}
             </ul>
@@ -512,8 +559,10 @@ function RouteList({
                     <CollapsibleTrigger asChild>
                         <GameButton variant="ghost" className="-ms-2 px-2">
                             {isOpen
-                                ? 'Show fewer'
-                                : `Show all ${routes.length} routes`}
+                                ? t('Show fewer')
+                                : t('Show all :count routes', {
+                                      count: routes.length,
+                                  })}
                         </GameButton>
                     </CollapsibleTrigger>
                 </Collapsible>

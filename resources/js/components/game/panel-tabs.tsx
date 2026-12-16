@@ -5,6 +5,7 @@ import { focusRing } from '@/components/game/controls';
 import { isChoosingTrips, isWaiting } from '@/lib/game';
 import { cn } from '@/lib/utils';
 import type { GameData } from '@/types/game';
+import { t } from '@/lib/i18n';
 
 export const PANEL_ID = 'panel';
 
@@ -26,20 +27,24 @@ function tabsFor(
         (isChoosingTrips(phase) && !isWaiting(game));
     const moves =
         phase === 'finished'
-            ? { label: 'Results', icon: Trophy }
+            ? { label: t('Results'), icon: Trophy }
             : isChoosing
-              ? { label: 'Choose', icon: Ticket }
-              : { label: 'Draw', icon: Layers };
+              ? { label: t('Choose'), icon: Ticket }
+              : { label: t('Draw'), icon: Layers };
 
     return [
         { tab: 'moves', ...moves },
-        { tab: 'routes', label: 'Routes', icon: Route },
+        { tab: 'routes', label: t('Routes'), icon: Route },
         // Large screens always show the cards and the players beside the tabs.
         ...(isDesktop
             ? []
-            : [{ tab: 'cards' as const, label: 'Cards', icon: List }]),
-        { tab: 'trips', label: 'Trips', icon: Ticket },
-        { tab: 'players', label: isDesktop ? 'Log' : 'Players', icon: Users },
+            : [{ tab: 'cards' as const, label: t('Cards'), icon: List }]),
+        { tab: 'trips', label: t('Trips'), icon: Ticket },
+        {
+            tab: 'players',
+            label: isDesktop ? t('Log') : t('Players'),
+            icon: Users,
+        },
     ];
 }
 
@@ -77,7 +82,7 @@ export function PanelTabs({
     return (
         <div
             role="tablist"
-            aria-label="Game panels"
+            aria-label={t('Game panels')}
             onKeyDown={handleKeyDown}
             className="flex shrink-0 overflow-x-auto border-border bg-white max-lg:border-t max-lg:pb-[env(safe-area-inset-bottom)] lg:border-y short:sticky short:bottom-0 short:z-10"
         >

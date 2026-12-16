@@ -7,18 +7,22 @@ import { reloadRoom } from '@/lib/reload-room';
 import { unansweredError } from '@/lib/room';
 import { store } from '@/routes/rooms/seats';
 import type { RoomData, SeatLimits } from '@/types/room';
+import { t } from '@/lib/i18n';
 
-const NOT_JOINED = 'No connection. You have not joined. Try again.';
+function joinErrors() {
+    const notJoined = t('No connection. You have not joined. Try again.');
 
-const JOIN_ERRORS = {
-    offline: NOT_JOINED,
-    // Others came or went, but this page shows only to a person without a seat.
-    outdated: NOT_JOINED,
-    unconfirmed:
-        'No connection. We could not confirm that you joined. Try again.',
-    server: 'Something went wrong. You have not joined. Try again.',
-    limited: 'Too many tries. Wait a minute and try again.',
-};
+    return {
+        offline: notJoined,
+        // Others came or went, but this page shows only to a person without a seat.
+        outdated: notJoined,
+        unconfirmed: t(
+            'No connection. We could not confirm that you joined. Try again.',
+        ),
+        server: t('Something went wrong. You have not joined. Try again.'),
+        limited: t('Too many tries. Wait a minute and try again.'),
+    };
+}
 
 /** For a person who has the link but no seat. */
 export function JoinRoom({
@@ -36,17 +40,20 @@ export function JoinRoom({
 }) {
     return (
         <CardPage
-            title="Join room"
+            title={t('Join room')}
             heading={
                 <>
-                    Join room <RoomCode code={code} />
+                    {t('Join room')} <RoomCode code={code} />
                 </>
             }
             banner={banner}
         >
             <section>
                 <h2 className="text-base/5.5 font-semibold">
-                    {`In the room (${room.seats.length} of ${seatLimits.max})`}
+                    {t('In the room (:seated of :max)', {
+                        seated: room.seats.length,
+                        max: seatLimits.max,
+                    })}
                 </h2>
                 <ul className="mt-1 divide-y divide-border">
                     {room.seats.map((seat, index) => (
@@ -57,9 +64,9 @@ export function JoinRoom({
             <NameForm
                 route={store(code)}
                 suggestedName={suggestedName}
-                label="Join room"
-                busyLabel="Joining…"
-                errorTexts={JOIN_ERRORS}
+                label={t('Join room')}
+                busyLabel={t('Joining…')}
+                errorTexts={joinErrors()}
                 findOut={async () =>
                     unansweredError(await reloadRoom(), room.version)
                 }

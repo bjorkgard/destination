@@ -7,14 +7,15 @@ import { TextField } from '@/components/rooms/text-field';
 import { useVisit } from '@/hooks/use-visit';
 import { cleanCode, codeError } from '@/lib/room';
 import { show } from '@/routes/rooms';
+import { t } from '@/lib/i18n';
 
 const FIELD_ID = 'room-code';
 
-const ERRORS = {
-    offline: 'No connection. Try again.',
-    server: 'Something went wrong. Try again.',
-    limited: 'Too many wrong codes. Wait a minute and try again.',
-};
+const errors = () => ({
+    offline: t('No connection. Try again.'),
+    server: t('Something went wrong. Try again.'),
+    limited: t('Too many wrong codes. Wait a minute and try again.'),
+});
 
 export function FindRoomForm({ code = '' }: { code?: string }) {
     const [input, setInput] = useState(code);
@@ -44,8 +45,10 @@ export function FindRoomForm({ code = '' }: { code?: string }) {
             <TextField
                 id={FIELD_ID}
                 name="code"
-                label="Room code"
-                help="6 letters and digits. You get it from the person who made the room."
+                label={t('Room code')}
+                help={t(
+                    '6 letters and digits. You get it from the person who made the room.',
+                )}
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
                 autoComplete="off"
@@ -55,7 +58,7 @@ export function FindRoomForm({ code = '' }: { code?: string }) {
                 error={inputError ?? undefined}
             />
             {error !== null && (
-                <VisitErrorBanner error={error} texts={ERRORS} />
+                <VisitErrorBanner error={error} texts={errors()} />
             )}
             <GameButton
                 type="submit"
@@ -63,7 +66,7 @@ export function FindRoomForm({ code = '' }: { code?: string }) {
                 isBusy={isBusy}
                 className="w-full"
             >
-                {isBusy ? 'Looking…' : 'Find room'}
+                {isBusy ? t('Looking…') : t('Find room')}
             </GameButton>
         </form>
     );

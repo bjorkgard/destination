@@ -35,7 +35,7 @@ class HandleUpdateRequest extends FormRequest
         $from = $this->user()->handleChangeableFrom();
 
         if ($from !== null) {
-            $fail(__('You can change your handle again on :date.', ['date' => $from->format('j F Y')]));
+            $fail(__('You can change your handle again on :date.', ['date' => $from->translatedFormat('j F Y')]));
         }
     }
 }

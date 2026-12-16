@@ -8,6 +8,7 @@ import {
 import { signed } from '@/lib/game';
 import { chartPoints, placeLabel } from '@/lib/profile';
 import type { RecentGame } from '@/types/profile';
+import { t, tc } from '@/lib/i18n';
 
 /**
  * The points of the latest games, oldest at the start. Positions are percent of the chart, so it fits any width without
@@ -19,15 +20,24 @@ export function PointsChart({ recent }: { recent: RecentGame[] }) {
     if (recent.length < 2) {
         return (
             <p>
-                {recent.length === 1 && `${signed(recent[0].score)} points. `}
-                Play more games to see a curve.
+                {recent.length === 1 &&
+                    `${tc(':count point|:count points', recent[0].score)}. `}
+                {t('Play more games to see a curve.')}
             </p>
         );
     }
 
     const { points, top, bottom, zero } = chartPoints(recent);
     const scores = recent.map(({ score }) => score);
-    const summary = `Last ${recent.length} games: lowest ${signed(Math.min(...scores))}, highest ${signed(Math.max(...scores))}, latest ${signed(scores.at(-1)!)} points.`;
+    const summary = t(
+        'Last :count games: lowest :lowest, highest :highest, latest :latest points.',
+        {
+            count: recent.length,
+            lowest: signed(Math.min(...scores)),
+            highest: signed(Math.max(...scores)),
+            latest: signed(scores.at(-1)!),
+        },
+    );
 
     return (
         <>
@@ -102,7 +112,7 @@ export function PointsChart({ recent }: { recent: RecentGame[] }) {
                             className="fill-game-blue"
                         />
                     </svg>
-                    Points
+                    {t('Points')}
                 </li>
                 <li className="flex items-center gap-2">
                     <svg viewBox="0 0 16 16" className="size-4">
@@ -114,7 +124,7 @@ export function PointsChart({ recent }: { recent: RecentGame[] }) {
                             className="fill-game-blue stroke-game-success"
                         />
                     </svg>
-                    Win
+                    {t('Win')}
                 </li>
                 <li className="flex items-center gap-2">
                     <svg viewBox="0 0 16 16" className="size-4">
@@ -126,29 +136,31 @@ export function PointsChart({ recent }: { recent: RecentGame[] }) {
                             className="fill-white stroke-game-muted"
                         />
                     </svg>
-                    Left
+                    {t('Left')}
                 </li>
             </ul>
             <p className="text-sm">{summary}</p>
             <Collapsible open={isOpen} onOpenChange={setIsOpen}>
                 <CollapsibleTrigger asChild>
                     <GameButton variant="ghost" className="-ms-2 px-2">
-                        {isOpen ? 'Hide table' : 'Show table'}
+                        {isOpen ? t('Hide table') : t('Show table')}
                     </GameButton>
                 </CollapsibleTrigger>
                 <CollapsibleContent className="pt-2">
                     <table className="w-full text-sm tabular-nums">
-                        <caption className="sr-only">Points per game</caption>
+                        <caption className="sr-only">
+                            {t('Points per game')}
+                        </caption>
                         <thead>
                             <tr className="text-start text-game-muted">
                                 <th className="py-1 text-start font-medium">
-                                    Date
+                                    {t('Date')}
                                 </th>
                                 <th className="py-1 text-start font-medium">
-                                    Place
+                                    {t('Place')}
                                 </th>
                                 <th className="py-1 text-end font-medium">
-                                    Points
+                                    {t('Points')}
                                 </th>
                             </tr>
                         </thead>

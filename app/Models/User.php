@@ -6,6 +6,7 @@ use App\Enums\Avatar;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -36,6 +37,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Avatar|null $avatar
  * @property bool $profile_is_public
  * @property CarbonImmutable|null $handle_changed_at When the handle was last changed. Null while it is the first one.
+ * @property string|null $locale The language the player chose, "sv" or "en". Null until they choose.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, GameSeat> $seats
@@ -43,7 +45,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  */
 #[Fillable(['name', 'email', 'password', 'handle', 'avatar'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
@@ -86,6 +88,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         $from = $this->handle_changed_at?->startOfDay()->addDays(self::HANDLE_CHANGE_DAYS);
 
         return $from?->isFuture() ? $from : null;
+    }
+
+    /**
+     * Get the language for mail to the player. Without a choice, mail goes out in the language of the request.
+     */
+    public function preferredLocale(): ?string
+    {
+        return $this->locale;
     }
 
     /**

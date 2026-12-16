@@ -16,10 +16,11 @@ import {
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { useStartGame } from '@/hooks/use-start-game';
-import { endsLabel, findTrip, ordinal, plural, signed } from '@/lib/game';
+import { endsLabel, findTrip, ordinal, signed } from '@/lib/game';
 import { cn } from '@/lib/utils';
 import { create } from '@/routes/rooms';
 import type { GameData, GameMap, Rules, SeatResult } from '@/types/game';
+import { t, tc } from '@/lib/i18n';
 
 export function ResultsPanel({
     game,
@@ -44,7 +45,7 @@ export function ResultsPanel({
 
     return (
         <div className="flex flex-col gap-3">
-            <PanelHeading>Results</PanelHeading>
+            <PanelHeading>{t('Results')}</PanelHeading>
             <ol className="flex flex-col gap-2">
                 {results
                     .toSorted((a, b) => a.placement - b.placement)
@@ -64,7 +65,7 @@ export function ResultsPanel({
             </ol>
             {hasWon && <MakePublic />}
             {game.isRoom ? (
-                <LinkButton href={create()}>New game</LinkButton>
+                <LinkButton href={create()}>{t('New game')}</LinkButton>
             ) : (
                 <>
                     {error !== null && <StartErrorBanner error={error} />}
@@ -78,10 +79,10 @@ export function ResultsPanel({
                             )
                         }
                     >
-                        {isStarting ? 'Starting…' : 'Play again'}
+                        {isStarting ? t('Starting…') : t('Play again')}
                     </GameButton>
                     <div className="text-center">
-                        <NewGameLink>Change opponents</NewGameLink>
+                        <NewGameLink>{t('Change opponents')}</NewGameLink>
                     </div>
                 </>
             )}
@@ -123,29 +124,42 @@ function SeatBlock({
                     {game.seats[seat].name}
                 </span>
                 <span className="text-xl/6.5 font-semibold">
-                    {plural(result.score, 'point')}
+                    {tc(':count point|:count points', result.score)}
                 </span>
             </div>
             <div className="mt-1 text-sm">
-                <p>Routes {plural(game.view.seats[seat].score, 'point')}</p>
+                <p>
+                    {tc(
+                        'Routes :count point|Routes :count points',
+                        game.view.seats[seat].score,
+                    )}
+                </p>
                 <p className="flex flex-wrap justify-between gap-x-2">
                     <span>
-                        Trips +{points(completedTripIds)} / −
-                        {points(missedTripIds)} points
+                        {t('Trips +:completed / −:missed points', {
+                            completed: points(completedTripIds),
+                            missed: points(missedTripIds),
+                        })}
                     </span>
                     <span className="text-game-muted">
-                        {completedTripIds.length} completed,{' '}
-                        {missedTripIds.length} missed
+                        {t(':completed completed, :missed missed', {
+                            completed: completedTripIds.length,
+                            missed: missedTripIds.length,
+                        })}
                     </span>
                 </p>
                 <p className="flex flex-wrap justify-between gap-x-2">
                     <span>
-                        Longest route{' '}
-                        {plural(result.longestRoute.length, 'car')}
+                        {tc(
+                            'Longest route :count car|Longest route :count cars',
+                            result.longestRoute.length,
+                        )}
                     </span>
                     {hasLongestRoute && (
                         <span className="font-medium">
-                            +{rules.longestRouteBonus} points
+                            {t('+:bonus points', {
+                                bonus: rules.longestRouteBonus,
+                            })}
                         </span>
                     )}
                 </p>
@@ -156,12 +170,12 @@ function SeatBlock({
                         variant="ghost"
                         className="-ms-2 -mb-2 px-2 text-sm"
                     >
-                        {isOpen ? 'Hide trips' : 'Show trips'}
+                        {isOpen ? t('Hide trips') : t('Show trips')}
                     </GameButton>
                 </CollapsibleTrigger>
                 <CollapsibleContent className="pt-2 text-sm">
                     {completedTripIds.length + missedTripIds.length === 0 && (
-                        <p>No trips.</p>
+                        <p>{t('No trips.')}</p>
                     )}
                     <ul className="flex flex-col gap-2">
                         {completedTripIds.map((id) => (
@@ -210,7 +224,7 @@ function TripResult({
             >
                 {isCompleted ? `+${trip.points}` : signed(-trip.points)}
                 <Icon className="size-4" aria-hidden />
-                {isCompleted ? 'Completed' : 'Missed'}
+                {isCompleted ? t('Completed') : t('Missed')}
             </span>
         </li>
     );

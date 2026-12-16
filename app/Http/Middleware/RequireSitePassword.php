@@ -27,7 +27,8 @@ class RequireSitePassword
             return $next($request);
         }
 
-        if (! $request->routeIs('site-password.*') && ! self::hasAccess($request)) {
+        // The language can change on the page that asks for the password.
+        if (! $request->routeIs('site-password.*', 'locale.update') && ! self::hasAccess($request)) {
             $response = $this->turnAway($request);
         } else {
             $response = $next($request);

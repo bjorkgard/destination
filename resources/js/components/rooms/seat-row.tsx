@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { PlayerMarker } from '@/components/game/badges';
 import type { RoomSeat } from '@/types/room';
-
-const BOT_NAMES = { easy: 'Easy bot', normal: 'Normal bot' };
+import { t } from '@/lib/i18n';
 
 /** One player in a room, with a place for the button that removes them. */
 export function SeatRow({
@@ -15,9 +14,11 @@ export function SeatRow({
     children?: ReactNode;
 }) {
     const tags = [
-        ...(isHost ? ['Host'] : []),
-        ...(isYou ? ['You'] : []),
-        ...(botLevel === null ? [] : [BOT_NAMES[botLevel]]),
+        ...(isHost ? [t('Host')] : []),
+        ...(isYou ? [t('You')] : []),
+        ...(botLevel === null
+            ? []
+            : [botLevel === 'easy' ? t('Easy bot') : t('Normal bot')]),
     ];
 
     return (
