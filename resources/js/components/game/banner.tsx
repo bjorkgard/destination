@@ -71,6 +71,10 @@ function startErrorText(error: StartError): string {
             return t('Choose 1 to 4 opponents and a level for each.');
         case 'expired':
             return expired();
+        case 'unconfirmed':
+            return t(
+                'No connection. We could not confirm that the game started. Try again.',
+            );
     }
 }
 
@@ -79,7 +83,7 @@ export function StartErrorBanner({ error }: { error: StartError }) {
     return (
         <FocusedBanner
             cause={error}
-            isOffline={error === 'offline'}
+            isOffline={error === 'offline' || error === 'unconfirmed'}
             isExpired={error === 'expired'}
         >
             {startErrorText(error)}

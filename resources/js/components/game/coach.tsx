@@ -103,7 +103,7 @@ export function CoachBanner({
     return (
         <section
             aria-label={t('How to play')}
-            className="flex shrink-0 flex-col gap-2 bg-game-tint p-4"
+            className="flex shrink-0 flex-col gap-2 bg-game-tint p-4 max-lg:py-2"
         >
             <div className="-my-2 flex items-center justify-between gap-2">
                 <p className="text-xs font-medium text-game-muted">

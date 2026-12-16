@@ -9,6 +9,7 @@ import {
     rowNameClass,
 } from '@/components/game/controls';
 import { LeaveGame } from '@/components/game/leave-game';
+import { LanguageSwitch } from '@/components/language-switch';
 import { describeEvent, isChoosing, scoreOf } from '@/lib/game';
 import { cn } from '@/lib/utils';
 import { create } from '@/routes/games';
@@ -216,6 +217,12 @@ export function EventLog({
                             {t('This game stays at its current address.')}
                         </p>
                     )}
+                    <fieldset className="mt-3">
+                        <legend className="font-semibold">
+                            {t('Language')}
+                        </legend>
+                        <LanguageSwitch className="-ms-2" />
+                    </fieldset>
                 </div>
             )}
         </>

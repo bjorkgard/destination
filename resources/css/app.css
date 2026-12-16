@@ -217,10 +217,10 @@
     }
 }
 
-/* Here the page scrolls instead of the panel. Keeps what has the focus above the tab bar and the button that stick to the bottom. */
+/* Here the page scrolls instead of the panel. Keeps what has the focus above the tab bar, whose height the tab bar sets. */
 html:has(.game) {
     @variant short {
-        scroll-padding-bottom: 9rem;
+        scroll-padding-block-end: var(--tab-bar-height, 3.5rem);
     }
 }
 

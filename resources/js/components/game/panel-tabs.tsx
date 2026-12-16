@@ -1,5 +1,6 @@
 import { Layers, List, Route, Ticket, Trophy, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { focusRing } from '@/components/game/controls';
 import { isChoosingTrips, isWaiting } from '@/lib/game';
@@ -60,6 +61,25 @@ export function PanelTabs({
     onSelect: (tab: Tab) => void;
 }) {
     const tabs = tabsFor(game, isDesktop);
+    const bar = useRef<HTMLDivElement>(null);
+
+    // Where the page scrolls, focus scrolling stops above the bar (app.css). Its height grows with the text.
+    useEffect(() => {
+        const root = document.documentElement;
+        const observer = new ResizeObserver(([entry]) =>
+            root.style.setProperty(
+                '--tab-bar-height',
+                `${entry.borderBoxSize[0].blockSize}px`,
+            ),
+        );
+
+        observer.observe(bar.current!);
+
+        return () => {
+            observer.disconnect();
+            root.style.removeProperty('--tab-bar-height');
+        };
+    }, []);
 
     function handleKeyDown(event: KeyboardEvent) {
         const index = tabs.findIndex(({ tab }) => tab === active);
@@ -81,6 +101,7 @@ export function PanelTabs({
 
     return (
         <div
+            ref={bar}
             role="tablist"
             aria-label={t('Game panels')}
             onKeyDown={handleKeyDown}

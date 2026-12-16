@@ -42,7 +42,11 @@ export function Hand({
                                 count === 0 && 'opacity-50',
                             )}
                         />
-                        <span aria-hidden className="flex items-center gap-1">
+                        <span
+                            aria-hidden
+                            // A narrow tile puts the count under the badge, so that it never runs into the next tile.
+                            className="flex flex-wrap items-center gap-1"
+                        >
                             <TypeBadge
                                 type={type}
                                 isOnBoard

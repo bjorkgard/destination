@@ -60,6 +60,7 @@ export function Board({
     trips,
     onTapStation,
     onTapRoutes,
+    className,
 }: {
     ref: Ref<BoardHandle>;
     map: GameMap;
@@ -72,6 +73,7 @@ export function Board({
     trips: MarkedTrip[];
     onTapStation: (stationId: string) => void;
     onTapRoutes: (routes: Route[]) => void;
+    className?: string;
 }) {
     const scroller = useRef<HTMLDivElement>(null);
     const shownScale = useRef(0);
@@ -204,7 +206,12 @@ export function Board({
     }
 
     return (
-        <div className="relative min-h-0 flex-1 short:h-[240px] short:flex-none">
+        <div
+            className={cn(
+                'relative min-h-0 flex-1 short:h-[240px] short:flex-none',
+                className,
+            )}
+        >
             <div
                 ref={scroller}
                 role="region"

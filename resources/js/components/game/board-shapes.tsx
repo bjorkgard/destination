@@ -58,7 +58,7 @@ export function Land({ map }: { map: GameMap }) {
 export function AreaLabels() {
     return (
         <g aria-hidden fontSize={16} className="fill-game-on-navy-muted">
-            <text x={250} y={446} textAnchor="middle" letterSpacing="0.05em">
+            <text x={200} y={490} textAnchor="middle" letterSpacing="0.05em">
                 Göta älv
             </text>
             <text

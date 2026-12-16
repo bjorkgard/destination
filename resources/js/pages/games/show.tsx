@@ -737,7 +737,13 @@ export function GameTable({
                 onAnnounce={announce}
             />
             <div className="flex min-h-0 flex-1 max-lg:flex-col short:flex-none">
-                <div className="flex min-h-0 min-w-0 flex-1 flex-col short:flex-none">
+                <div
+                    className={cn(
+                        'flex min-h-0 min-w-0 flex-1 flex-col short:flex-none',
+                        // On phones the guide's text takes room from the panel, which scrolls, and not from the board.
+                        guide !== undefined && 'max-lg:min-h-auto',
+                    )}
+                >
                     {guide !== undefined ? (
                         <CoachBanner
                             coach={coach}
@@ -792,6 +798,11 @@ export function GameTable({
                         onTapStation={(stationId) =>
                             openRoutes({ stationId }, null)
                         }
+                        className={
+                            guide === undefined
+                                ? undefined
+                                : 'max-lg:min-h-[180px]'
+                        }
                         onTapRoutes={(routes) =>
                             routes.length === 1
                                 ? openRoutes(null, routes[0].id)
@@ -811,12 +822,18 @@ export function GameTable({
                             <Hand
                                 cards={view.cards}
                                 drawn={drawn}
-                                className="grid-cols-9"
+                                // One row that scrolls sideways with large text, so the counts never overlap and the board keeps its height.
+                                className="auto-cols-[minmax(4rem,1fr)] grid-flow-col overflow-x-auto pb-1"
                             />
                         </section>
                     )}
                 </div>
-                <div className="flex min-h-0 shrink-0 flex-col bg-white lg:w-86 lg:border-s lg:border-border">
+                <div
+                    className={cn(
+                        'flex min-h-0 shrink-0 flex-col bg-white lg:w-86 lg:border-s lg:border-border',
+                        guide !== undefined && 'max-lg:shrink',
+                    )}
+                >
                     {isDesktop && (
                         <section className="shrink-0 px-4 py-2">
                             <h2 className="sr-only">{t('Players')}</h2>

@@ -111,10 +111,10 @@ export function PanelHeading({ className, ...props }: ComponentProps<'h2'>) {
     );
 }
 
-/** Keeps the main button of a panel in view while the rest scrolls. */
+/** Keeps the main button of a panel in view while the rest scrolls. Not where the page scrolls, as it would hide the focus there. */
 export function StickyAction({ children }: { children: ReactNode }) {
     return (
-        <div className="sticky -bottom-4 -mx-4 -mb-4 bg-white px-4 pt-2 pb-4 short:bottom-14">
+        <div className="sticky -bottom-4 -mx-4 -mb-4 bg-white px-4 pt-2 pb-4 short:static">
             {children}
         </div>
     );

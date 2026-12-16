@@ -10,6 +10,7 @@ import {
 import type { Moves } from '@/components/game/controls';
 import {
     canOnlyPass,
+    isStrayPress,
     isWaiting,
     typeName,
     typeNameInSentence,
@@ -60,7 +61,7 @@ export function DrawPanel({ game, moves }: { game: GameData; moves: Moves }) {
             {view.faceUp.length === 0 ? (
                 <p>{t('No face-up cards.')}</p>
             ) : (
-                <div className="grid grid-cols-5 gap-2 max-[20rem]:grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))]">
+                <div className="grid grid-cols-5 gap-2 max-[22rem]:grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))]">
                     {Array.from({ length: ROW_LENGTH }, (_, index) =>
                         index < view.faceUp.length ? (
                             <FaceUpCard
@@ -165,6 +166,8 @@ function DrawFromDecks({ game, moves }: { game: GameData; moves: Moves }) {
     const [question, setQuestion] = useState<'asked' | 'cancelled' | null>(
         null,
     );
+    /** The buttons of the question appear right under the pointer, so a double press must not answer it. */
+    const askedAt = useRef(-Infinity);
     const blindAction = legalActions.findIndex(
         ({ kind }) => kind === 'draw_blind',
     );
@@ -177,6 +180,12 @@ function DrawFromDecks({ game, moves }: { game: GameData; moves: Moves }) {
         setQuestion(null);
     }
 
+    function answer(onAnswer: () => void) {
+        if (!isStrayPress(performance.now(), askedAt.current)) {
+            onAnswer();
+        }
+    }
+
     if (question === 'asked' && tripsAction !== -1) {
         return (
             <div className="flex flex-col gap-2">
@@ -186,14 +195,14 @@ function DrawFromDecks({ game, moves }: { game: GameData; moves: Moves }) {
                         aria-describedby="draw-trips-question"
                         isBusy={moves.pending === tripsAction}
                         isDisabled={moves.pending !== null}
-                        onClick={() => moves.send(tripsAction)}
+                        onClick={() => answer(() => moves.send(tripsAction))}
                     >
                         {t('Draw trips')}
                     </GameButton>
                     <GameButton
                         variant="outline"
                         isDisabled={moves.pending !== null}
-                        onClick={() => setQuestion('cancelled')}
+                        onClick={() => answer(() => setQuestion('cancelled'))}
                     >
                         {t('Cancel')}
                     </GameButton>
@@ -240,11 +249,14 @@ function DrawFromDecks({ game, moves }: { game: GameData; moves: Moves }) {
                 isLegal={tripsAction !== -1}
                 isSending={moves.pending !== null}
                 // The guide shows its hint instead of the question.
-                onClick={() =>
-                    moves.guide === undefined
-                        ? setQuestion('asked')
-                        : moves.send(tripsAction)
-                }
+                onClick={() => {
+                    if (moves.guide === undefined) {
+                        askedAt.current = performance.now();
+                        setQuestion('asked');
+                    } else {
+                        moves.send(tripsAction);
+                    }
+                }}
             />
         </div>
     );

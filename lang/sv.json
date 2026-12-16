@@ -281,6 +281,7 @@
     "Something went wrong. The room was not created. Try again.": "Något gick fel. Rummet skapades inte. Försök igen.",
     "You have created many rooms. Wait an hour and try again.": "Du har skapat många rum. Vänta en timme och försök igen.",
     "No connection. We could not confirm that the room was created. Try again.": "Ingen anslutning. Vi kunde inte bekräfta att rummet skapades. Försök igen.",
+    "No connection. We could not confirm that the game started. Try again.": "Ingen anslutning. Vi kunde inte bekräfta att spelet startade. Försök igen.",
     "Claim routes across Göteborg and connect the stations on your trips. 2 to 5 players, each in their own browser.": "Ta sträckor över hela Göteborg och knyt ihop hållplatserna på dina resor. 2 till 5 spelare, var och en i sin egen webbläsare.",
     "Create a room": "Skapa ett rum",
     "Create room": "Skapa rum",
