@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\LightPhase;
 use App\Http\Controllers\Games\AttachGamesController;
 use App\Http\Controllers\Games\GameActionController;
 use App\Http\Controllers\Games\GameController;
@@ -16,7 +17,11 @@ use App\Http\Middleware\IdentifyGuest;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+// The still of the city shows the light Göteborg has now. A signed ?still= is map:stills asking for the bare scene.
+Route::inertia('/', 'welcome', [
+    'lightPhase' => fn () => LightPhase::at(now())->value,
+    'still' => fn () => request()->hasValidSignature() ? LightPhase::tryFrom((string) request('still'))?->value : null,
+])->name('home');
 
 Route::get('losenord', [SitePasswordController::class, 'show'])->name('site-password.show');
 Route::post('losenord', [SitePasswordController::class, 'store'])->name('site-password.store');

@@ -39,6 +39,12 @@
 
         @fonts
 
+        @if ($page['component'] === 'welcome')
+        {{-- The still of the city is the largest paint of the landing page, so it loads before the scripts. --}}
+        <link rel="preload" as="image" href="/city/{{ $page['props']['lightPhase'] }}-wide.avif" type="image/avif" media="(orientation: landscape)" fetchpriority="high">
+        <link rel="preload" as="image" href="/city/{{ $page['props']['lightPhase'] }}-tall.avif" type="image/avif" media="(orientation: portrait)" fetchpriority="high">
+        @endif
+
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>

@@ -75,6 +75,8 @@ return [
 
     'links' => [
         public_path('storage') => storage_path('app/public'),
+        // The map tiles, served as static files: PMTiles reads them with range requests.
+        public_path('maps') => storage_path('app/map-build/out'),
     ],
 
 ];
