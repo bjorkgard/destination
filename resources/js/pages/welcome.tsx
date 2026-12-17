@@ -3,6 +3,7 @@ import { CityBackdrop } from '@/components/city/city-backdrop';
 import { CityCorner } from '@/components/city/city-corner';
 import { LinkButton, focusRing } from '@/components/game/controls';
 import { LanguageSwitch } from '@/components/language-switch';
+import { LegalLinks } from '@/components/legal-links';
 import { useCity } from '@/hooks/use-city';
 import type { LightPhase } from '@/lib/city/sun';
 import { t } from '@/lib/i18n';
@@ -98,6 +99,7 @@ export default function Welcome({
                         {t('How to play')}
                     </LinkButton>
                 </div>
+                <LegalLinks className="mt-4" linkClassName={whiteRing} />
             </div>
             <CityCorner
                 isRunning={city.state === 'showing' || city.state === 'running'}

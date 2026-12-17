@@ -58,7 +58,8 @@ it('forgets who played a finished game after 90 days', function () {
     $this->travel(1)->seconds();
     $this->artisan('game:clean')->assertSuccessful();
 
-    expect($game->seats()->first())->guest_hash->toBeNull()->name->not->toBeNull();
+    expect($game->seats()->first())->guest_hash->toBeNull()->name->toBe(GameSeat::FORMER_PLAYER_NAME)
+        ->and($game->seats()->get()->slice(1)->pluck('name')->all())->each->not->toBe(GameSeat::FORMER_PLAYER_NAME);
     $this->get(route('games.show', $game))->assertNotFound();
 });
 

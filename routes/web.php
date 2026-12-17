@@ -11,6 +11,7 @@ use App\Http\Controllers\Games\GameStateController;
 use App\Http\Controllers\Games\GuideController;
 use App\Http\Controllers\Games\RoomController;
 use App\Http\Controllers\Games\RoomSeatController;
+use App\Http\Controllers\LegalController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Players\PlayerController;
 use App\Http\Controllers\SitePasswordController;
@@ -33,6 +34,10 @@ Route::get('losenord', [SitePasswordController::class, 'show'])->name('site-pass
 Route::post('losenord', [SitePasswordController::class, 'store'])->name('site-password.store');
 
 Route::put('sprak', [LocaleController::class, 'update'])->name('locale.update');
+
+Route::get('integritet', [LegalController::class, 'privacy'])->name('legal.privacy');
+Route::get('villkor', [LegalController::class, 'terms'])->name('legal.terms');
+Route::get('kallor', [LegalController::class, 'credits'])->name('legal.credits');
 
 Route::middleware(['auth', 'verified', EnsureHasHandle::class])->group(function () {
     Route::get('dashboard', [PlayerController::class, 'own'])->name('dashboard');

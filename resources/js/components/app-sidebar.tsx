@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid } from 'lucide-react';
+import { FileText, LayoutGrid, MapIcon, ShieldCheck } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -14,6 +14,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { credits, privacy, terms } from '@/routes/legal';
 import type { NavItem } from '@/types';
 import { t } from '@/lib/i18n';
 
@@ -27,14 +28,19 @@ const mainNavItems = (): NavItem[] => [
 
 const footerNavItems = (): NavItem[] => [
     {
-        title: t('Repository'),
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: FolderGit2,
+        title: t('Privacy notice'),
+        href: privacy(),
+        icon: ShieldCheck,
     },
     {
-        title: t('Documentation'),
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
+        title: t('Terms'),
+        href: terms(),
+        icon: FileText,
+    },
+    {
+        title: t('Credits'),
+        href: credits(),
+        icon: MapIcon,
     },
 ];
 

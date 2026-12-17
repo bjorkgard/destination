@@ -628,5 +628,10 @@
     "Could not delete the link. Try again.": "Det gick inte att ta bort länken. Försök igen.",
     "View profile": "Visa profilen",
     ":handle flew :count car through Göteborg|:handle flew :count cars through Göteborg": ":handle flög :count vagn genom Göteborg|:handle flög :count vagnar genom Göteborg",
-    "Map of Göteborg with the route of :name's flight.": "Karta över Göteborg med linjen som :name flög."
+    "Map of Göteborg with the route of :name's flight.": "Karta över Göteborg med linjen som :name flög.",
+    "Privacy notice": "Integritetspolicy",
+    "Terms": "Villkor",
+    "Credits": "Källor",
+    "About Destination": "Om Destination",
+    "By creating an account, you accept the terms and the privacy notice.": "Genom att skapa ett konto godkänner du villkoren och integritetspolicyn."
 }

@@ -41,7 +41,8 @@ class CleanGames extends Command
                 ->select('id')
                 ->where('status', GameStatus::Finished)
                 ->where('updated_at', '<', now()->subDays(self::GUEST_DAYS)))
-            ->update(['guest_hash' => null]);
+            // The name a guest typed could tell who sat there, as a deleted account's could.
+            ->update(['guest_hash' => null, 'name' => GameSeat::FORMER_PLAYER_NAME]);
 
         return self::SUCCESS;
     }

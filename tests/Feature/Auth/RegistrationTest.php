@@ -2,6 +2,7 @@
 
 use App\Models\ReleasedHandle;
 use App\Models\User;
+use Illuminate\Support\Facades\File;
 use Laravel\Fortify\Features;
 
 beforeEach(function () {
@@ -29,6 +30,15 @@ test('registration screen can be rendered', function () {
 
     $response->assertOk()
         ->assertInertia(fn ($page) => $page->has('avatars', 12)->where('avatars.0', ['value' => 'herring-gull', 'label' => 'Herring gull']));
+});
+
+test('registration says that creating an account accepts the terms and the privacy notice, and links to both', function () {
+    // No test here renders React, so this reads the page: the line and both links sit together under the button.
+    $page = File::get(resource_path('js/pages/auth/register.tsx'));
+
+    expect($page)->toMatch("#'By creating an account, you accept the terms and the privacy notice\\.',\\s*\\)\\}\\{' '\\}\\s*<TextLink href=\\{terms\\(\\)\\}[^>]*>\\s*\\{t\\('Terms'\\)\\}\\s*</TextLink>\\s*\\{' · '\\}\\s*<TextLink href=\\{privacy\\(\\)\\}#")
+        ->and(route('legal.terms', absolute: false))->toBe('/villkor')
+        ->and(route('legal.privacy', absolute: false))->toBe('/integritet');
 });
 
 test('new users can register', function () {

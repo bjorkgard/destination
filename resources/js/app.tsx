@@ -9,7 +9,7 @@ import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { pageNeedsReload, setLocaleFrom } from '@/lib/i18n';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'Destination';
 
 // The address and the key come from VITE_REVERB_*. It connects when a page first listens.
 configureEcho({ broadcaster: 'reverb' });
@@ -45,6 +45,7 @@ void createInertiaApp({
             case name.startsWith('rooms/'):
             case name.startsWith('players/'):
             case name.startsWith('flights/'):
+            case name.startsWith('legal/'):
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;

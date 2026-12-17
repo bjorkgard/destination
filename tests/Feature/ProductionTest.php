@@ -27,6 +27,16 @@ it('sends cookies only over HTTPS and links to HTTPS in production', function (s
     'local' => ['local', false],
 ]);
 
+it('sends the guest cookie over HTTPS only exactly when the session cookie goes so', function (bool $secure) {
+    config(['session.secure' => $secure]);
+    $this->withoutVite();
+
+    $response = $this->get(route('games.create'))->assertOk();
+
+    expect($response->getCookie(IdentifyGuest::COOKIE, decrypt: false)?->isSecure())->toBe($secure)
+        ->and($response->getCookie(config('session.cookie'), decrypt: false)?->isSecure())->toBe($secure);
+})->with(['secure' => true, 'not secure' => false]);
+
 it('takes the address of a person from the proxies in TRUSTED_PROXIES only', function (string $proxies, string $remoteAddress, string $countedAddress) {
     // Set through config, not the environment: a second boot reloads .env over $_SERVER when .env names the key.
     config(['trustedproxy.proxies' => $proxies ?: null, 'site.password' => 'secret']);

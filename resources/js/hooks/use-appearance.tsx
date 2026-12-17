@@ -75,11 +75,7 @@ export function initializeTheme(): void {
         return;
     }
 
-    if (!localStorage.getItem('appearance')) {
-        localStorage.setItem('appearance', 'system');
-        setCookie('appearance', 'system');
-    }
-
+    // Nothing is stored until the visitor picks an appearance: without it, both sides fall back to the system one.
     currentAppearance = getStoredAppearance();
     applyTheme(currentAppearance);
 

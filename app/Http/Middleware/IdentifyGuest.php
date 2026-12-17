@@ -29,7 +29,7 @@ class IdentifyGuest
             $token = bin2hex(random_bytes(32));
         }
 
-        Cookie::queue(Cookie::make(self::COOKIE, $token, self::LIFETIME_MINUTES, httpOnly: true, sameSite: 'lax'));
+        Cookie::queue(Cookie::make(self::COOKIE, $token, self::LIFETIME_MINUTES, secure: config()->boolean('session.secure'), httpOnly: true, sameSite: 'lax'));
         $request->attributes->set(self::class, hash('sha256', $token));
 
         return $next($request);

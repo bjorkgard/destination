@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
+import { privacy, terms } from '@/routes/legal';
 import { store } from '@/routes/register';
 import type { AvatarOption } from '@/types/player';
 import { t } from '@/lib/i18n';
@@ -127,11 +128,24 @@ export default function Register({ passwordRules, avatars }: Props) {
                                 {processing && <Spinner />}
                                 {t('Create account')}
                             </Button>
+
+                            <p className="text-center text-sm text-muted-foreground">
+                                {t(
+                                    'By creating an account, you accept the terms and the privacy notice.',
+                                )}{' '}
+                                <TextLink href={terms()} tabIndex={8}>
+                                    {t('Terms')}
+                                </TextLink>
+                                {' · '}
+                                <TextLink href={privacy()} tabIndex={9}>
+                                    {t('Privacy notice')}
+                                </TextLink>
+                            </p>
                         </div>
 
                         <div className="text-center text-sm text-muted-foreground">
                             {t('Already have an account?')}{' '}
-                            <TextLink href={login()} tabIndex={8}>
+                            <TextLink href={login()} tabIndex={10}>
                                 {t('Log in')}
                             </TextLink>
                         </div>

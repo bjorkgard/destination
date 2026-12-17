@@ -4,6 +4,7 @@ use App\Enums\GameStatus;
 use App\Models\Game;
 use App\Models\ReleasedHandle;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 test('profile page is displayed', function () {
     $user = User::factory()->create();
@@ -124,6 +125,21 @@ test('a deleted account leaves its seats and results to the others, without its 
         ['name' => 'Former player', 'user_id' => null, 'score' => 42, 'placement' => 1],
         ['name' => 'Kvar', 'user_id' => $other->id, 'score' => 30, 'placement' => 2],
     ])->and(ReleasedHandle::query()->sole())->key->toBe(ReleasedHandle::keyFor('borta'))->user_id->toBeNull();
+});
+
+test('a deleted account takes its sessions and password reset tokens with it', function () {
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+
+    foreach ([$user, $other] as $owner) {
+        DB::table('sessions')->insert(['id' => 'session-'.$owner->id, 'user_id' => $owner->id, 'ip_address' => '203.0.113.7', 'user_agent' => 'Phone', 'payload' => '', 'last_activity' => now()->timestamp]);
+        DB::table('password_reset_tokens')->insert(['email' => $owner->email, 'token' => 'hashed', 'created_at' => now()]);
+    }
+
+    $this->actingAs($user)->delete(route('profile.destroy'), ['password' => 'password'])->assertSessionHasNoErrors();
+
+    expect(DB::table('sessions')->pluck('user_id')->all())->toBe([$other->id])
+        ->and(DB::table('password_reset_tokens')->pluck('email')->all())->toBe([$other->email]);
 });
 
 test('a deleted account leaves the lobbies it sat in as if it had left, and keeps started games', function () {
