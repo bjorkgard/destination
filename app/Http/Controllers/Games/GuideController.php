@@ -12,6 +12,7 @@ use App\Game\Rules;
 use App\Game\SeatView;
 use App\Game\State\GameState;
 use App\Http\Controllers\Controller;
+use App\Http\PublicPage;
 use App\Http\Resources\GameResource;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -60,7 +61,7 @@ class GuideController extends Controller
                 'longestRouteBonus' => Rules::LONGEST_ROUTE_BONUS,
                 'lastRoundCars' => Rules::LAST_ROUND_CARS,
             ],
-        ]);
+        ])->withViewData(['og' => PublicPage::og(__('How to play'))]);
     }
 
     /**

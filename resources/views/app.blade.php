@@ -11,6 +11,13 @@
         <meta property="og:image" content="{{ $og['image'] }}">
         <meta property="og:image:width" content="{{ $og['width'] }}">
         <meta property="og:image:height" content="{{ $og['height'] }}">
+        {{-- A public page (PublicPage::og), not a shared flight. --}}
+        @isset($og['url'])
+        <meta name="description" content="{{ $og['description'] }}">
+        <meta property="og:description" content="{{ $og['description'] }}">
+        <meta property="og:type" content="website">
+        <meta property="og:url" content="{{ $og['url'] }}">
+        @endisset
         @endisset
 
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}

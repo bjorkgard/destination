@@ -17,6 +17,7 @@ use App\Http\Controllers\Players\PlayerController;
 use App\Http\Controllers\SitePasswordController;
 use App\Http\Middleware\EnsureHasHandle;
 use App\Http\Middleware\IdentifyGuest;
+use App\Http\PublicPage;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -28,7 +29,7 @@ Route::get('/', fn () => Inertia::render('welcome', [
     'lightPhase' => LightPhase::at(now())->value,
     'still' => request()->hasValidSignature() ? LightPhase::tryFrom((string) request('still'))?->value : null,
     'top' => request()->hasValidSignature() && request()->filled('top') ? array_map(floatval(...), explode(',', (string) request('top'))) : null,
-]))->name('home');
+])->withViewData(['og' => PublicPage::og(__('Göteborg is your board'))]))->name('home');
 
 Route::get('stad/positioner', [CityPositionsController::class, 'show'])->name('city.positions');
 

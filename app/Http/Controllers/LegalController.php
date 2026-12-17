@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\PublicPage;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -35,6 +36,6 @@ class LegalController extends Controller
         return Inertia::render('legal/show', [
             'title' => $title,
             'content' => Str::markdown($markdown, ['html_input' => 'strip', 'allow_unsafe_links' => false]),
-        ]);
+        ])->withViewData(['og' => PublicPage::og($title)]);
     }
 }

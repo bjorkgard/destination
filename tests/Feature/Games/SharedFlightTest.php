@@ -197,6 +197,14 @@ describe('the shared page', function () {
             ->assertSee('<meta property="og:image:height" content="900">', false);
     });
 
+    it('is kept from search engines', function () {
+        $flight = SharedFlight::query()->create(['game_seat_id' => finishedFlight($this->player)->id]);
+
+        $this->get(route('flights.show', $flight->token))->assertOk()
+            ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
+            ->assertDontSee('<meta name="description"', false);
+    });
+
     it('links the profile only when it is public', function () {
         $this->player->forceFill(['profile_is_public' => true])->save();
         $flight = SharedFlight::query()->create(['game_seat_id' => finishedFlight($this->player)->id]);
