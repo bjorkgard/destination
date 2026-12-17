@@ -20,9 +20,10 @@ Design record: `docs/designs/game-room-platform.md`.
       `.ai/rules/` with index, design quality, English routes, game modules and versions, avatars, TODOS and issues, git workflow.
 - [x] **T02 Install and set up graphify** [#4](https://github.com/bjorkgard/destination/issues/4)
       Global CLI installed. `graphify claude install` wrote the `## graphify` section to `CLAUDE.md`. `graphify hook install` added the post-commit rebuild hook. First graph built in `graphify-out/` (git-ignored).
-- [ ] **T03 Local guard for `main`** [#5](https://github.com/bjorkgard/destination/issues/5)
+- [x] **T03 Local guard for `main`** [#5](https://github.com/bjorkgard/destination/issues/5)
     - Add a committed hooks folder (`.githooks/`) with `pre-commit` and `pre-push` hooks that refuse commits on, and pushes to, `main`.
     - `composer setup` (and a `composer hooks` script) runs `git config core.hooksPath .githooks`.
+    - `.githooks/` also has pass-through `post-checkout`, `post-commit` and `post-merge` hooks that run the same-named hook from `.git/hooks/` (graphify), since `core.hooksPath` disables that folder.
     - Add `.github/pull_request_template.md` with a checklist: TODOS task ticked, issue linked (`Closes #N`), game version bumped if a game changed, screenshots for visual changes.
     - Done when: `git push origin main` from a fresh clone after `composer setup` is refused with a clear message, and a push of a feature branch works.
 - [ ] **T04 Server-side protection for `main`** [#6](https://github.com/bjorkgard/destination/issues/6)
