@@ -92,6 +92,8 @@ class GuideController extends Controller
             'completedTripIds' => GameResource::completedTripIds($map, $state->seats[GuidedGame::PERSON]),
             'events' => $events,
             'results' => null,
+            'flight' => null,
+            'flightToken' => null,
         ];
     }
 

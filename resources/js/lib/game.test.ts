@@ -116,6 +116,8 @@ function game(
         completedTripIds: [],
         events: [],
         results: null,
+        flight: null,
+        flightToken: null,
         ...rest,
         view: {
             seat: 0,

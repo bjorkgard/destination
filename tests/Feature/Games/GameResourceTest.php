@@ -15,8 +15,10 @@ use Illuminate\Testing\TestResponse;
 const PUBLIC_FIELDS = [
     '' => [
         'id', 'isRoom', 'version', 'status', 'deadline', 'serverTime', 'missedTurns', 'isAccountSeat', 'view', 'seats', 'legalActions',
-        'completedTripIds', 'events', 'results',
+        'completedTripIds', 'events', 'results', 'flight', 'flightToken',
     ],
+    'flight' => ['mapVersion', 'length', 'routes'],
+    'flight.routes.*' => ['id', 'from', 'to', 'type'],
     'view' => [
         'seat', 'phase', 'activeSeat', 'turnOrder', 'turnsLeft', 'faceUp', 'deckCount', 'discardCount', 'tripDeckCount',
         'cards', 'trips', 'offeredTrips', 'seats',

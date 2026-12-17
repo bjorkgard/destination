@@ -9,6 +9,7 @@ import {
     rowNameClass,
 } from '@/components/game/controls';
 import { NewGameLink } from '@/components/game/players';
+import { YourFlight } from '@/components/game/your-flight';
 import { MakePublic } from '@/components/players/make-public';
 import {
     Collapsible,
@@ -46,6 +47,10 @@ export function ResultsPanel({
     return (
         <div className="flex flex-col gap-3">
             <PanelHeading>{t('Results')}</PanelHeading>
+            {/* Null with a longest route of 0 cars. */}
+            {game.flight !== null && (
+                <YourFlight game={game} flight={game.flight} map={map} />
+            )}
             <ol className="flex flex-col gap-2">
                 {results
                     .toSorted((a, b) => a.placement - b.placement)

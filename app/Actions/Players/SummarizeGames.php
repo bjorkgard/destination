@@ -32,15 +32,17 @@ final readonly class SummarizeGames
      * Sum up the finished games of a player from the results of their seats, in one query. Games with another person who
      * sat in them at the start count apart from games against bots only. A game left early counts as played, never as won.
      *
-     * @return array{statistics: array{people: Split, bots: Split}, claims: array<string, int>} The claims count every
-     *                                                                                          route over all games, by route ID.
+     * The claims count every route over all games, by route ID. The latest seat with a longest route of 1 car or more is
+     * the one whose flight the profile shows.
+     *
+     * @return array{statistics: array{people: Split, bots: Split}, claims: array<string, int>, latestRouteSeat: GameSeat|null}
      */
     public function handle(User $user): array
     {
         // A join, not a subquery per seat, which MySQL may run as a scan of the whole table for every seat.
         $seats = GameSeat::query()
             ->select(array_map(fn (string $column) => "game_seats.{$column}", [
-                'id', 'score', 'placement', 'trips_completed', 'trips_missed', 'longest_route', 'cars_by_type', 'claimed_routes', 'left_early',
+                'id', 'game_id', 'seat', 'score', 'placement', 'trips_completed', 'trips_missed', 'longest_route', 'cars_by_type', 'claimed_routes', 'left_early',
                 'finished_at',
             ]))
             ->selectRaw('count(others.id) as people')
@@ -60,6 +62,7 @@ final readonly class SummarizeGames
         return [
             'statistics' => ['people' => $this->split($withPeople->values()), 'bots' => $this->split($againstBots->values())],
             'claims' => $seats->flatMap(fn (GameSeat $seat) => $seat->claimed_routes ?? [])->countBy()->all(),
+            'latestRouteSeat' => $seats->last(fn (GameSeat $seat) => $seat->longest_route > 0),
         ];
     }
 

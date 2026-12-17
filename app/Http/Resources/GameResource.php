@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Actions\Games\PlanFlight;
 use App\Game\Actions\Action;
 use App\Game\Actions\ClaimRoute;
 use App\Game\Actions\DrawBlind;
@@ -20,6 +21,7 @@ use App\Http\Middleware\IdentifyGuest;
 use App\Models\Game;
 use App\Models\GameEvent;
 use App\Models\GameSeat;
+use App\Models\SharedFlight;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use LogicException;
@@ -80,6 +82,11 @@ class GameResource extends JsonResource
                     'data' => [...$event->public, ...$event->private[$own->seat] ?? []],
                 ])->all(),
             'results' => $results,
+            'flight' => $results === null ? null : app(PlanFlight::class)->handle($own),
+            // Only a player's seat can have a link.
+            'flightToken' => $results === null || $own->user_id === null
+                ? null
+                : SharedFlight::query()->where('game_seat_id', $own->id)->value('token'),
         ];
     }
 

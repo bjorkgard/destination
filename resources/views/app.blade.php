@@ -6,6 +6,10 @@
         @isset($noindex)
         <meta name="robots" content="noindex, nofollow">
         @endisset
+        @isset($og)
+        <meta property="og:title" content="{{ $og['title'] }}">
+        <meta property="og:image" content="{{ $og['image'] }}">
+        @endisset
 
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>

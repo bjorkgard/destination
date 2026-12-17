@@ -1,3 +1,4 @@
+import type { Flight } from '@/lib/city/flight';
 import type { Route, RouteType, Station } from '@/types/game';
 
 /** One finished game in the points over time. */
@@ -44,4 +45,6 @@ export type ProfileProps = {
     /** How many times each route was claimed over all games, by route ID. Unclaimed routes are left out. */
     claims: Record<string, number>;
     map: ProfileMap;
+    /** The latest finished game with a route of 1 car or more, or null. */
+    flight: Flight | null;
 };

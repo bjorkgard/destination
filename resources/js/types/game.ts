@@ -1,3 +1,5 @@
+import type { Flight } from '@/lib/city/flight';
+
 export type RouteType = '1' | '2' | '3' | '4' | '5' | '8' | 'ferry' | 'bike';
 
 export type VehicleType = RouteType | 'taxi';
@@ -143,4 +145,8 @@ export type GameData = {
     completedTripIds: string[];
     events: GameEvent[];
     results: SeatResult[] | null;
+    /** The seat's longest route after the end. Null before it, and without a route. */
+    flight: Flight | null;
+    /** The seat's flight link. Only a player's seat can have one. */
+    flightToken: string | null;
 };

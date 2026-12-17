@@ -33,7 +33,9 @@ export function vehicleLayer(
     landmarks: ReturnType<typeof landmarkModels>,
 ) {
     const vehicles: Vehicle[] = loops.flatMap((loop) => {
-        const count = Math.max(2, Math.round(loop.length / SPACING[loop.kind]));
+        const count =
+            loop.count ??
+            Math.max(2, Math.round(loop.length / SPACING[loop.kind]));
 
         return Array.from({ length: count }, (_, i) => ({
             loop,

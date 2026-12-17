@@ -37,7 +37,7 @@ export type CityScene = {
 };
 
 /** Where the tile files are served, as static files that answer range requests. */
-const TILES = `${window.location.origin}/maps`;
+export const TILES = `${window.location.origin}/maps`;
 
 /** Metres the camera keeps above the ground under it: more than the tallest building in the tiles (250 m). */
 const CLEARANCE = 260;
@@ -103,16 +103,21 @@ function routeFeatures(
     };
 }
 
-/** Builds the moving city in a container. Resolves once the map exists; onReady tells when it can be shown. */
-export async function startCity(
-    container: HTMLElement,
-    options: CityOptions,
-): Promise<CityScene> {
+/** MapLibre's worker and the protocol of the tile files, once per page. */
+export function setUpMapLibre(): void {
     if (!isSetUp) {
         setWorkerUrl(workerUrl);
         addProtocol('pmtiles', new Protocol().tile);
         isSetUp = true;
     }
+}
+
+/** Builds the moving city in a container. Resolves once the map exists; onReady tells when it can be shown. */
+export async function startCity(
+    container: HTMLElement,
+    options: CityOptions,
+): Promise<CityScene> {
+    setUpMapLibre();
 
     const [geometry, board] = await Promise.all([
         json<CityGeometry>(geometryUrl),

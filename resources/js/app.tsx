@@ -44,6 +44,7 @@ void createInertiaApp({
             case name.startsWith('games/'):
             case name.startsWith('rooms/'):
             case name.startsWith('players/'):
+            case name.startsWith('flights/'):
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;

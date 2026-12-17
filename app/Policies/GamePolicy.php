@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Actions\Games\PlanFlight;
 use App\Enums\GameStatus;
 use App\Http\Middleware\IdentifyGuest;
 use App\Models\Game;
@@ -42,6 +43,19 @@ class GamePolicy
         return $this->seat($room, $user)?->is($seat)
             ? Response::allow()
             : $this->host($user, $room);
+    }
+
+    /**
+     * Only a player may share the flight of their own seat, once the game is finished and the seat has a route. A guest
+     * watches it and registers to share it.
+     */
+    public function shareFlight(?User $user, Game $game): Response
+    {
+        $seat = $this->seat($game, $user);
+
+        return $user !== null && $seat?->user_id === $user->id && app(PlanFlight::class)->handle($seat) !== null
+            ? Response::allow()
+            : Response::deny();
     }
 
     private function seat(Game $game, ?User $user): ?GameSeat

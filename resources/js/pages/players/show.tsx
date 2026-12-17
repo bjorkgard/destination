@@ -1,7 +1,8 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Check, Flame, Globe, Lock, Settings, X } from 'lucide-react';
-import { useState } from 'react';
+import { Check, Flame, Globe, Lock, Plane, Settings, X } from 'lucide-react';
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { FlightOverlay, FlightPoster } from '@/components/city/flight';
 import { TypeBadge } from '@/components/game/badges';
 import { Banner, BannerButton } from '@/components/game/banner';
 import {
@@ -19,6 +20,7 @@ import {
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import { useFlightView } from '@/hooks/use-flight';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { endsLabel, signed, typeName } from '@/lib/game';
 import { claimedRoutes, defaultSplit, tripShare, winRate } from '@/lib/profile';
@@ -58,9 +60,13 @@ export default function Show({
     statistics,
     claims,
     map,
+    flight,
 }: ProfileProps) {
     const { url } = usePage();
     const [split, setSplit] = useState<Split>(defaultSplit(statistics));
+    const { view, fallBack } = useFlightView(flight);
+    const [isWatching, setIsWatching] = useState(false);
+    const watch = useRef<HTMLButtonElement>(null);
     const routes = claimedRoutes(claims, map);
     const claimed = routes.filter(({ route }) => !route.retired).length;
     const total = map.routes.filter(({ retired }) => !retired).length;
@@ -79,6 +85,15 @@ export default function Show({
                       route: endsLabel(routes[0].route, map),
                   },
               );
+
+    const lineMap = (
+        <LineMap
+            map={map}
+            claims={claims}
+            label={mapLabel}
+            describedBy={hasGames ? ROUTES_SUMMARY_ID : undefined}
+        />
+    );
 
     return (
         <main className="game min-h-dvh px-4 py-6 wrap-break-word lg:py-16">
@@ -129,12 +144,49 @@ export default function Show({
                     )}
                 </nav>
                 <div>
-                    <LineMap
-                        map={map}
-                        claims={claims}
-                        label={mapLabel}
-                        describedBy={hasGames ? ROUTES_SUMMARY_ID : undefined}
-                    />
+                    {flight === null ? (
+                        lineMap
+                    ) : (
+                        // The latest flight takes the top; the line map moves into the routes card.
+                        <div className="flex flex-col gap-3">
+                            <FlightPoster
+                                map={map}
+                                flight={flight}
+                                name={player.handle}
+                            />
+                            {view !== null && (
+                                <GameButton
+                                    ref={watch}
+                                    variant="outline"
+                                    className="w-fit"
+                                    onClick={() => setIsWatching(true)}
+                                >
+                                    <Plane className="size-5" aria-hidden />
+                                    {t('Watch flight')}
+                                </GameButton>
+                            )}
+                            {isWatching && view !== null && (
+                                <FlightOverlay
+                                    view={view}
+                                    cars={flight.length}
+                                    poster={
+                                        <FlightPoster
+                                            map={map}
+                                            flight={flight}
+                                            name={player.handle}
+                                            className="max-h-full"
+                                        />
+                                    }
+                                    returnFocus={watch}
+                                    onClose={() => setIsWatching(false)}
+                                    onFail={() => {
+                                        setIsWatching(false);
+                                        fallBack();
+                                    }}
+                                />
+                            )}
+                        </div>
+                    )}
                     <div className="mt-3 flex items-center gap-3 px-2 max-[20rem]:flex-col max-[20rem]:items-start lg:px-0">
                         <PlayerAvatar
                             handle={player.handle}
@@ -170,7 +222,7 @@ export default function Show({
                         </div>
                     </div>
                 </div>
-                <LineMapLegend />
+                {flight === null && <LineMapLegend />}
                 {hasGames ? (
                     <>
                         <SplitChoice
@@ -188,6 +240,12 @@ export default function Show({
                             <Card
                                 title={isOwner ? t('Your routes') : t('Routes')}
                             >
+                                {flight !== null && (
+                                    <div className="game flex flex-col gap-2 rounded-lg bg-game-navy p-2">
+                                        {lineMap}
+                                        <LineMapLegend />
+                                    </div>
+                                )}
                                 <RouteList
                                     routes={routes}
                                     map={map}

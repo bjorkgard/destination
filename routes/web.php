@@ -2,6 +2,7 @@
 
 use App\Enums\LightPhase;
 use App\Http\Controllers\Games\AttachGamesController;
+use App\Http\Controllers\Games\FlightController;
 use App\Http\Controllers\Games\GameActionController;
 use App\Http\Controllers\Games\GameController;
 use App\Http\Controllers\Games\GameSeatController;
@@ -34,6 +35,9 @@ Route::middleware(['auth', 'verified', EnsureHasHandle::class])->group(function 
 
 Route::get('spelare/{handle}', [PlayerController::class, 'show'])->name('players.show');
 
+Route::get('flyg/{flight}', [FlightController::class, 'show'])->name('flights.show');
+Route::delete('flyg/{flight}', [FlightController::class, 'destroy'])->middleware('auth')->can('delete', 'flight')->name('flights.destroy');
+
 // Before the game routes, whose {game} would take the address. It knows no guest and stores nothing.
 Route::get('spel/sa-spelar-du', [GuideController::class, 'show'])->name('guide.show');
 
@@ -64,6 +68,8 @@ Route::middleware([IdentifyGuest::class, EnsureHasHandle::class])->group(functio
         Route::post('spel/{game}/actions', [GameActionController::class, 'store'])->name('games.actions.store');
         Route::post('spel/{game}/plats', [GameSeatController::class, 'store'])->name('games.seat.store');
         Route::delete('spel/{game}/plats', [GameSeatController::class, 'destroy'])->name('games.seat.destroy');
+        Route::post('spel/{game}/flyg', [FlightController::class, 'store'])->can('shareFlight', 'game')->name('games.flight.store');
+        Route::get('spel/{game}/flyg/registrera', [FlightController::class, 'register'])->name('games.flight.register');
     });
 });
 

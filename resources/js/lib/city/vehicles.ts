@@ -93,8 +93,11 @@ export const LINES: {
 /** A line out and back as one closed path, resampled every metre and smoothed, so mapped corners do not jerk. */
 export type Loop = {
     kind: 'tram' | 'ferry';
-    type: RouteType;
+    /** The colour; 'any' for a grey route. */
+    type: RouteType | 'any';
     routes: string[];
+    /** How many run on it. By default one every so many metres. */
+    count?: number;
     points: Point[];
     distances: number[];
     length: number;
@@ -143,18 +146,28 @@ export function buildLoops(geometry: CityGeometry): Loop[] {
             );
         });
 
-        const track = withoutSpurs(out);
-
-        return {
-            kind: line.kind,
-            type: line.type,
-            routes,
-            ...smoothLoop(
-                [...track, ...track.slice(1, -1).reverse()],
-                SMOOTHING[line.kind],
-            ),
-        };
+        return outAndBack(line.kind, line.type, routes, withoutSpurs(out));
     });
+}
+
+/** A track run out to its end and back on itself, as one loop. */
+export function outAndBack(
+    kind: Loop['kind'],
+    type: Loop['type'],
+    routes: string[],
+    track: Point[],
+    count?: number,
+): Loop {
+    return {
+        kind,
+        type,
+        routes,
+        count,
+        ...smoothLoop(
+            [...track, ...track.slice(1, -1).reverse()],
+            SMOOTHING[kind],
+        ),
+    };
 }
 
 /** Metres either side that a point is averaged over. Ferries swing wide into a pier. */
