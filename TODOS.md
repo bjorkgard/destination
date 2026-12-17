@@ -45,8 +45,10 @@ Design record: `docs/designs/game-room-platform.md`.
     - Contract `App\Games\Contracts\GameManifest` (key, slug, name, translated short description, version, isBeta, min/max players, avatars, routes file).
     - `App\Games\GameRegistry` lists manifests from config (`config/games.php`).
     - Migration and model `BoardGame` (`key` unique, `slug` unique, `name`, `description`, `version`, `is_beta`, timestamps).
-    - Command `games:sync` upserts manifests into `board_games`. It rejects a version that is not SemVer `X.Y.Z` or that is lower than the stored one. `composer setup` and deploy run it.
+    - Command `games:sync` creates or updates manifests in `board_games`. It rejects a version that is not SemVer `X.Y.Z` or that is lower than the stored one, unless run with `--allow-downgrade` (the rollback step). `composer setup` and deploy run it, after `config:cache` and `migrate --force`.
+    - A game's key and slug never change once synced; the slug `general` is reserved. A game missing from the registry gets `retired_at`, never deleted.
     - Tests: sync creates and updates rows, `updated_at` changes only when the manifest changed, bad versions fail.
+    - Follow-up (P2, skipped at ship review): in `games:sync` failure output, escape manifest values with `OutputFormatter::escape()`, so console tags such as `<info>` print as text and a bad tag cannot crash the failure list. Print the collected failures and a `-v` hint on `[db.write]`. Make the "restores a retired row with changed fields" test assert the stored name and version.
 - [ ] **T08 Move Destination into the Destination Göteborg module** [#9](https://github.com/bjorkgard/destination/issues/9)
       Blocked by: T07.
     - Move `app/Game/*` to `app/Games/DestinationGoteborg/`, game controllers and actions into the module, `resources/js/pages/games|rooms|flights` and `resources/js/components/game|city|rooms` into `resources/js/games/destination-goteborg/`, map data from `resources/maps/` to `resources/games/destination-goteborg/maps/`.
@@ -54,6 +56,7 @@ Design record: `docs/designs/game-room-platform.md`.
     - Migration: `games.board_game_key` (string, indexed), backfilled with `destination-goteborg`.
     - UI text "Destination" becomes "Destination Göteborg".
     - Keep game logic unchanged. Done when: the full test suite passes with only moved namespaces and paths, and `php artisan game:simulate` (the existing simulation command) gives the same result for a fixed seed before and after.
+    - From the T07 review: a test that every manifest description has a `lang/sv.json` entry. Because `HandleInertiaRequests` shares the whole locale dictionary with every browser, translate game descriptions on the server after the visibility check, so a beta game's text never reaches other users; agree a translation convention that `TranslationsTest` accepts. Record the manifest version a match started under. Callers that load manifests at boot (the routes file) must tolerate a bad class-string. Check that nothing outside the module still assumes one game (`app/Models/Game.php`, `PlayOverdueTurns`, `SummarizeGames`).
 - [ ] **T09 English, namespaced routes** [#10](https://github.com/bjorkgard/destination/issues/10)
       Blocked by: T08.
     - Platform: `/lobby`, `/players/{handle}`, `/flights/{flight}`, `/city/positions`, `/site-password`, `/language`, `/privacy`, `/terms`, `/credits`.
@@ -66,6 +69,7 @@ Design record: `docs/designs/game-room-platform.md`.
     - CI step: if a pull request changes files in a game module, it fails unless that game's manifest version increased and its `CHANGELOG.md` has an entry.
     - `app/Games/DestinationGoteborg/CHANGELOG.md` starts at `1.0.0`.
     - `docs/adding-a-game.md`: step by step, from an empty module to a listed game, including the 2-avatar limit, beta flag, routes, tests and version.
+    - Consider a `make:game` scaffold command alongside the guide (deferred from the T07 review).
 - [ ] **T11 User roles and admin gate** [#12](https://github.com/bjorkgard/destination/issues/12)
     - `App\Enums\Role` (`Player`, `Admin`), `users.role` column defaulting to `Player`.
     - Gate `admin`, middleware alias for admin routes.
@@ -77,12 +81,16 @@ Design record: `docs/designs/game-room-platform.md`.
     - `BoardGamePolicy::view` and `play`; scope `BoardGame::visibleTo(?User)`.
     - A middleware on every game route group answers 404 when the game is not visible to the user. The same check guards room codes, match pages, state polling, actions, broadcast channels and flight share links.
     - Tests: guest, user without beta and user with beta, for the lobby list, the front page, a direct match URL, a room code and a broadcast channel.
+    - Decided in the T07 review: beta access reads `isBeta()` from `GameRegistry` by key, not `board_games.is_beta`, and denies access (404) when the manifest is missing or cannot be resolved. Test a stored public row whose current manifest is beta.
+    - Also guard the public broadcast channel (`app/Events/GameChanged.php`) and public flight preview images (`app/Actions/Games/DrawFlightPreview.php`) for beta games.
+    - Add a read-only readiness check that fails when registered manifests and active `board_games` rows disagree, so a deploy that never ran `games:sync` is not silent.
 - [ ] **T13 Admin: users and beta access** [#14](https://github.com/bjorkgard/destination/issues/14)
       Blocked by: T11, T12, T16.
     - `/admin/users`: paginated, searchable list (handle, email, created, games played, role, beta access).
     - A checkbox per user ticks or unticks beta access with an optimistic update.
     - Only admins reach it (403 for others, link hidden in the menu).
     - Tests: admin can toggle, non-admin gets 403, toggle is idempotent.
+    - Consider a way for an admin to remove a retired `board_games` row, which frees its slug (deferred from the T07 review).
 
 ## Phase 2: Design language
 
@@ -187,6 +195,7 @@ Design record: `docs/designs/game-room-platform.md`.
 - [ ] **T35 Release Destination Göteborg 2.0.0** [#36](https://github.com/bjorkgard/destination/issues/36)
       Blocked by: T10, T34.
     - Bump the manifest to `2.0.0`, write the changelog entry, run `games:sync`.
+    - The beta flag is per title, so it cannot preview the 2.0.0 redesign to beta users while others play 1.x. Decide how to preview it before release (deferred from the T07 review).
     - Visual QA with screenshots at 375, 768 and 1440 px, an accessibility check (keyboard, contrast, screen-reader labels) and the full test suite.
 
 ## Phase 6: Manual and optional
