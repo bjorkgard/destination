@@ -164,7 +164,11 @@ function record(kind, ms, status) {
     }
 
     // A conflict is the game moving on while the player thought, which the client expects.
-    if (status === 'network' || (status >= 400 && status !== 409)) {
+    if (
+        status === 'network' ||
+        status === 'timeout' ||
+        (status >= 400 && status !== 409)
+    ) {
         metrics.errors++;
     }
 }
@@ -338,6 +342,9 @@ class Browser {
         } catch (error) {
             if (status === 'network') {
                 metrics.networkErrors++;
+            } else if (error.name === 'TimeoutError') {
+                // The answer began but did not finish in time; it is not a success.
+                status = 'timeout';
             }
 
             throw error;
