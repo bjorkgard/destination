@@ -17,8 +17,11 @@ import {
 import type { LightPhase } from './sun';
 import { lightPhase, sunElevation } from './sun';
 import { landmarkModels } from './landmarks';
+import type { LivePositions, LiveVehicle } from './live';
+import { isLive, liveRoutes, placeLive, POLL_EVERY, takenAt } from './live';
 import { vehicleLayer } from './vehicle-layer';
 import { buildLoops } from './vehicles';
+import { positions } from '@/routes/city';
 
 export type CityOptions = {
     /** A fixed light, for the stills. By default the light follows the sun. */
@@ -29,6 +32,8 @@ export type CityOptions = {
     onReady: () => void;
     /** Too slow, a tile failed or WebGL was lost. The caller shows the still again. */
     onFail: () => void;
+    /** Whether live trams and ferries are shown, told when it changes. */
+    onLive?: (isLive: boolean) => void;
 };
 
 export type CityScene = {
@@ -44,6 +49,8 @@ const CLEARANCE = 260;
 
 const LIGHT_CHECK = 60_000;
 const LIGHT_EASE = 10_000;
+
+const LIVE_CHECK = 1000;
 
 /** The longest step the clock takes in one frame, so that a hidden tab or a slow frame never makes it jump. */
 const MAX_STEP = 0.1;
@@ -152,6 +159,14 @@ export async function startCity(
     let last: number | null = null;
     let lightTimer = 0;
     let ease: { from: LightPhase; to: LightPhase; start: number } | null = null;
+    let pollTimer = 0;
+    let liveTimer = 0;
+    let isDisposed = false;
+    let isShowingLive = false;
+    let live: { taken: number | null; vehicles: LiveVehicle[] } = {
+        taken: null,
+        vehicles: [],
+    };
 
     map.setVerticalFieldOfView(VERTICAL_FOV);
     map.setMissingStyleImageResolver((id) => {
@@ -209,6 +224,46 @@ export async function startCity(
     };
 
     let stopWatchingVisibility = () => {};
+    const routes = liveRoutes(geometry, board.routes);
+
+    /** Live vehicles while the newest positions are under 30 s old, otherwise the loops. */
+    const checkLive = () => {
+        const next = isLive(live.taken, Date.now());
+
+        if (next !== isShowingLive) {
+            isShowingLive = next;
+            vehicles.setLive(next ? live.vehicles : null);
+            options.onLive?.(next);
+        }
+    };
+
+    /** New positions, asked only while the city is seen and moving. A failed ask leaves the last ones to age. */
+    const poll = async () => {
+        if (document.hidden || isPaused) {
+            return;
+        }
+
+        try {
+            const answer = await json<LivePositions>(positions.url());
+
+            if (isDisposed) {
+                return;
+            }
+
+            live = {
+                taken: takenAt(answer, Date.now()),
+                vehicles: placeLive(answer.vehicles, routes),
+            };
+
+            if (isShowingLive && isLive(live.taken, Date.now())) {
+                vehicles.setLive(live.vehicles);
+            }
+
+            checkLive();
+        } catch {
+            // The city runs its loops; the next ask may do better.
+        }
+    };
 
     const followSun = () => {
         const next = lightPhase(sunElevation(new Date()));
@@ -243,6 +298,10 @@ export async function startCity(
             lightTimer = window.setInterval(followSun, LIGHT_CHECK);
         }
 
+        void poll();
+        pollTimer = window.setInterval(() => void poll(), POLL_EVERY);
+        liveTimer = window.setInterval(checkLive, LIVE_CHECK);
+
         if (!isPaused) {
             play();
         }
@@ -274,7 +333,10 @@ export async function startCity(
             }
         },
         dispose() {
+            isDisposed = true;
             cancelAnimationFrame(frame);
+            window.clearInterval(pollTimer);
+            window.clearInterval(liveTimer);
             stopWatchingVisibility();
             window.clearInterval(lightTimer);
             map.remove();

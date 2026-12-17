@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\LightPhase;
+use App\Http\Controllers\CityPositionsController;
 use App\Http\Controllers\Games\AttachGamesController;
 use App\Http\Controllers\Games\FlightController;
 use App\Http\Controllers\Games\GameActionController;
@@ -25,6 +26,8 @@ Route::get('/', fn () => Inertia::render('welcome', [
     'lightPhase' => LightPhase::at(now())->value,
     'still' => request()->hasValidSignature() ? LightPhase::tryFrom((string) request('still'))?->value : null,
 ]))->name('home');
+
+Route::get('stad/positioner', [CityPositionsController::class, 'show'])->name('city.positions');
 
 Route::get('losenord', [SitePasswordController::class, 'show'])->name('site-password.show');
 Route::post('losenord', [SitePasswordController::class, 'store'])->name('site-password.store');

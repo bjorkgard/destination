@@ -17,6 +17,7 @@ export function useCity(still?: LightPhase) {
     const scene = useRef<CityScene | null>(null);
     const [state, setState] = useState<CityState>('still');
     const [isPaused, setIsPaused] = useState(false);
+    const [isLive, setIsLive] = useState(false);
 
     useEffect(() => {
         let isActive = true;
@@ -44,6 +45,7 @@ export function useCity(still?: LightPhase) {
             }
 
             setState('fallback');
+            setIsLive(false);
             window.clearTimeout(timer);
             timer = window.setTimeout(dispose, CITY_FADE);
         };
@@ -71,6 +73,7 @@ export function useCity(still?: LightPhase) {
                         );
                     },
                     onFail: fallBack,
+                    onLive: setIsLive,
                 });
 
                 if (!isActive || hasFallenBack) {
@@ -116,5 +119,5 @@ export function useCity(still?: LightPhase) {
         setIsPaused(!isPaused);
     };
 
-    return { container, state, isPaused, togglePause };
+    return { container, state, isPaused, isLive, togglePause };
 }

@@ -3,12 +3,14 @@ import { MercatorCoordinate } from 'maplibre-gl';
 import * as THREE from 'three';
 import { ORIGIN, unproject } from './geo';
 import type { landmarkModels } from './landmarks';
+import type { LiveVehicle } from './live';
 import type { Palette } from './style';
 import type { Loop } from './vehicles';
 import { pointAt } from './vehicles';
 
 /** Metres between the joints of a tram. Our own design, no real vehicle. */
 const TRAM = [8.2, 5.4, 7.2, 5.4, 8.2];
+const TRAM_LENGTH = TRAM.reduce((sum, length) => sum + length, 0);
 const TRAM_WIDTH = 2.65;
 const TRAM_HEIGHT = 3.3;
 const FERRY = { length: 34, width: 9, height: 2.4, cabin: 20 };
@@ -21,6 +23,9 @@ const SPACING = { tram: 900, ferry: 1300 };
 const KEEP_RIGHT = { tram: 1.7, ferry: 14 };
 
 type Vehicle = { loop: Loop; start: number };
+
+/** The most live vehicles drawn: the positions endpoint sends no more. */
+const LIVE_MAX = 200;
 
 /**
  * The trams, ferries and landmark models, drawn by Three.js inside MapLibre (MapLibre owns the camera). Each tram is
@@ -83,7 +88,25 @@ export function vehicleLayer(
         );
         bodies.setColorAt(sections + i * 2 + 1, white);
     });
-    for (const mesh of [bodies, windows]) {
+    // The live vehicles, drawn instead of the loops while there are fresh positions. A tram takes the most parts.
+    const liveBodies = new THREE.InstancedMesh(
+        box,
+        new THREE.MeshLambertMaterial(),
+        LIVE_MAX * TRAM.length,
+    );
+    const liveWindows = new THREE.InstancedMesh(
+        band,
+        windowMaterial,
+        LIVE_MAX * TRAM.length,
+    );
+    let live: LiveVehicle[] | null = null;
+
+    // The colours exist before the first frame, so the material is built with them.
+    liveBodies.setColorAt(0, white);
+    liveBodies.visible = false;
+    liveWindows.visible = false;
+
+    for (const mesh of [bodies, windows, liveBodies, liveWindows]) {
         mesh.frustumCulled = false;
         scene.add(mesh);
     }
@@ -132,6 +155,57 @@ export function vehicleLayer(
         };
     };
 
+    /** Stands every live vehicle where it is: a tram's parts in a straight row, a ferry's hull and cabin. */
+    const placeLive = (vehicles: LiveVehicle[]) => {
+        let body = 0;
+        let pane = 0;
+
+        for (const { kind, x, y, yaw } of vehicles) {
+            if (kind === 'ferry') {
+                place(liveBodies, body++, x, y, 0, yaw, [
+                    FERRY.length,
+                    FERRY.width,
+                    FERRY.height,
+                ]);
+                place(liveBodies, body++, x, y, FERRY.height, yaw, [
+                    FERRY.cabin,
+                    FERRY.width - 2,
+                    2.8,
+                ]);
+                place(liveWindows, pane++, x, y, FERRY.height, yaw, [
+                    FERRY.cabin,
+                    FERRY.width - 2,
+                    2.8,
+                ]);
+                continue;
+            }
+
+            const ground = map.queryTerrainElevation(unproject(x, y)) ?? 0;
+            let along = -TRAM_LENGTH / 2;
+
+            for (const length of TRAM) {
+                const middle = along + length / 2;
+                const size: [number, number, number] = [
+                    length - 0.3,
+                    TRAM_WIDTH,
+                    TRAM_HEIGHT - 0.4,
+                ];
+                const [sx, sy] = [
+                    x + Math.cos(yaw) * middle,
+                    y + Math.sin(yaw) * middle,
+                ];
+                place(liveBodies, body++, sx, sy, ground + 0.4, yaw, size);
+                place(liveWindows, pane++, sx, sy, ground + 0.4, yaw, size);
+                along += length;
+            }
+        }
+
+        liveBodies.count = body;
+        liveWindows.count = pane;
+        liveBodies.instanceMatrix.needsUpdate = true;
+        liveWindows.instanceMatrix.needsUpdate = true;
+    };
+
     const layer: CustomLayerInterface = {
         id: 'vehicles',
         type: 'custom',
@@ -162,6 +236,13 @@ export function vehicleLayer(
             landmarks.update(
                 (lon, lat) => map.queryTerrainElevation([lon, lat]) ?? 0,
             );
+
+            if (live) {
+                placeLive(live);
+
+                return;
+            }
+
             trams.forEach(({ loop, start }, i) => {
                 let distance = start + seconds * SPEED.tram;
                 const centre = at(loop, distance - TRAM[0] / 2, TRAM[0]);
@@ -227,6 +308,33 @@ export function vehicleLayer(
             });
             bodies.instanceMatrix.needsUpdate = true;
             windows.instanceMatrix.needsUpdate = true;
+        },
+        /** Live vehicles instead of the loops, or null for the loops again. */
+        setLive(vehicles: LiveVehicle[] | null): void {
+            live = vehicles?.slice(0, LIVE_MAX) ?? null;
+            bodies.visible = live === null;
+            windows.visible = live === null;
+            liveBodies.visible = live !== null;
+            liveWindows.visible = live !== null;
+
+            let body = 0;
+
+            for (const { kind, type } of live ?? []) {
+                if (kind === 'ferry') {
+                    liveBodies.setColorAt(
+                        body++,
+                        new THREE.Color(cssColour('--color-type-ferry')),
+                    );
+                    liveBodies.setColorAt(body++, white);
+                } else {
+                    const colour = new THREE.Color(
+                        cssColour(`--color-type-${type}`),
+                    );
+                    TRAM.forEach(() => liveBodies.setColorAt(body++, colour));
+                }
+            }
+
+            liveBodies.instanceColor!.needsUpdate = true;
         },
         /** The light on the vehicles, eased by the caller. */
         paint(next: Palette, progress: number, from: Palette): void {
