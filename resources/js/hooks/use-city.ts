@@ -10,9 +10,13 @@ export const CITY_FADE = 600;
 
 /**
  * The moving city behind a still. Its code loads after the page has, when the browser is idle, and only when every
- * gate passes. A stills render (a fixed phase) skips the gates and stays at the first moment.
+ * gate passes. A stills render (a fixed phase) skips the gates and stays at the first moment; with a box it looks
+ * straight down on it.
  */
-export function useCity(still?: LightPhase) {
+export function useCity(
+    still?: LightPhase,
+    top?: [number, number, number, number],
+) {
     const container = useRef<HTMLDivElement>(null);
     const scene = useRef<CityScene | null>(null);
     const [state, setState] = useState<CityState>('still');
@@ -65,6 +69,7 @@ export function useCity(still?: LightPhase) {
                 const city = await startCity(container.current, {
                     phase: still,
                     isFrozen: still !== undefined,
+                    top,
                     onReady: () => {
                         setState('showing');
                         timer = window.setTimeout(
@@ -112,7 +117,7 @@ export function useCity(still?: LightPhase) {
             window.clearTimeout(timer);
             dispose();
         };
-    }, [still]);
+    }, [still, top]);
 
     const togglePause = () => {
         scene.current?.setPaused(!isPaused);

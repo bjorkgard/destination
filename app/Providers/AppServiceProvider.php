@@ -84,6 +84,9 @@ class AppServiceProvider extends ServiceProvider
         // A game against bots costs more than a room, and a new guest is only a missing cookie away.
         RateLimiter::for('new-games', fn (Request $request) => Limit::perHour(50)->by($request->ip())->after($isCreated));
 
+        // Each new link draws a picture, and a deleted link can be made again, so links count per player.
+        RateLimiter::for('new-flight-links', fn (Request $request) => Limit::perHour(20)->by($request->user()?->id ?: $request->ip())->after($isCreated));
+
         // Pages anyone can open without a game: profiles, shared flights and the guide.
         RateLimiter::for('public-pages', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
 

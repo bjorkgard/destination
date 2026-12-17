@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\Games\DrawFlightPreview;
 use App\Enums\LightPhase;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -14,8 +15,9 @@ use Throwable;
 
 #[Signature('map:stills
     {--url= : The address the app answers on, by default APP_URL}
-    {--chrome=/Applications/Google Chrome.app/Contents/MacOS/Google Chrome : The Chrome or Chromium binary}')]
-#[Description('Render the stills of the landing page from the real 3D city, in every light and both crops')]
+    {--chrome=/Applications/Google Chrome.app/Contents/MacOS/Google Chrome : The Chrome or Chromium binary}
+    {--preview : Render only the city at dusk seen straight down, which the flight previews are drawn on}')]
+#[Description('Render the stills of the landing page from the real 3D city, in every light and both crops, or the base of the flight previews')]
 class RenderCityStills extends Command
 {
     /** Width, height and the most bytes each file may take: a wide crop for desktops and a tall one for phones. */
@@ -23,6 +25,20 @@ class RenderCityStills extends Command
         'wide' => [1600, 900, 300_000],
         'tall' => [800, 1422, 150_000],
     ];
+
+    /** The most bytes the base of the flight previews may take. */
+    private const int PREVIEW_BUDGET = 300_000;
+
+    /** The share of the routes' height and width added on each side of the preview's box. */
+    private const float PREVIEW_MARGIN = 0.06;
+
+    /** A column is a seam when this share of its rows is darker than the columns SEAM_REACH away on both sides. */
+    private const float SEAM_ROWS = 0.5;
+
+    private const int SEAM_REACH = 4;
+
+    /** Luminance (0-255) by which a seam's pixel is darker than both. */
+    private const int SEAM_DEPTH = 4;
 
     /** Seconds to wait for the city to be drawn. */
     private const int TIMEOUT = 120;
@@ -44,10 +60,11 @@ class RenderCityStills extends Command
     {
         // The page checks the signature against the address it is visited on.
         URL::forceRootUrl(rtrim($this->option('url') ?? config('app.url'), '/'));
+        $box = $this->option('preview') ? $this->previewBox() : null;
 
-        foreach (LightPhase::cases() as $phase) {
-            if (! $this->servesStill($phase)) {
-                $this->components->error("{$this->stillUrl($phase)} is not the signed still page. Does --url answer with this app and its APP_KEY?");
+        foreach ($box === null ? LightPhase::cases() : [LightPhase::Dusk] as $phase) {
+            if (! $this->servesStill($phase, $box)) {
+                $this->components->error("{$this->stillUrl($phase, $box)} is not the signed still page. Does --url answer with this app and its APP_KEY?");
 
                 return self::FAILURE;
             }
@@ -76,9 +93,13 @@ class RenderCityStills extends Command
         [$this->commands, $this->answers] = [$pipes[3], $pipes[4]];
 
         try {
-            foreach (LightPhase::cases() as $phase) {
-                foreach (self::CROPS as $crop => [$width, $height, $budget]) {
-                    $this->components->task("{$phase->value} {$crop}", fn () => $this->render($phase, $crop, $width, $height, $budget));
+            if ($box !== null) {
+                $this->components->task('dusk straight down', fn () => $this->renderPreviewBase($box));
+            } else {
+                foreach (LightPhase::cases() as $phase) {
+                    foreach (self::CROPS as $crop => [$width, $height, $budget]) {
+                        $this->components->task("{$phase->value} {$crop}", fn () => $this->render($phase, $crop, $width, $height, $budget));
+                    }
                 }
             }
         } finally {
@@ -94,6 +115,115 @@ class RenderCityStills extends Command
 
     private function render(LightPhase $phase, string $crop, int $width, int $height, int $budget): void
     {
+        $this->publish(public_path("city/{$phase->value}-{$crop}"), $this->encodeBoth($this->capture($phase, $width, $height), $budget));
+    }
+
+    /**
+     * The city at dusk straight down on the box, as WebP, and the box beside it as JSON: the previews project the routes
+     * with it, so the two are put in place together.
+     *
+     * @param  array{west: float, south: float, east: float, north: float}  $box
+     */
+    private function renderPreviewBase(array $box): void
+    {
+        $image = $this->capture(LightPhase::Dusk, DrawFlightPreview::WIDTH, DrawFlightPreview::HEIGHT, $box);
+        $this->mendSeams($image);
+
+        $this->publish(resource_path(DrawFlightPreview::BASE), [
+            'webp' => $this->fit(self::PREVIEW_BUDGET, fn (int $quality) => $this->encode(fn () => imagewebp($image, null, $quality))),
+            'json' => json_encode($box, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR)."\n",
+        ]);
+    }
+
+    /**
+     * Paints each dark column that runs through the whole image from the columns beside it. The tile sets end at
+     * 12.2° east, inside the preview's box, and their edge draws such a line; a road is dark in too few rows to count.
+     */
+    private function mendSeams(\GdImage $image): void
+    {
+        [$width, $height] = [imagesx($image), imagesy($image)];
+        $luminance = function (int $x, int $y) use ($image): float {
+            $rgb = imagecolorat($image, $x, $y);
+
+            return 0.299 * (($rgb >> 16) & 0xFF) + 0.587 * (($rgb >> 8) & 0xFF) + 0.114 * ($rgb & 0xFF);
+        };
+        $isSeam = [];
+
+        for ($x = self::SEAM_REACH; $x < $width - self::SEAM_REACH; $x++) {
+            $darkRows = 0;
+
+            for ($y = 0; $y < $height; $y++) {
+                $sides = min($luminance($x - self::SEAM_REACH, $y), $luminance($x + self::SEAM_REACH, $y));
+                $darkRows += $luminance($x, $y) < $sides - self::SEAM_DEPTH ? 1 : 0;
+            }
+
+            $isSeam[$x] = $darkRows >= $height * self::SEAM_ROWS;
+        }
+
+        for ($x = self::SEAM_REACH; $x < $width - self::SEAM_REACH; $x++) {
+            if (! $isSeam[$x]) {
+                continue;
+            }
+
+            [$left, $right] = [$x - 1, $x];
+
+            while ($isSeam[$right] ?? false) {
+                $right++;
+            }
+
+            for ($y = 0; $y < $height; $y++) {
+                [$from, $to] = [imagecolorat($image, $left, $y), imagecolorat($image, $right, $y)];
+
+                for ($column = $x; $column < $right; $column++) {
+                    $share = ($column - $left) / ($right - $left);
+                    $channel = fn (int $shift) => (int) round((($from >> $shift) & 0xFF) * (1 - $share) + (($to >> $shift) & 0xFF) * $share);
+                    imagesetpixel($image, $column, $y, ($channel(16) << 16) | ($channel(8) << 8) | $channel(0));
+                }
+            }
+
+            $x = $right;
+        }
+    }
+
+    /**
+     * West, south, east and north of every route in the geometry with a margin, widened in Web Mercator to the shape
+     * of the preview.
+     *
+     * @return array{west: float, south: float, east: float, north: float}
+     */
+    private function previewBox(): array
+    {
+        $geometry = json_decode(File::get(resource_path('maps/goteborg-geometry.json')), true, flags: JSON_THROW_ON_ERROR);
+        $points = array_merge(...array_column($geometry['routes'], 'coordinates'));
+
+        if ($points === []) {
+            throw new RuntimeException('The geometry has no routes to frame.');
+        }
+
+        $xs = array_map(fn (array $point) => ($point[0] + 180) / 360, $points);
+        $ys = array_map(fn (array $point) => (1 - log(tan(M_PI / 4 + deg2rad($point[1]) / 2)) / M_PI) / 2, $points);
+        [$width, $height] = [max($xs) - min($xs), max($ys) - min($ys)];
+        [$width, $height] = [$width * (1 + 2 * self::PREVIEW_MARGIN), $height * (1 + 2 * self::PREVIEW_MARGIN)];
+        $aspect = DrawFlightPreview::WIDTH / DrawFlightPreview::HEIGHT;
+        [$width, $height] = [max($width, $height * $aspect), max($height, $width / $aspect)];
+        [$middleX, $middleY] = [(max($xs) + min($xs)) / 2, (max($ys) + min($ys)) / 2];
+        $lat = fn (float $y) => rad2deg(atan(sinh(M_PI * (1 - 2 * $y))));
+
+        return [
+            'west' => ($middleX - $width / 2) * 360 - 180,
+            'south' => $lat($middleY + $height / 2),
+            'east' => ($middleX + $width / 2) * 360 - 180,
+            'north' => $lat($middleY - $height / 2),
+        ];
+    }
+
+    /**
+     * The still page drawn by Chrome at a size, straight down on the box when one is given.
+     *
+     * @param  array{west: float, south: float, east: float, north: float}|null  $box
+     */
+    private function capture(LightPhase $phase, int $width, int $height, ?array $box = null): \GdImage
+    {
         $target = $this->send('Target.createTarget', ['url' => 'about:blank'])['targetId'];
         $session = $this->send('Target.attachToTarget', ['targetId' => $target, 'flatten' => true])['sessionId'];
 
@@ -101,7 +231,7 @@ class RenderCityStills extends Command
         // Herd's local editor adds a badge to every page.
         $this->send('Network.enable', [], $session);
         $this->send('Network.setBlockedURLs', ['urls' => ['*herd-studio*']], $session);
-        $this->send('Page.navigate', ['url' => $this->stillUrl($phase)], $session);
+        $this->send('Page.navigate', ['url' => $this->stillUrl($phase, $box)], $session);
 
         $deadline = time() + self::TIMEOUT;
 
@@ -121,10 +251,7 @@ class RenderCityStills extends Command
         $png = base64_decode($this->send('Page.captureScreenshot', ['format' => 'png'], $session)['data']);
         $this->send('Target.closeTarget', ['targetId' => $target]);
 
-        $image = imagecreatefromstring($png) ?: throw new RuntimeException('Chrome sent no image.');
-        $name = public_path("city/{$phase->value}-{$crop}");
-
-        $this->publish($name, $this->encodeBoth($image, $budget));
+        return imagecreatefromstring($png) ?: throw new RuntimeException('Chrome sent no image.');
     }
 
     /**
@@ -189,15 +316,22 @@ class RenderCityStills extends Command
         ];
     }
 
-    private function stillUrl(LightPhase $phase): string
+    /**
+     * @param  array{west: float, south: float, east: float, north: float}|null  $box
+     */
+    private function stillUrl(LightPhase $phase, ?array $box = null): string
     {
-        return URL::signedRoute('home', ['still' => $phase->value]);
+        return URL::signedRoute('home', ['still' => $phase->value, ...($box === null ? [] : ['top' => implode(',', $box)])]);
     }
 
-    /** Whether the address serves the still page for a light: the signature holds there, so the page gets its still. */
-    private function servesStill(LightPhase $phase): bool
+    /**
+     * Whether the address serves the still page for a light: the signature holds there, so the page gets its still.
+     *
+     * @param  array{west: float, south: float, east: float, north: float}|null  $box
+     */
+    private function servesStill(LightPhase $phase, ?array $box = null): bool
     {
-        $html = Http::timeout(30)->get($this->stillUrl($phase))->body();
+        $html = Http::timeout(30)->get($this->stillUrl($phase, $box))->body();
         preg_match('/<script data-page="app" type="application\/json">(.*?)<\/script>/s', $html, $page);
 
         return (json_decode($page[1] ?? 'null', true)['props']['still'] ?? null) === $phase->value;

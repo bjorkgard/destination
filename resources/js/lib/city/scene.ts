@@ -28,6 +28,8 @@ export type CityOptions = {
     phase?: LightPhase;
     /** Stays at the first moment of the loop, for the stills. */
     isFrozen?: boolean;
+    /** West, south, east, north: looks straight down on this box, without the route lines, for the flight previews. */
+    top?: [number, number, number, number];
     /** The first frame is drawn and every tile it needs has loaded. */
     onReady: () => void;
     /** Too slow, a tile failed or WebGL was lost. The caller shows the still again. */
@@ -134,7 +136,13 @@ export async function startCity(
     let phase = options.phase ?? lightPhase(sunElevation(new Date()));
     const map = new MapLibreMap({
         container,
-        style: cityStyle(TILES, phase, routeFeatures(geometry, board)),
+        style: cityStyle(
+            TILES,
+            phase,
+            options.top
+                ? { type: 'FeatureCollection', features: [] }
+                : routeFeatures(geometry, board),
+        ),
         interactive: false,
         attributionControl: false,
         maxPitch: 85,
@@ -187,6 +195,16 @@ export async function startCity(
 
     /** The camera and the vehicles at the clock's time. The camera never goes lower than CLEARANCE over the ground. */
     const show = () => {
+        if (options.top) {
+            vehicles.update(seconds);
+            map.jumpTo({
+                ...map.cameraForBounds(options.top, { pitch: 0, bearing: 0 }),
+                pitch: 0,
+            });
+
+            return;
+        }
+
         const pose = cameraAt(loop, seconds);
         const ground = map.queryTerrainElevation([pose.lon, pose.lat]) ?? 0;
 

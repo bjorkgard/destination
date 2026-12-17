@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Games;
 
+use App\Actions\Games\DrawFlightPreview;
 use App\Actions\Games\PlanFlight;
 use App\Game\Map\GameMap;
 use App\Http\Controllers\Controller;
@@ -13,19 +14,26 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
 class FlightController extends Controller
 {
     /**
-     * Create the link to the flight of the player's seat, or give the one it has. A seat has one link at most.
+     * Create the link to the flight of the player's seat, with the picture of its route, or give the one it has. A seat
+     * has one link at most. A picture that fails is reported, and the link still made: its page shows the city instead.
      */
-    public function store(Request $request, Game $game): JsonResponse
+    public function store(Request $request, Game $game, DrawFlightPreview $drawFlightPreview): JsonResponse
     {
         $seat = $game->seatOf(IdentifyGuest::hash($request), $request->user()) ?? abort(404);
+        $flight = SharedFlight::query()->firstOrCreate(['game_seat_id' => $seat->id]);
 
-        return response()->json(['token' => SharedFlight::query()->firstOrCreate(['game_seat_id' => $seat->id])->token]);
+        if ($flight->wasRecentlyCreated) {
+            rescue(fn () => $drawFlightPreview->handle($flight));
+        }
+
+        return response()->json(['token' => $flight->token]);
     }
 
     /**
@@ -61,12 +69,14 @@ class FlightController extends Controller
             ],
         ])->withViewData([
             'noindex' => true,
-            // One still of the city at dusk for every flight, for now.
+            // The picture of the route, or the still of the city at dusk for a link that has none.
             'og' => [
                 'title' => trans_choice(':handle flew :count car through Göteborg|:handle flew :count cars through Göteborg', $plan['length'], [
                     'handle' => $player->handle,
                 ]),
-                'image' => url('/city/dusk-wide.webp'),
+                ...(Storage::disk('public')->exists($flight->previewPath())
+                    ? ['image' => url(Storage::disk('public')->url($flight->previewPath())), 'width' => DrawFlightPreview::WIDTH, 'height' => DrawFlightPreview::HEIGHT]
+                    : ['image' => url('/city/dusk-wide.webp'), 'width' => 1600, 'height' => 900]),
             ],
         ]);
     }
@@ -78,6 +88,7 @@ class FlightController extends Controller
     public function destroy(Request $request, SharedFlight $flight): Response|RedirectResponse
     {
         $flight->delete();
+        Storage::disk('public')->delete($flight->previewPath());
 
         if ($request->wantsJson()) {
             return response()->noContent();

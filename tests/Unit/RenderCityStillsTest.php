@@ -38,3 +38,18 @@ it('makes each AVIF smaller than its WebP, both within the budget', function () 
         ->and(substr($avif, 4, 8))->toBe('ftypavif')
         ->and(substr($webp, 8, 4))->toBe('WEBP');
 });
+
+it('paints a dark column through the whole image from its neighbours, and leaves a short dark line alone', function () {
+    $image = imagecreatetruecolor(40, 30);
+    imagefilledrectangle($image, 0, 0, 39, 29, 0x3C3C3C);
+    // The edge of the tiles: two dark columns from top to bottom. A road: a dark line through a third of the height.
+    imagefilledrectangle($image, 20, 0, 21, 29, 0x101010);
+    imagefilledrectangle($image, 8, 0, 8, 9, 0x101010);
+
+    $mend = fn () => $this->mendSeams($image);
+    $mend->call(new RenderCityStills);
+
+    expect(imagecolorat($image, 20, 15))->toBe(0x3C3C3C)
+        ->and(imagecolorat($image, 21, 29))->toBe(0x3C3C3C)
+        ->and(imagecolorat($image, 8, 5))->toBe(0x101010);
+});

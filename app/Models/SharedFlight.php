@@ -40,6 +40,14 @@ class SharedFlight extends Model
         return $this->belongsTo(GameSeat::class, 'game_seat_id');
     }
 
+    /**
+     * Where the picture of the route is kept on the public disk.
+     */
+    public function previewPath(): string
+    {
+        return "flights/{$this->token}.webp";
+    }
+
     public function getRouteKeyName(): string
     {
         return 'token';

@@ -10,6 +10,7 @@ use App\Models\ReleasedHandle;
 use App\Models\SharedFlight;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 final readonly class DeleteAccount
 {
@@ -17,11 +18,11 @@ final readonly class DeleteAccount
 
     /**
      * Delete the account. It leaves the rooms that have not started as a person leaving would. Its other seats keep their results for the others, under a name that tells nobody who sat there and without flight links, and
-     * its handle can never be taken again.
+     * its handle can never be taken again. The pictures of its flight links go once the rows are gone.
      */
     public function handle(User $user): void
     {
-        DB::transaction(function () use ($user) {
+        $previews = DB::transaction(function () use ($user) {
             Game::query()
                 ->where('status', GameStatus::Lobby)
                 ->whereHas('seats', fn ($seats) => $seats->where('user_id', $user->id))
@@ -29,7 +30,9 @@ final readonly class DeleteAccount
                 ->each(fn (Game $room) => $this->removeSeat->handle($room, $room->seats->firstWhere('user_id', $user->id)));
 
             // The seats stay for the others, so their flight links are deleted on their own.
-            SharedFlight::query()->whereIn('game_seat_id', $user->seats()->select('id'))->delete();
+            $flights = SharedFlight::query()->whereIn('game_seat_id', $user->seats()->select('id'));
+            $previews = $flights->get()->map->previewPath()->all();
+            $flights->delete();
             $user->seats()->update(['user_id' => null, 'name' => GameSeat::FORMER_PLAYER_NAME]);
 
             if ($user->handle !== null) {
@@ -41,6 +44,10 @@ final readonly class DeleteAccount
             DB::table(config()->string('auth.passwords.users.table'))->where('email', $user->email)->delete();
 
             $user->delete();
+
+            return $previews;
         });
+
+        Storage::disk('public')->delete($previews);
     }
 }

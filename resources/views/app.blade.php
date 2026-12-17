@@ -9,6 +9,8 @@
         @isset($og)
         <meta property="og:title" content="{{ $og['title'] }}">
         <meta property="og:image" content="{{ $og['image'] }}">
+        <meta property="og:image:width" content="{{ $og['width'] }}">
+        <meta property="og:image:height" content="{{ $og['height'] }}">
         @endisset
 
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}

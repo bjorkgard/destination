@@ -32,3 +32,11 @@ it('renders the bare scene for a signed still address only', function () {
     $this->get(URL::signedRoute('home', ['still' => 'noon']))
         ->assertInertia(fn (Assert $page) => $page->where('still', null));
 });
+
+it('looks straight down on a box only for a signed address', function () {
+    $this->get(URL::signedRoute('home', ['still' => 'dusk', 'top' => '11.5,57.6,12.25,57.8']))
+        ->assertInertia(fn (Assert $page) => $page->where('top', [11.5, 57.6, 12.25, 57.8]));
+
+    $this->get('/?still=dusk&top=11.5,57.6,12.25,57.8')
+        ->assertInertia(fn (Assert $page) => $page->where('top', null));
+});

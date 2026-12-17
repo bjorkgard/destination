@@ -8,9 +8,11 @@ use App\Models\Game;
 use App\Models\GameSeat;
 use App\Models\SharedFlight;
 use App\Models\User;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     $this->player = User::factory()->create(['name' => 'Real Name', 'handle' => 'Åsa']);
+    Storage::fake('public');
 });
 
 /**
@@ -85,6 +87,32 @@ describe('sharing', function () {
         expect(SharedFlight::query()->exists())->toBeFalse();
     });
 
+    it('draws a picture of the route when the link is made: a WebP of 1200 x 630 within 200 KB', function () {
+        $seat = finishedFlight($this->player);
+
+        $token = $this->actingAs($this->player)->postJson(route('games.flight.store', $seat->game_id))->assertOk()->json('token');
+
+        Storage::disk('public')->assertExists("flights/{$token}.webp");
+        $bytes = Storage::disk('public')->get("flights/{$token}.webp");
+
+        expect(getimagesizefromstring($bytes))->toMatchArray([0 => 1200, 1 => 630, 'mime' => 'image/webp'])
+            ->and(strlen($bytes))->toBeLessThanOrEqual(200_000);
+    });
+
+    it('refuses the 21st link one player makes within an hour, also when each was deleted before the next', function () {
+        $seat = finishedFlight($this->player);
+        $this->actingAs($this->player);
+
+        foreach (range(1, 20) as $link) {
+            $token = $this->postJson(route('games.flight.store', $seat->game_id))->assertOk()->json('token');
+            $this->deleteJson(route('flights.destroy', $token))->assertNoContent();
+        }
+
+        $this->postJson(route('games.flight.store', $seat->game_id))->assertTooManyRequests();
+        $this->travel(61)->minutes();
+        $this->postJson(route('games.flight.store', $seat->game_id))->assertOk();
+    });
+
     it('sends a guest to register and then back to the game', function () {
         $seat = finishedFlight(null);
 
@@ -143,7 +171,30 @@ describe('the shared page', function () {
             ->etc());
 
         expect($response->getContent())->not->toContain('Opponent Olle')->not->toContain('FLYG')->not->toContain('Real Name')
-            ->and($response->viewData('og'))->toBe(['title' => 'Åsa flew 3 cars through Göteborg', 'image' => url('/city/dusk-wide.webp')]);
+            ->and($response->viewData('og'))->toBe(['title' => 'Åsa flew 3 cars through Göteborg', 'image' => url('/city/dusk-wide.webp'), 'width' => 1600, 'height' => 900]);
+    });
+
+    it('shows the picture of the route as its og:image, with its size', function () {
+        $seat = finishedFlight($this->player);
+        $token = $this->actingAs($this->player)->postJson(route('games.flight.store', $seat->game_id))->json('token');
+
+        $response = $this->get(route('flights.show', $token))->assertOk()
+            ->assertSee('<meta property="og:image" content="'.url("/storage/flights/{$token}.webp").'">', false)
+            ->assertSee('<meta property="og:image:width" content="1200">', false)
+            ->assertSee('<meta property="og:image:height" content="630">', false);
+
+        expect(url("/storage/flights/{$token}.webp"))->toStartWith('http');
+    });
+
+    it('falls back to the still of the city when the picture is missing', function () {
+        $seat = finishedFlight($this->player);
+        $token = $this->actingAs($this->player)->postJson(route('games.flight.store', $seat->game_id))->json('token');
+        Storage::disk('public')->delete("flights/{$token}.webp");
+
+        $this->get(route('flights.show', $token))->assertOk()
+            ->assertSee('<meta property="og:image" content="'.url('/city/dusk-wide.webp').'">', false)
+            ->assertSee('<meta property="og:image:width" content="1600">', false)
+            ->assertSee('<meta property="og:image:height" content="900">', false);
     });
 
     it('links the profile only when it is public', function () {
@@ -182,6 +233,26 @@ describe('deleting', function () {
         $this->actingAs($this->player)->deleteJson(route('flights.destroy', $flight->token))->assertNoContent();
 
         expect(SharedFlight::query()->exists())->toBeFalse();
+    });
+
+    it('deletes the picture with the link', function () {
+        $seat = finishedFlight($this->player);
+        $token = $this->actingAs($this->player)->postJson(route('games.flight.store', $seat->game_id))->json('token');
+        Storage::disk('public')->assertExists("flights/{$token}.webp");
+
+        $this->deleteJson(route('flights.destroy', $token))->assertNoContent();
+
+        Storage::disk('public')->assertMissing("flights/{$token}.webp");
+    });
+
+    it('deletes the pictures of a deleted account', function () {
+        $seat = finishedFlight($this->player);
+        $token = $this->actingAs($this->player)->postJson(route('games.flight.store', $seat->game_id))->json('token');
+        Storage::disk('public')->assertExists("flights/{$token}.webp");
+
+        $this->delete(route('profile.destroy'), ['password' => 'password'])->assertSessionHasNoErrors();
+
+        Storage::disk('public')->assertMissing("flights/{$token}.webp");
     });
 
     it('refuses anyone but the owner', function () {

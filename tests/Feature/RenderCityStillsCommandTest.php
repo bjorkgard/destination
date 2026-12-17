@@ -15,6 +15,21 @@ it('stops before Chrome when the address does not serve the signed still page', 
     Http::assertSent(fn ($request) => str_contains($request->url(), 'signature='));
 });
 
+it('asks for the dusk city straight down on a box around every route for the preview base', function () {
+    Http::fake(['*' => Http::response('<script data-page="app" type="application/json">{"component":"welcome","props":{"still":null}}</script>')]);
+
+    $this->artisan('map:stills', ['--url' => 'http://destination.test', '--chrome' => '/nonexistent', '--preview' => true])->assertFailed();
+
+    Http::assertSentCount(1);
+    Http::assertSent(function ($request) {
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+        [$west, $south, $east, $north] = array_map(floatval(...), explode(',', $query['top']));
+
+        // Asperö in the south-west and Angered in the north-east lie inside it.
+        return $query['still'] === 'dusk' && $west < 11.80 && $south < 57.62 && $east > 12.07 && $north > 57.79;
+    });
+});
+
 /** A folder of its own with an old pair of stills in it. */
 function stillFolder(): string
 {

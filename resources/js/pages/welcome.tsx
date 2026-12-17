@@ -20,13 +20,16 @@ const whiteRing = cn(
 export default function Welcome({
     lightPhase,
     still,
+    top,
 }: {
     lightPhase: LightPhase;
     /** Only on an address map:stills signed: the bare scene, frozen in that light. */
     still: LightPhase | null;
+    /** Only with a still: west, south, east, north of the box map:stills --preview looks straight down on. */
+    top: [number, number, number, number] | null;
 }) {
     const { auth } = usePage().props;
-    const city = useCity(still ?? undefined);
+    const city = useCity(still ?? undefined, top ?? undefined);
 
     if (still !== null) {
         return (
