@@ -1,0 +1,72 @@
+<?php
+
+namespace Tests\Fixtures\Games;
+
+use App\Games\Contracts\GameManifest;
+
+/**
+ * A manifest whose values a test chooses. Bind an instance in the container to use other values than the defaults.
+ */
+class ConfigurableGame implements GameManifest
+{
+    public function __construct(
+        public string $key = 'configurable-game',
+        public string $slug = 'configurable-game',
+        public string $name = 'Configurable Game',
+        public string $description = 'A game whose values the test chooses.',
+        public string $version = '1.0.0',
+        public bool $isBeta = false,
+        public int $minPlayers = 2,
+        public int $maxPlayers = 4,
+    ) {}
+
+    public function key(): string
+    {
+        return $this->key;
+    }
+
+    public function slug(): string
+    {
+        return $this->slug;
+    }
+
+    public function name(): string
+    {
+        return $this->name;
+    }
+
+    public function description(): string
+    {
+        return $this->description;
+    }
+
+    public function version(): string
+    {
+        return $this->version;
+    }
+
+    public function isBeta(): bool
+    {
+        return $this->isBeta;
+    }
+
+    public function minPlayers(): int
+    {
+        return $this->minPlayers;
+    }
+
+    public function maxPlayers(): int
+    {
+        return $this->maxPlayers;
+    }
+
+    public function avatars(): array
+    {
+        return [];
+    }
+
+    public function routesFile(): ?string
+    {
+        return null;
+    }
+}
