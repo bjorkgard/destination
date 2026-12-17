@@ -12,7 +12,7 @@ Design record: `docs/designs/game-room-platform.md`.
 - Beta access is a per-user flag that admins tick. The beta flag of a game lives in its manifest.
 - The landing page is **hybrid**: photoreal pre-rendered table stills plus a light three.js layer.
 - Card art is a **new set of 9 original watercolour illustrations** in the style of the approved mockup (`~/.gstack/projects/bjorkgard-destination/designs/mockup-20261214/variant-A.png`). It is not cropped from the mockup.
-- `main` is guarded **locally only** (committed git hooks), because GitHub Free has no branch protection for private repositories.
+- `main` is guarded on GitHub by the ruleset `Protect main` (`.github/rulesets/protect-main.json`, T04) and locally by committed git hooks.
 
 ## Phase 0: Process and tooling
 
@@ -26,15 +26,11 @@ Design record: `docs/designs/game-room-platform.md`.
     - `.githooks/` also has pass-through `post-checkout`, `post-commit` and `post-merge` hooks that run the same-named hook from `.git/hooks/` (graphify), since `core.hooksPath` disables that folder.
     - Add `.github/pull_request_template.md` with a checklist: TODOS task ticked, issue linked (`Closes #N`), game version bumped if a game changed, screenshots for visual changes.
     - Done when: `git push origin main` from a fresh clone after `composer setup` is refused with a clear message, and a push of a feature branch works.
-- [ ] **T04 Server-side protection for `main`** [#6](https://github.com/bjorkgard/destination/issues/6)
-      Blocked by: GitHub plan (external). GitHub Free returns HTTP 403 for branch protection and rulesets on private repositories.
-      When unblocked (GitHub Pro, or the repository made public), apply this in GitHub:
-    1. Open `https://github.com/bjorkgard/destination/settings/rules` and choose **New ruleset > New branch ruleset**.
-    2. Name: `Protect main`. Enforcement status: **Active**.
-    3. Bypass list: leave empty (or add yourself as **Repository admin** with "For pull requests only").
-    4. Target branches: **Add target > Include default branch**.
-    5. Tick **Restrict deletions**, **Block force pushes**, **Require a pull request before merging** (required approvals: 0 for a solo developer, 1 once there is a team; tick "Dismiss stale approvals"), and **Require status checks to pass** with the check from `.github/workflows/tests.yml` (tick "Require branches to be up to date").
-    6. Click **Create**. Then check: `gh api repos/bjorkgard/destination/rulesets` lists the ruleset, and `git push origin main` is refused.
+- [x] **T04 Server-side protection for `main`** [#6](https://github.com/bjorkgard/destination/issues/6)
+      Applied 2026-12-17 after the repository was made public (ruleset id 29816403). The committed ruleset is `.github/rulesets/protect-main.json`:
+    1. Run `gh api --method POST repos/bjorkgard/destination/rulesets --input .github/rulesets/protect-main.json`. (Or in `https://github.com/bjorkgard/destination/settings/rules` choose **New ruleset > Import a ruleset** and pick the file.)
+    2. The ruleset targets the default branch with no bypass actors. It blocks deletion and force pushes, requires a pull request (0 approvals for a solo developer, 1 once there is a team; stale approvals dismissed) and requires the `ci` check from `.github/workflows/tests.yml` on an up-to-date branch. Change rules in the JSON file, then update the live ruleset with `gh api --method PUT repos/bjorkgard/destination/rulesets/<id> --input .github/rulesets/protect-main.json`.
+    3. Done when: `gh api repos/bjorkgard/destination/rulesets` lists `Protect main` as active, and `git push origin main` is refused.
 - [ ] **T05 Open the site to the public (remove site password)** [#2](https://github.com/bjorkgard/destination/issues/2)
       Existing issue, kept here so TODOS.md stays complete.
 
