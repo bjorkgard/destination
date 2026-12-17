@@ -76,3 +76,18 @@ test('password cannot be reset with invalid token', function () {
 
     $response->assertSessionHasErrors('email');
 });
+
+test('one network can ask for 5 reset links an hour', function () {
+    Notification::fake();
+    $this->freezeTime();
+
+    // The broker already allows one link a minute per address. This limit is for many addresses.
+    $users = User::factory()->count(6)->create();
+
+    foreach ($users->take(5) as $user) {
+        $this->post(route('password.email'), ['email' => $user->email])->assertSessionHasNoErrors();
+    }
+
+    $this->post(route('password.email'), ['email' => $users->last()->email])->assertTooManyRequests();
+    Notification::assertSentTimes(ResetPassword::class, 5);
+});

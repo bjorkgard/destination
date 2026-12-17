@@ -2,11 +2,14 @@
 
 use App\Http\Controllers\SitePasswordController;
 use App\Http\Middleware\IdentifyGuest;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 
 afterEach(function () {
-    unset($_SERVER['APP_ENV'], $_SERVER['TRUSTED_PROXIES']);
+    unset($_SERVER['APP_ENV'], $_SERVER['TRUSTED_PROXIES'], $_SERVER['REVERB_APP_ALLOWED_ORIGINS']);
+    // TrustHosts sets them on the request class, which outlives the application.
+    Request::setTrustedHosts([]);
 });
 
 it('sends cookies only over HTTPS and links to HTTPS in production', function (string $environment, bool $secure) {
@@ -54,3 +57,38 @@ it('takes the address of a person from the proxies in TRUSTED_PROXIES only', fun
 it('talks to MySQL in UTC, whatever the time zone of the server', function () {
     expect(DB::selectOne('select @@session.time_zone as zone')->zone)->toBe('+00:00');
 })->skip(fn () => DB::getDriverName() !== 'mysql', 'Needs MySQL.');
+
+it('answers only to the host of APP_URL in production', function () {
+    $_SERVER['APP_ENV'] = 'production';
+    $this->refreshApplication();
+    $this->withoutVite();
+    $host = parse_url(config('app.url'), PHP_URL_HOST);
+
+    $this->get("https://{$host}/spel")->assertOk();
+    $this->get('https://evil.example/spel')->assertBadRequest();
+    $this->get("https://evil.{$host}/spel")->assertBadRequest();
+});
+
+it('tells browsers to send only the origin to other sites', function (string $path, int $status) {
+    $this->withoutVite();
+
+    $this->get($path)->assertStatus($status)->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+})->with([
+    'a page' => ['/', 200],
+    'an error' => ['/finns-inte', 404],
+]);
+
+it('lets only the site open sockets on Reverb, within limits', function () {
+    expect(config('reverb.apps.apps.0'))
+        ->allowed_origins->toBe([parse_url(config('app.url'), PHP_URL_HOST)])
+        ->max_connections->toBe(1000)
+        ->max_channels_per_connection->toBe(10)
+        ->and(config('reverb.apps.apps.0.rate_limiting.enabled'))->toBeTrue();
+});
+
+it('lets the site open sockets on Reverb when the allowed origins are set but empty', function () {
+    $_SERVER['REVERB_APP_ALLOWED_ORIGINS'] = '';
+    $this->refreshApplication();
+
+    expect(config('reverb.apps.apps.0.allowed_origins'))->toBe([parse_url(config('app.url'), PHP_URL_HOST)]);
+});

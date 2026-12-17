@@ -8,6 +8,7 @@ import DeleteUser from '@/components/delete-user';
 import { HandleField, handleHelp } from '@/components/handle-fields';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import PasswordInput from '@/components/password-input';
 import {
     ShareProfile,
     VisibilityDetails,
@@ -37,6 +38,9 @@ export default function Profile({
     handleChangeableOn: string | null;
 }) {
     const { auth } = usePage<PageProps>().props;
+    const [email, setEmail] = useState(auth.user.email);
+    // The server stores addresses in lowercase, so only another address needs the password.
+    const isChangingEmail = email.trim().toLowerCase() !== auth.user.email;
 
     return (
         <>
@@ -56,6 +60,8 @@ export default function Profile({
                     options={{
                         preserveScroll: true,
                     }}
+                    resetOnError={['current_password']}
+                    resetOnSuccess={['current_password']}
                     className="space-y-6"
                 >
                     {({ processing, errors }) => (
@@ -89,6 +95,9 @@ export default function Profile({
                                     type="email"
                                     className="mt-1 block w-full"
                                     defaultValue={auth.user.email}
+                                    onChange={(event) =>
+                                        setEmail(event.target.value)
+                                    }
                                     name="email"
                                     required
                                     autoComplete="username"
@@ -100,6 +109,33 @@ export default function Profile({
                                     message={errors.email}
                                 />
                             </div>
+
+                            {isChangingEmail && (
+                                <div className="grid gap-2">
+                                    <Label htmlFor="current_password">
+                                        {t('Current password')}
+                                    </Label>
+
+                                    <PasswordInput
+                                        id="current_password"
+                                        name="current_password"
+                                        className="mt-1 block w-full"
+                                        autoComplete="current-password"
+                                        placeholder={t('Current password')}
+                                        required
+                                    />
+
+                                    <p className="text-sm text-muted-foreground">
+                                        {t(
+                                            'Enter your current password to change your email address.',
+                                        )}
+                                    </p>
+
+                                    <InputError
+                                        message={errors.current_password}
+                                    />
+                                </div>
+                            )}
 
                             {mustVerifyEmail &&
                                 auth.user.email_verified_at === null && (

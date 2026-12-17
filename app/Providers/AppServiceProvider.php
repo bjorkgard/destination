@@ -68,7 +68,8 @@ class AppServiceProvider extends ServiceProvider
         // Only wrong codes count, so that people in a room can load it as often as they like.
         $isWrongCode = fn (Response $response) => $response->getStatusCode() === Response::HTTP_NOT_FOUND;
         // A rejected name must not cost anyone a room. Laravel keeps the exception that a response was made from.
-        $isCreated = fn (Response $response) => $response->isRedirection() && ! ($response->exception ?? null);
+        // Any answer under 400 counts, so a JSON 201 counts as a redirect does.
+        $isCreated = fn (Response $response) => $response->getStatusCode() < 400 && ! ($response->exception ?? null);
 
         RateLimiter::for('room-codes', fn (Request $request) => [
             Limit::perMinute(10)->by(IdentifyGuest::hash($request))->after($isWrongCode),
@@ -79,6 +80,12 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(10)->by(IdentifyGuest::hash($request))->after($isCreated),
             Limit::perHour(50)->by($request->ip())->after($isCreated),
         ]);
+
+        // A game against bots costs more than a room, and a new guest is only a missing cookie away.
+        RateLimiter::for('new-games', fn (Request $request) => Limit::perHour(50)->by($request->ip())->after($isCreated));
+
+        // Pages anyone can open without a game: profiles, shared flights and the guide.
+        RateLimiter::for('public-pages', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
 
         RateLimiter::for('game-state', fn (Request $request) => [
             Limit::perMinute(180)->by(IdentifyGuest::hash($request)),

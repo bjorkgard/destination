@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Settings;
 
+use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -9,7 +10,7 @@ use Illuminate\Support\Str;
 
 class ProfileUpdateRequest extends FormRequest
 {
-    use ProfileValidationRules;
+    use PasswordValidationRules, ProfileValidationRules;
 
     /**
      * Prepare the data for validation.
@@ -28,6 +29,10 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
-        return $this->profileRules($this->user()->id);
+        // Whoever holds the email can reset the password, so taking it over needs the password.
+        return [
+            ...$this->profileRules($this->user()->id),
+            'current_password' => $this->input('email') === $this->user()->email ? ['exclude'] : $this->currentPasswordRules(),
+        ];
     }
 }

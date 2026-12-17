@@ -134,3 +134,36 @@ test('two people registering one handle at once get the taken message for the se
 
     $this->assertGuest();
 });
+
+test('one network can create 5 accounts an hour, not counting refused ones', function () {
+    $this->freezeTime();
+
+    foreach (range(1, 5) as $number) {
+        $this->post(route('register.store'), registration(['email' => "person{$number}@example.com", 'handle' => 'x']))
+            ->assertSessionHasErrors('handle');
+        $this->post(route('register.store'), registration(['email' => "person{$number}@example.com", 'handle' => "Person-{$number}"]))
+            ->assertSessionHasNoErrors();
+        $this->post(route('logout'));
+    }
+
+    $this->post(route('register.store'), registration(['email' => 'person6@example.com', 'handle' => 'Person-6']))
+        ->assertTooManyRequests();
+    $this->assertDatabaseCount('users', 5);
+    $this->travel(61)->minutes();
+    $this->post(route('register.store'), registration(['email' => 'person6@example.com', 'handle' => 'Person-6']))
+        ->assertSessionHasNoErrors();
+});
+
+test('accounts created through JSON count against the 5 an hour too', function () {
+    $this->freezeTime();
+
+    foreach (range(1, 5) as $number) {
+        $this->postJson(route('register.store'), registration(['email' => "person{$number}@example.com", 'handle' => "Person-{$number}"]))
+            ->assertCreated();
+        $this->postJson(route('logout'));
+    }
+
+    $this->postJson(route('register.store'), registration(['email' => 'person6@example.com', 'handle' => 'Person-6']))
+        ->assertTooManyRequests();
+    $this->assertDatabaseCount('users', 5);
+});

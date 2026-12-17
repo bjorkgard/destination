@@ -43,13 +43,13 @@ Route::middleware(['auth', 'verified', EnsureHasHandle::class])->group(function 
     Route::get('dashboard', [PlayerController::class, 'own'])->name('dashboard');
 });
 
-Route::get('spelare/{handle}', [PlayerController::class, 'show'])->name('players.show');
+Route::get('spelare/{handle}', [PlayerController::class, 'show'])->middleware('throttle:public-pages')->name('players.show');
 
-Route::get('flyg/{flight}', [FlightController::class, 'show'])->name('flights.show');
+Route::get('flyg/{flight}', [FlightController::class, 'show'])->middleware('throttle:public-pages')->name('flights.show');
 Route::delete('flyg/{flight}', [FlightController::class, 'destroy'])->middleware('auth')->can('delete', 'flight')->name('flights.destroy');
 
 // Before the game routes, whose {game} would take the address. It knows no guest and stores nothing.
-Route::get('spel/sa-spelar-du', [GuideController::class, 'show'])->name('guide.show');
+Route::get('spel/sa-spelar-du', [GuideController::class, 'show'])->middleware('throttle:public-pages')->name('guide.show');
 
 // Not behind EnsureHasHandle, which would forget the page that was asked for. The page sends a player without a handle on.
 Route::middleware(['auth', IdentifyGuest::class])->group(function () {
@@ -59,7 +59,7 @@ Route::middleware(['auth', IdentifyGuest::class])->group(function () {
 
 Route::middleware([IdentifyGuest::class, EnsureHasHandle::class])->group(function () {
     Route::get('spel', [GameController::class, 'create'])->name('games.create');
-    Route::post('spel', [GameController::class, 'store'])->name('games.store');
+    Route::post('spel', [GameController::class, 'store'])->middleware('throttle:new-games')->name('games.store');
 
     Route::get('spel/rum', [RoomController::class, 'create'])->name('rooms.create');
     Route::post('spel/rum', [RoomController::class, 'store'])->middleware('throttle:new-rooms')->name('rooms.store');
@@ -82,5 +82,10 @@ Route::middleware([IdentifyGuest::class, EnsureHasHandle::class])->group(functio
         Route::get('spel/{game}/flyg/registrera', [FlightController::class, 'register'])->name('games.flight.register');
     });
 });
+
+// Fortify has registered its routes by now but takes no limiter for these two. A cached route list keeps them.
+Route::getRoutes()->refreshNameLookups();
+Route::getRoutes()->getByName('register.store')->middleware('throttle:register');
+Route::getRoutes()->getByName('password.email')->middleware('throttle:password-email');
 
 require __DIR__.'/settings.php';

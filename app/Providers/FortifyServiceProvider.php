@@ -23,6 +23,7 @@ use Laravel\Fortify\Http\Responses\RegisterResponse as FortifyRegisterResponse;
 use Laravel\Fortify\Http\Responses\TwoFactorLoginResponse as FortifyTwoFactorLoginResponse;
 use Laravel\Passkeys\Contracts\PasskeyLoginResponse;
 use Laravel\Passkeys\Http\Responses\PasskeyLoginResponse as PasskeysLoginResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -102,8 +103,18 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return [
+                Limit::perMinute(5)->by($throttleKey),
+                Limit::perMinute(30)->by($request->ip()),
+            ];
         });
+
+        // Fortify takes no limiter for these two, so routes/web.php puts them on its routes. Each sends a mail.
+        RateLimiter::for('register', fn (Request $request) => Limit::perHour(5)->by($request->ip())
+            // A refused form must not cost anyone an account.
+            ->after(fn (Response $response) => $response->getStatusCode() < 400 && ! ($response->exception ?? null)));
+
+        RateLimiter::for('password-email', fn (Request $request) => Limit::perHour(5)->by($request->ip()));
 
         RateLimiter::for('passkeys', function (Request $request) {
             return Limit::perMinute(10)->by(

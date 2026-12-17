@@ -7,6 +7,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HandleLocale;
 use App\Http\Middleware\IdentifyGuest;
 use App\Http\Middleware\RequireSitePassword;
+use App\Http\Middleware\SetReferrerPolicy;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -33,6 +34,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+
+        // Reset links are built from the Host of the request. Nginx also turns other hosts away; this holds without it.
+        $middleware->trustHosts(subdomains: false);
+
+        $middleware->append(SetReferrerPolicy::class);
 
         $middleware->web(append: [
             RequireSitePassword::class,

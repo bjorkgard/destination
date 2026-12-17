@@ -130,3 +130,18 @@ it('answers the same for an unknown game as for the game of another person', fun
     'as HTML' => [[]],
     'as JSON' => [['Accept' => 'application/json']],
 ]);
+
+it('returns 429 after 50 solo games in an hour from one network, not counting refused ones', function () {
+    $this->freezeTime();
+
+    $this->post(route('games.store'), ['bots' => []])->assertSessionHasErrors('bots');
+
+    foreach (range(1, 50) as $number) {
+        $this->actAsGuest("Guest {$number}")->post(route('games.store'), ['bots' => ['easy']])->assertRedirect();
+    }
+
+    $this->actAsGuest('Anna')->post(route('games.store'), ['bots' => ['easy']])->assertTooManyRequests();
+    $this->assertDatabaseCount('games', 50);
+    $this->travel(61)->minutes();
+    $this->actAsGuest('Anna')->post(route('games.store'), ['bots' => ['easy']])->assertRedirect();
+});

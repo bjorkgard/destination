@@ -75,3 +75,15 @@ test('users are rate limited', function () {
 
     $response->assertTooManyRequests();
 });
+
+test('one network is rate limited after 30 logins in a minute, whatever the emails', function () {
+    $this->freezeTime();
+
+    foreach (range(1, 30) as $number) {
+        $this->post(route('login.store'), ['email' => "person{$number}@example.com", 'password' => 'wrong-password'])
+            ->assertSessionHasErrors('email');
+    }
+
+    $this->post(route('login.store'), ['email' => 'another@example.com', 'password' => 'wrong-password'])
+        ->assertTooManyRequests();
+});

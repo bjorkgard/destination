@@ -296,3 +296,15 @@ describe('pages and privacy', function () {
         $this->get(route('players.show', 'Berit'))->assertOk();
     });
 });
+
+it('returns 429 after 60 public pages in a minute from one network', function () {
+    $this->freezeTime();
+
+    foreach (range(1, 60) as $ignored) {
+        $this->get(route('players.show', 'ingen-alls'))->assertNotFound();
+    }
+
+    $this->get(route('players.show', 'ingen-alls'))->assertTooManyRequests();
+    $this->get(route('flights.show', 'ingen-alls'))->assertTooManyRequests();
+    $this->get(route('guide.show'))->assertTooManyRequests();
+});

@@ -382,6 +382,7 @@
     "Update password": "Byt lösenord",
     "Ensure your account is using a long, random password to stay secure": "Använd ett långt, slumpmässigt lösenord så att kontot är säkert",
     "Current password": "Nuvarande lösenord",
+    "Enter your current password to change your email address.": "Skriv ditt nuvarande lösenord för att byta e-postadress.",
     "New password": "Nytt lösenord",
     "Manage your two-factor authentication settings": "Hantera inställningarna för tvåstegsverifiering",
     "You will be prompted for a secure, random pin during login, which you can retrieve from the TOTP-supported application on your phone.": "När du loggar in får du ange en säker, slumpad kod som du hämtar i en TOTP-app i telefonen.",
