@@ -1,5 +1,6 @@
 {
     "$schema": "https://www.schemastore.org/package.json",
+    "version": "0.2.0",
     "private": true,
     "type": "module",
     "scripts": {
@@ -70,6 +71,5 @@
     },
     "overrides": {
         "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4000"
-    },
-    "version": "0.2.0"
+    }
 }
