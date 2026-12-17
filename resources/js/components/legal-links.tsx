@@ -19,7 +19,7 @@ export function LegalLinks({
 
     return (
         <nav
-            aria-label={t('About Destination')}
+            aria-label={t('About Game Room')}
             className={cn('flex flex-wrap gap-x-4', className)}
         >
             {links.map((link) => (

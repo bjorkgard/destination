@@ -1,10 +1,10 @@
 Last updated 17 December 2026.
 
-Destination is a free hobby game. This notice says what we keep about you, why, for how long, and what you can do about it.
+Game Room is a free hobby game platform. This notice says what we keep about you, why, for how long, and what you can do about it.
 
 ## Who is responsible
 
-The controller is Nathanael Björkgård, who runs Destination as a private person. Write to [nathanael.bjorkgard@natcraft.studio](mailto:nathanael.bjorkgard@natcraft.studio) with any question about your data.
+The controller is Nathanael Björkgård, who runs Game Room as a private person. Write to [nathanael.bjorkgard@natcraft.studio](mailto:nathanael.bjorkgard@natcraft.studio) with any question about your data.
 
 ## What we keep and why
 
@@ -37,15 +37,15 @@ The city view shows trams and ferries where they are right now. The positions co
 
 We use no cookies for advertising or statistics, and no third-party cookies.
 
-| Cookie                | What it does                                        | How long                          |
-| --------------------- | --------------------------------------------------- | --------------------------------- |
-| `destination-session` | Keeps your session                                  | 120 minutes                       |
-| `XSRF-TOKEN`          | Protects forms against forgery                      | 120 minutes                       |
-| `guest`               | Your guest token                                    | 90 days from your last game visit |
-| `remember_web_…`      | Keeps you logged in, only if you tick "Remember me" | 400 days                          |
-| `locale`              | The language you choose                             | 5 years                           |
-| `appearance`          | The appearance you choose                           | 1 year                            |
-| `sidebar_state`       | Whether the settings sidebar is open                | 7 days                            |
+| Cookie              | What it does                                        | How long                          |
+| ------------------- | --------------------------------------------------- | --------------------------------- |
+| `game-room-session` | Keeps your session                                  | 120 minutes                       |
+| `XSRF-TOKEN`        | Protects forms against forgery                      | 120 minutes                       |
+| `guest`             | Your guest token                                    | 90 days from your last game visit |
+| `remember_web_…`    | Keeps you logged in, only if you tick "Remember me" | 400 days                          |
+| `locale`            | The language you choose                             | 5 years                           |
+| `appearance`        | The appearance you choose                           | 1 year                            |
+| `sidebar_state`     | Whether the settings sidebar is open                | 7 days                            |
 
 Your browser also keeps some things in its own storage. None of it is personal data, and it never leaves your device:
 

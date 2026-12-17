@@ -1,10 +1,10 @@
 Senast ändrad 17 december 2026.
 
-Destination är ett gratis hobbyspel. Här står vad vi sparar om dig, varför, hur länge och vad du kan göra åt det.
+Game Room är en gratis spelplattform för hobbybruk. Här står vad vi sparar om dig, varför, hur länge och vad du kan göra åt det.
 
 ## Vem som är ansvarig
 
-Personuppgiftsansvarig är Nathanael Björkgård, som driver Destination som privatperson. Skriv till [nathanael.bjorkgard@natcraft.studio](mailto:nathanael.bjorkgard@natcraft.studio) om du har frågor om dina uppgifter.
+Personuppgiftsansvarig är Nathanael Björkgård, som driver Game Room som privatperson. Skriv till [nathanael.bjorkgard@natcraft.studio](mailto:nathanael.bjorkgard@natcraft.studio) om du har frågor om dina uppgifter.
 
 ## Vad vi sparar och varför
 
@@ -37,15 +37,15 @@ Stadsvyn visar spårvagnar och båtar där de är just nu. Positionerna kommer f
 
 Vi använder inga kakor för reklam eller statistik och inga kakor från tredje part.
 
-| Kaka                  | Vad den gör                                              | Hur länge                                   |
-| --------------------- | -------------------------------------------------------- | ------------------------------------------- |
-| `destination-session` | Håller din session                                       | 120 minuter                                 |
-| `XSRF-TOKEN`          | Skyddar formulär mot förfalskning                        | 120 minuter                                 |
-| `guest`               | Din gästnyckel                                           | 90 dagar från ditt senaste besök i ett spel |
-| `remember_web_…`      | Håller dig inloggad, bara om du kryssar i "Kom ihåg mig" | 400 dagar                                   |
-| `locale`              | Språket du väljer                                        | 5 år                                        |
-| `appearance`          | Utseendet du väljer                                      | 1 år                                        |
-| `sidebar_state`       | Om sidopanelen i inställningarna är öppen                | 7 dagar                                     |
+| Kaka                | Vad den gör                                              | Hur länge                                   |
+| ------------------- | -------------------------------------------------------- | ------------------------------------------- |
+| `game-room-session` | Håller din session                                       | 120 minuter                                 |
+| `XSRF-TOKEN`        | Skyddar formulär mot förfalskning                        | 120 minuter                                 |
+| `guest`             | Din gästnyckel                                           | 90 dagar från ditt senaste besök i ett spel |
+| `remember_web_…`    | Håller dig inloggad, bara om du kryssar i "Kom ihåg mig" | 400 dagar                                   |
+| `locale`            | Språket du väljer                                        | 5 år                                        |
+| `appearance`        | Utseendet du väljer                                      | 1 år                                        |
+| `sidebar_state`     | Om sidopanelen i inställningarna är öppen                | 7 dagar                                     |
 
 Din webbläsare sparar också några saker i sin egen lagring. Inget av det är personuppgifter, och det lämnar aldrig din enhet:
 
