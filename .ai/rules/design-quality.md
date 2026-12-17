@@ -1,0 +1,20 @@
+# Design quality: beautiful, tactile, digital-first
+
+Globs: `resources/js/**`, `resources/css/**`, `public/**`, `resources/views/**`
+
+Players only come back to a game that looks and feels good. Visual quality is a feature, not polish for later.
+
+## Rules
+
+1. **Never ship a dashboard.** A game screen is a table with objects on it: a board, cards, pieces, a score track. Do not build game screens from generic panels, cards-with-borders or admin-style layouts. Platform pages (landing, lobby, auth, settings) use the same table design language.
+2. **Own that the games are digital.** Use what a cardboard box cannot do: lighting, depth, 3D, camera moves, particles, animated card draws, pieces that drop and settle, celebrations on scoring. The end-of-game flight in Destination Göteborg is the bar to meet.
+3. **Physical objects read as physical.** Pieces, cards, dice and tokens get depth: a light direction (top-left), a soft contact shadow, a highlight and a material (wood, paper, felt, enamel). Use the shared primitives in the design system before drawing new ones.
+4. **Readable before pretty.** Show only what the player needs to decide their turn. Move the rest to hover, selection or a detail view. Colour is never the only signal: pair it with a number, symbol or pattern.
+5. **Motion has a purpose and an off switch.** Every effect tells the player something happened. Respect `prefers-reduced-motion`: keep the state change, drop the movement.
+6. **Performance is part of beauty.** Images are AVIF with a WebP fallback and sized per breakpoint. Heavy 3D loads after first paint and never blocks play. Check phones, not only desktop.
+7. **Original art only.** No copied art, logos or brand liveries (for example Västtrafik's). Art evokes its setting without imitating a real brand.
+8. **Check it in the browser.** A visual change is not done until it was looked at on desktop and phone widths, in light and dark where both exist.
+
+## Where the design language lives
+
+The design system spec (tokens, materials, shadows, motion) is created in the TODOS task "Design language spec". Until it exists, follow the rules above and the existing card-art watercolour style.
