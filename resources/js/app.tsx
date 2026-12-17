@@ -9,7 +9,7 @@ import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { pageNeedsReload, setLocaleFrom } from '@/lib/i18n';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Destination';
+const appName = import.meta.env.VITE_APP_NAME || 'Game Room';
 
 // The address and the key come from VITE_REVERB_*. It connects when a page first listens.
 configureEcho({ broadcaster: 'reverb' });

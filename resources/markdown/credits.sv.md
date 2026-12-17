@@ -1,4 +1,4 @@
-Destination bygger på öppna data. Tack till alla som gör dem.
+Destination Göteborg bygger på öppna data. Tack till alla som gör dem.
 
 ## Karta
 

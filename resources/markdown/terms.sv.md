@@ -1,12 +1,12 @@
 Senast ändrade 17 december 2026.
 
-De här villkoren gäller när du använder Destination. Genom att skapa ett konto godkänner du dem, tillsammans med [integritetspolicyn](/integritet).
+De här villkoren gäller när du använder Game Room. Genom att skapa ett konto godkänner du dem, tillsammans med [integritetspolicyn](/integritet).
 
 ## Tjänsten
 
-Destination är ett gratis hobbyspel som drivs av Nathanael Björkgård som privatperson. Det tillhandahålls i befintligt skick, utan löfte om att det fungerar utan avbrott eller fel, att det fortsätter att finnas eller att dina spel och resultat sparas. Vi kan ändra spelet, pausa det eller stänga det när som helst.
+Game Room är en gratis spelplattform för hobbybruk som drivs av Nathanael Björkgård som privatperson. Det tillhandahålls i befintligt skick, utan löfte om att det fungerar utan avbrott eller fel, att det fortsätter att finnas eller att dina spel och resultat sparas. Vi kan ändra tjänsten, pausa den eller stänga den när som helst.
 
-Destination är ett fristående spel. Det har ingen koppling till något brädspelsförlag eller trafikföretag.
+Game Room och dess spel är fristående. De har ingen koppling till något brädspelsförlag eller trafikföretag.
 
 ## Hur du uppför dig
 
@@ -26,11 +26,11 @@ Du ansvarar för att hålla ditt lösenord och dina sätt att logga in säkra. D
 
 ## Ansvar
 
-Så långt lagen tillåter ansvarar vi inte för någon förlust som beror på att du använder eller inte kan använda Destination.
+Så långt lagen tillåter ansvarar vi inte för någon förlust som beror på att du använder eller inte kan använda Game Room.
 
 ## Ändringar av villkoren
 
-Vi kan ändra villkoren. När vi gör det uppdaterar vi datumet överst. Om du fortsätter att använda Destination efter en ändring gäller de nya villkoren.
+Vi kan ändra villkoren. När vi gör det uppdaterar vi datumet överst. Om du fortsätter att använda Game Room efter en ändring gäller de nya villkoren.
 
 ## Lag
 

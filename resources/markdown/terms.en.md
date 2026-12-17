@@ -1,12 +1,12 @@
 Last updated 17 December 2026.
 
-These terms apply when you use Destination. By creating an account you accept them, together with the [privacy notice](/integritet).
+These terms apply when you use Game Room. By creating an account you accept them, together with the [privacy notice](/integritet).
 
 ## The service
 
-Destination is a free hobby game run by Nathanael Björkgård as a private person. It is provided as it is, with no promise that it works without interruption or errors, that it will keep running, or that your games and results are kept. We may change the game, pause it or shut it down at any time.
+Game Room is a free hobby game platform run by Nathanael Björkgård as a private person. It is provided as it is, with no promise that it works without interruption or errors, that it will keep running, or that your games and results are kept. We may change the service, pause it or shut it down at any time.
 
-Destination is an independent game. It is not affiliated with any board game publisher or transport operator.
+Game Room and its games are independent. They are not affiliated with any board game publisher or transport operator.
 
 ## How to behave
 
@@ -26,11 +26,11 @@ You are responsible for keeping your password and login methods safe. You can de
 
 ## Liability
 
-As far as the law allows, we are not liable for any loss that comes from using or not being able to use Destination.
+As far as the law allows, we are not liable for any loss that comes from using or not being able to use Game Room.
 
 ## Changes to these terms
 
-We may change these terms. When we do, we update the date at the top. If you keep using Destination after a change, the new terms apply.
+We may change these terms. When we do, we update the date at the top. If you keep using Game Room after a change, the new terms apply.
 
 ## Law
 

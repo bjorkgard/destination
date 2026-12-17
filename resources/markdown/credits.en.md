@@ -1,4 +1,4 @@
-Destination is built on open data. Thank you to everyone who makes it.
+Destination Göteborg is built on open data. Thank you to everyone who makes it.
 
 ## Map
 
