@@ -84,10 +84,14 @@ class CityPositionsController extends Controller
      */
     private function fetch(): ?array
     {
-        try {
-            $response = Http::timeout(self::TIMEOUT_SECONDS)->withToken($this->token())->get(self::POSITIONS_URL);
+        $step = 'token';
 
-            if ($response->unauthorized()) {
+        try {
+            $token = $this->token();
+            $step = 'positions';
+            $response = Http::timeout(self::TIMEOUT_SECONDS)->withToken($token)->get(self::POSITIONS_URL);
+
+            if ($response->unauthorized() || $response->forbidden()) {
                 Cache::forget(self::TOKEN_KEY);
             }
 
@@ -98,6 +102,7 @@ class CityPositionsController extends Controller
             }
         } catch (Exception $exception) {
             Log::warning('Live city positions unavailable', [
+                'step' => $step,
                 'exception' => $exception::class,
                 'status' => $exception instanceof RequestException ? $exception->response->status() : null,
             ]);

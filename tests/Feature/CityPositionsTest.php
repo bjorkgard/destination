@@ -2,6 +2,7 @@
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 const TEST_TOKEN = 'test-access-token';
 
@@ -165,4 +166,34 @@ it('asks for a new token after a refused one', function () {
     $this->getJson(route('city.positions'))->assertJsonPath('vehicles.0.line', '6');
 
     expect(upstreamCalls('/token'))->toBe(2);
+});
+
+it('asks for a new token after a forbidden one', function () {
+    fakeVasttrafik([Http::response(['message' => 'Forbidden'], 403), Http::response([journey('tram', '6')])]);
+
+    $this->getJson(route('city.positions'))->assertJsonPath('vehicles', []);
+    $this->travel(11)->seconds();
+    $this->getJson(route('city.positions'))->assertJsonPath('vehicles.0.line', '6');
+
+    expect(upstreamCalls('/token'))->toBe(2);
+});
+
+it('logs the positions request when it fails', function () {
+    Log::spy();
+    fakeVasttrafik([Http::response('nope', 500)]);
+
+    $this->getJson(route('city.positions'));
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context) => $context['step'] === 'positions' && $context['status'] === 500);
+});
+
+it('logs the token request when it fails', function () {
+    Log::spy();
+    config()->set('services.vasttrafik', ['client_id' => 'test-client', 'secret' => 'test-secret', 'auth_key' => 'wrong']);
+    Http::preventStrayRequests();
+    Http::fake(['ext-api.vasttrafik.se/token' => Http::response(['error' => 'invalid_client'], 401)]);
+
+    $this->getJson(route('city.positions'));
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context) => $context['step'] === 'token' && $context['status'] === 401);
 });
