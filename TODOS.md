@@ -17,182 +17,182 @@ Design record: `docs/designs/game-room-platform.md`.
 ## Phase 0: Process and tooling
 
 - [x] **T01 Add project rules** [#3](https://github.com/bjorkgard/destination/issues/3)
-  `.ai/rules/` with index, design quality, English routes, game modules and versions, avatars, TODOS and issues, git workflow.
+      `.ai/rules/` with index, design quality, English routes, game modules and versions, avatars, TODOS and issues, git workflow.
 - [x] **T02 Install and set up graphify** [#4](https://github.com/bjorkgard/destination/issues/4)
-  Global CLI installed. `graphify claude install` wrote the `## graphify` section to `CLAUDE.md`. `graphify hook install` added the post-commit rebuild hook. First graph built in `graphify-out/` (git-ignored).
+      Global CLI installed. `graphify claude install` wrote the `## graphify` section to `CLAUDE.md`. `graphify hook install` added the post-commit rebuild hook. First graph built in `graphify-out/` (git-ignored).
 - [ ] **T03 Local guard for `main`** [#5](https://github.com/bjorkgard/destination/issues/5)
-  - Add a committed hooks folder (`.githooks/`) with `pre-commit` and `pre-push` hooks that refuse commits on, and pushes to, `main`.
-  - `composer setup` (and a `composer hooks` script) runs `git config core.hooksPath .githooks`.
-  - Add `.github/pull_request_template.md` with a checklist: TODOS task ticked, issue linked (`Closes #N`), game version bumped if a game changed, screenshots for visual changes.
-  - Done when: `git push origin main` from a fresh clone after `composer setup` is refused with a clear message, and a push of a feature branch works.
+    - Add a committed hooks folder (`.githooks/`) with `pre-commit` and `pre-push` hooks that refuse commits on, and pushes to, `main`.
+    - `composer setup` (and a `composer hooks` script) runs `git config core.hooksPath .githooks`.
+    - Add `.github/pull_request_template.md` with a checklist: TODOS task ticked, issue linked (`Closes #N`), game version bumped if a game changed, screenshots for visual changes.
+    - Done when: `git push origin main` from a fresh clone after `composer setup` is refused with a clear message, and a push of a feature branch works.
 - [ ] **T04 Server-side protection for `main`** [#6](https://github.com/bjorkgard/destination/issues/6)
-  Blocked by: GitHub plan (external). GitHub Free returns HTTP 403 for branch protection and rulesets on private repositories.
-  When unblocked (GitHub Pro, or the repository made public), apply this in GitHub:
-  1. Open `https://github.com/bjorkgard/destination/settings/rules` and choose **New ruleset > New branch ruleset**.
-  2. Name: `Protect main`. Enforcement status: **Active**.
-  3. Bypass list: leave empty (or add yourself as **Repository admin** with "For pull requests only").
-  4. Target branches: **Add target > Include default branch**.
-  5. Tick **Restrict deletions**, **Block force pushes**, **Require a pull request before merging** (required approvals: 0 for a solo developer, 1 once there is a team; tick "Dismiss stale approvals"), and **Require status checks to pass** with the check from `.github/workflows/tests.yml` (tick "Require branches to be up to date").
-  6. Click **Create**. Then check: `gh api repos/bjorkgard/destination/rulesets` lists the ruleset, and `git push origin main` is refused.
+      Blocked by: GitHub plan (external). GitHub Free returns HTTP 403 for branch protection and rulesets on private repositories.
+      When unblocked (GitHub Pro, or the repository made public), apply this in GitHub:
+    1. Open `https://github.com/bjorkgard/destination/settings/rules` and choose **New ruleset > New branch ruleset**.
+    2. Name: `Protect main`. Enforcement status: **Active**.
+    3. Bypass list: leave empty (or add yourself as **Repository admin** with "For pull requests only").
+    4. Target branches: **Add target > Include default branch**.
+    5. Tick **Restrict deletions**, **Block force pushes**, **Require a pull request before merging** (required approvals: 0 for a solo developer, 1 once there is a team; tick "Dismiss stale approvals"), and **Require status checks to pass** with the check from `.github/workflows/tests.yml` (tick "Require branches to be up to date").
+    6. Click **Create**. Then check: `gh api repos/bjorkgard/destination/rulesets` lists the ruleset, and `git push origin main` is refused.
 - [ ] **T05 Open the site to the public (remove site password)** [#2](https://github.com/bjorkgard/destination/issues/2)
-  Existing issue, kept here so TODOS.md stays complete.
+      Existing issue, kept here so TODOS.md stays complete.
 
 ## Phase 1: Platform foundation
 
 - [ ] **T06 Rename the app to Game Room** [#7](https://github.com/bjorkgard/destination/issues/7)
-  - `APP_NAME` in `config/app.php` and `.env.example`, `VITE_APP_NAME` default in `resources/js/app.tsx`, title fallback in `resources/views/app.blade.php`, aria-label in `resources/js/components/legal-links.tsx`, `lang/sv.json` ("About Destination"), OG texts, favicon/logo text.
-  - Legal markdown (`resources/markdown/{privacy,terms,credits}.{sv,en}.md`): platform name Game Room; game name Destination Göteborg where the text is about the game. The session cookie becomes `game-room-session` (users are logged out once; the `guest` cookie is unchanged, so guest games are kept). Update the privacy text to the new cookie name.
-  - Tests that use `destination.test` keep working (`tests/Feature/RenderCityStillsCommandTest.php`).
-  - Done when: `grep -ri "destination" app config lang resources routes` shows only the game name "Destination Göteborg" or its slug.
+    - `APP_NAME` in `config/app.php` and `.env.example`, `VITE_APP_NAME` default in `resources/js/app.tsx`, title fallback in `resources/views/app.blade.php`, aria-label in `resources/js/components/legal-links.tsx`, `lang/sv.json` ("About Destination"), OG texts, favicon/logo text.
+    - Legal markdown (`resources/markdown/{privacy,terms,credits}.{sv,en}.md`): platform name Game Room; game name Destination Göteborg where the text is about the game. The session cookie becomes `game-room-session` (users are logged out once; the `guest` cookie is unchanged, so guest games are kept). Update the privacy text to the new cookie name.
+    - Tests that use `destination.test` keep working (`tests/Feature/RenderCityStillsCommandTest.php`).
+    - Done when: `grep -ri "destination" app config lang resources routes` shows only the game name "Destination Göteborg" or its slug.
 - [ ] **T07 Game catalog: manifest, registry and `board_games` table** [#8](https://github.com/bjorkgard/destination/issues/8)
-  - Contract `App\Games\Contracts\GameManifest` (key, slug, name, translated short description, version, isBeta, min/max players, avatars, routes file).
-  - `App\Games\GameRegistry` lists manifests from config (`config/games.php`).
-  - Migration and model `BoardGame` (`key` unique, `slug` unique, `name`, `description`, `version`, `is_beta`, timestamps).
-  - Command `games:sync` upserts manifests into `board_games`. It rejects a version that is not SemVer `X.Y.Z` or that is lower than the stored one. `composer setup` and deploy run it.
-  - Tests: sync creates and updates rows, `updated_at` changes only when the manifest changed, bad versions fail.
+    - Contract `App\Games\Contracts\GameManifest` (key, slug, name, translated short description, version, isBeta, min/max players, avatars, routes file).
+    - `App\Games\GameRegistry` lists manifests from config (`config/games.php`).
+    - Migration and model `BoardGame` (`key` unique, `slug` unique, `name`, `description`, `version`, `is_beta`, timestamps).
+    - Command `games:sync` upserts manifests into `board_games`. It rejects a version that is not SemVer `X.Y.Z` or that is lower than the stored one. `composer setup` and deploy run it.
+    - Tests: sync creates and updates rows, `updated_at` changes only when the manifest changed, bad versions fail.
 - [ ] **T08 Move Destination into the Destination Göteborg module** [#9](https://github.com/bjorkgard/destination/issues/9)
-  Blocked by: T07.
-  - Move `app/Game/*` to `app/Games/DestinationGoteborg/`, game controllers and actions into the module, `resources/js/pages/games|rooms|flights` and `resources/js/components/game|city|rooms` into `resources/js/games/destination-goteborg/`, map data from `resources/maps/` to `resources/games/destination-goteborg/maps/`.
-  - Manifest: name "Destination Göteborg", short description (sv and en), version `1.0.0`, not beta.
-  - Migration: `games.board_game_key` (string, indexed), backfilled with `destination-goteborg`.
-  - UI text "Destination" becomes "Destination Göteborg".
-  - Keep game logic unchanged. Done when: the full test suite passes with only moved namespaces and paths, and `php artisan game:simulate` (the existing simulation command) gives the same result for a fixed seed before and after.
+      Blocked by: T07.
+    - Move `app/Game/*` to `app/Games/DestinationGoteborg/`, game controllers and actions into the module, `resources/js/pages/games|rooms|flights` and `resources/js/components/game|city|rooms` into `resources/js/games/destination-goteborg/`, map data from `resources/maps/` to `resources/games/destination-goteborg/maps/`.
+    - Manifest: name "Destination Göteborg", short description (sv and en), version `1.0.0`, not beta.
+    - Migration: `games.board_game_key` (string, indexed), backfilled with `destination-goteborg`.
+    - UI text "Destination" becomes "Destination Göteborg".
+    - Keep game logic unchanged. Done when: the full test suite passes with only moved namespaces and paths, and `php artisan game:simulate` (the existing simulation command) gives the same result for a fixed seed before and after.
 - [ ] **T09 English, namespaced routes** [#10](https://github.com/bjorkgard/destination/issues/10)
-  Blocked by: T08.
-  - Platform: `/lobby`, `/players/{handle}`, `/flights/{flight}`, `/city/positions`, `/site-password`, `/language`, `/privacy`, `/terms`, `/credits`.
-  - Game: `/games/destination-goteborg` (front page), `/games/destination-goteborg/how-to-play`, `/games/destination-goteborg/play` (new solo game), `/games/destination-goteborg/rooms`, `/rooms/{room:code}`, `/rooms/{room:code}/seats`, `/seats/{seat}`, `/rooms/{room:code}/start`, `/games/destination-goteborg/matches/{game}` plus `/state`, `/actions`, `/seat`, `/flight`, `/flight/register`. Route names follow, for example `destination-goteborg.rooms.show`.
-  - The game's routes file is loaded from its manifest.
-  - 301 redirects from the old shareable URIs: `spelare/{handle}`, `flyg/{flight}`, `spel/rum/{code}`, `spel/{game}`.
-  - Regenerate Wayfinder, update every link, update tests. Done when: `php artisan route:list --except-vendor` shows no Swedish segment, and redirect tests pass.
+      Blocked by: T08.
+    - Platform: `/lobby`, `/players/{handle}`, `/flights/{flight}`, `/city/positions`, `/site-password`, `/language`, `/privacy`, `/terms`, `/credits`.
+    - Game: `/games/destination-goteborg` (front page), `/games/destination-goteborg/how-to-play`, `/games/destination-goteborg/play` (new solo game), `/games/destination-goteborg/rooms`, `/rooms/{room:code}`, `/rooms/{room:code}/seats`, `/seats/{seat}`, `/rooms/{room:code}/start`, `/games/destination-goteborg/matches/{game}` plus `/state`, `/actions`, `/seat`, `/flight`, `/flight/register`. Route names follow, for example `destination-goteborg.rooms.show`.
+    - The game's routes file is loaded from its manifest.
+    - 301 redirects from the old shareable URIs: `spelare/{handle}`, `flyg/{flight}`, `spel/rum/{code}`, `spel/{game}`.
+    - Regenerate Wayfinder, update every link, update tests. Done when: `php artisan route:list --except-vendor` shows no Swedish segment, and redirect tests pass.
 - [ ] **T10 Version-bump guard, changelog and adding-a-game guide** [#11](https://github.com/bjorkgard/destination/issues/11)
-  Blocked by: T08.
-  - CI step: if a pull request changes files in a game module, it fails unless that game's manifest version increased and its `CHANGELOG.md` has an entry.
-  - `app/Games/DestinationGoteborg/CHANGELOG.md` starts at `1.0.0`.
-  - `docs/adding-a-game.md`: step by step, from an empty module to a listed game, including the 2-avatar limit, beta flag, routes, tests and version.
+      Blocked by: T08.
+    - CI step: if a pull request changes files in a game module, it fails unless that game's manifest version increased and its `CHANGELOG.md` has an entry.
+    - `app/Games/DestinationGoteborg/CHANGELOG.md` starts at `1.0.0`.
+    - `docs/adding-a-game.md`: step by step, from an empty module to a listed game, including the 2-avatar limit, beta flag, routes, tests and version.
 - [ ] **T11 User roles and admin gate** [#12](https://github.com/bjorkgard/destination/issues/12)
-  - `App\Enums\Role` (`Player`, `Admin`), `users.role` column defaulting to `Player`.
-  - Gate `admin`, middleware alias for admin routes.
-  - Command `users:make-admin {email}` (and `--revoke`).
-  - Tests: only `Admin` passes the gate; the command changes only the given user.
+    - `App\Enums\Role` (`Player`, `Admin`), `users.role` column defaulting to `Player`.
+    - Gate `admin`, middleware alias for admin routes.
+    - Command `users:make-admin {email}` (and `--revoke`).
+    - Tests: only `Admin` passes the gate; the command changes only the given user.
 - [ ] **T12 Beta access enforced on the server** [#13](https://github.com/bjorkgard/destination/issues/13)
-  Blocked by: T07, T08.
-  - `users.has_beta_access` boolean, default false. Guests never have it.
-  - `BoardGamePolicy::view` and `play`; scope `BoardGame::visibleTo(?User)`.
-  - A middleware on every game route group answers 404 when the game is not visible to the user. The same check guards room codes, match pages, state polling, actions, broadcast channels and flight share links.
-  - Tests: guest, user without beta and user with beta, for the lobby list, the front page, a direct match URL, a room code and a broadcast channel.
+      Blocked by: T07, T08.
+    - `users.has_beta_access` boolean, default false. Guests never have it.
+    - `BoardGamePolicy::view` and `play`; scope `BoardGame::visibleTo(?User)`.
+    - A middleware on every game route group answers 404 when the game is not visible to the user. The same check guards room codes, match pages, state polling, actions, broadcast channels and flight share links.
+    - Tests: guest, user without beta and user with beta, for the lobby list, the front page, a direct match URL, a room code and a broadcast channel.
 - [ ] **T13 Admin: users and beta access** [#14](https://github.com/bjorkgard/destination/issues/14)
-  Blocked by: T11, T12, T16.
-  - `/admin/users`: paginated, searchable list (handle, email, created, games played, role, beta access).
-  - A checkbox per user ticks or unticks beta access with an optimistic update.
-  - Only admins reach it (403 for others, link hidden in the menu).
-  - Tests: admin can toggle, non-admin gets 403, toggle is idempotent.
+      Blocked by: T11, T12, T16.
+    - `/admin/users`: paginated, searchable list (handle, email, created, games played, role, beta access).
+    - A checkbox per user ticks or unticks beta access with an optimistic update.
+    - Only admins reach it (403 for others, link hidden in the menu).
+    - Tests: admin can toggle, non-admin gets 403, toggle is idempotent.
 
 ## Phase 2: Design language
 
 - [ ] **T14 Design language spec** [#15](https://github.com/bjorkgard/destination/issues/15)
-  - `docs/design/design-language.md`: the "game table" look for the whole platform. Materials (wood, felt, paper, brass, enamel), colour tokens (light and dark), typography, light direction, shadow and depth scale, corner radii, motion principles and timings, sound (none for now), reduced-motion behaviour, and a per-page mood (landing, lobby, auth, settings, admin, in-game).
-  - Uses `.ai/rules/design-quality.md` and the approved mockup direction (dramatic light, large type, illustrated cards).
-  - Done when: every later design task can take its tokens and primitives from this spec.
+    - `docs/design/design-language.md`: the "game table" look for the whole platform. Materials (wood, felt, paper, brass, enamel), colour tokens (light and dark), typography, light direction, shadow and depth scale, corner radii, motion principles and timings, sound (none for now), reduced-motion behaviour, and a per-page mood (landing, lobby, auth, settings, admin, in-game).
+    - Uses `.ai/rules/design-quality.md` and the approved mockup direction (dramatic light, large type, illustrated cards).
+    - Done when: every later design task can take its tokens and primitives from this spec.
 - [ ] **T15 Tactile UI primitives** [#16](https://github.com/bjorkgard/destination/issues/16)
-  Blocked by: T14.
-  - Tailwind tokens and React components in `resources/js/components/table/`: `TableSurface`, `PaperPanel`, `TactileButton`, `Card` (front/back, flip, lift on hover), `Piece`, `Die` (with roll), `Token`, `ScoreTrack`, plus effect helpers (spring, drop-and-settle, glow) that honour `prefers-reduced-motion`.
-  - A dev-only preview page showing every primitive.
+      Blocked by: T14.
+    - Tailwind tokens and React components in `resources/js/components/table/`: `TableSurface`, `PaperPanel`, `TactileButton`, `Card` (front/back, flip, lift on hover), `Piece`, `Die` (with roll), `Token`, `ScoreTrack`, plus effect helpers (spring, drop-and-settle, glow) that honour `prefers-reduced-motion`.
+    - A dev-only preview page showing every primitive.
 - [ ] **T16 Platform shell** [#17](https://github.com/bjorkgard/destination/issues/17)
-  Blocked by: T15.
-  - Replace the starter-kit sidebar/header layouts with a Game Room shell: logo, lobby link, user menu (settings, admin for admins, log out), language switch, guest state ("Playing as guest", sign-up prompt).
-  - Used by lobby, settings and admin.
+      Blocked by: T15.
+    - Replace the starter-kit sidebar/header layouts with a Game Room shell: logo, lobby link, user menu (settings, admin for admins, log out), language switch, guest state ("Playing as guest", sign-up prompt).
+    - Used by lobby, settings and admin.
 
 ## Phase 3: Landing, lobby and auth
 
 - [ ] **T17 Landing page art** [#18](https://github.com/bjorkgard/destination/issues/18)
-  Blocked by: T14.
-  - Photoreal stills of a wooden game table with cards, dice, pieces and warm light: wide and tall crops, AVIF and WebP, at least 2 sizes each, plus separate layers (cards, dice) for the 3D layer if needed.
-  - Original art only. Record its source and licence in the credits page.
+      Blocked by: T14.
+    - Photoreal stills of a wooden game table with cards, dice, pieces and warm light: wide and tall crops, AVIF and WebP, at least 2 sizes each, plus separate layers (cards, dice) for the 3D layer if needed.
+    - Original art only. Record its source and licence in the credits page.
 - [ ] **T18 Landing page** [#19](https://github.com/bjorkgard/destination/issues/19)
-  Blocked by: T15, T17, T21.
-  - Route `/`. Hero on the table stills, a three.js layer that loads after first paint (dice that roll, cards that lift, light that follows the cursor; still image under reduced motion).
-  - Two clear entry points: **Play as guest** and **Log in** (plus a register link). Short sections: what Game Room is, the games (from the catalog, beta excluded), footer with legal links.
-  - Responsive from 360 px. LCP under 2.5 s on a mid-range phone.
+      Blocked by: T15, T17, T21.
+    - Route `/`. Hero on the table stills, a three.js layer that loads after first paint (dice that roll, cards that lift, light that follows the cursor; still image under reduced motion).
+    - Two clear entry points: **Play as guest** and **Log in** (plus a register link). Short sections: what Game Room is, the games (from the catalog, beta excluded), footer with legal links.
+    - Responsive from 360 px. LCP under 2.5 s on a mid-range phone.
 - [ ] **T19 Play as guest and post-login redirect** [#20](https://github.com/bjorkgard/destination/issues/20)
-  Blocked by: T20.
-  - **Play as guest** creates the guest identity (`IdentifyGuest` cookie) and opens the lobby. A guest picks a display name the first time they join a game, as today.
-  - Fortify `home` and every login, register and 2FA success path redirect to `/lobby`. `dashboard` redirects to `/lobby`.
-  - Tests for both paths.
+      Blocked by: T20.
+    - **Play as guest** creates the guest identity (`IdentifyGuest` cookie) and opens the lobby. A guest picks a display name the first time they join a game, as today.
+    - Fortify `home` and every login, register and 2FA success path redirect to `/lobby`. `dashboard` redirects to `/lobby`.
+    - Tests for both paths.
 - [ ] **T20 Lobby** [#21](https://github.com/bjorkgard/destination/issues/21)
-  Blocked by: T07, T12, T16, T22.
-  - `/lobby` for guests and users: the player's statistics (totals and per game), the list of games visible to them (name, short description, version, beta badge, last played), click opens the game's front page.
-  - Settings link for signed-in users only. Guests see a "create an account to keep your stats" prompt.
+      Blocked by: T07, T12, T16, T22.
+    - `/lobby` for guests and users: the player's statistics (totals and per game), the list of games visible to them (name, short description, version, beta badge, last played), click opens the game's front page.
+    - Settings link for signed-in users only. Guests see a "create an account to keep your stats" prompt.
 - [ ] **T21 Destination Göteborg front page** [#22](https://github.com/bjorkgard/destination/issues/22)
-  Blocked by: T08, T09.
-  - Move today's landing content (3D city fly-over with light phases, `CityBackdrop`, stills mode) to `/games/destination-goteborg`.
-  - Actions: play against bots, create a room, join with a code, how to play. Shows version and short description.
+      Blocked by: T08, T09.
+    - Move today's landing content (3D city fly-over with light phases, `CityBackdrop`, stills mode) to `/games/destination-goteborg`.
+    - Actions: play against bots, create a room, join with a code, how to play. Shows version and short description.
 - [ ] **T22 Per-game statistics** [#23](https://github.com/bjorkgard/destination/issues/23)
-  Blocked by: T08.
-  - `SummarizeGames` groups by `board_game_key`, returns totals across games and per game.
-  - Guest stats come from seats with the guest's `guest_hash`.
-  - The public profile page (`/players/{handle}`) shows per-game sections.
-  - Tests: two games' seats are not mixed; guest stats only show the guest's own seats.
+      Blocked by: T08.
+    - `SummarizeGames` groups by `board_game_key`, returns totals across games and per game.
+    - Guest stats come from seats with the guest's `guest_hash`.
+    - The public profile page (`/players/{handle}`) shows per-game sections.
+    - Tests: two games' seats are not mixed; guest stats only show the guest's own seats.
 - [ ] **T23 Auth pages redesign** [#24](https://github.com/bjorkgard/destination/issues/24)
-  Blocked by: T15.
-  - login, register, forgot-password, reset-password, verify-email, confirm-password, two-factor-challenge, choose-handle, attach-games and site-password in the new design language. Passkey flows keep working.
-  - Done when: every auth page was checked on desktop and phone, and `tests/Feature/Auth` passes.
+      Blocked by: T15.
+    - login, register, forgot-password, reset-password, verify-email, confirm-password, two-factor-challenge, choose-handle, attach-games and site-password in the new design language. Passkey flows keep working.
+    - Done when: every auth page was checked on desktop and phone, and `tests/Feature/Auth` passes.
 - [ ] **T24 Settings pages redesign** [#25](https://github.com/bjorkgard/destination/issues/25)
-  Blocked by: T16.
-  - profile, security (password, 2FA, passkeys), appearance, inside the platform shell.
+      Blocked by: T16.
+    - profile, security (password, 2FA, passkeys), appearance, inside the platform shell.
 
 ## Phase 4: Avatars
 
 - [ ] **T25 General avatar structure** [#26](https://github.com/bjorkgard/destination/issues/26)
-  Blocked by: T07.
-  - Avatar registry with namespaced keys (`general/<name>`, `<game-slug>/<name>`). The general set is defined in the platform. Games declare at most 2 avatars in their manifest (test enforces it).
-  - Migration: widen `users.avatar`; map today's 12 Göteborg avatars. The 2 kept for Destination Göteborg: `destination-goteborg/herring-gull` and `destination-goteborg/crane` (Eriksbergskranen). The other 10 map to null (the player's initial shows until they pick again).
-  - Choosers in choose-handle and settings list general avatars first, then game avatars visible to the user.
+      Blocked by: T07.
+    - Avatar registry with namespaced keys (`general/<name>`, `<game-slug>/<name>`). The general set is defined in the platform. Games declare at most 2 avatars in their manifest (test enforces it).
+    - Migration: widen `users.avatar`; map today's 12 Göteborg avatars. The 2 kept for Destination Göteborg: `destination-goteborg/herring-gull` and `destination-goteborg/crane` (Eriksbergskranen). The other 10 map to null (the player's initial shows until they pick again).
+    - Choosers in choose-handle and settings list general avatars first, then game avatars visible to the user.
 - [ ] **T26 Avatar artwork** [#27](https://github.com/bjorkgard/destination/issues/27)
-  Blocked by: T14, T25.
-  - 12 general avatars (board-game themed) and the 2 Destination Göteborg ones, as SVG. `PlayerAvatar` renders the art, falling back to the initial.
+      Blocked by: T14, T25.
+    - 12 general avatars (board-game themed) and the 2 Destination Göteborg ones, as SVG. `PlayerAvatar` renders the art, falling back to the initial.
 
 ## Phase 5: Destination Göteborg redesign
 
 - [ ] **T27 Board and table design spec** [#28](https://github.com/bjorkgard/destination/issues/28)
-  Blocked by: T14.
-  - `app/Games/DestinationGoteborg/docs/table-design.md` (or the module's docs folder): composition of the game screen as a table (board in the centre, own hand fanned at the bottom edge, draw pile and face-up row beside the board, opponents' seats along the top and sides, score track around the board). Inspired by the reference game's composition, hierarchy and tactile feel, without copying it.
-  - Information audit: what a player needs on the board at all times (route colour or type, length as slots, owner) and what moves to hover or selection (points, parallel route, line badge, station names in dense areas).
-  - Desktop and phone layouts.
+      Blocked by: T14.
+    - `app/Games/DestinationGoteborg/docs/table-design.md` (or the module's docs folder): composition of the game screen as a table (board in the centre, own hand fanned at the bottom edge, draw pile and face-up row beside the board, opponents' seats along the top and sides, score track around the board). Inspired by the reference game's composition, hierarchy and tactile feel, without copying it.
+    - Information audit: what a player needs on the board at all times (route colour or type, length as slots, owner) and what moves to hover or selection (points, parallel route, line badge, station names in dense areas).
+    - Desktop and phone layouts.
 - [ ] **T28 Illustrated board map of Göteborg** [#29](https://github.com/bjorkgard/destination/issues/29)
-  Blocked by: T27.
-  - Replace the hand-drawn `Land` and `PARKS` background with a board-game style illustrated map: Göta älv and the harbour, islands, hills, parks, districts lettered like a printed board, compass rose, cartouche with the game name, paper texture and a printed board edge.
-  - Route lines stay on top and stay readable (contrast checked against the map).
+      Blocked by: T27.
+    - Replace the hand-drawn `Land` and `PARKS` background with a board-game style illustrated map: Göta älv and the harbour, islands, hills, parks, districts lettered like a printed board, compass rose, cartouche with the game name, paper texture and a printed board edge.
+    - Route lines stay on top and stay readable (contrast checked against the map).
 - [ ] **T29 Readable routes** [#30](https://github.com/bjorkgard/destination/issues/30)
-  Blocked by: T27, T28.
-  - Routes drawn as chains of slots with a casing so they stand out from the map. Fewer always-visible labels per the T27 audit; full details (length, points, type, parallel route) in a hover/selection card.
-  - Keeps a non-colour signal for every vehicle type.
+      Blocked by: T27, T28.
+    - Routes drawn as chains of slots with a casing so they stand out from the map. Fewer always-visible labels per the T27 audit; full details (length, points, type, parallel route) in a hover/selection card.
+    - Keeps a non-colour signal for every vehicle type.
 - [ ] **T30 3D placed pieces** [#31](https://github.com/bjorkgard/destination/issues/31)
-  Blocked by: T15, T29.
-  - A claimed route shows one piece per slot in the owner's colour with depth (gradient body, top highlight, contact shadow), plus a pattern per player so colour is not the only signal and the owner's avatar marker.
-  - Claiming plays a drop-and-settle animation, piece by piece. Reduced motion shows the final state.
-  - Done when: in a screenshot of a 4-player game, every claimed route and its owner can be named without hovering.
+      Blocked by: T15, T29.
+    - A claimed route shows one piece per slot in the owner's colour with depth (gradient body, top highlight, contact shadow), plus a pattern per player so colour is not the only signal and the owner's avatar marker.
+    - Claiming plays a drop-and-settle animation, piece by piece. Reduced motion shows the final state.
+    - Done when: in a screenshot of a 4-player game, every claimed route and its owner can be named without hovering.
 - [ ] **T31 New card artwork** [#32](https://github.com/bjorkgard/destination/issues/32)
-  Blocked by: T14.
-  - 9 original high-resolution watercolour illustrations: 6 trams (lines 1, 2, 3, 4, 5, 8), ferry, bike, taxi. Style of the approved mockup cards (variant-A), with no Västtrafik logo, name or livery copied.
-  - Delivered as AVIF/WebP in 2 sizes in the module's art folder; replaces the SVG `card-art` components, keeping the line number or symbol on every card.
-  - Record the source and licence in the credits page.
+      Blocked by: T14.
+    - 9 original high-resolution watercolour illustrations: 6 trams (lines 1, 2, 3, 4, 5, 8), ferry, bike, taxi. Style of the approved mockup cards (variant-A), with no Västtrafik logo, name or livery copied.
+    - Delivered as AVIF/WebP in 2 sizes in the module's art folder; replaces the SVG `card-art` components, keeping the line number or symbol on every card.
+    - Record the source and licence in the credits page.
 - [ ] **T32 Cards on the table** [#33](https://github.com/bjorkgard/destination/issues/33)
-  Blocked by: T27, T31.
-  - The hand is a fan of real-looking cards with the art large enough to see; grouped by type with a count. The face-up row and draw pile sit on the table. Trip cards look like tickets with a mini map.
-  - Draw animations from pile and row into the hand.
+      Blocked by: T27, T31.
+    - The hand is a fan of real-looking cards with the art large enough to see; grouped by type with a count. The face-up row and draw pile sit on the table. Trip cards look like tickets with a mini map.
+    - Draw animations from pile and row into the hand.
 - [ ] **T33 Cohesive game screen** [#34](https://github.com/bjorkgard/destination/issues/34)
-  Blocked by: T27, T29, T32.
-  - Rebuild `games/show` (now in the module) as one table scene: board, hand, piles, opponents' seats (avatar, name, cars left, card count, score), turn indicator and timer, all on the same surface. No dashboard panels.
-  - Phone layout from T27. Existing game flow, guide and announcements keep working.
+      Blocked by: T27, T29, T32.
+    - Rebuild `games/show` (now in the module) as one table scene: board, hand, piles, opponents' seats (avatar, name, cars left, card count, score), turn indicator and timer, all on the same surface. No dashboard panels.
+    - Phone layout from T27. Existing game flow, guide and announcements keep working.
 - [ ] **T34 Effects pass** [#35](https://github.com/bjorkgard/destination/issues/35)
-  Blocked by: T30, T33.
-  - Turn change, card draw, route claim, trip completed, last round and final scoring effects, linked to the end-of-game flight. Every effect has a reduced-motion version.
+      Blocked by: T30, T33.
+    - Turn change, card draw, route claim, trip completed, last round and final scoring effects, linked to the end-of-game flight. Every effect has a reduced-motion version.
 - [ ] **T35 Release Destination Göteborg 2.0.0** [#36](https://github.com/bjorkgard/destination/issues/36)
-  Blocked by: T10, T34.
-  - Bump the manifest to `2.0.0`, write the changelog entry, run `games:sync`.
-  - Visual QA with screenshots at 375, 768 and 1440 px, an accessibility check (keyboard, contrast, screen-reader labels) and the full test suite.
+      Blocked by: T10, T34.
+    - Bump the manifest to `2.0.0`, write the changelog entry, run `games:sync`.
+    - Visual QA with screenshots at 375, 768 and 1440 px, an accessibility check (keyboard, contrast, screen-reader labels) and the full test suite.
 
 ## Phase 6: Manual and optional
 
 - [ ] **T36 Rename the repository, folder and local domain** [#37](https://github.com/bjorkgard/destination/issues/37)
-  Manual, optional. Rename the GitHub repository to `game-room` (Settings > General > Repository name), update the git remote (`git remote set-url origin git@github.com:bjorkgard/game-room.git`), rename the Herd folder, and update `APP_URL`. Update the issue links in this file.
+      Manual, optional. Rename the GitHub repository to `game-room` (Settings > General > Repository name), update the git remote (`git remote set-url origin git@github.com:bjorkgard/game-room.git`), rename the Herd folder, and update `APP_URL`. Update the issue links in this file.
