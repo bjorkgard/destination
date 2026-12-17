@@ -1,0 +1,5 @@
+#!/bin/sh
+if [ "$(git symbolic-ref --short -q HEAD)" = "main" ]; then
+    echo "Refusing to commit on 'main'. Commit on a branch and merge via pull request (see .ai/rules/git-workflow.md)." >&2
+    exit 1
+fi
