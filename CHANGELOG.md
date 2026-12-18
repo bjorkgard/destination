@@ -2,6 +2,18 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.3.1.0] - 2026-12-18
+
+### Changed
+
+- **Each game now runs its own matches.** Overdue turns, missing results and guest seats taken over at login are now handled by the game a match belongs to, not by code written only for Destination Göteborg. Destination Göteborg plays exactly as before and is now version 1.0.1.
+- **A match of a game that is not installed is not found.** Its pages answer 404 instead of an error, and Destination Göteborg's room and match links only open Destination Göteborg matches.
+- **The scheduled commands name the matches they skip.** When a match's game is missing or fails, `game:play-overdue` and `game:clean` carry on with the other matches. They then list the skipped matches and exit with an error, so the problem shows up in the scheduler.
+
+### Fixed
+
+- **Logging in keeps every guest game it can.** If one chosen guest game cannot be attached, the others are still attached, and the player gets the usual note about the game that could not be.
+
 ## [0.3.0.0] - 2026-12-18
 
 ### Added
