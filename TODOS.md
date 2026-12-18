@@ -49,7 +49,7 @@ Design record: `docs/designs/game-room-platform.md`.
     - A game's key and slug never change once synced; the slug `general` is reserved. A game missing from the registry gets `retired_at`, never deleted.
     - Tests: sync creates and updates rows, `updated_at` changes only when the manifest changed, bad versions fail.
     - Follow-up (P2, skipped at ship review): in `games:sync` failure output, escape manifest values with `OutputFormatter::escape()`, so console tags such as `<info>` print as text and a bad tag cannot crash the failure list. Print the collected failures and a `-v` hint on `[db.write]`. Make the "restores a retired row with changed fields" test assert the stored name and version.
-- [ ] **T08 Move Destination into the Destination Göteborg module** [#9](https://github.com/bjorkgard/destination/issues/9)
+- [x] **T08 Move Destination into the Destination Göteborg module** [#9](https://github.com/bjorkgard/destination/issues/9)
       Blocked by: T07.
     - Move `app/Game/*` to `app/Games/DestinationGoteborg/`. Move the game controllers, actions, requests and resources into the module, except `AttachGamesController`, which stays in the platform. Move `resources/js/pages/games|rooms|flights` to `resources/js/games/destination-goteborg/pages/`. Move game-only components and libraries there too; a file moves only when everything that imports it also moves.
     - The 3D city code and `resources/maps/*` stay in the platform: the landing page, the player profile and the tile commands use them.
