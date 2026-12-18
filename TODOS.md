@@ -59,7 +59,7 @@ Design record: `docs/designs/game-room-platform.md`.
     - The job classes `LetBotAct` and `EndTurnAtDeadline` keep their names this release, so jobs already in the queue keep working.
     - Platform files that still import the module are listed in an allowlist test, each with a reason. A second test fails when more than one non-beta game is registered, until T37 is done.
     - Keep game logic unchanged. Done when: the full test suite passes with only moved namespaces and paths, and a golden test shows that `php artisan game:simulate --seed=1 --games=8` and a per-step state trace are unchanged.
-    - Deploy: run `config:cache`, `route:cache`, `migrate --force`, then `games:sync`; after deploy, check that `destination-goteborg` is the only active game.
+    - Deploy: run `config:cache`, `route:cache`, `migrate --force`, `games:sync`, then `queue:restart` (workers still hold the old class map); after deploy, check that `destination-goteborg` is the only active game.
 - [ ] **T09 English, namespaced routes** [#10](https://github.com/bjorkgard/destination/issues/10)
       Blocked by: T08.
     - Platform: `/lobby`, `/players/{handle}`, `/flights/{flight}`, `/city/positions`, `/site-password`, `/language`, `/privacy`, `/terms`, `/credits`.
@@ -102,6 +102,7 @@ Design record: `docs/designs/game-room-platform.md`.
     - Platform code still assumes one game: `App\Models\Game` casts state to Destination's `GameState`, scores results and dispatches its jobs; `PlayOverdueTurns` and `CleanGames` act on every match. Route these through the game's manifest (or a game contract it returns) by `board_game_key`.
     - Move `App\Jobs\LetBotAct` and `App\Jobs\EndTurnAtDeadline` into the module once no old jobs remain in the queue.
     - Shrink the T08 allowlist test to the files that truly belong to the platform, and remove the "one non-beta game" test.
+    - `resources/views/app.blade.php` picks the page file by the `destination-goteborg/` prefix; make it generic for any module.
     - Must be done before a second game is registered.
 
 ## Phase 2: Design language
