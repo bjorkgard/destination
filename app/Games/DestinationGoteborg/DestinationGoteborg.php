@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Games\DestinationGoteborg;
+
+use App\Games\Contracts\GameManifest;
+
+/**
+ * The manifest of Destination Göteborg, the reference implementation of a game module.
+ */
+class DestinationGoteborg implements GameManifest
+{
+    public function key(): string
+    {
+        return 'destination-goteborg';
+    }
+
+    public function slug(): string
+    {
+        return 'destination-goteborg';
+    }
+
+    public function name(): string
+    {
+        return 'Destination Göteborg';
+    }
+
+    public function description(): string
+    {
+        return 'Claim tram and ferry lines across Göteborg and link the stations on your trips.';
+    }
+
+    public function version(): string
+    {
+        return '1.0.0';
+    }
+
+    public function isBeta(): bool
+    {
+        return false;
+    }
+
+    /**
+     * The people who play, so a solo game against bots counts as 1. It differs from Rules::MIN_SEATS (2) on purpose:
+     * that counts the seats, bots included.
+     */
+    public function minPlayers(): int
+    {
+        return 1;
+    }
+
+    public function maxPlayers(): int
+    {
+        return 5;
+    }
+
+    public function avatars(): array
+    {
+        return [];
+    }
+
+    public function routesFile(): ?string
+    {
+        return null;
+    }
+}

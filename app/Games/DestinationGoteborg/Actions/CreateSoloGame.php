@@ -3,6 +3,7 @@
 namespace App\Games\DestinationGoteborg\Actions;
 
 use App\Enums\BotLevel;
+use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Games\DestinationGoteborg\Map\GameMap;
 use App\Models\Game;
 use App\Models\GameSeat;
@@ -15,6 +16,7 @@ final readonly class CreateSoloGame
     public function __construct(
         private GameMap $map,
         private StartGame $startGame,
+        private DestinationGoteborg $manifest,
     ) {}
 
     /**
@@ -33,7 +35,7 @@ final readonly class CreateSoloGame
         }
 
         return DB::transaction(function () use ($seats) {
-            $game = Game::query()->create(['map_version' => $this->map->version, 'version' => 0]);
+            $game = Game::query()->create(['board_game_key' => $this->manifest->key(), 'map_version' => $this->map->version, 'version' => 0]);
             $game->seats()->createMany($seats);
             $this->startGame->handle($game);
 

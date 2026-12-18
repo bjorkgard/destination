@@ -2,6 +2,7 @@
 
 namespace App\Games\DestinationGoteborg\Actions;
 
+use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Games\DestinationGoteborg\Engine;
 use App\Games\DestinationGoteborg\Map\GameMap;
 use App\Models\Game;
@@ -12,6 +13,7 @@ final readonly class StartGame
         private Engine $engine,
         private GameMap $map,
         private RunBots $runBots,
+        private DestinationGoteborg $manifest,
     ) {}
 
     /**
@@ -20,6 +22,7 @@ final readonly class StartGame
     public function handle(Game $game): void
     {
         $game->map_version = $this->map->version;
+        $game->board_game_version = $this->manifest->version();
         $game->seed = bin2hex(random_bytes(32));
 
         $game->advance($this->runBots->handle(

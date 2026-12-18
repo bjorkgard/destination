@@ -1,5 +1,7 @@
 <?php
 
+use App\Games\Contracts\GameManifest;
+use App\Games\GameRegistry;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Finder\SplFileInfo;
 
@@ -61,6 +63,16 @@ function translationKeys(): array
 }
 
 /**
+ * The description of every registered game, by manifest class. Each is a key of lang/sv.json that the catalog asks for.
+ *
+ * @return array<string, string>
+ */
+function gameDescriptions(): array
+{
+    return collect(app(GameRegistry::class)->manifests())->mapWithKeys(fn (GameManifest $manifest) => [$manifest::class => $manifest->description()])->all();
+}
+
+/**
  * @return array<string, string>
  */
 function swedish(): array
@@ -81,9 +93,34 @@ it('has a Swedish text for every key', function () {
 });
 
 it('has no Swedish text that nothing asks for', function () {
-    $unused = array_diff(array_keys(swedish()), array_merge(...array_values(translationKeys())), FRAMEWORK_KEYS);
+    $unused = array_diff(array_keys(swedish()), array_merge(...array_values(translationKeys())), FRAMEWORK_KEYS, gameDescriptions());
 
     expect(array_values($unused))->toBe([]);
+});
+
+it('has a Swedish text for every game description', function () {
+    $missing = [];
+
+    foreach (gameDescriptions() as $class => $description) {
+        if (! array_key_exists($description, swedish())) {
+            $missing[] = "{$class}: the description \"{$description}\" has no sv text in lang/sv.json.";
+        }
+    }
+
+    expect($missing)->toBe([]);
+});
+
+it('keeps every game description apart from the keys the pages ask for', function () {
+    $pageKeys = array_merge(...array_values(array_filter(translationKeys(), fn (string $file) => preg_match('/\.tsx?$/', $file), ARRAY_FILTER_USE_KEY)));
+    $shared = [];
+
+    foreach (gameDescriptions() as $class => $description) {
+        if (in_array($description, $pageKeys, true)) {
+            $shared[] = "{$class}: the description \"{$description}\" is also a key that resources/js asks for, so its sv text in lang/sv.json is shared. Give the game its own sentence.";
+        }
+    }
+
+    expect($shared)->toBe([]);
 });
 
 it('keeps every placeholder and every form in Swedish', function () {

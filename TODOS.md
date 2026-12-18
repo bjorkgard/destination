@@ -87,7 +87,7 @@ Design record: `docs/designs/game-room-platform.md`.
     - A middleware on every game route group answers 404 when the game is not visible to the user. The same check guards room codes, match pages, state polling, actions, broadcast channels and flight share links.
     - Tests: guest, user without beta and user with beta, for the lobby list, the front page, a direct match URL, a room code and a broadcast channel.
     - Decided in the T07 review: beta access reads `isBeta()` from `GameRegistry` by key, not `board_games.is_beta`, and denies access (404) when the manifest is missing or cannot be resolved. Test a stored public row whose current manifest is beta.
-    - Also guard the public broadcast channel (`app/Events/GameChanged.php`) and public flight preview images (`app/Actions/Games/DrawFlightPreview.php`) for beta games.
+    - Also guard the public broadcast channel (`app/Events/GameChanged.php`) and public flight preview images (`app/Games/DestinationGoteborg/Actions/DrawFlightPreview.php`) for beta games.
     - Add a read-only readiness check that fails when registered manifests and active `board_games` rows disagree, so a deploy that never ran `games:sync` is not silent.
     - Moved from T08: game descriptions must not reach users who cannot see the game. `HandleInertiaRequests` shares the whole locale dictionary, so serve catalog descriptions from a server-only or allowlisted translation source. A broken or missing manifest must never cause beta text to be sent.
 - [ ] **T13 Admin: users and beta access** [#14](https://github.com/bjorkgard/destination/issues/14)

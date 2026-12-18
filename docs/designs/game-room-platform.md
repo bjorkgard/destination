@@ -14,13 +14,13 @@ The app hosts one board game, Destination, set in Göteborg. It must become **Ga
 ## Current state (2026-12-17)
 
 - Laravel 13, Inertia 3, React 19, Tailwind 4, Fortify (registration, password reset, email verification, 2FA, passkeys), Wayfinder, Pest. Reverb, three.js and MapLibre are installed.
-- Game logic is in `app/Game` (engine, rules, bots, scoring, simulation) and is tested (61 PHP test files plus JS tests). It is the part to preserve.
+- Game logic is in `app/Games/DestinationGoteborg` (engine, rules, bots, scoring, simulation) and is tested (61 PHP test files plus JS tests). It is the part to preserve.
 - `games` table = one played match or a pre-start room. There is no catalog of game titles.
 - `users` has handle, avatar (12 Göteborg-specific enum values, no art; the initial is shown), locale and public-profile flag. No role, no beta flag.
 - Guests are identified by an httpOnly `guest` cookie; their seats carry `guest_hash`, and they can attach games on login.
 - Most game URIs are Swedish (`spel`, `rum`, `spelare`, `flyg`, `losenord`, `integritet` …). Fortify and settings URIs are English.
 - The landing page (`welcome.tsx`) is a 3D city of Göteborg with light phases.
-- The board (`components/game/board.tsx`) is a 1200×800 SVG with hand-drawn land shapes; routes are coloured slot rectangles with a type badge; a claimed route is one flat rounded bar in the player colour.
+- The board (`resources/js/games/destination-goteborg/components/game/board.tsx`) is a 1200×800 SVG with hand-drawn land shapes; routes are coloured slot rectangles with a type badge; a claimed route is one flat rounded bar in the player colour.
 - Card art exists as small SVG drawings shown at 24–44 px, so the illustrated cards of the approved mockup never appear.
 - The repository is private on GitHub Free: branch protection and rulesets return HTTP 403.
 

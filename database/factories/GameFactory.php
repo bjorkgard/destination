@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\BotLevel;
+use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Games\DestinationGoteborg\Engine;
 use App\Games\DestinationGoteborg\Map\GameMap;
 use App\Games\DestinationGoteborg\Rules;
@@ -24,6 +25,8 @@ class GameFactory extends Factory
     public function definition(): array
     {
         return [
+            'board_game_key' => app(DestinationGoteborg::class)->key(),
+            'board_game_version' => app(DestinationGoteborg::class)->version(),
             'map_version' => app(GameMap::class)->version,
             'seed' => bin2hex(random_bytes(32)),
             'state' => fn (array $attributes) => app(Engine::class)->start(Rules::MIN_SEATS, $attributes['seed'])->state,

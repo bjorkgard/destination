@@ -22,4 +22,9 @@ Game Room hosts many board games. Adding a game must be a self-contained, repeat
     - `Z` patch: bug fix, balance tweak, copy fix.
 4. **Beta is enforced on the server.** A beta game is visible and playable only to signed-in users with beta access. Every route, query, broadcast channel, room join code and share link of a beta game checks this through the board-game policy and answers 404 to everyone else. Hiding it in the UI is not enough. Each game's tests cover a guest and a signed-in user without beta access.
 5. **Games are stored by key.** A played match (`games` table) stores the `board_game_key` it belongs to. Stats are computed per game key. A game key never changes once synced. A rename needs its own migration of matches, stats and avatar references. A game slug never changes once synced.
-6. Follow `docs/adding-a-game.md` when adding a game. Update that guide when the process changes.
+6. Follow `docs/adding-a-game.md` when adding a game. Update that guide when the process changes. The guide lands in T10.
+
+## Current exceptions
+
+- **Platform imports are allowlisted for now.** Some platform files still import Destination Göteborg (`app/Games/DestinationGoteborg/`, the reference module). `tests/Feature/Games/ModuleBoundaryTest.php` lists them, each with a one-line reason, and fails on any other platform file under `app`, `bootstrap`, `config`, `routes` or `database` that names `App\Games\DestinationGoteborg`. The allowlist is provisional: removing an entry is always allowed, and adding one needs a reason and reviewer acceptance.
+- **One game until T37.** T37 ([#46](https://github.com/bjorkgard/destination/issues/46), decouple the platform from Destination Göteborg) must land before a second game is registered. Until then, the same test file fails when `config/games.php` registers more than one game that is not beta.

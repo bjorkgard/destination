@@ -32,6 +32,8 @@ use Illuminate\Support\Str;
  *
  * @property string $id
  * @property string|null $code What people enter to find the room. Null for a game against bots only.
+ * @property string $board_game_key The game the match belongs to.
+ * @property string|null $board_game_version The game version the match started with. Null until it starts.
  * @property GameStatus $status
  * @property int $map_version
  * @property string|null $seed Null until the game starts.
@@ -43,7 +45,7 @@ use Illuminate\Support\Str;
  * @property-read Collection<int, GameSeat> $seats
  * @property-read Collection<int, GameEvent> $events
  */
-#[Fillable(['code', 'status', 'map_version', 'seed', 'state', 'version'])]
+#[Fillable(['board_game_key', 'code', 'status', 'map_version', 'seed', 'state', 'version'])]
 #[Hidden(['state', 'seed'])]
 class Game extends Model
 {

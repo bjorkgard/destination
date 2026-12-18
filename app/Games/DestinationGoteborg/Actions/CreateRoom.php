@@ -3,6 +3,7 @@
 namespace App\Games\DestinationGoteborg\Actions;
 
 use App\Enums\GameStatus;
+use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Games\DestinationGoteborg\Map\GameMap;
 use App\Models\Game;
 use App\Models\GameSeat;
@@ -17,7 +18,10 @@ final readonly class CreateRoom
 
     private const int CODE_LENGTH = 6;
 
-    public function __construct(private GameMap $map) {}
+    public function __construct(
+        private GameMap $map,
+        private DestinationGoteborg $manifest,
+    ) {}
 
     /**
      * Create a room with one person in it, who is the host. A player who is logged in sits there under the handle.
@@ -26,6 +30,7 @@ final readonly class CreateRoom
     {
         return DB::transaction(function () use ($name, $guestHash, $user) {
             $room = Game::query()->create([
+                'board_game_key' => $this->manifest->key(),
                 'code' => $this->unusedCode(),
                 'status' => GameStatus::Lobby,
                 'map_version' => $this->map->version,
