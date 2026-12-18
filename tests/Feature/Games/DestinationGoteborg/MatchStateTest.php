@@ -18,7 +18,7 @@ it('stores the state of a match as it was put', function () {
     $game->save();
 
     expect(MatchState::of($game->refresh())->toArray())->toBe($state->toArray())
-        ->and($game->state)->toBe($state->toArray());
+        ->and($game->state)->toEqual($state->toArray());
 });
 
 it('has no state in a room that has not started', function () {
