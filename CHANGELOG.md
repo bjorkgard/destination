@@ -2,6 +2,18 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.3.0.0] - 2026-12-18
+
+### Added
+
+- **Destination Göteborg is listed in the game catalog.** It now appears as version 1.0.0, for 1 to 5 players, with a short description in English and Swedish. `php artisan games:sync` creates its entry on the first deploy.
+- **Every match records its game.** New matches store which game they belong to, and the game version they started with. Matches from before this release count as Destination Göteborg, with no version recorded.
+
+### Changed
+
+- **Destination Göteborg lives in its own module.** Its rules, bots, pages and commands moved into one folder, so a second game can be added beside it. Gameplay is unchanged: a recorded simulation gives the same result before and after the move.
+- **Deploys must run more steps.** After this release, deploy with `config:cache`, `route:cache`, `migrate --force`, `games:sync`, then `queue:restart`, so queue workers drop old code.
+
 ## [0.2.0.0] - 2026-12-17
 
 ### Added
