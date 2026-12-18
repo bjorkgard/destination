@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 final readonly class AttachGuestGames
 {
@@ -39,7 +40,7 @@ final readonly class AttachGuestGames
      *
      * @param  list<string>  $gameIds
      * @param  list<string>  $listedGameIds  The games the page showed.
-     * @return int How many chosen games could not be attached, because the seat had gone or was refused meanwhile, or its game is not registered.
+     * @return int How many chosen games could not be attached, because the seat had gone or was refused meanwhile, its game is not registered, or its rules threw.
      */
     public function handle(User $user, string $guestHash, array $gameIds, array $listedGameIds): int
     {
@@ -58,7 +59,7 @@ final readonly class AttachGuestGames
     /**
      * Attach one seat while no other request can change its game. Finished results stay as they are and now count for the
      * account. An unfinished game goes on through its rules, so the others see the handle. A seat whose game is not
-     * registered stays a guest seat, to be attached once the game is back.
+     * registered, or whose rules throw, stays a guest seat; the throw is reported and the other seats still attach.
      */
     private function attach(User $user, string $guestHash, GameSeat $seat): bool
     {
@@ -84,6 +85,10 @@ final readonly class AttachGuestGames
             return false;
         } catch (UnknownGame $unknown) {
             Log::warning($unknown->getMessage(), ['game_id' => $seat->game_id, 'board_game_key' => $unknown->key]);
+
+            return false;
+        } catch (Throwable $e) {
+            report($e);
 
             return false;
         }

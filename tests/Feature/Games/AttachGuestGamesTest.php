@@ -9,12 +9,14 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use Laravel\Fortify\Features;
 use Laravel\Passkeys\Contracts\PasskeyLoginResponse;
 use Tests\Fixtures\Games\CounterGame;
 use Tests\Fixtures\Games\CounterRules;
+use Tests\Fixtures\Games\ThrowingRulesGame;
 
 beforeEach(function () {
     $this->freezeSecond();
@@ -175,6 +177,23 @@ it('leaves the seats of a game that is not registered as they are, attaches the 
 
     expect(array_map(fn (Game $game) => $game->seats[0]->fresh()->user_id, $unknown))->toBe([$this->player->id, $this->player->id])
         ->and($rules->calls)->toBe([['resumeAfterSeatTakeover', $unknown[0]->id]]);
+});
+
+it('leaves the seat of a game whose rules throw as it is, reports it, and attaches the others', function () {
+    Exceptions::fake();
+    config(['games.manifests' => [DestinationGoteborg::class, CounterGame::class, ThrowingRulesGame::class]]);
+    $healthy = guestGame(GameStatus::Finished);
+    $broken = CounterGame::createMatch(GameStatus::Playing, ['board_game_key' => 'configurable-game']);
+    $broken->seats[0]->update(['guest_hash' => $this->guestHash('me')]);
+    $chosen = [$broken->id, $healthy->id];
+    logIn($this->player);
+
+    $this->post(route('attach-games.store'), ['listed' => $chosen, 'games' => $chosen])
+        ->assertInertiaFlash('toast', ['type' => 'warning', 'message' => 'One game could not be attached.']);
+
+    expect($healthy->seats[0]->fresh()->user_id)->toBe($this->player->id)
+        ->and($broken->seats[0]->fresh()->only(['user_id', 'guest_hash', 'name']))->toBe(['user_id' => null, 'guest_hash' => $this->guestHash('me'), 'name' => 'Anna']);
+    Exceptions::assertReported(fn (RuntimeException $exception) => $exception->getMessage() === 'The rules are not ready.');
 });
 
 it('does not offer declined games again until a new guest game appears, and then only that one', function () {
