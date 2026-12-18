@@ -1,11 +1,11 @@
 <?php
 
-use App\Game\Actions\ClaimRoute;
-use App\Game\Phase;
-use App\Game\Scoring\FinalScore;
-use App\Game\Scoring\SeatResult;
-use App\Game\State\SeatState;
-use App\Game\VehicleType;
+use App\Games\DestinationGoteborg\Actions\ClaimRoute;
+use App\Games\DestinationGoteborg\Phase;
+use App\Games\DestinationGoteborg\Scoring\FinalScore;
+use App\Games\DestinationGoteborg\Scoring\SeatResult;
+use App\Games\DestinationGoteborg\State\SeatState;
+use App\Games\DestinationGoteborg\VehicleType;
 use Tests\Unit\Game\GameFixture;
 
 /**

@@ -3,9 +3,9 @@
 namespace Database\Factories;
 
 use App\Enums\BotLevel;
-use App\Game\Engine;
-use App\Game\Map\GameMap;
-use App\Game\Rules;
+use App\Games\DestinationGoteborg\Engine;
+use App\Games\DestinationGoteborg\Map\GameMap;
+use App\Games\DestinationGoteborg\Rules;
 use App\Models\Game;
 use App\Models\GameSeat;
 use Illuminate\Database\Eloquent\Factories\Factory;

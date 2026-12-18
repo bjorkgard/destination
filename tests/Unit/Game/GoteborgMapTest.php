@@ -1,10 +1,10 @@
 <?php
 
-use App\Game\Map\GameMap;
-use App\Game\Map\Route;
-use App\Game\Map\Station;
-use App\Game\Map\Trip;
-use App\Game\VehicleType;
+use App\Games\DestinationGoteborg\Map\GameMap;
+use App\Games\DestinationGoteborg\Map\Route;
+use App\Games\DestinationGoteborg\Map\Station;
+use App\Games\DestinationGoteborg\Map\Trip;
+use App\Games\DestinationGoteborg\VehicleType;
 
 beforeEach(function () {
     $this->map = GameMap::fromFile(__DIR__.'/../../../resources/maps/goteborg.json');

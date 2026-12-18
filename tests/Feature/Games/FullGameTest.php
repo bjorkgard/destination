@@ -1,8 +1,8 @@
 <?php
 
-use App\Game\Actions\ClaimRoute;
-use App\Game\Phase;
-use App\Game\State\SeatState;
+use App\Games\DestinationGoteborg\Actions\ClaimRoute;
+use App\Games\DestinationGoteborg\Phase;
+use App\Games\DestinationGoteborg\State\SeatState;
 use App\Models\GameEvent;
 
 it('reaches a result with every number of bots', function (string ...$bots) {

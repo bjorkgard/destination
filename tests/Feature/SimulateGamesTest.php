@@ -1,18 +1,18 @@
 <?php
 
-use App\Game\Actions\Action;
-use App\Game\Actions\Pass;
-use App\Game\Bots\Bot;
-use App\Game\Bots\EasyBot;
-use App\Game\Bots\NormalBot;
-use App\Game\Map\GameMap;
-use App\Game\Scoring\LongestRoute;
-use App\Game\Scoring\SeatResult;
-use App\Game\SeatView;
-use App\Game\Simulation\BalanceTable;
-use App\Game\Simulation\SimulatedGame;
-use App\Game\Simulation\SimulationReport;
-use App\Game\Simulation\Simulator;
+use App\Games\DestinationGoteborg\Actions\Action;
+use App\Games\DestinationGoteborg\Actions\Pass;
+use App\Games\DestinationGoteborg\Bots\Bot;
+use App\Games\DestinationGoteborg\Bots\EasyBot;
+use App\Games\DestinationGoteborg\Bots\NormalBot;
+use App\Games\DestinationGoteborg\Map\GameMap;
+use App\Games\DestinationGoteborg\Scoring\LongestRoute;
+use App\Games\DestinationGoteborg\Scoring\SeatResult;
+use App\Games\DestinationGoteborg\SeatView;
+use App\Games\DestinationGoteborg\Simulation\BalanceTable;
+use App\Games\DestinationGoteborg\Simulation\SimulatedGame;
+use App\Games\DestinationGoteborg\Simulation\SimulationReport;
+use App\Games\DestinationGoteborg\Simulation\Simulator;
 use Illuminate\Console\Command;
 use Random\Randomizer;
 use Tests\Unit\Game\GameFixture;

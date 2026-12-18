@@ -1,7 +1,7 @@
 <?php
 
-use App\Game\Map\GameMap;
-use App\Game\Map\Station;
+use App\Games\DestinationGoteborg\Map\GameMap;
+use App\Games\DestinationGoteborg\Map\Station;
 
 beforeEach(function () {
     $this->map = GameMap::fromFile(__DIR__.'/../../../resources/maps/goteborg.json');

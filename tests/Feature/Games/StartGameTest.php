@@ -1,8 +1,8 @@
 <?php
 
 use App\Enums\BotLevel;
-use App\Game\Phase;
-use App\Game\Rules;
+use App\Games\DestinationGoteborg\Phase;
+use App\Games\DestinationGoteborg\Rules;
 use App\Models\Game;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -10,7 +10,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 it('shows the start page', function () {
     $this->get(route('games.create'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('games/create'));
+        ->assertInertia(fn (Assert $page) => $page->component('destination-goteborg/pages/games/create'));
 });
 
 it('creates a seat for the person and each bot, keeps the bots\' trips and redirects to the game', function () {
@@ -53,7 +53,7 @@ it('sends the game, the map and the rules to the person who started it', functio
     $this->get(route('games.show', $game))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('games/show')
+            ->component('destination-goteborg/pages/games/show')
             ->where('game.id', $game->id)
             ->where('game.version', 1)
             ->where('game.status', 'playing')

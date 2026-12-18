@@ -1,8 +1,8 @@
 <?php
 
 use App\Events\GameChanged;
-use App\Game\Phase;
-use App\Game\State\SeatState;
+use App\Games\DestinationGoteborg\Phase;
+use App\Games\DestinationGoteborg\State\SeatState;
 use App\Models\Game;
 use App\Models\GameEvent;
 use Illuminate\Support\Arr;

@@ -808,7 +808,7 @@ class Player {
             return;
         }
 
-        if (page.component === 'rooms/show') {
+        if (page.component === 'destination-goteborg/pages/rooms/show') {
             page = await this.browser.page(
                 'start',
                 'POST',
@@ -816,7 +816,7 @@ class Player {
             );
         }
 
-        if (page.component !== 'games/show') {
+        if (page.component !== 'destination-goteborg/pages/games/show') {
             throw new Error(`Starting the room led to ${page.component}.`);
         }
 
@@ -843,7 +843,10 @@ class Player {
             },
         );
 
-        if (page.component === 'rooms/show' && page.props.status !== 'lobby') {
+        if (
+            page.component === 'destination-goteborg/pages/rooms/show' &&
+            page.props.status !== 'lobby'
+        ) {
             throw new Error(`Joining the room led to ${page.props.status}.`);
         }
 
@@ -853,7 +856,7 @@ class Player {
             return;
         }
 
-        if (page.component !== 'games/show') {
+        if (page.component !== 'destination-goteborg/pages/games/show') {
             throw new Error(`The lobby led to ${page.component}.`);
         }
 
@@ -881,7 +884,10 @@ class Player {
         });
 
         try {
-            while (isRunning() && page.component === 'rooms/show') {
+            while (
+                isRunning() &&
+                page.component === 'destination-goteborg/pages/rooms/show'
+            ) {
                 if (page.props.room === null) {
                     throw new Error(`The room became ${page.props.status}.`);
                 }

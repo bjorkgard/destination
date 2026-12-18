@@ -1,10 +1,10 @@
 <?php
 
 use App\Enums\BotLevel;
-use App\Game\Actions\Action;
-use App\Game\Bots\Bot;
-use App\Game\Bots\NormalBot;
-use App\Game\SeatView;
+use App\Games\DestinationGoteborg\Actions\Action;
+use App\Games\DestinationGoteborg\Bots\Bot;
+use App\Games\DestinationGoteborg\Bots\NormalBot;
+use App\Games\DestinationGoteborg\SeatView;
 use App\Models\Game;
 use App\Models\GameEvent;
 use Illuminate\Support\Facades\DB;

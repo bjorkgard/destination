@@ -1,7 +1,7 @@
 <?php
 
-use App\Game\Phase;
-use App\Game\State\GameState;
+use App\Games\DestinationGoteborg\Phase;
+use App\Games\DestinationGoteborg\State\GameState;
 use Tests\Unit\Game\GameFixture;
 
 it('restores an equal state from JSON in every phase', function () {

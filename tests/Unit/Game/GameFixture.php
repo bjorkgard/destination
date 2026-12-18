@@ -2,15 +2,15 @@
 
 namespace Tests\Unit\Game;
 
-use App\Game\Actions\Action;
-use App\Game\Actions\ClaimRoute;
-use App\Game\Engine;
-use App\Game\Map\GameMap;
-use App\Game\Phase;
-use App\Game\State\GameState;
-use App\Game\State\SeatState;
-use App\Game\Transition;
-use App\Game\VehicleType;
+use App\Games\DestinationGoteborg\Actions\Action;
+use App\Games\DestinationGoteborg\Actions\ClaimRoute;
+use App\Games\DestinationGoteborg\Engine;
+use App\Games\DestinationGoteborg\Map\GameMap;
+use App\Games\DestinationGoteborg\Phase;
+use App\Games\DestinationGoteborg\State\GameState;
+use App\Games\DestinationGoteborg\State\SeatState;
+use App\Games\DestinationGoteborg\Transition;
+use App\Games\DestinationGoteborg\VehicleType;
 use Generator;
 use Random\Engine\Xoshiro256StarStar;
 use Random\Randomizer;

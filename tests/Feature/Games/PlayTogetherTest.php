@@ -1,9 +1,9 @@
 <?php
 
-use App\Game\Bots\EasyBot;
-use App\Game\Phase;
+use App\Games\DestinationGoteborg\Bots\EasyBot;
+use App\Games\DestinationGoteborg\Http\Resources\GameResource;
+use App\Games\DestinationGoteborg\Phase;
 use App\Http\Middleware\IdentifyGuest;
-use App\Http\Resources\GameResource;
 use App\Models\Game;
 
 /**

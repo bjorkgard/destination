@@ -1,9 +1,9 @@
 <?php
 
-use App\Game\Engine;
-use App\Game\GuidedGame;
-use App\Game\Map\GameMap;
-use App\Game\State\SeatState;
+use App\Games\DestinationGoteborg\Engine;
+use App\Games\DestinationGoteborg\GuidedGame;
+use App\Games\DestinationGoteborg\Map\GameMap;
+use App\Games\DestinationGoteborg\State\SeatState;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -18,7 +18,7 @@ function guideProp(): array
     test()->get(route('guide.show'))
         ->assertOk()
         ->assertInertia(function (Assert $page) use (&$guide) {
-            $guide = $page->component('games/guide')->toArray()['props']['guide'];
+            $guide = $page->component('destination-goteborg/pages/games/guide')->toArray()['props']['guide'];
         });
 
     return $guide;
@@ -28,7 +28,7 @@ it('shows the guide with the map, the rules and the start of the game', function
     $this->get(route('guide.show'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('games/guide')
+            ->component('destination-goteborg/pages/games/guide')
             ->has('map.routes')
             ->where('rules.closedParallelSeats', 3)
             ->where('guide.start.isRoom', true)

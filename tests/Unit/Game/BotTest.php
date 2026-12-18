@@ -1,21 +1,21 @@
 <?php
 
-use App\Game\Actions\Action;
-use App\Game\Actions\ClaimRoute;
-use App\Game\Actions\DrawBlind;
-use App\Game\Actions\DrawFaceUp;
-use App\Game\Actions\DrawTrips;
-use App\Game\Actions\KeepTrips;
-use App\Game\Bots\Bot;
-use App\Game\Bots\CheapestTrip;
-use App\Game\Bots\EasyBot;
-use App\Game\Bots\NormalBot;
-use App\Game\Engine;
-use App\Game\Map\GameMap;
-use App\Game\Phase;
-use App\Game\SeatView;
-use App\Game\State\GameState;
-use App\Game\VehicleType;
+use App\Games\DestinationGoteborg\Actions\Action;
+use App\Games\DestinationGoteborg\Actions\ClaimRoute;
+use App\Games\DestinationGoteborg\Actions\DrawBlind;
+use App\Games\DestinationGoteborg\Actions\DrawFaceUp;
+use App\Games\DestinationGoteborg\Actions\DrawTrips;
+use App\Games\DestinationGoteborg\Actions\KeepTrips;
+use App\Games\DestinationGoteborg\Bots\Bot;
+use App\Games\DestinationGoteborg\Bots\CheapestTrip;
+use App\Games\DestinationGoteborg\Bots\EasyBot;
+use App\Games\DestinationGoteborg\Bots\NormalBot;
+use App\Games\DestinationGoteborg\Engine;
+use App\Games\DestinationGoteborg\Map\GameMap;
+use App\Games\DestinationGoteborg\Phase;
+use App\Games\DestinationGoteborg\SeatView;
+use App\Games\DestinationGoteborg\State\GameState;
+use App\Games\DestinationGoteborg\VehicleType;
 use Random\Engine\Xoshiro256StarStar;
 use Random\Randomizer;
 use Tests\Unit\Game\GameFixture;

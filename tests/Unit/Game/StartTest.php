@@ -1,11 +1,11 @@
 <?php
 
-use App\Game\Actions\KeepTrips;
-use App\Game\Engine;
-use App\Game\IllegalAction;
-use App\Game\Map\GameMap;
-use App\Game\Phase;
-use App\Game\State\SeatState;
+use App\Games\DestinationGoteborg\Actions\KeepTrips;
+use App\Games\DestinationGoteborg\Engine;
+use App\Games\DestinationGoteborg\IllegalAction;
+use App\Games\DestinationGoteborg\Map\GameMap;
+use App\Games\DestinationGoteborg\Phase;
+use App\Games\DestinationGoteborg\State\SeatState;
 use Tests\Unit\Game\GameFixture;
 
 it('gives an identical state for the same seed and a different one for another seed', function () {

@@ -1,16 +1,16 @@
 <?php
 
 use App\Enums\LightPhase;
+use App\Games\DestinationGoteborg\Http\Controllers\FlightController;
+use App\Games\DestinationGoteborg\Http\Controllers\GameActionController;
+use App\Games\DestinationGoteborg\Http\Controllers\GameController;
+use App\Games\DestinationGoteborg\Http\Controllers\GameSeatController;
+use App\Games\DestinationGoteborg\Http\Controllers\GameStateController;
+use App\Games\DestinationGoteborg\Http\Controllers\GuideController;
+use App\Games\DestinationGoteborg\Http\Controllers\RoomController;
+use App\Games\DestinationGoteborg\Http\Controllers\RoomSeatController;
 use App\Http\Controllers\CityPositionsController;
 use App\Http\Controllers\Games\AttachGamesController;
-use App\Http\Controllers\Games\FlightController;
-use App\Http\Controllers\Games\GameActionController;
-use App\Http\Controllers\Games\GameController;
-use App\Http\Controllers\Games\GameSeatController;
-use App\Http\Controllers\Games\GameStateController;
-use App\Http\Controllers\Games\GuideController;
-use App\Http\Controllers\Games\RoomController;
-use App\Http\Controllers\Games\RoomSeatController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Players\PlayerController;

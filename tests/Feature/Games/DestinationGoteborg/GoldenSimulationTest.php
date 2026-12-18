@@ -1,10 +1,10 @@
 <?php
 
-use App\Game\Bots\NormalBot;
-use App\Game\Engine;
-use App\Game\Map\GameMap;
-use App\Game\Phase;
-use App\Game\SeatView;
+use App\Games\DestinationGoteborg\Bots\NormalBot;
+use App\Games\DestinationGoteborg\Engine;
+use App\Games\DestinationGoteborg\Map\GameMap;
+use App\Games\DestinationGoteborg\Phase;
+use App\Games\DestinationGoteborg\SeatView;
 use Illuminate\Support\Facades\Artisan;
 use Random\Engine\Xoshiro256StarStar;
 use Random\Randomizer;

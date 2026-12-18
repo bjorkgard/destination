@@ -1,10 +1,10 @@
 <?php
 
-use App\Game\Actions\ClaimRoute;
-use App\Game\GameEvent;
-use App\Game\IllegalAction;
-use App\Game\Phase;
-use App\Game\VehicleType;
+use App\Games\DestinationGoteborg\Actions\ClaimRoute;
+use App\Games\DestinationGoteborg\GameEvent;
+use App\Games\DestinationGoteborg\IllegalAction;
+use App\Games\DestinationGoteborg\Phase;
+use App\Games\DestinationGoteborg\VehicleType;
 use Tests\Unit\Game\GameFixture;
 
 it('lists every valid payment for a route once', function (string $routeId, array $cards, array $payments) {

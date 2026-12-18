@@ -1,16 +1,16 @@
 <?php
 
-use App\Game\Actions\ClaimRoute;
-use App\Game\Engine;
-use App\Game\GuidedGame;
-use App\Game\Map\GameMap;
-use App\Game\OpenRoutes;
-use App\Game\Phase;
-use App\Game\Scoring\TripCompletion;
-use App\Game\State\GameState;
-use App\Game\State\SeatState;
-use App\Game\Transition;
-use App\Game\VehicleType;
+use App\Games\DestinationGoteborg\Actions\ClaimRoute;
+use App\Games\DestinationGoteborg\Engine;
+use App\Games\DestinationGoteborg\GuidedGame;
+use App\Games\DestinationGoteborg\Map\GameMap;
+use App\Games\DestinationGoteborg\OpenRoutes;
+use App\Games\DestinationGoteborg\Phase;
+use App\Games\DestinationGoteborg\Scoring\TripCompletion;
+use App\Games\DestinationGoteborg\State\GameState;
+use App\Games\DestinationGoteborg\State\SeatState;
+use App\Games\DestinationGoteborg\Transition;
+use App\Games\DestinationGoteborg\VehicleType;
 
 beforeEach(function () {
     $this->map = GameMap::fromFile(__DIR__.'/../../../resources/maps/goteborg.json');

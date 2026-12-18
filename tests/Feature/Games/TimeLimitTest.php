@@ -2,12 +2,12 @@
 
 use App\Enums\BotLevel;
 use App\Enums\GameStatus;
-use App\Game\Actions\Action;
-use App\Game\Bots\Bot;
-use App\Game\Bots\EasyBot;
-use App\Game\Bots\NormalBot;
-use App\Game\Phase;
-use App\Game\SeatView;
+use App\Games\DestinationGoteborg\Actions\Action;
+use App\Games\DestinationGoteborg\Bots\Bot;
+use App\Games\DestinationGoteborg\Bots\EasyBot;
+use App\Games\DestinationGoteborg\Bots\NormalBot;
+use App\Games\DestinationGoteborg\Phase;
+use App\Games\DestinationGoteborg\SeatView;
 use App\Jobs\EndTurnAtDeadline;
 use App\Jobs\LetBotAct;
 use App\Models\Game;

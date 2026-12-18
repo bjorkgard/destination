@@ -1,10 +1,10 @@
 <?php
 
-use App\Game\Actions\ClaimRoute;
-use App\Game\Actions\DrawBlind;
-use App\Game\Actions\Pass;
-use App\Game\Phase;
-use App\Game\VehicleType;
+use App\Games\DestinationGoteborg\Actions\ClaimRoute;
+use App\Games\DestinationGoteborg\Actions\DrawBlind;
+use App\Games\DestinationGoteborg\Actions\Pass;
+use App\Games\DestinationGoteborg\Phase;
+use App\Games\DestinationGoteborg\VehicleType;
 use Tests\Unit\Game\GameFixture;
 
 it('gives every seat exactly one more turn after a seat falls below 3 cars', function () {

@@ -1,7 +1,7 @@
 <?php
 
-use App\Game\Map\Route;
-use App\Game\Scoring\LongestRoute;
+use App\Games\DestinationGoteborg\Map\Route;
+use App\Games\DestinationGoteborg\Scoring\LongestRoute;
 
 it('finds the longest continuous path', function (array $routes, int $length, array $routeIds) {
     $routes = array_map(fn (array $route) => new Route(...$route, type: null, parallel: null, retired: false), $routes);

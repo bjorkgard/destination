@@ -3,7 +3,7 @@
 namespace App\Actions\Players;
 
 use App\Enums\GameStatus;
-use App\Game\Transition;
+use App\Games\DestinationGoteborg\Transition;
 use App\Models\Game;
 use App\Models\GameSeat;
 use App\Models\User;

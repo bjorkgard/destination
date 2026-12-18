@@ -1,8 +1,8 @@
 <?php
 
-use App\Game\Map\GameMap;
-use App\Game\Map\Route;
-use App\Game\VehicleType;
+use App\Games\DestinationGoteborg\Map\GameMap;
+use App\Games\DestinationGoteborg\Map\Route;
+use App\Games\DestinationGoteborg\VehicleType;
 use Tests\Unit\Game\GameFixture;
 
 it('finds a station, route and trip by ID', function () {

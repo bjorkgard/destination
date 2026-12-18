@@ -2,9 +2,9 @@
 
 namespace App\Console\Commands;
 
-use App\Actions\Games\PlayBotTurn;
-use App\Actions\Games\PlayOverdueTurn;
 use App\Enums\GameStatus;
+use App\Games\DestinationGoteborg\Actions\PlayBotTurn;
+use App\Games\DestinationGoteborg\Actions\PlayOverdueTurn;
 use App\Models\Game;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;

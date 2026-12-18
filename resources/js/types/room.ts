@@ -26,5 +26,5 @@ export type RoomData = {
     seats: RoomSeat[];
 };
 
-/** From App\Game\Rules, as the room page sends them. */
+/** From App\Games\DestinationGoteborg\Rules, as the room page sends them. */
 export type SeatLimits = { min: number; max: number };

@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Actions\Games\PlayOverdueTurn;
+use App\Games\DestinationGoteborg\Actions\PlayOverdueTurn;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;

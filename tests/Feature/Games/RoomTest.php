@@ -1,7 +1,7 @@
 <?php
 
 use App\Enums\GameStatus;
-use App\Game\Rules;
+use App\Games\DestinationGoteborg\Rules;
 use App\Models\Game;
 use App\Models\User;
 use Illuminate\Testing\TestResponse;
@@ -16,7 +16,7 @@ function seatsOf(Game $room): array
 
 function assertRoomStatus(TestResponse $response, string $status): void
 {
-    expect($response->inertiaPage()['component'])->toBe('rooms/show')
+    expect($response->inertiaPage()['component'])->toBe('destination-goteborg/pages/rooms/show')
         ->and($response->inertiaProps('status'))->toBe($status);
 }
 

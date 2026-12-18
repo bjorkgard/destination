@@ -1,6 +1,6 @@
 <?php
 
-use App\Actions\Games\DrawFlightPreview;
+use App\Games\DestinationGoteborg\Actions\DrawFlightPreview;
 
 it('projects a coordinate with Web Mercator onto the pixel it falls on in the box', function (float $lon, float $lat, float $x, float $y) {
     // The whole Web Mercator square: at 66.513° north the Mercator y is a quarter of the way down.

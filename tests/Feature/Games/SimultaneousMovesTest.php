@@ -42,7 +42,7 @@ function moveCode(Game $game, int $action): string
 {
     $seat = $game->seats[$game->state->activeSeat]->id;
 
-    return "echo app(App\\Actions\\Games\\PlayAction::class)->handle(
+    return "echo app(App\\Games\\DestinationGoteborg\\Actions\\PlayAction::class)->handle(
         App\\Models\\Game::find('{$game->id}'), App\\Models\\GameSeat::find({$seat}), {$game->version}, {$action},
     ) === null ? 'outdated' : 'played';";
 }
@@ -112,7 +112,7 @@ it('gives the last seat of a room to exactly one of two who join at once', funct
 
     try {
         $room = $this->createRoom(['Anna', 'Bo', 'Cia', 'Dag']);
-        $join = fn (string $name) => "app(App\\Actions\\Games\\JoinRoom::class)->handle(
+        $join = fn (string $name) => "app(App\\Games\\DestinationGoteborg\\Actions\\JoinRoom::class)->handle(
             App\\Models\\Game::find('{$room->id}'), '{$name}', '{$this->guestHash($name)}', null,
         ); echo 'done';";
 
@@ -150,14 +150,14 @@ beforeEach(function () {
 
 function botActsCode(Game $game): string
 {
-    return "app(App\\Actions\\Games\\PlayBotTurn::class)->oneAction('{$game->id}', {$game->version}); echo 'done';";
+    return "app(App\\Games\\DestinationGoteborg\\Actions\\PlayBotTurn::class)->oneAction('{$game->id}', {$game->version}); echo 'done';";
 }
 
 function annaCode(string $action, Game $game): string
 {
     $id = $game->seats[0]->id;
 
-    return "app(App\\Actions\\Games\\{$action}::class)->handle(
+    return "app(App\\Games\\DestinationGoteborg\\Actions\\{$action}::class)->handle(
         App\\Models\\Game::find('{$game->id}'), App\\Models\\GameSeat::find({$id}),
     ); echo 'done';";
 }

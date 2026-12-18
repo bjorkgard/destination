@@ -1,8 +1,8 @@
 <?php
 
-use App\Game\Actions\DrawTrips;
-use App\Game\Actions\KeepTrips;
-use App\Game\Phase;
+use App\Games\DestinationGoteborg\Actions\DrawTrips;
+use App\Games\DestinationGoteborg\Actions\KeepTrips;
+use App\Games\DestinationGoteborg\Phase;
 use Tests\Unit\Game\GameFixture;
 
 it('offers three trips and puts the returned ones under the trip deck', function () {

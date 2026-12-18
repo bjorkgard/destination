@@ -1,14 +1,14 @@
 <?php
 
-use App\Game\Actions\ClaimRoute;
-use App\Game\Actions\DrawBlind;
-use App\Game\Actions\DrawTrips;
-use App\Game\Actions\KeepTrips;
-use App\Game\GameEvent;
-use App\Game\Phase;
-use App\Game\SeatView;
-use App\Game\State\GameState;
-use App\Game\VehicleType;
+use App\Games\DestinationGoteborg\Actions\ClaimRoute;
+use App\Games\DestinationGoteborg\Actions\DrawBlind;
+use App\Games\DestinationGoteborg\Actions\DrawTrips;
+use App\Games\DestinationGoteborg\Actions\KeepTrips;
+use App\Games\DestinationGoteborg\GameEvent;
+use App\Games\DestinationGoteborg\Phase;
+use App\Games\DestinationGoteborg\SeatView;
+use App\Games\DestinationGoteborg\State\GameState;
+use App\Games\DestinationGoteborg\VehicleType;
 use Tests\Unit\Game\GameFixture;
 
 /**

@@ -2,8 +2,8 @@
 
 namespace App\Actions\Players;
 
-use App\Actions\Games\RemoveSeat;
 use App\Enums\GameStatus;
+use App\Games\DestinationGoteborg\Actions\RemoveSeat;
 use App\Models\Game;
 use App\Models\GameSeat;
 use App\Models\ReleasedHandle;

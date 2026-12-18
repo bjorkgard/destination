@@ -1,9 +1,9 @@
 <?php
 
 use App\Enums\BotLevel;
-use App\Game\Map\GameMap;
-use App\Game\Scoring\FinalScore;
-use App\Game\Scoring\SeatResult;
+use App\Games\DestinationGoteborg\Map\GameMap;
+use App\Games\DestinationGoteborg\Scoring\FinalScore;
+use App\Games\DestinationGoteborg\Scoring\SeatResult;
 use App\Models\Game;
 use App\Models\GameSeat;
 use App\Models\User;

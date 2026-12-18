@@ -2,8 +2,8 @@
 
 use App\Enums\BotLevel;
 use App\Enums\GameStatus;
-use App\Game\Map\GameMap;
-use App\Game\Scoring\LongestRoute;
+use App\Games\DestinationGoteborg\Map\GameMap;
+use App\Games\DestinationGoteborg\Scoring\LongestRoute;
 use App\Models\Game;
 use App\Models\GameSeat;
 use App\Models\SharedFlight;
@@ -131,7 +131,7 @@ describe('the flight', function () {
         $token = $this->actingAs($this->player)->postJson(route('games.flight.store', $seat->game_id))->json('token');
 
         $this->get(route('flights.show', $token))->assertInertia(fn ($page) => $page
-            ->component('flights/show')
+            ->component('destination-goteborg/pages/flights/show')
             ->where('flight.length', 4)
             ->where('flight.mapVersion', app(GameMap::class)->version)
             ->where('flight.routes', array_map(fn (string $id) => [
@@ -161,7 +161,7 @@ describe('the shared page', function () {
         $this->app['auth']->forgetGuards();
 
         $response = $this->get(route('flights.show', $flight->token))->assertOk()->assertInertia(fn ($page) => $page
-            ->component('flights/show')
+            ->component('destination-goteborg/pages/flights/show')
             ->where('player', ['handle' => 'Åsa', 'avatar' => $this->player->avatar?->value])
             ->where('score', 42)
             ->where('flight.length', 3)
