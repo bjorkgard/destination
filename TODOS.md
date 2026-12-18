@@ -51,12 +51,15 @@ Design record: `docs/designs/game-room-platform.md`.
     - Follow-up (P2, skipped at ship review): in `games:sync` failure output, escape manifest values with `OutputFormatter::escape()`, so console tags such as `<info>` print as text and a bad tag cannot crash the failure list. Print the collected failures and a `-v` hint on `[db.write]`. Make the "restores a retired row with changed fields" test assert the stored name and version.
 - [ ] **T08 Move Destination into the Destination Göteborg module** [#9](https://github.com/bjorkgard/destination/issues/9)
       Blocked by: T07.
-    - Move `app/Game/*` to `app/Games/DestinationGoteborg/`, game controllers and actions into the module, `resources/js/pages/games|rooms|flights` and `resources/js/components/game|city|rooms` into `resources/js/games/destination-goteborg/`, map data from `resources/maps/` to `resources/games/destination-goteborg/maps/`.
-    - Manifest: name "Destination Göteborg", short description (sv and en), version `1.0.0`, not beta.
-    - Migration: `games.board_game_key` (string, indexed), backfilled with `destination-goteborg`.
-    - UI text "Destination" becomes "Destination Göteborg".
-    - Keep game logic unchanged. Done when: the full test suite passes with only moved namespaces and paths, and `php artisan game:simulate` (the existing simulation command) gives the same result for a fixed seed before and after.
-    - From the T07 review: a test that every manifest description has a `lang/sv.json` entry. Because `HandleInertiaRequests` shares the whole locale dictionary with every browser, translate game descriptions on the server after the visibility check, so a beta game's text never reaches other users; agree a translation convention that `TranslationsTest` accepts. Record the manifest version a match started under. Callers that load manifests at boot (the routes file) must tolerate a bad class-string. Check that nothing outside the module still assumes one game (`app/Models/Game.php`, `PlayOverdueTurns`, `SummarizeGames`).
+    - Move `app/Game/*` to `app/Games/DestinationGoteborg/`. Move the game controllers, actions, requests and resources into the module, except `AttachGamesController`, which stays in the platform. Move `resources/js/pages/games|rooms|flights` to `resources/js/games/destination-goteborg/pages/`. Move game-only components and libraries there too; a file moves only when everything that imports it also moves.
+    - The 3D city code and `resources/maps/*` stay in the platform: the landing page, the player profile and the tile commands use them.
+    - Module page names are their path under `resources/js/games`, for example `destination-goteborg/pages/games/show`.
+    - Manifest: name "Destination Göteborg", short description (sv and en), version `1.0.0`, not beta, 1 to 5 human players.
+    - Migration: `games.board_game_key` (string, indexed, default `destination-goteborg`) and `games.board_game_version` (nullable, set when a match starts).
+    - The job classes `LetBotAct` and `EndTurnAtDeadline` keep their names this release, so jobs already in the queue keep working.
+    - Platform files that still import the module are listed in an allowlist test, each with a reason. A second test fails when more than one non-beta game is registered, until T37 is done.
+    - Keep game logic unchanged. Done when: the full test suite passes with only moved namespaces and paths, and a golden test shows that `php artisan game:simulate --seed=1 --games=8` and a per-step state trace are unchanged.
+    - Deploy: run `config:cache`, `route:cache`, `migrate --force`, then `games:sync`; after deploy, check that `destination-goteborg` is the only active game.
 - [ ] **T09 English, namespaced routes** [#10](https://github.com/bjorkgard/destination/issues/10)
       Blocked by: T08.
     - Platform: `/lobby`, `/players/{handle}`, `/flights/{flight}`, `/city/positions`, `/site-password`, `/language`, `/privacy`, `/terms`, `/credits`.
@@ -64,12 +67,14 @@ Design record: `docs/designs/game-room-platform.md`.
     - The game's routes file is loaded from its manifest.
     - 301 redirects from the old shareable URIs: `spelare/{handle}`, `flyg/{flight}`, `spel/rum/{code}`, `spel/{game}`.
     - Regenerate Wayfinder, update every link, update tests. Done when: `php artisan route:list --except-vendor` shows no Swedish segment, and redirect tests pass.
+    - Loading a game's routes file from its manifest tolerates a bad manifest class-string: log it and skip that game, never fail the whole app boot (deferred from the T07 and T08 reviews).
 - [ ] **T10 Version-bump guard, changelog and adding-a-game guide** [#11](https://github.com/bjorkgard/destination/issues/11)
       Blocked by: T08.
     - CI step: if a pull request changes files in a game module, it fails unless that game's manifest version increased and its `CHANGELOG.md` has an entry.
     - `app/Games/DestinationGoteborg/CHANGELOG.md` starts at `1.0.0`.
     - `docs/adding-a-game.md`: step by step, from an empty module to a listed game, including the 2-avatar limit, beta flag, routes, tests and version.
     - Consider a `make:game` scaffold command alongside the guide (deferred from the T07 review).
+    - From the T08 review: the guide names Destination Göteborg as the reference module. Make the command names consistent (`game:simulate`, `game:play-overdue`, `games:sync`, `map:stills`) or document why they differ. Derive a game's page layout and console commands from the registry instead of hard-coding them in `resources/js/app.tsx` and `bootstrap/app.php`.
 - [ ] **T11 User roles and admin gate** [#12](https://github.com/bjorkgard/destination/issues/12)
     - `App\Enums\Role` (`Player`, `Admin`), `users.role` column defaulting to `Player`.
     - Gate `admin`, middleware alias for admin routes.
@@ -84,6 +89,7 @@ Design record: `docs/designs/game-room-platform.md`.
     - Decided in the T07 review: beta access reads `isBeta()` from `GameRegistry` by key, not `board_games.is_beta`, and denies access (404) when the manifest is missing or cannot be resolved. Test a stored public row whose current manifest is beta.
     - Also guard the public broadcast channel (`app/Events/GameChanged.php`) and public flight preview images (`app/Actions/Games/DrawFlightPreview.php`) for beta games.
     - Add a read-only readiness check that fails when registered manifests and active `board_games` rows disagree, so a deploy that never ran `games:sync` is not silent.
+    - Moved from T08: game descriptions must not reach users who cannot see the game. `HandleInertiaRequests` shares the whole locale dictionary, so serve catalog descriptions from a server-only or allowlisted translation source. A broken or missing manifest must never cause beta text to be sent.
 - [ ] **T13 Admin: users and beta access** [#14](https://github.com/bjorkgard/destination/issues/14)
       Blocked by: T11, T12, T16.
     - `/admin/users`: paginated, searchable list (handle, email, created, games played, role, beta access).
@@ -91,6 +97,12 @@ Design record: `docs/designs/game-room-platform.md`.
     - Only admins reach it (403 for others, link hidden in the menu).
     - Tests: admin can toggle, non-admin gets 403, toggle is idempotent.
     - Consider a way for an admin to remove a retired `board_games` row, which frees its slug (deferred from the T07 review).
+- [ ] **T37 Decouple the platform from Destination Göteborg** [#46](https://github.com/bjorkgard/destination/issues/46)
+      Blocked by: T08.
+    - Platform code still assumes one game: `App\Models\Game` casts state to Destination's `GameState`, scores results and dispatches its jobs; `PlayOverdueTurns` and `CleanGames` act on every match. Route these through the game's manifest (or a game contract it returns) by `board_game_key`.
+    - Move `App\Jobs\LetBotAct` and `App\Jobs\EndTurnAtDeadline` into the module once no old jobs remain in the queue.
+    - Shrink the T08 allowlist test to the files that truly belong to the platform, and remove the "one non-beta game" test.
+    - Must be done before a second game is registered.
 
 ## Phase 2: Design language
 
