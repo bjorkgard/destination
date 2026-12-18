@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Actions\Games\PlanFlight;
 use App\Enums\GameStatus;
+use App\Games\DestinationGoteborg\Actions\PlanFlight;
 use App\Http\Middleware\IdentifyGuest;
 use App\Models\Game;
 use App\Models\GameSeat;

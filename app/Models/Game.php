@@ -5,12 +5,12 @@ namespace App\Models;
 use App\Enums\BotLevel;
 use App\Enums\GameStatus;
 use App\Events\GameChanged;
-use App\Game\GameEvent as EngineEvent;
-use App\Game\Map\GameMap;
-use App\Game\Phase;
-use App\Game\Scoring\FinalScore;
-use App\Game\State\GameState;
-use App\Game\Transition;
+use App\Games\DestinationGoteborg\GameEvent as EngineEvent;
+use App\Games\DestinationGoteborg\Map\GameMap;
+use App\Games\DestinationGoteborg\Phase;
+use App\Games\DestinationGoteborg\Scoring\FinalScore;
+use App\Games\DestinationGoteborg\State\GameState;
+use App\Games\DestinationGoteborg\Transition;
 use App\Jobs\EndTurnAtDeadline;
 use App\Jobs\LetBotAct;
 use Carbon\CarbonImmutable;
@@ -32,6 +32,8 @@ use Illuminate\Support\Str;
  *
  * @property string $id
  * @property string|null $code What people enter to find the room. Null for a game against bots only.
+ * @property string $board_game_key The game the match belongs to.
+ * @property string|null $board_game_version The game version the match started with. Null for lobbies and for matches started before the version was recorded.
  * @property GameStatus $status
  * @property int $map_version
  * @property string|null $seed Null until the game starts.
@@ -43,7 +45,7 @@ use Illuminate\Support\Str;
  * @property-read Collection<int, GameSeat> $seats
  * @property-read Collection<int, GameEvent> $events
  */
-#[Fillable(['code', 'status', 'map_version', 'seed', 'state', 'version'])]
+#[Fillable(['board_game_key', 'code', 'status', 'map_version', 'seed', 'state', 'version'])]
 #[Hidden(['state', 'seed'])]
 class Game extends Model
 {

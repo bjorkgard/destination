@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Actions\Games\DrawFlightPreview;
 use App\Enums\LightPhase;
+use App\Games\DestinationGoteborg\Actions\DrawFlightPreview;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;

@@ -2,7 +2,7 @@
 
 namespace App\Actions\Players;
 
-use App\Game\VehicleType;
+use App\Games\DestinationGoteborg\VehicleType;
 use App\Models\GameSeat;
 use App\Models\User;
 use Illuminate\Database\Query\JoinClause;

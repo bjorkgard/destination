@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Games\RoomController;
+use App\Games\DestinationGoteborg\Http\Controllers\RoomController;
 use App\Http\Controllers\SitePasswordController;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -32,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->name('site-password.check');
         },
     )
+    ->withCommands([app_path('Games/DestinationGoteborg/Console')])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 

@@ -2,9 +2,9 @@
 
 namespace App\Enums;
 
-use App\Game\Bots\Bot;
-use App\Game\Bots\EasyBot;
-use App\Game\Bots\NormalBot;
+use App\Games\DestinationGoteborg\Bots\Bot;
+use App\Games\DestinationGoteborg\Bots\EasyBot;
+use App\Games\DestinationGoteborg\Bots\NormalBot;
 
 enum BotLevel: string
 {

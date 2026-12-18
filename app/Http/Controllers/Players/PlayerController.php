@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Players;
 
-use App\Actions\Games\PlanFlight;
 use App\Actions\Players\SummarizeGames;
-use App\Game\Map\GameMap;
+use App\Games\DestinationGoteborg\Actions\PlanFlight;
+use App\Games\DestinationGoteborg\Map\GameMap;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;

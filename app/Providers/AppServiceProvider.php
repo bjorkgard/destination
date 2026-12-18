@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use App\Game\Map\GameMap;
+use App\Games\DestinationGoteborg\Map\GameMap;
 use App\Http\Middleware\IdentifyGuest;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;

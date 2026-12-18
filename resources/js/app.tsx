@@ -1,5 +1,7 @@
 import { createInertiaApp, router } from '@inertiajs/react';
+import type { ResolvedComponent } from '@inertiajs/react';
 import { configureEcho } from '@laravel/echo-react';
+import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -37,14 +39,21 @@ router.on('navigate', (event) => {
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
+    // Platform pages are named by their path under pages/, game pages by theirs under games/.
+    resolve: (name) =>
+        resolvePageComponent(
+            [`./pages/${name}.tsx`, `./games/${name}.tsx`],
+            import.meta.glob<ResolvedComponent>(
+                ['./pages/**/*.tsx', './games/*/pages/**/*.tsx'],
+                { import: 'default' },
+            ),
+        ),
     layout: (name) => {
         switch (true) {
             case name === 'welcome':
             case name === 'site-password':
-            case name.startsWith('games/'):
-            case name.startsWith('rooms/'):
+            case name.startsWith('destination-goteborg/'):
             case name.startsWith('players/'):
-            case name.startsWith('flights/'):
             case name.startsWith('legal/'):
                 return null;
             case name.startsWith('auth/'):

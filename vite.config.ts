@@ -74,6 +74,7 @@ export default defineConfig({
             'composer.json',
             'resources/maps/goteborg-geometry.json',
             'tests/Fixtures/maps/goteborg-tracks.json',
+            'tests/Fixtures/simulation/trace.json',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
         ],

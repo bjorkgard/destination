@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Actions\Games\PlayBotTurn;
+use App\Games\DestinationGoteborg\Actions\PlayBotTurn;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
