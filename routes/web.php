@@ -9,6 +9,7 @@ use App\Games\DestinationGoteborg\Http\Controllers\GameStateController;
 use App\Games\DestinationGoteborg\Http\Controllers\GuideController;
 use App\Games\DestinationGoteborg\Http\Controllers\RoomController;
 use App\Games\DestinationGoteborg\Http\Controllers\RoomSeatController;
+use App\Games\DestinationGoteborg\Http\Middleware\EnsureOwnMatch;
 use App\Http\Controllers\CityPositionsController;
 use App\Http\Controllers\Games\AttachGamesController;
 use App\Http\Controllers\LegalController;
@@ -67,7 +68,7 @@ Route::middleware([IdentifyGuest::class, EnsureHasHandle::class])->group(functio
     Route::get('spel/rum', [RoomController::class, 'create'])->name('rooms.create');
     Route::post('spel/rum', [RoomController::class, 'store'])->middleware('throttle:new-rooms')->name('rooms.store');
 
-    Route::middleware('throttle:room-codes')->missing(RoomController::unknown(...))->group(function () {
+    Route::middleware(['throttle:room-codes', EnsureOwnMatch::class])->missing(RoomController::unknown(...))->group(function () {
         Route::get('spel/rum/{room:code}', [RoomController::class, 'show'])->name('rooms.show');
         Route::post('spel/rum/{room:code}/platser', [RoomSeatController::class, 'store'])->name('rooms.seats.store');
         Route::delete('spel/rum/{room:code}/platser/{seat}', [RoomSeatController::class, 'destroy'])->name('rooms.seats.destroy');
@@ -75,7 +76,7 @@ Route::middleware([IdentifyGuest::class, EnsureHasHandle::class])->group(functio
     });
 
     // An unknown game answers exactly as the policy does for a game that belongs to someone else.
-    Route::middleware('can:play,game')->missing(fn () => throw (new AuthorizationException)->asNotFound())->group(function () {
+    Route::middleware([EnsureOwnMatch::class, 'can:play,game'])->missing(fn () => throw (new AuthorizationException)->asNotFound())->group(function () {
         Route::get('spel/{game}', [GameController::class, 'show'])->name('games.show');
         Route::get('spel/{game}/lage', [GameStateController::class, 'show'])->middleware('throttle:game-state')->name('games.state.show');
         Route::post('spel/{game}/actions', [GameActionController::class, 'store'])->name('games.actions.store');

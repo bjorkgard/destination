@@ -3,14 +3,20 @@
 use App\Enums\BotLevel;
 use App\Enums\GameStatus;
 use App\Events\GameChanged;
+use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Models\Game;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use Laravel\Fortify\Features;
 use Laravel\Passkeys\Contracts\PasskeyLoginResponse;
+use Tests\Fixtures\Games\CounterGame;
+use Tests\Fixtures\Games\CounterRules;
+use Tests\Fixtures\Games\ThrowingRulesGame;
 
 beforeEach(function () {
     $this->freezeSecond();
@@ -127,6 +133,67 @@ it('raises the version of an unfinished game and tells the room, so the others s
         ->and($room->fresh()->version)->toBe($room->version + 1);
     Event::assertDispatched(GameChanged::class, fn ($event) => $event->version === $room->version + 1);
     $this->get(route('games.show', $room))->assertOk();
+});
+
+it('goes on with a playing match of another game through its own rules', function () {
+    config(['games.manifests' => [DestinationGoteborg::class, CounterGame::class]]);
+    $rules = app()->instance(CounterRules::class, new CounterRules);
+    $game = CounterGame::createMatch(GameStatus::Playing);
+    $game->seats[0]->update(['guest_hash' => $this->guestHash('me')]);
+    logIn($this->player);
+
+    $this->post(route('attach-games.store'), ['games' => [$game->id]])->assertSessionHasNoErrors()->assertInertiaFlashMissing('toast');
+
+    expect($game->seats[0]->fresh()->user_id)->toBe($this->player->id)
+        ->and($game->fresh()->version)->toBe(2)
+        ->and($rules->calls)->toBe([['resumeAfterSeatTakeover', $game->id]]);
+});
+
+it('leaves the seats of a game that is not registered as they are, attaches the others, and attaches them once it is back', function () {
+    Log::spy();
+    $rules = app()->instance(CounterRules::class, new CounterRules);
+    $healthy = guestGame(GameStatus::Finished);
+    $unknown = [CounterGame::createMatch(GameStatus::Playing), CounterGame::createMatch(GameStatus::Finished)];
+    foreach ($unknown as $game) {
+        $game->seats[0]->update(['guest_hash' => $this->guestHash('me')]);
+    }
+    $chosen = [$healthy->id, $unknown[0]->id, $unknown[1]->id];
+    logIn($this->player);
+
+    $this->post(route('attach-games.store'), ['listed' => $chosen, 'games' => $chosen])
+        ->assertInertiaFlash('toast', ['type' => 'warning', 'message' => '2 games could not be attached.']);
+
+    expect($healthy->seats[0]->fresh()->user_id)->toBe($this->player->id)
+        ->and(array_map(fn (Game $game) => $game->seats[0]->fresh()->only(['user_id', 'guest_hash', 'name']), $unknown))
+        ->each->toBe(['user_id' => null, 'guest_hash' => $this->guestHash('me'), 'name' => 'Anna'])
+        ->and($unknown[0]->fresh()->version)->toBe(1)
+        ->and($rules->calls)->toBe([]);
+    foreach ($unknown as $game) {
+        Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context) => $context === ['game_id' => $game->id, 'board_game_key' => CounterGame::KEY])->once();
+    }
+
+    config(['games.manifests' => [DestinationGoteborg::class, CounterGame::class]]);
+    $this->post(route('attach-games.store'), ['games' => [$unknown[0]->id, $unknown[1]->id]])->assertSessionHasNoErrors();
+
+    expect(array_map(fn (Game $game) => $game->seats[0]->fresh()->user_id, $unknown))->toBe([$this->player->id, $this->player->id])
+        ->and($rules->calls)->toBe([['resumeAfterSeatTakeover', $unknown[0]->id]]);
+});
+
+it('leaves the seat of a game whose rules throw as it is, reports it, and attaches the others', function () {
+    Exceptions::fake();
+    config(['games.manifests' => [DestinationGoteborg::class, CounterGame::class, ThrowingRulesGame::class]]);
+    $healthy = guestGame(GameStatus::Finished);
+    $broken = CounterGame::createMatch(GameStatus::Playing, ['board_game_key' => 'configurable-game']);
+    $broken->seats[0]->update(['guest_hash' => $this->guestHash('me')]);
+    $chosen = [$broken->id, $healthy->id];
+    logIn($this->player);
+
+    $this->post(route('attach-games.store'), ['listed' => $chosen, 'games' => $chosen])
+        ->assertInertiaFlash('toast', ['type' => 'warning', 'message' => 'One game could not be attached.']);
+
+    expect($healthy->seats[0]->fresh()->user_id)->toBe($this->player->id)
+        ->and($broken->seats[0]->fresh()->only(['user_id', 'guest_hash', 'name']))->toBe(['user_id' => null, 'guest_hash' => $this->guestHash('me'), 'name' => 'Anna']);
+    Exceptions::assertReported(fn (RuntimeException $exception) => $exception->getMessage() === 'The rules are not ready.');
 });
 
 it('does not offer declined games again until a new guest game appears, and then only that one', function () {

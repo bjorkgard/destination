@@ -1,5 +1,6 @@
 <?php
 
+use App\Games\DestinationGoteborg\MatchState;
 use App\Models\Game;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
@@ -40,7 +41,7 @@ function race(Game $game, string ...$codes): array
 
 function moveCode(Game $game, int $action): string
 {
-    $seat = $game->seats[$game->state->activeSeat]->id;
+    $seat = $game->seats[MatchState::of($game)->activeSeat]->id;
 
     return "echo app(App\\Games\\DestinationGoteborg\\Actions\\PlayAction::class)->handle(
         App\\Models\\Game::find('{$game->id}'), App\\Models\\GameSeat::find({$seat}), {$game->version}, {$action},
@@ -50,7 +51,7 @@ function moveCode(Game $game, int $action): string
 function timeoutCode(Game $game): string
 {
     return "app()->call([
-        new App\\Jobs\\EndTurnAtDeadline('{$game->id}', Illuminate\\Support\\Facades\\Date::parse('{$game->deadline_at->toJSON()}')),
+        new App\\Games\\DestinationGoteborg\\Jobs\\EndTurnAtDeadline('{$game->id}', Illuminate\\Support\\Facades\\Date::parse('{$game->deadline_at->toJSON()}')),
         'handle',
     ]); echo 'done';";
 }
@@ -71,7 +72,7 @@ beforeEach(function () {
             $game->refresh()->deadline_at = now()->startOfSecond();
             $game->save();
 
-            $test($game, $game->state->activeSeat);
+            $test($game, MatchState::of($game)->activeSeat);
         } finally {
             Game::query()->delete();
             DB::table('jobs')->delete();
@@ -88,8 +89,8 @@ it('lets exactly one win when a move and the end of the time meet', function (bo
         $after = $game->fresh();
         expect($printed)->toBe($isMoveFirst ? ['played', 'done'] : ['done', 'outdated'])
             ->and($after->version)->toBe($game->version + 1)
-            ->and($after->state->seats[$seat]->cards)->toHaveCount(6)
-            ->and($after->state->activeSeat)->toBe(1 - $seat)
+            ->and(MatchState::of($after)->seats[$seat]->cards)->toHaveCount(6)
+            ->and(MatchState::of($after)->activeSeat)->toBe(1 - $seat)
             ->and($after->seats[$seat]->missed_turns)->toBe($isMoveFirst ? 0 : 1);
     });
 })->with(['move first' => true, 'time first' => false])
@@ -102,7 +103,7 @@ it('lets exactly one of two simultaneous moves win', function () {
         $after = $game->fresh();
         expect($printed)->toBe(['played', 'outdated'])
             ->and($after->version)->toBe($game->version + 1)
-            ->and($after->state->seats[$seat]->cards)->toHaveCount(6);
+            ->and(MatchState::of($after)->seats[$seat]->cards)->toHaveCount(6);
     });
 })->skip(fn () => DB::getDriverName() !== 'mysql', 'Needs two connections to MySQL.');
 
@@ -135,7 +136,7 @@ beforeEach(function () {
             $game = $this->startRoom(['Anna'], ['normal']);
             $this->keepStartingTrips($game, ['Anna']);
 
-            while (! $game->isBotsTurn()) {
+            while (! MatchState::isBotsTurn($game)) {
                 $this->sendAction($game, $game->version, 0)->assertOk();
                 $game->refresh();
             }

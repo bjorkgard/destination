@@ -4,6 +4,7 @@ namespace App\Games\DestinationGoteborg\Actions;
 
 use App\Enums\BotLevel;
 use App\Enums\GameStatus;
+use App\Games\DestinationGoteborg\MatchState;
 use App\Games\DestinationGoteborg\Transition;
 use App\Models\Game;
 use App\Models\GameSeat;
@@ -11,7 +12,10 @@ use Illuminate\Support\Facades\DB;
 
 final readonly class LeaveGame
 {
-    public function __construct(private RunBots $runBots) {}
+    public function __construct(
+        private RunBots $runBots,
+        private AdvanceMatch $advanceMatch,
+    ) {}
 
     /**
      * Give the seat of a person to a bot for good. After the end nothing happens, so the person keeps the result.
@@ -27,17 +31,18 @@ final readonly class LeaveGame
             }
 
             $seat->update(['held_by_bot' => true, 'left_at' => now()]);
-            $transition = new Transition($game->state);
+            $state = MatchState::of($game);
+            $transition = new Transition($state);
 
             if (! $game->isRoom()) {
                 $transition = $this->runBots->handle($transition, $game->botLevels());
-            } elseif ($game->state->activeSeat === $seat->seat) {
+            } elseif ($state->activeSeat === $seat->seat) {
                 $game->deadline_at = null;
-            } elseif ($game->state->seats[$seat->seat]->offeredTrips !== []) {
+            } elseif ($state->seats[$seat->seat]->offeredTrips !== []) {
                 $transition = $this->runBots->act($transition, $seat->seat, BotLevel::Normal);
             }
 
-            $game->advance($transition);
+            $this->advanceMatch->handle($game, $transition);
         });
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\BotLevel;
+use App\Games\DestinationGoteborg\MatchState;
 use App\Games\DestinationGoteborg\Phase;
 use App\Games\DestinationGoteborg\Rules;
 use App\Models\Game;
@@ -30,13 +31,13 @@ it('creates a seat for the person and each bot, keeps the bots\' trips and redir
             3 => BotLevel::Easy,
         ])
         ->and($game->seats->pluck('name')->unique())->toHaveCount(4)
-        ->and($game->state->phase)->toBe(Phase::StartingTrips)
-        ->and($game->state->seats[0]->offeredTrips)->toHaveCount(Rules::TRIPS_OFFERED);
+        ->and(MatchState::of($game)->phase)->toBe(Phase::StartingTrips)
+        ->and(MatchState::of($game)->seats[0]->offeredTrips)->toHaveCount(Rules::TRIPS_OFFERED);
 
     foreach ([1, 2, 3] as $bot) {
-        expect($game->state->seats[$bot])
+        expect(MatchState::of($game)->seats[$bot])
             ->offeredTrips->toBe([])
-            ->and(count($game->state->seats[$bot]->trips))->toBeGreaterThanOrEqual(Rules::STARTING_TRIPS_KEPT);
+            ->and(count(MatchState::of($game)->seats[$bot]->trips))->toBeGreaterThanOrEqual(Rules::STARTING_TRIPS_KEPT);
     }
 });
 

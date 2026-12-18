@@ -2,6 +2,7 @@
 
 use App\Enums\BotLevel;
 use App\Games\DestinationGoteborg\Map\GameMap;
+use App\Games\DestinationGoteborg\MatchState;
 use App\Games\DestinationGoteborg\Scoring\FinalScore;
 use App\Games\DestinationGoteborg\Scoring\SeatResult;
 use App\Models\Game;
@@ -33,7 +34,7 @@ function engineResults(Game $game, array $leftEarly): array
         'cars_by_type' => $result->carsByType,
         'claimed_routes' => $result->routeIds,
         'left_early' => $leftEarly[$result->seat],
-    ], FinalScore::for(app(GameMap::class), $game->refresh()->state));
+    ], FinalScore::for(app(GameMap::class), MatchState::of($game->refresh())));
 }
 
 it('stores the results of people and bots in the request that finishes the game, and none before', function () {

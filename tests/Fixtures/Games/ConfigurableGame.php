@@ -3,6 +3,7 @@
 namespace Tests\Fixtures\Games;
 
 use App\Games\Contracts\GameManifest;
+use App\Games\Contracts\MatchRules;
 
 /**
  * A manifest whose values a test chooses. Bind an instance in the container to use other values than the defaults.
@@ -68,5 +69,10 @@ class ConfigurableGame implements GameManifest
     public function routesFile(): ?string
     {
         return null;
+    }
+
+    public function rules(): MatchRules
+    {
+        return app(RecordingRules::class);
     }
 }

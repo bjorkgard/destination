@@ -2,6 +2,12 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.0.1] - 2026-12-18
+
+### Changed
+
+- The platform reaches matches through the game's `MatchRules` (results, overdue turns, guest seats), the bot and deadline jobs live in the module, and the room and match pages answer 404 for a room of any other game. Play is unchanged.
+
 ## [1.0.0] - 2026-12-18
 
 ### Added

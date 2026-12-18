@@ -1,6 +1,7 @@
 <?php
 
 use App\Games\DestinationGoteborg\Actions\ClaimRoute;
+use App\Games\DestinationGoteborg\MatchState;
 use App\Games\DestinationGoteborg\Phase;
 use App\Games\DestinationGoteborg\State\SeatState;
 use App\Models\GameEvent;
@@ -14,7 +15,7 @@ it('reaches a result with every number of bots', function (string ...$bots) {
         ->assertJsonCount(count($bots) + 1, 'results')
         ->assertJsonPath('view.phase', 'finished')
         ->assertJsonPath('legalActions', []);
-    expect($game->refresh()->state->phase)->toBe(Phase::Finished)
+    expect(MatchState::of($game->refresh())->phase)->toBe(Phase::Finished)
         ->and(array_column($response->json('results'), 'placement'))->toContain(1);
 })->with([
     '1 bot' => ['normal'],
@@ -45,7 +46,7 @@ it('stores events that hold every claimed route in order', function () {
     $claimed = array_map(fn (SeatState $seat) => array_map(
         fn (ClaimRoute $claim) => [$claim->routeId, $claim->type?->value, $claim->taxis],
         $seat->claims,
-    ), $game->refresh()->state->seats);
+    ), MatchState::of($game->refresh())->seats);
 
     expect($replayed)->toBe($claimed)
         ->and(array_merge(...$claimed))->not->toBeEmpty()

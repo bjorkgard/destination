@@ -1,8 +1,8 @@
 <?php
 
 use App\Events\GameChanged;
-use App\Jobs\EndTurnAtDeadline;
-use App\Jobs\LetBotAct;
+use App\Games\DestinationGoteborg\Jobs\EndTurnAtDeadline;
+use App\Games\DestinationGoteborg\Jobs\LetBotAct;
 use App\Models\Game;
 use App\Models\GameEvent;
 use Illuminate\Broadcasting\BroadcastException;

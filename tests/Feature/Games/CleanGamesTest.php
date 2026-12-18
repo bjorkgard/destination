@@ -2,9 +2,15 @@
 
 use App\Enums\BotLevel;
 use App\Enums\GameStatus;
+use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Models\Game;
 use App\Models\GameSeat;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Tests\Fixtures\Games\CounterGame;
+use Tests\Fixtures\Games\CounterRules;
+use Tests\Fixtures\Games\ThrowingRulesGame;
+use Tests\Fixtures\Games\UnbuildableGame;
 
 beforeEach(fn () => $this->freezeSecond());
 
@@ -91,4 +97,92 @@ it('records the results of every finished game without them, however many there 
     $this->artisan('game:clean')->assertSuccessful();
 
     expect(GameSeat::query()->whereNull('placement')->count())->toBe(0);
+});
+
+describe('another game', function () {
+    beforeEach(function () {
+        config(['games.manifests' => [DestinationGoteborg::class, CounterGame::class]]);
+        $this->rules = app()->instance(CounterRules::class, new CounterRules);
+    });
+
+    it('records its results through its own rules, once', function () {
+        $game = CounterGame::createMatch(GameStatus::Finished);
+
+        $this->artisan('game:clean')->assertSuccessful();
+        $this->artisan('game:clean')->assertSuccessful();
+
+        expect($this->rules->calls)->toBe([['recordResults', $game->id]])
+            ->and($game->seats()->pluck('placement')->all())->toBe([1, 2]);
+    });
+
+    it('skips a match of a game that is not registered, records the others, and fails naming the match', function () {
+        Log::spy();
+        $unknown = CounterGame::createMatch(GameStatus::Finished, ['board_game_key' => 'gone-game']);
+        $known = CounterGame::createMatch(GameStatus::Finished);
+
+        $this->artisan('game:clean')->expectsOutputToContain("1 skipped: {$unknown->id}")->assertFailed();
+
+        expect($this->rules->calls)->toBe([['recordResults', $known->id]])
+            ->and($unknown->seats()->whereNotNull('placement')->exists())->toBeFalse();
+        Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context) => $context === ['game_id' => $unknown->id, 'board_game_key' => 'gone-game'])->once();
+    });
+
+    it('keeps no part of the results of a match whose rules fail, goes on with the next, and records them next run', function () {
+        $rules = app()->instance(CounterRules::class, new class extends CounterRules
+        {
+            public ?string $failing = null;
+
+            public function recordResults(Game $game): void
+            {
+                if ($game->id !== $this->failing) {
+                    parent::recordResults($game);
+
+                    return;
+                }
+
+                $game->seats[0]->update(['placement' => 1]);
+
+                throw new RuntimeException('The scoring failed.');
+            }
+        });
+        $failing = CounterGame::createMatch(GameStatus::Finished);
+        $next = CounterGame::createMatch(GameStatus::Finished);
+        $rules->failing = $failing->id;
+
+        $this->artisan('game:clean')->expectsOutputToContain("1 skipped: {$failing->id}")->assertFailed();
+
+        expect($failing->seats()->whereNotNull('placement')->exists())->toBeFalse()
+            ->and($next->seats()->pluck('placement')->all())->toBe([1, 2]);
+
+        $rules->failing = null;
+        $this->artisan('game:clean')->assertSuccessful();
+
+        expect($failing->seats()->pluck('placement')->all())->toBe([1, 2]);
+    });
+
+    it('logs a broken manifest once per run, however many matches there are', function () {
+        Log::spy();
+        config(['games.manifests' => [UnbuildableGame::class, CounterGame::class]]);
+        CounterGame::createMatch(GameStatus::Finished);
+        CounterGame::createMatch(GameStatus::Finished);
+
+        $this->artisan('game:clean')->assertSuccessful();
+
+        expect($this->rules->calls)->toHaveCount(2);
+        Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context) => ($context['class'] ?? null) === UnbuildableGame::class)->once();
+    });
+
+    it('skips the matches of a game whose rules throw, reports it once, and still records the others and deletes due rooms', function () {
+        Log::spy();
+        config(['games.manifests' => [DestinationGoteborg::class, CounterGame::class, ThrowingRulesGame::class]]);
+        $broken = CounterGame::createMatch(GameStatus::Finished, ['board_game_key' => 'configurable-game']);
+        $known = CounterGame::createMatch(GameStatus::Finished);
+        $idle = $this->createRoom(['Anna']);
+        $this->travelTo($idle->updated_at->addHours(2)->addSecond());
+
+        $this->artisan('game:clean')->expectsOutputToContain("1 skipped: {$broken->id}")->assertFailed();
+
+        expect($this->rules->calls)->toBe([['recordResults', $known->id]]);
+        $this->assertModelMissing($idle);
+    });
 });

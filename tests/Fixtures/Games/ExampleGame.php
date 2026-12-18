@@ -3,6 +3,7 @@
 namespace Tests\Fixtures\Games;
 
 use App\Games\Contracts\GameManifest;
+use App\Games\Contracts\MatchRules;
 
 /**
  * A complete minimal manifest, the reference for a new game module.
@@ -57,5 +58,10 @@ class ExampleGame implements GameManifest
     public function routesFile(): ?string
     {
         return null;
+    }
+
+    public function rules(): MatchRules
+    {
+        return app(RecordingRules::class);
     }
 }

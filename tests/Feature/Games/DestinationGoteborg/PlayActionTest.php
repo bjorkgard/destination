@@ -4,6 +4,7 @@ use App\Enums\BotLevel;
 use App\Games\DestinationGoteborg\Actions\Action;
 use App\Games\DestinationGoteborg\Bots\Bot;
 use App\Games\DestinationGoteborg\Bots\NormalBot;
+use App\Games\DestinationGoteborg\MatchState;
 use App\Games\DestinationGoteborg\SeatView;
 use App\Models\Game;
 use App\Models\GameEvent;
@@ -22,7 +23,7 @@ function storedGame(Game $game): array
 it('plays a legal action and the bots until the person acts again', function () {
     $game = $this->startGame('easy', 'normal');
     $eventsBefore = $game->events()->count();
-    $keptTrips = $game->state->seats[0]->offeredTrips;
+    $keptTrips = MatchState::of($game)->seats[0]->offeredTrips;
     sort($keptTrips);
     $keepAll = array_find_key(
         $this->get(route('games.show', $game))->inertiaProps('game.legalActions'),
@@ -45,7 +46,7 @@ it('plays a legal action and the bots until the person acts again', function () 
 
     expect($game->refresh())
         ->version->toBe(2)
-        ->and($game->state->seats[0]->trips)->toBe($keptTrips)
+        ->and(MatchState::of($game)->seats[0]->trips)->toBe($keptTrips)
         ->and($events->pluck('sequence')->all())->toBe(range(1, $events->count()))
         ->and($events->where('version', 2)->pluck('sequence')->all())->toBe(array_column($response->json('events'), 'sequence'));
 });

@@ -5,14 +5,6 @@ namespace App\Models;
 use App\Enums\BotLevel;
 use App\Enums\GameStatus;
 use App\Events\GameChanged;
-use App\Games\DestinationGoteborg\GameEvent as EngineEvent;
-use App\Games\DestinationGoteborg\Map\GameMap;
-use App\Games\DestinationGoteborg\Phase;
-use App\Games\DestinationGoteborg\Scoring\FinalScore;
-use App\Games\DestinationGoteborg\State\GameState;
-use App\Games\DestinationGoteborg\Transition;
-use App\Jobs\EndTurnAtDeadline;
-use App\Jobs\LetBotAct;
 use Carbon\CarbonImmutable;
 use Database\Factories\GameFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -37,7 +29,7 @@ use Illuminate\Support\Str;
  * @property GameStatus $status
  * @property int $map_version
  * @property string|null $seed Null until the game starts.
- * @property GameState|null $state Null until the game starts.
+ * @property array<string, mixed>|null $state Null until the game starts. Only the game of the match reads and writes it.
  * @property int $version
  * @property CarbonImmutable|null $deadline_at When the time of the people who are to act is up. Null when a bot is to act, and always without a code.
  * @property Carbon|null $created_at
@@ -53,14 +45,6 @@ class Game extends Model
     use HasFactory, HasUuids;
 
     public const int ROOM_LIFETIME_HOURS = 2;
-
-    /** For a whole turn, and for the starting trips together. */
-    private const int TURN_SECONDS = 90;
-
-    /** The time after the deadline in which a move still counts, because it takes time to arrive. */
-    private const int GRACE_SECONDS = 1;
-
-    private const int BOT_PAUSE_MILLISECONDS = 1500;
 
     protected static function booted(): void
     {
@@ -133,14 +117,6 @@ class Game extends Model
     }
 
     /**
-     * Whether a bot is to act in a room. It may be the turn of a person who took the seat back after the turn began.
-     */
-    public function isBotsTurn(): bool
-    {
-        return $this->isRoom() && $this->state?->activeSeat !== null && $this->deadline_at === null;
-    }
-
-    /**
      * Whether people can still join, leave and start the game.
      */
     public function isOpenRoom(): bool
@@ -166,72 +142,6 @@ class Game extends Model
     }
 
     /**
-     * Store a new state as the next version, with the events that led to it, and plan what happens next in a room. Call it
-     * inside a transaction.
-     */
-    public function advance(Transition $transition): void
-    {
-        $activeSeat = $transition->state->activeSeat;
-        $wasFinished = $this->status === GameStatus::Finished;
-        $isSameTurn = $this->state !== null && $this->state->activeSeat === $activeSeat;
-
-        $this->state = $transition->state;
-        $this->status = $transition->state->phase === Phase::Finished ? GameStatus::Finished : GameStatus::Playing;
-
-        if ($this->isRoom() && ! $isSameTurn) {
-            $hasDeadline = $this->status === GameStatus::Playing && ! array_key_exists($activeSeat ?? -1, $this->botLevels());
-            // Whole seconds, as the database stores it.
-            $this->deadline_at = $hasDeadline ? now()->startOfSecond()->addSeconds(self::TURN_SECONDS) : null;
-        }
-
-        $this->version++;
-        $this->save();
-
-        if ($this->status === GameStatus::Finished && ! $wasFinished) {
-            $this->recordResults();
-        }
-
-        $lastSequence = (int) $this->events()->max('sequence');
-
-        $this->events()->createMany(array_map(fn (EngineEvent $event, int $index) => [
-            'sequence' => $lastSequence + $index + 1,
-            'version' => $this->version,
-            'type' => $event->type,
-            'public' => $event->public,
-            'private' => $event->private,
-        ], $transition->events, array_keys($transition->events)));
-
-        if ($this->isBotsTurn()) {
-            LetBotAct::dispatch($this->id, $this->version, now()->addMilliseconds(self::BOT_PAUSE_MILLISECONDS))->afterCommit();
-        } elseif ($this->deadline_at !== null && ! $isSameTurn) {
-            EndTurnAtDeadline::dispatch($this->id, $this->deadline_at)
-                ->delay($this->deadline_at->addSeconds(self::GRACE_SECONDS))
-                ->afterCommit();
-        }
-    }
-
-    /**
-     * Store the final result of every seat from the finished state, as finished when the game was last saved. A person
-     * whose seat a bot holds at the end left early.
-     */
-    public function recordResults(): void
-    {
-        foreach (FinalScore::for(app(GameMap::class), $this->state) as $result) {
-            $this->seats[$result->seat]->update([
-                'score' => $result->score,
-                'placement' => $result->placement,
-                'trips_completed' => count($result->completedTripIds),
-                'trips_missed' => count($result->missedTripIds),
-                'longest_route' => $result->longestRoute->length,
-                'cars_by_type' => $result->carsByType,
-                'claimed_routes' => $result->routeIds,
-                'left_early' => $this->seats[$result->seat]->held_by_bot,
-                'finished_at' => $this->updated_at,
-            ]);
-        }
-    }
-
-    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -245,13 +155,16 @@ class Game extends Model
     }
 
     /**
-     * @return Attribute<GameState|null, GameState>
+     * The state as the game stored it. Assigning anything but an array or null throws, so a game object is never saved in
+     * a shape no game reads.
+     *
+     * @return Attribute<array<string, mixed>|null, array<string, mixed>|null>
      */
     protected function state(): Attribute
     {
         return Attribute::make(
-            get: fn (?string $value) => $value === null ? null : GameState::fromArray(json_decode($value, true, flags: JSON_THROW_ON_ERROR)),
-            set: fn (GameState $state) => json_encode($state->toArray(), JSON_THROW_ON_ERROR),
+            get: fn (?string $value) => $value === null ? null : json_decode($value, true, flags: JSON_THROW_ON_ERROR),
+            set: fn (?array $state) => $state === null ? null : json_encode($state, JSON_THROW_ON_ERROR),
         );
     }
 }

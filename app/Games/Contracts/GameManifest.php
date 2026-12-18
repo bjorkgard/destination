@@ -50,4 +50,9 @@ interface GameManifest
      * The absolute path of the game's routes file, if it has one.
      */
     public function routesFile(): ?string;
+
+    /**
+     * What the platform calls to act on the game's matches.
+     */
+    public function rules(): MatchRules;
 }

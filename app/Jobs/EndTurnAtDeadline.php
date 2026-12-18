@@ -2,22 +2,8 @@
 
 namespace App\Jobs;
 
-use App\Games\DestinationGoteborg\Actions\PlayOverdueTurn;
-use Carbon\CarbonImmutable;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Queue\Queueable;
-
-class EndTurnAtDeadline implements ShouldQueue
-{
-    use Queueable;
-
-    public function __construct(
-        public string $gameId,
-        public CarbonImmutable $deadline,
-    ) {}
-
-    public function handle(PlayOverdueTurn $playOverdueTurn): void
-    {
-        $playOverdueTurn->handle($this->gameId, $this->deadline);
-    }
-}
+/**
+ * The class name of jobs queued before the move into the module; remove it next release. It relies on the parent's
+ * public promoted properties, so a payload stored under this name still unserializes.
+ */
+class EndTurnAtDeadline extends \App\Games\DestinationGoteborg\Jobs\EndTurnAtDeadline {}

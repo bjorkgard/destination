@@ -1,6 +1,7 @@
 <?php
 
 use App\Events\GameChanged;
+use App\Games\DestinationGoteborg\MatchState;
 use App\Games\DestinationGoteborg\Phase;
 use App\Games\DestinationGoteborg\State\SeatState;
 use App\Models\Game;
@@ -114,7 +115,7 @@ function eventLeaks(array $events, Game $game, int $viewer): array
  */
 function leaks(array $sent, Game $game, int $viewer = 0): array
 {
-    $state = $game->state;
+    $state = MatchState::of($game);
     $json = json_encode($sent, JSON_THROW_ON_ERROR);
     $leaks = unlistedFields($sent);
 
@@ -170,7 +171,7 @@ it('sends no secret at any step of a full game and everything at the end', funct
         }
     });
 
-    $seats = $game->refresh()->state->seats;
+    $seats = MatchState::of($game->refresh())->seats;
 
     expect($steps)->toBeGreaterThan(5)
         ->and(array_column($last->json('view.seats'), 'trips'))->toBe(array_column($seats, 'trips'))
@@ -193,7 +194,7 @@ it('sends nobody a secret of another seat at any step of a full game with three 
 
     while (true) {
         $game = Game::query()->with(['seats', 'events'])->findOrFail($game->id);
-        $isFinished = $game->state->phase === Phase::Finished;
+        $isFinished = MatchState::of($game)->phase === Phase::Finished;
         $neverSent = [$game->seed, ...$game->seats->pluck('guest_hash')->filter()];
         $responses = [];
 
@@ -201,7 +202,7 @@ it('sends nobody a secret of another seat at any step of a full game with three 
             $this->actAsGuest($person);
             $page = $this->get(route('games.show', $game))->assertOk();
             $state = $this->getJson(route('games.state.show', [$game, 'since' => $checkedVersion]))->assertOk();
-            $conflict = $this->sendAction($game, $game->state->phase === Phase::StartingTrips ? 0 : $game->version - 1, 9999);
+            $conflict = $this->sendAction($game, MatchState::of($game)->phase === Phase::StartingTrips ? 0 : $game->version - 1, 9999);
             $takenBack = $this->postJson(route('games.seat.store', $game))->assertOk()->assertJsonPath('version', $game->version);
             array_push($responses, $page, $state, $conflict, $takenBack, $this->get(route('rooms.show', $game))->assertRedirect());
 
@@ -226,7 +227,7 @@ it('sends nobody a secret of another seat at any step of a full game with three 
             $this->postJson(route('games.seat.store', $game))->assertNotFound(),
         );
 
-        if ($game->isBotsTurn()) {
+        if (MatchState::isBotsTurn($game)) {
             $this->travel(2)->seconds();
             $this->runDueJobs();
         } elseif (! $isFinished) {

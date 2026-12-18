@@ -11,7 +11,7 @@ Game Room hosts many board games. Adding a game must be a self-contained, repeat
     - `resources/js/games/<slug>/` (pages, components, art)
     - `resources/games/<slug>/` (maps, data files)
     - `tests/Feature/Games/<StudlyName>/` and `tests/Unit/Games/<StudlyName>/`
-2. **Every game has a manifest** that implements the platform's game-manifest contract: key, slug, name, short description (one sentence, translated), version, beta flag, min/max players, the avatars it contributes, and its routes file. The manifest is the source of truth. The sync command creates or updates it in the `board_games` table, which adds `created_at` and `updated_at`. To add a game:
+2. **Every game has a manifest** that implements the platform's game-manifest contract: key, slug, name, short description (one sentence, translated), version, beta flag, min/max players, the avatars it contributes, its routes file and its match rules (see Match rules below). The manifest is the source of truth. The sync command creates or updates it in the `board_games` table, which adds `created_at` and `updated_at`. To add a game:
     - Write the manifest class (reference: `tests/Fixtures/Games/ExampleGame.php`).
     - Add its class to `manifests` in `config/games.php`.
     - Add the English description to `lang/sv.json` with its Swedish translation. Changing the English description changes that key.
@@ -24,7 +24,17 @@ Game Room hosts many board games. Adding a game must be a self-contained, repeat
 5. **Games are stored by key.** A played match (`games` table) stores the `board_game_key` it belongs to. Stats are computed per game key. A game key never changes once synced. A rename needs its own migration of matches, stats and avatar references. A game slug never changes once synced.
 6. Follow `docs/adding-a-game.md` when adding a game. Update that guide when the process changes. The guide lands in T10.
 
+## Match rules
+
+The manifest's `rules()` returns the game's `App\Games\Contracts\MatchRules`. The platform never reads or writes a match's `state`; it calls these methods, and a method with nothing to do for a game may do nothing:
+
+- `recordResults(Game $game)`: `game:clean` calls it for every finished match, each in its own transaction, to store the result of every seat that has none yet.
+- `playOverdue(Game $game)`: `game:play-overdue` calls it every minute for a room whose turn is overdue (a lost job). The match is partial (`id`, `version`, `deadline_at`, `board_game_key` only) and may be outdated: reload it under lock and check it again before acting.
+- `resumeAfterSeatTakeover(Game $game)`: attaching guest games calls it, with the match locked, after a guest seat in a playing match passed to an account.
+
+Turn timing (deadlines, bot turns, the jobs that run them) lives in the module. Seats are platform: `App\Actions\Rooms\RemoveSeat` removes a lobby seat for any game and renumbers the rest 0..n-1. A game's Inertia pages are named `<slug>/pages/...` and live in `resources/js/games/<slug>/pages/`; no platform page may live under `resources/js/pages/*/pages/`. Deploy runs `php artisan games:sync`. The minimal example is `tests/Fixtures/Games/CounterRules.php`.
+
 ## Current exceptions
 
 - **Platform imports are allowlisted for now.** Some platform files still import Destination Göteborg (`app/Games/DestinationGoteborg/`, the reference module). `tests/Feature/Games/ModuleBoundaryTest.php` lists them, each with a one-line reason, and fails on any other platform file under `app`, `bootstrap`, `config`, `routes` or `database` that names `App\Games\DestinationGoteborg`. The allowlist is provisional: removing an entry is always allowed, and adding one needs a reason and reviewer acceptance.
-- **One game until T37.** T37 ([#46](https://github.com/bjorkgard/destination/issues/46), decouple the platform from Destination Göteborg) must land before a second game is registered. Until then, the same test file fails when `config/games.php` registers more than one game that is not beta.
+- **One game that is not beta until T09, T12 and T22.** The platform reaches a game's matches only through its `MatchRules`, but the routes are still Destination Göteborg's until T09 ([#10](https://github.com/bjorkgard/destination/issues/10), routes per game), beta is not checked on the server until T12 ([#13](https://github.com/bjorkgard/destination/issues/13)), and the player profile counts every finished seat as Destination Göteborg until T22 ([#23](https://github.com/bjorkgard/destination/issues/23), stats per game). Until all three land, the same test file fails when `config/games.php` registers more than one game that is not beta.
