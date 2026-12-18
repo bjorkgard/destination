@@ -16,8 +16,7 @@ return [
     |
     | Platform files may still import Destination Göteborg only through
     | the provisional allowlist in tests/Feature/Games/ModuleBoundaryTest.php.
-    | T37 (E2) must land before a second game that is not beta is added. The
-    | adding-a-game guide lands in T10.
+    | The adding-a-game guide lands in T10.
     |
     */
 

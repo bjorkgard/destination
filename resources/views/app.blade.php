@@ -59,7 +59,8 @@
         @endif
 
         @viteReactRefresh
-        @vite(['resources/css/app.css', 'resources/js/app.tsx', str_starts_with($page['component'], 'destination-goteborg/') ? "resources/js/games/{$page['component']}.tsx" : "resources/js/pages/{$page['component']}.tsx"])
+        {{-- A game's pages are named <slug>/pages/..., as resources/js/app.tsx resolves them. --}}
+        @vite(['resources/css/app.css', 'resources/js/app.tsx', preg_match('#^[a-z0-9-]+/pages/#', $page['component']) ? "resources/js/games/{$page['component']}.tsx" : "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
             <title>{{ config('app.name', 'Game Room') }}</title>
         </x-inertia::head>

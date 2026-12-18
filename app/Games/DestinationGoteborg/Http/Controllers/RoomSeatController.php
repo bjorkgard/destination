@@ -2,10 +2,10 @@
 
 namespace App\Games\DestinationGoteborg\Http\Controllers;
 
+use App\Actions\Rooms\RemoveSeat;
 use App\Enums\BotLevel;
 use App\Games\DestinationGoteborg\Actions\AddBot;
 use App\Games\DestinationGoteborg\Actions\JoinRoom;
-use App\Games\DestinationGoteborg\Actions\RemoveSeat;
 use App\Games\DestinationGoteborg\Http\Requests\StoreRoomSeatRequest;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\IdentifyGuest;

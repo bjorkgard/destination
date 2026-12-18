@@ -6,6 +6,7 @@ use App\Enums\BotLevel;
 use App\Games\DestinationGoteborg\Bots\CheapestTrip;
 use App\Games\DestinationGoteborg\Engine;
 use App\Games\DestinationGoteborg\Map\GameMap;
+use App\Games\DestinationGoteborg\MatchState;
 use App\Games\DestinationGoteborg\Phase;
 use App\Games\DestinationGoteborg\Rules;
 use App\Games\DestinationGoteborg\SeatView;
@@ -23,6 +24,7 @@ final readonly class PlayOverdueTurn
         private Engine $engine,
         private GameMap $map,
         private RunBots $runBots,
+        private AdvanceMatch $advanceMatch,
     ) {}
 
     /**
@@ -37,11 +39,12 @@ final readonly class PlayOverdueTurn
                 return;
             }
 
-            $transition = new Transition($game->state);
+            $state = MatchState::of($game);
+            $transition = new Transition($state);
 
-            $game->advance($game->state->phase === Phase::StartingTrips
+            $this->advanceMatch->handle($game, $state->phase === Phase::StartingTrips
                 ? $this->keepStartingTrips($transition)
-                : $this->finishTurn($game, $transition, $game->state->activeSeat));
+                : $this->finishTurn($game, $transition, $state->activeSeat));
         });
     }
 

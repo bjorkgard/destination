@@ -7,26 +7,23 @@ use Illuminate\Support\Str;
 use Symfony\Component\Finder\SplFileInfo;
 
 /**
- * Platform files that may still import the Destination Göteborg module, each with the reason. The list is provisional:
- * T37 (#46) shrinks it. Removing an entry is always allowed; adding one needs a reason and reviewer acceptance.
+ * Platform files that may still import the Destination Göteborg module, each with the reason and, where one is planned,
+ * the task that removes it. Removing an entry is always allowed; adding one needs a reason and reviewer acceptance.
  */
 const MODULE_IMPORT_ALLOWLIST = [
-    'app/Models/Game.php' => 'casts the state to the game state, applies transitions, scores results and dispatches the jobs (T37)',
     'app/Policies/GamePolicy.php' => 'asks PlanFlight whether a finished match has a flight to share',
     'app/Enums/BotLevel.php' => 'maps each level to the bot class of the game',
-    'app/Actions/Players/SummarizeGames.php' => 'counts the vehicle types of claimed routes for the player profile',
-    'app/Actions/Players/AttachGuestGames.php' => 'advances a running match after a guest seat is taken over on login',
-    'app/Actions/Players/DeleteAccount.php' => 'removes the seats of a deleted account through RemoveSeat',
-    'app/Http/Controllers/Players/PlayerController.php' => 'draws the flights on the player profile with PlanFlight and GameMap',
-    'app/Console/Commands/PlayOverdueTurns.php' => 'plays the overdue turns of every room (T37)',
-    'app/Console/Commands/RenderCityStills.php' => 'renders flight previews with DrawFlightPreview',
-    'app/Jobs/LetBotAct.php' => 'keeps its class name so queued jobs survive the move; moves into the module later',
-    'app/Jobs/EndTurnAtDeadline.php' => 'keeps its class name so queued jobs survive the move; moves into the module later',
+    'app/Actions/Players/SummarizeGames.php' => 'counts the vehicle types of claimed routes for the player profile, until per-game stats (T22)',
+    'app/Http/Controllers/Players/PlayerController.php' => 'draws the flights on the player profile with PlanFlight and GameMap, until per-game stats (T22)',
+    'app/Console/Commands/RenderCityStills.php' => 'renders flight previews with DrawFlightPreview: Destination landing-page art, until T10',
+    'app/Jobs/LetBotAct.php' => 'legacy class names for queued jobs, removed next release',
+    'app/Jobs/EndTurnAtDeadline.php' => 'legacy class names for queued jobs, removed next release',
     'app/Providers/AppServiceProvider.php' => 'binds the GameMap singleton',
-    'bootstrap/app.php' => 'registers the module commands and renders a rate-limited room page with RoomController',
+    'bootstrap/app.php' => 'registers the module commands and renders a rate-limited room page with RoomController, until T10',
     'routes/web.php' => 'routes to the module controllers until the manifest loads the routes file (T09)',
     'config/games.php' => 'registers the manifest',
-    'database/factories/GameFactory.php' => 'builds started matches with the engine, the map and the manifest',
+    'database/migrations/2026_12_15_141003_fill_in_game_seat_results.php' => 'historical migration, predates board_game_key',
+    'database/factories/GameFactory.php' => 'builds started Destination matches for tests with the engine, the map and the manifest',
 ];
 
 /**
@@ -73,5 +70,5 @@ it('registers at most one game that is not beta', function () {
     );
 
     expect(count($public))->toBeLessThanOrEqual(1, 'config/games.php registers more than one game that is not beta ('.implode(', ', $public)
-        .'). T37 (#46, E2: decouple the platform from Destination Göteborg) must land before a second game.');
+        .'). Routes belong to Destination Göteborg until T09, beta is checked on the server from T12 and stats count per game from T22; all three must land first.');
 });

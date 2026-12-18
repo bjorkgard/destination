@@ -3,6 +3,7 @@
 namespace App\Games\DestinationGoteborg\Actions;
 
 use App\Games\DestinationGoteborg\Engine;
+use App\Games\DestinationGoteborg\MatchState;
 use App\Games\DestinationGoteborg\Phase;
 use App\Models\Game;
 use App\Models\GameSeat;
@@ -14,6 +15,7 @@ final readonly class PlayAction
     public function __construct(
         private Engine $engine,
         private RunBots $runBots,
+        private AdvanceMatch $advanceMatch,
     ) {}
 
     /**
@@ -33,8 +35,9 @@ final readonly class PlayAction
         return DB::transaction(function () use ($game, $seat, $version, $action) {
             $game = Game::query()->lockForUpdate()->findOrFail($game->id);
 
-            $legalActions = $game->isBotsTurn() ? [] : $this->engine->legalActions($game->state, $seat->seat);
-            $isOutdated = $game->state->phase === Phase::StartingTrips
+            $state = MatchState::of($game);
+            $legalActions = MatchState::isBotsTurn($game) ? [] : $this->engine->legalActions($state, $seat->seat);
+            $isOutdated = $state->phase === Phase::StartingTrips
                 ? $legalActions === []
                 : $game->version !== $version;
 
@@ -46,8 +49,8 @@ final readonly class PlayAction
                 ?? throw ValidationException::withMessages(['action' => __('The selected action is not possible.')]);
 
             $game->seats->find($seat)->update(['acted_version' => $game->version, 'missed_turns' => 0]);
-            $transition = $this->engine->apply($game->state, $seat->seat, $chosen);
-            $game->advance($game->isRoom() ? $transition : $this->runBots->handle($transition, $game->botLevels()));
+            $transition = $this->engine->apply($state, $seat->seat, $chosen);
+            $this->advanceMatch->handle($game, $game->isRoom() ? $transition : $this->runBots->handle($transition, $game->botLevels()));
 
             return $game;
         });

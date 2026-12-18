@@ -3,8 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Enums\GameStatus;
-use App\Games\DestinationGoteborg\Actions\PlayBotTurn;
-use App\Games\DestinationGoteborg\Actions\PlayOverdueTurn;
+use App\Games\Contracts\MatchRules;
+use App\Games\MatchSweep;
 use App\Models\Game;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -18,7 +18,7 @@ class PlayOverdueTurns extends Command
     /** Until then a job may only be late. */
     private const int OVERDUE_SECONDS = 15;
 
-    public function handle(PlayBotTurn $playBotTurn, PlayOverdueTurn $playOverdueTurn): int
+    public function handle(MatchSweep $sweep): int
     {
         $latest = now()->subSeconds(self::OVERDUE_SECONDS);
 
@@ -28,14 +28,12 @@ class PlayOverdueTurns extends Command
             ->where(fn (Builder $query) => $query
                 ->where('deadline_at', '<=', $latest)
                 ->orWhere(fn (Builder $query) => $query->whereNull('deadline_at')->where('updated_at', '<=', $latest)))
-            ->get(['id', 'version', 'deadline_at']);
+            ->get(['id', 'version', 'deadline_at', 'board_game_key']);
 
         foreach ($games as $game) {
-            rescue(fn () => $game->deadline_at === null
-                ? $playBotTurn->wholeTurn($game->id, $game->version)
-                : $playOverdueTurn->handle($game->id, $game->deadline_at));
+            $sweep->act($game, fn (MatchRules $rules) => $rules->playOverdue($game));
         }
 
-        return self::SUCCESS;
+        return $sweep->finish($this->output);
     }
 }

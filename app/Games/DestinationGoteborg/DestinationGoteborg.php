@@ -3,6 +3,7 @@
 namespace App\Games\DestinationGoteborg;
 
 use App\Games\Contracts\GameManifest;
+use App\Games\Contracts\MatchRules;
 
 /**
  * The manifest of Destination Göteborg, the reference implementation of a game module.
@@ -31,7 +32,7 @@ class DestinationGoteborg implements GameManifest
 
     public function version(): string
     {
-        return '1.0.0';
+        return '1.0.1';
     }
 
     public function isBeta(): bool
@@ -61,5 +62,10 @@ class DestinationGoteborg implements GameManifest
     public function routesFile(): ?string
     {
         return null;
+    }
+
+    public function rules(): MatchRules
+    {
+        return app(DestinationGoteborgRules::class);
     }
 }

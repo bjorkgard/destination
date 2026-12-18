@@ -29,7 +29,7 @@ class GameFactory extends Factory
             'board_game_version' => app(DestinationGoteborg::class)->version(),
             'map_version' => app(GameMap::class)->version,
             'seed' => bin2hex(random_bytes(32)),
-            'state' => fn (array $attributes) => app(Engine::class)->start(Rules::MIN_SEATS, $attributes['seed'])->state,
+            'state' => fn (array $attributes) => app(Engine::class)->start(Rules::MIN_SEATS, $attributes['seed'])->state->toArray(),
             'version' => 1,
         ];
     }
@@ -45,7 +45,7 @@ class GameFactory extends Factory
         ]);
 
         return $this->has($seats, 'seats')->state(fn (array $attributes) => [
-            'state' => app(Engine::class)->start(count($levels) + 1, $attributes['seed'])->state,
+            'state' => app(Engine::class)->start(count($levels) + 1, $attributes['seed'])->state->toArray(),
         ]);
     }
 }

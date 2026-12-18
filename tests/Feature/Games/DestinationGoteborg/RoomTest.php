@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\GameStatus;
+use App\Games\DestinationGoteborg\MatchState;
 use App\Games\DestinationGoteborg\Rules;
 use App\Models\Game;
 use App\Models\User;
@@ -251,7 +252,7 @@ it('makes the person who has waited longest the host when the host leaves', func
         ['seat' => 2, 'name' => 'Cia', 'is_host' => false],
     ]);
     $this->actAsGuest('Bo')->post(route('rooms.start', $room))->assertSessionHasNoErrors();
-    expect($room->refresh()->state)->not->toBeNull();
+    expect(MatchState::of($room->refresh()))->not->toBeNull();
 });
 
 it('deletes the room when the last person leaves', function () {
@@ -277,7 +278,7 @@ it('sends a person who leaves a lobby to the page for rooms, and one whose room 
 it('needs two seats to start and starts once', function () {
     $room = $this->createRoom(['Anna']);
     $this->post(route('rooms.start', $room))->assertSessionHasErrors(['seats' => 'You need 2 to 5 players to start.']);
-    expect($room->refresh()->state)->toBeNull();
+    expect(MatchState::of($room->refresh()))->toBeNull();
     $this->joinRoom($room, 'Bo');
     $this->actAsGuest('Anna');
 

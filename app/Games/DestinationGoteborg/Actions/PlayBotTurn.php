@@ -3,6 +3,7 @@
 namespace App\Games\DestinationGoteborg\Actions;
 
 use App\Enums\BotLevel;
+use App\Games\DestinationGoteborg\MatchState;
 use App\Games\DestinationGoteborg\Transition;
 use App\Models\Game;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,10 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class PlayBotTurn
 {
-    public function __construct(private RunBots $runBots) {}
+    public function __construct(
+        private RunBots $runBots,
+        private AdvanceMatch $advanceMatch,
+    ) {}
 
     public function oneAction(string $gameId, int $version): void
     {
@@ -33,14 +37,15 @@ final readonly class PlayBotTurn
         DB::transaction(function () use ($gameId, $version, $play) {
             $game = Game::query()->lockForUpdate()->find($gameId);
 
-            if ($game?->version !== $version || ! $game->isBotsTurn()) {
+            if ($game?->version !== $version || ! MatchState::isBotsTurn($game)) {
                 return;
             }
 
-            $seat = $game->state->activeSeat;
+            $state = MatchState::of($game);
+            $seat = $state->activeSeat;
 
             // A seat that was taken back during its turn has no level.
-            $game->advance($play(new Transition($game->state), $seat, $game->botLevels()[$seat] ?? BotLevel::Normal));
+            $this->advanceMatch->handle($game, $play(new Transition($state), $seat, $game->botLevels()[$seat] ?? BotLevel::Normal));
         });
     }
 }

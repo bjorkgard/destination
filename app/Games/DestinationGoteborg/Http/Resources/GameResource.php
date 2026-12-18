@@ -12,6 +12,7 @@ use App\Games\DestinationGoteborg\Actions\Pass;
 use App\Games\DestinationGoteborg\Actions\PlanFlight;
 use App\Games\DestinationGoteborg\Engine;
 use App\Games\DestinationGoteborg\Map\GameMap;
+use App\Games\DestinationGoteborg\MatchState;
 use App\Games\DestinationGoteborg\Phase;
 use App\Games\DestinationGoteborg\Scoring\FinalScore;
 use App\Games\DestinationGoteborg\Scoring\TripCompletion;
@@ -44,7 +45,7 @@ class GameResource extends JsonResource
     public function toArray(Request $request): array
     {
         $map = app(GameMap::class);
-        $state = $this->state;
+        $state = MatchState::of($this->resource);
         $own = $this->seatOf(IdentifyGuest::hash($request), $request->user()) ?? abort(404);
         $since = $request->query('since') === null ? $own->acted_version : min($request->integer('since'), $this->version);
         $results = $state->phase === Phase::Finished ? FinalScore::for($map, $state) : null;
@@ -65,7 +66,7 @@ class GameResource extends JsonResource
                 'heldByBot' => $seat->held_by_bot,
                 'left' => $seat->left_at !== null,
             ])->all(),
-            'legalActions' => $this->isBotsTurn()
+            'legalActions' => MatchState::isBotsTurn($this->resource)
                 ? []
                 : array_map(self::action(...), app(Engine::class)->legalActions($state, $own->seat)),
             'completedTripIds' => $results === null

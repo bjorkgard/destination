@@ -5,7 +5,9 @@ use App\Games\DestinationGoteborg\Actions\CreateRoom;
 use App\Games\DestinationGoteborg\Actions\CreateSoloGame;
 use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Models\Game;
+use App\Models\GameSeat;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -41,6 +43,25 @@ it('gives a match stored before the migration the default key and no version', f
         $migration->up();
 
         expect((array) DB::table('games')->find($id))->toMatchArray(['board_game_key' => 'destination-goteborg', 'board_game_version' => null]);
+    });
+});
+
+it('fills in the results of a match finished before the board-game columns, whatever games are registered', function () {
+    $game = $this->startGame('normal');
+    $this->playToTheEnd($game);
+    $results = ['score', 'placement', 'trips_completed', 'trips_missed', 'longest_route', 'cars_by_type', 'claimed_routes', 'finished_at'];
+    $stored = $game->seats()->get()->map->only([...$results, 'left_early'])->all();
+    $row = Arr::except($game->refresh()->getRawOriginal(), ['board_game_key', 'board_game_version']);
+    $seats = $game->seats->map(fn (GameSeat $seat) => [...$seat->getRawOriginal(), ...array_fill_keys($results, null)])->all();
+    config(['games.manifests' => []]);
+
+    beforeBoardGameColumns(function () use ($row, $seats, $game, $stored, $results) {
+        DB::table('games')->insert($row);
+        DB::table('game_seats')->insert($seats);
+
+        (require database_path('migrations/2026_12_15_141003_fill_in_game_seat_results.php'))->up();
+
+        expect($game->seats()->get()->map->only([...$results, 'left_early'])->all())->toEqual($stored);
     });
 });
 

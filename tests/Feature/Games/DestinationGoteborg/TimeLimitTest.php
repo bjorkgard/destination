@@ -6,10 +6,11 @@ use App\Games\DestinationGoteborg\Actions\Action;
 use App\Games\DestinationGoteborg\Bots\Bot;
 use App\Games\DestinationGoteborg\Bots\EasyBot;
 use App\Games\DestinationGoteborg\Bots\NormalBot;
+use App\Games\DestinationGoteborg\Jobs\EndTurnAtDeadline;
+use App\Games\DestinationGoteborg\Jobs\LetBotAct;
+use App\Games\DestinationGoteborg\MatchState;
 use App\Games\DestinationGoteborg\Phase;
 use App\Games\DestinationGoteborg\SeatView;
-use App\Jobs\EndTurnAtDeadline;
-use App\Jobs\LetBotAct;
 use App\Models\Game;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
@@ -43,7 +44,7 @@ beforeEach(function () {
     $this->startBotTurn = function (): Game {
         $game = ($this->startTurns)(['Anna'], ['normal']);
 
-        while (! $game->isBotsTurn()) {
+        while (! MatchState::isBotsTurn($game)) {
             $this->sendAction($game, $game->version, 0)->assertOk();
             $game->refresh();
         }
@@ -126,7 +127,7 @@ describe('deadlines', function () {
     it('is not cancelled by drawing a first card', function () {
         $game = ($this->startTurns)();
         $deadline = $game->deadline_at;
-        $seat = $game->state->activeSeat;
+        $seat = MatchState::of($game)->activeSeat;
         $this->actAsGuest($this->personToAct($game));
         $this->travel(60)->seconds();
 
@@ -136,8 +137,8 @@ describe('deadlines', function () {
             ->assertJsonPath('view.phase', 'choose_second_card');
         $this->letTimeRunOut($game);
 
-        expect($game->state->activeSeat)->toBe(1 - $seat)
-            ->and($game->state->seats[$seat]->cards)->toHaveCount(6)
+        expect(MatchState::of($game)->activeSeat)->toBe(1 - $seat)
+            ->and(MatchState::of($game)->seats[$seat]->cards)->toHaveCount(6)
             ->and($game->seats[$seat]->missed_turns)->toBe(1);
     });
 
@@ -170,13 +171,13 @@ describe('deadlines', function () {
 describe('when time runs out', function () {
     it('keeps the first two trips offered for those who have not chosen', function () {
         $game = $this->startRoom(['Anna', 'Bo', 'Cia']);
-        $offers = array_column($game->state->seats, 'offeredTrips');
+        $offers = array_column(MatchState::of($game)->seats, 'offeredTrips');
         $this->actAsGuest('Bo')->sendAction($game, $game->version, 3)->assertOk();
 
         $this->letTimeRunOut($game);
 
-        $kept = array_column($game->state->seats, 'trips');
-        expect($game->state->phase)->toBe(Phase::ChooseAction)
+        $kept = array_column(MatchState::of($game)->seats, 'trips');
+        expect(MatchState::of($game)->phase)->toBe(Phase::ChooseAction)
             ->and($kept[0])->toEqualCanonicalizing(array_slice($offers[0], 0, 2))
             ->and($kept[1])->toEqualCanonicalizing($offers[1])
             ->and($kept[2])->toEqualCanonicalizing(array_slice($offers[2], 0, 2))
@@ -186,13 +187,13 @@ describe('when time runs out', function () {
 
     it('plays a whole turn for a person who has not acted', function () {
         $game = ($this->startTurns)();
-        $seat = $game->state->activeSeat;
+        $seat = MatchState::of($game)->activeSeat;
         $version = $game->version;
 
         $this->letTimeRunOut($game);
 
         expect($game->version)->toBe($version + 1)
-            ->and($game->state->activeSeat)->toBe(1 - $seat)
+            ->and(MatchState::of($game)->activeSeat)->toBe(1 - $seat)
             ->and($game->events()->where('version', $game->version)->where('public->seat', $seat)->exists())->toBeTrue()
             ->and($game->seats[$seat]->missed_turns)->toBe(1)
             ->and($game->seats[$seat]->held_by_bot)->toBeFalse();
@@ -200,17 +201,17 @@ describe('when time runs out', function () {
 
     it('keeps the cheapest of the trips that a person drew', function () {
         $game = ($this->startTurns)();
-        $seat = $game->state->activeSeat;
+        $seat = MatchState::of($game)->activeSeat;
         $this->actAsGuest($this->personToAct($game));
         $this->sendAction($game, $game->version, actionOfKind($this, $game, 'draw_trips'))->assertOk();
         // Without routes, t14 takes the fewest cars. A Normal bot would keep t36 as well.
-        $game->refresh()->state = $game->state->withSeat($seat, trips: [], offeredTrips: ['t34', 't14', 't36']);
+        MatchState::put($game->refresh(), MatchState::of($game)->withSeat($seat, trips: [], offeredTrips: ['t34', 't14', 't36']));
         $game->save();
 
         $this->letTimeRunOut($game);
 
-        expect($game->state->seats[$seat]->trips)->toBe(['t14'])
-            ->and($game->state->activeSeat)->toBe(1 - $seat);
+        expect(MatchState::of($game)->seats[$seat]->trips)->toBe(['t14'])
+            ->and(MatchState::of($game)->activeSeat)->toBe(1 - $seat);
     });
 });
 
@@ -221,7 +222,7 @@ describe('missed turns', function () {
         ($this->missTwoTurnsEach)($game);
 
         expect($game->seats->pluck('held_by_bot')->all())->toBe([true, true])
-            ->and($game->isBotsTurn())->toBeTrue()
+            ->and(MatchState::isBotsTurn($game))->toBeTrue()
             ->and($game->botLevels())->toBe([0 => BotLevel::Normal, 1 => BotLevel::Normal]);
         $this->actAsGuest('Anna')->getJson(route('games.state.show', $game))
             ->assertJsonPath('missedTurns', 2)
@@ -231,11 +232,11 @@ describe('missed turns', function () {
 
     it('starts counting again after a move', function () {
         $game = ($this->startTurns)();
-        $seat = $game->state->activeSeat;
+        $seat = MatchState::of($game)->activeSeat;
         $person = $this->personToAct($game);
         $this->letTimeRunOut($game);
         $this->letTimeRunOut($game);
-        expect($game->state->activeSeat)->toBe($seat);
+        expect(MatchState::of($game)->activeSeat)->toBe($seat);
 
         $this->actAsGuest($person)->getJson(route('games.state.show', $game))->assertJsonPath('missedTurns', 1);
         $this->sendAction($game, $game->version, actionOfKind($this, $game, 'draw_blind'))->assertJsonPath('missedTurns', 0);
@@ -251,7 +252,7 @@ describe('taking a seat back', function () {
     it('lets a bot finish the turn and the person play the next one', function () {
         $game = ($this->startTurns)();
         ($this->missTwoTurnsEach)($game);
-        $seat = $game->state->activeSeat;
+        $seat = MatchState::of($game)->activeSeat;
         $version = $game->version;
         $this->actAsGuest($this->personToAct($game));
 
@@ -266,7 +267,7 @@ describe('taking a seat back', function () {
         $this->sendAction($game, $version + 1, 0)->assertUnprocessable();
 
         $this->letBotsPlay($game);
-        expect($game->state->activeSeat)->toBe($seat)
+        expect(MatchState::of($game)->activeSeat)->toBe($seat)
             ->and($game->deadline_at)->toEqual(now()->addSeconds(90));
         $this->sendAction($game, $game->version, 0)->assertOk();
     });
@@ -274,13 +275,13 @@ describe('taking a seat back', function () {
     it('lets a Normal bot finish the turn', function () {
         $game = ($this->startTurns)();
         ($this->missTwoTurnsEach)($game);
-        $seat = $game->state->activeSeat;
+        $seat = MatchState::of($game)->activeSeat;
         $this->actAsGuest($this->personToAct($game))->postJson(route('games.seat.store', $game))->assertOk();
         $this->app->bind(EasyBot::class, fn () => throw new LogicException('An Easy bot played for a person.'));
 
         $this->letBotsPlay($game);
 
-        expect($game->state->activeSeat)->toBe($seat);
+        expect(MatchState::of($game)->activeSeat)->toBe($seat);
     });
 
     it('changes nothing for a person who has their seat', function () {
@@ -323,11 +324,11 @@ describe('the sweep', function () {
 
         $this->travel(14)->seconds();
         $this->artisan('game:play-overdue');
-        expect($game->refresh()->isBotsTurn())->toBeTrue();
+        expect(MatchState::isBotsTurn($game->refresh()))->toBeTrue();
 
         $this->travel(1)->seconds();
         $this->artisan('game:play-overdue');
-        expect($game->refresh()->isBotsTurn())->toBeFalse();
+        expect(MatchState::isBotsTurn($game->refresh()))->toBeFalse();
     });
 
     it('brings a game to its end when every job is lost', function () {
@@ -340,7 +341,7 @@ describe('the sweep', function () {
             $game->refresh();
         }
 
-        expect($game->state->phase)->toBe(Phase::Finished)
+        expect(MatchState::of($game)->phase)->toBe(Phase::Finished)
             ->and($game->deadline_at)->toBeNull();
     });
 
@@ -361,7 +362,7 @@ describe('the sweep', function () {
         });
         $this->travel(2)->minutes();
 
-        $this->artisan('game:play-overdue')->assertSuccessful();
+        $this->artisan('game:play-overdue')->expectsOutputToContain('1 skipped: ')->assertFailed();
 
         Exceptions::assertReported(fn (RuntimeException $exception) => $exception->getMessage() === 'The bot failed.');
         expect(array_sum(array_map(fn (Game $game) => $game->refresh()->version, $games)))->toBe(array_sum($versions) + 1);

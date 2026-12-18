@@ -14,6 +14,7 @@ final readonly class StartGame
         private GameMap $map,
         private RunBots $runBots,
         private DestinationGoteborg $manifest,
+        private AdvanceMatch $advanceMatch,
     ) {}
 
     /**
@@ -25,7 +26,7 @@ final readonly class StartGame
         $game->board_game_version = $this->manifest->version();
         $game->seed = bin2hex(random_bytes(32));
 
-        $game->advance($this->runBots->handle(
+        $this->advanceMatch->handle($game, $this->runBots->handle(
             $this->engine->start($game->seats->count(), $game->seed),
             $game->botLevels(),
         ));

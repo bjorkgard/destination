@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Games\DestinationGoteborg;
 
+use App\Games\DestinationGoteborg\MatchState;
 use App\Models\Game;
 use ArrayObject;
 use Illuminate\Broadcasting\Broadcasters\NullBroadcaster;
@@ -123,7 +124,7 @@ trait PlaysGames
      */
     protected function letBotsPlay(Game $game): void
     {
-        while ($game->refresh()->isBotsTurn()) {
+        while (MatchState::isBotsTurn($game->refresh())) {
             $this->travel(2)->seconds();
             expect($this->runDueJobs())->toBeGreaterThan(0);
         }
@@ -172,7 +173,7 @@ trait PlaysGames
      */
     protected function personToAct(Game $game): string
     {
-        return $game->seats[$game->state->seatToAct()]->name;
+        return $game->seats[MatchState::of($game)->seatToAct()]->name;
     }
 
     /**

@@ -1,10 +1,12 @@
 <?php
 
 use App\Enums\GameStatus;
+use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Models\Game;
 use App\Models\ReleasedHandle;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Tests\Fixtures\Games\CounterGame;
 
 test('profile page is displayed', function () {
     $user = User::factory()->create();
@@ -185,6 +187,21 @@ test('a deleted account leaves the lobbies it sat in as if it had left, and keep
     expect($lobby->seats()->get()->map->only(['name', 'seat', 'is_host'])->all())->toBe([['name' => 'Anna', 'seat' => 0, 'is_host' => true]])
         ->and(Game::query()->find($alone->id))->toBeNull()
         ->and($playing->seats()->sole())->name->toBe('Former player')->user_id->toBeNull();
+});
+
+test('a deleted account leaves the lobbies of any game, also of a game that is not registered', function () {
+    config(['games.manifests' => [DestinationGoteborg::class, CounterGame::class]]);
+    $user = User::factory()->create(['handle' => 'Borta']);
+    $lobbies = [CounterGame::createMatch(GameStatus::Lobby), CounterGame::createMatch(GameStatus::Lobby, ['board_game_key' => 'gone-game'])];
+    foreach ($lobbies as $lobby) {
+        $lobby->seats[0]->update(['user_id' => $user->id, 'is_host' => true]);
+    }
+
+    $this->actingAs($user)->delete(route('profile.destroy'), ['password' => 'password'])->assertSessionHasNoErrors();
+
+    foreach ($lobbies as $lobby) {
+        expect($lobby->seats()->get()->map->only(['name', 'seat', 'is_host'])->all())->toBe([['name' => 'Bo', 'seat' => 0, 'is_host' => true]]);
+    }
 });
 
 test('correct password must be provided to delete account', function () {
