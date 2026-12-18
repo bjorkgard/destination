@@ -11,7 +11,7 @@ Game Room hosts many board games. Adding a game must be a self-contained, repeat
     - `resources/js/games/<slug>/` (pages, components, art)
     - `resources/games/<slug>/` (maps, data files)
     - `tests/Feature/Games/<StudlyName>/` and `tests/Unit/Games/<StudlyName>/`
-2. **Every game has a manifest** that implements the platform's game-manifest contract: key, slug, name, short description (one sentence, translated), version, beta flag, min/max players, the avatars it contributes, and its routes file. The manifest is the source of truth. The sync command creates or updates it in the `board_games` table, which adds `created_at` and `updated_at`. To add a game:
+2. **Every game has a manifest** that implements the platform's game-manifest contract: key, slug, name, short description (one sentence, translated), version, beta flag, min/max players, the avatars it contributes, its routes file and its match rules (see Match rules below). The manifest is the source of truth. The sync command creates or updates it in the `board_games` table, which adds `created_at` and `updated_at`. To add a game:
     - Write the manifest class (reference: `tests/Fixtures/Games/ExampleGame.php`).
     - Add its class to `manifests` in `config/games.php`.
     - Add the English description to `lang/sv.json` with its Swedish translation. Changing the English description changes that key.
