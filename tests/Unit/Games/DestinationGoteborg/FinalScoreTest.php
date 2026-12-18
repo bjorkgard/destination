@@ -6,7 +6,7 @@ use App\Games\DestinationGoteborg\Scoring\FinalScore;
 use App\Games\DestinationGoteborg\Scoring\SeatResult;
 use App\Games\DestinationGoteborg\State\SeatState;
 use App\Games\DestinationGoteborg\VehicleType;
-use Tests\Unit\Game\GameFixture;
+use Tests\Unit\Games\DestinationGoteborg\GameFixture;
 
 /**
  * @param  list<SeatState>  $seats

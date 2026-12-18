@@ -10,7 +10,7 @@ use App\Games\DestinationGoteborg\GameEvent;
 use App\Games\DestinationGoteborg\IllegalAction;
 use App\Games\DestinationGoteborg\Phase;
 use App\Games\DestinationGoteborg\VehicleType;
-use Tests\Unit\Game\GameFixture;
+use Tests\Unit\Games\DestinationGoteborg\GameFixture;
 
 it('keeps all 110 cards in play through 500 random actions', function () {
     $actions = 0;

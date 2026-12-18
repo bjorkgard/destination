@@ -7,7 +7,7 @@ use App\Games\DestinationGoteborg\Map\Trip;
 use App\Games\DestinationGoteborg\VehicleType;
 
 beforeEach(function () {
-    $this->map = GameMap::fromFile(__DIR__.'/../../../resources/maps/goteborg.json');
+    $this->map = GameMap::fromFile(__DIR__.'/../../../../resources/maps/goteborg.json');
 });
 
 it('has a playable size', function () {

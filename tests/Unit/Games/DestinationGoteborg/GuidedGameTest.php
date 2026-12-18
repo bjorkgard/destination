@@ -13,7 +13,7 @@ use App\Games\DestinationGoteborg\Transition;
 use App\Games\DestinationGoteborg\VehicleType;
 
 beforeEach(function () {
-    $this->map = GameMap::fromFile(__DIR__.'/../../../resources/maps/goteborg.json');
+    $this->map = GameMap::fromFile(__DIR__.'/../../../../resources/maps/goteborg.json');
     $this->guide = new GuidedGame(new Engine($this->map), $this->map);
 });
 

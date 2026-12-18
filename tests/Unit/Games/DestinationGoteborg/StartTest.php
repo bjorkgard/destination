@@ -6,7 +6,7 @@ use App\Games\DestinationGoteborg\IllegalAction;
 use App\Games\DestinationGoteborg\Map\GameMap;
 use App\Games\DestinationGoteborg\Phase;
 use App\Games\DestinationGoteborg\State\SeatState;
-use Tests\Unit\Game\GameFixture;
+use Tests\Unit\Games\DestinationGoteborg\GameFixture;
 
 it('gives an identical state for the same seed and a different one for another seed', function () {
     $engine = GameFixture::engine();

@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Games;
+namespace Tests\Feature\Games\DestinationGoteborg;
 
 use App\Models\Game;
 use ArrayObject;

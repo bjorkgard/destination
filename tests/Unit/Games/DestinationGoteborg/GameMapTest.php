@@ -3,7 +3,7 @@
 use App\Games\DestinationGoteborg\Map\GameMap;
 use App\Games\DestinationGoteborg\Map\Route;
 use App\Games\DestinationGoteborg\VehicleType;
-use Tests\Unit\Game\GameFixture;
+use Tests\Unit\Games\DestinationGoteborg\GameFixture;
 
 it('finds a station, route and trip by ID', function () {
     $map = GameFixture::miniMap();

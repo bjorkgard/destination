@@ -5,7 +5,7 @@ use App\Games\DestinationGoteborg\Actions\DrawBlind;
 use App\Games\DestinationGoteborg\Actions\Pass;
 use App\Games\DestinationGoteborg\Phase;
 use App\Games\DestinationGoteborg\VehicleType;
-use Tests\Unit\Game\GameFixture;
+use Tests\Unit\Games\DestinationGoteborg\GameFixture;
 
 it('gives every seat exactly one more turn after a seat falls below 3 cars', function () {
     $engine = GameFixture::engine();

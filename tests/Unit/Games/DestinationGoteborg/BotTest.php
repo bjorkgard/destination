@@ -18,7 +18,7 @@ use App\Games\DestinationGoteborg\State\GameState;
 use App\Games\DestinationGoteborg\VehicleType;
 use Random\Engine\Xoshiro256StarStar;
 use Random\Randomizer;
-use Tests\Unit\Game\GameFixture;
+use Tests\Unit\Games\DestinationGoteborg\GameFixture;
 
 /**
  * Let seat 0 choose on the mini map.
@@ -49,7 +49,7 @@ function easyChoices(GameState $state): array
 
 it('always returns one of the given legal actions over 20 full games', function (string $botClass) {
     $bot = new $botClass;
-    $map = GameMap::fromFile(__DIR__.'/../../../resources/maps/goteborg.json');
+    $map = GameMap::fromFile(__DIR__.'/../../../../resources/maps/goteborg.json');
     $engine = new Engine($map);
     $random = new Randomizer(new Xoshiro256StarStar(hash('sha256', 'full games', true)));
 

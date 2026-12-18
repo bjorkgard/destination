@@ -9,7 +9,7 @@ use App\Games\DestinationGoteborg\Phase;
 use App\Games\DestinationGoteborg\SeatView;
 use App\Games\DestinationGoteborg\State\GameState;
 use App\Games\DestinationGoteborg\VehicleType;
-use Tests\Unit\Game\GameFixture;
+use Tests\Unit\Games\DestinationGoteborg\GameFixture;
 
 /**
  * Seat 0 is the viewer. Every secret it must not see has a marker: the seed, the types ferry, bike and 8,

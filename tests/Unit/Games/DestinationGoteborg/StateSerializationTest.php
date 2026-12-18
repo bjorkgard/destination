@@ -2,7 +2,7 @@
 
 use App\Games\DestinationGoteborg\Phase;
 use App\Games\DestinationGoteborg\State\GameState;
-use Tests\Unit\Game\GameFixture;
+use Tests\Unit\Games\DestinationGoteborg\GameFixture;
 
 it('restores an equal state from JSON in every phase', function () {
     $phases = [];

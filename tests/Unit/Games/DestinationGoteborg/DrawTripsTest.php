@@ -3,7 +3,7 @@
 use App\Games\DestinationGoteborg\Actions\DrawTrips;
 use App\Games\DestinationGoteborg\Actions\KeepTrips;
 use App\Games\DestinationGoteborg\Phase;
-use Tests\Unit\Game\GameFixture;
+use Tests\Unit\Games\DestinationGoteborg\GameFixture;
 
 it('offers three trips and puts the returned ones under the trip deck', function () {
     $engine = GameFixture::engine();

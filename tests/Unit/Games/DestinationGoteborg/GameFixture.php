@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Unit\Game;
+namespace Tests\Unit\Games\DestinationGoteborg;
 
 use App\Games\DestinationGoteborg\Actions\Action;
 use App\Games\DestinationGoteborg\Actions\ClaimRoute;
@@ -18,7 +18,7 @@ use RuntimeException;
 
 final class GameFixture
 {
-    public const string MINI_MAP = __DIR__.'/../../Fixtures/maps/mini.json';
+    public const string MINI_MAP = __DIR__.'/../../../Fixtures/maps/mini.json';
 
     /**
      * @return array<string, mixed>

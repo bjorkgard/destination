@@ -4,8 +4,8 @@ use App\Games\DestinationGoteborg\Map\GameMap;
 use App\Games\DestinationGoteborg\Map\Station;
 
 beforeEach(function () {
-    $this->map = GameMap::fromFile(__DIR__.'/../../../resources/maps/goteborg.json');
-    $this->geometry = json_decode(file_get_contents(__DIR__.'/../../../resources/maps/goteborg-geometry.json'), true, flags: JSON_THROW_ON_ERROR);
+    $this->map = GameMap::fromFile(__DIR__.'/../../../../resources/maps/goteborg.json');
+    $this->geometry = json_decode(file_get_contents(__DIR__.'/../../../../resources/maps/goteborg-geometry.json'), true, flags: JSON_THROW_ON_ERROR);
 });
 
 it('belongs to the same map version', function () {
@@ -33,7 +33,7 @@ it('draws every playable route from its first station to its second', function (
 });
 
 it('keeps tram and ferry lines on the track, joined at the track point nearest each station', function () {
-    $tracks = json_decode(file_get_contents(__DIR__.'/../../Fixtures/maps/goteborg-tracks.json'), true, flags: JSON_THROW_ON_ERROR);
+    $tracks = json_decode(file_get_contents(__DIR__.'/../../../Fixtures/maps/goteborg-tracks.json'), true, flags: JSON_THROW_ON_ERROR);
 
     /**
      * Metres from a point to the nearest track of the kind, flat-earth.

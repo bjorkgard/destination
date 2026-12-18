@@ -15,7 +15,7 @@ use App\Games\DestinationGoteborg\Simulation\SimulationReport;
 use App\Games\DestinationGoteborg\Simulation\Simulator;
 use Illuminate\Console\Command;
 use Random\Randomizer;
-use Tests\Unit\Game\GameFixture;
+use Tests\Unit\Games\DestinationGoteborg\GameFixture;
 
 function goteborgSimulator(): Simulator
 {
