@@ -60,7 +60,7 @@ Design record: `docs/designs/game-room-platform.md`.
     - Platform files that still import the module are listed in an allowlist test, each with a reason. A second test fails when more than one non-beta game is registered, until T09, T12 and T22 are done.
     - Keep game logic unchanged. Done when: the full test suite passes with only moved namespaces and paths, and a golden test shows that `php artisan game:simulate --seed=1 --games=8` and a per-step state trace are unchanged.
     - Deploy: run `config:cache`, `route:cache`, `migrate --force`, `games:sync`, then `queue:restart` (workers still hold the old class map); after deploy, check that `destination-goteborg` is the only active game.
-- [ ] **T09 English, namespaced routes** [#10](https://github.com/bjorkgard/destination/issues/10)
+- [x] **T09 English, namespaced routes** [#10](https://github.com/bjorkgard/destination/issues/10)
       Blocked by: T08.
     - Platform: `/lobby`, `/players/{handle}`, `/flights/{flight}`, `/city/positions`, `/site-password`, `/language`, `/privacy`, `/terms`, `/credits`.
     - Game: `/games/destination-goteborg` (front page), `/games/destination-goteborg/how-to-play`, `/games/destination-goteborg/play` (new solo game), `/games/destination-goteborg/rooms`, `/rooms/{room:code}`, `/rooms/{room:code}/seats`, `/seats/{seat}`, `/rooms/{room:code}/start`, `/games/destination-goteborg/matches/{game}` plus `/state`, `/actions`, `/seat`, `/flight`, `/flight/register`. Route names follow, for example `destination-goteborg.rooms.show`.
@@ -68,6 +68,10 @@ Design record: `docs/designs/game-room-platform.md`.
     - 301 redirects from the old shareable URIs: `spelare/{handle}`, `flyg/{flight}`, `spel/rum/{code}`, `spel/{game}`.
     - Regenerate Wayfinder, update every link, update tests. Done when: `php artisan route:list --except-vendor` shows no Swedish segment, and redirect tests pass.
     - Loading a game's routes file from its manifest tolerates a bad manifest class-string: log it and skip that game, never fail the whole app boot (deferred from the T07 and T08 reviews).
+    - Done in PR #51 (v0.4.0.0). Shared flights live at `/games/destination-goteborg/flights/{flight}`, inside the game's prefix, not at the root. `/lobby` and the `/games/destination-goteborg` front page stay with T20 and T21.
+    - Ten GET-only 301 redirects: the four above plus `spel`, `spel/rum`, `spel/sa-spelar-du`, `integritet`, `villkor` and `kallor`. An old POST gets 405.
+    - The old Nginx check path `losenord/kontroll` stays one release as `site-password.check-legacy`, beside `/site-password/check`; remove it once Nginx asks the new path.
+    - Allowed Swedish segments in `route:list`: the redirect routes and `site-password.check-legacy` only (the denylist test exempts exactly these).
 - [ ] **T10 Version-bump guard, changelog and adding-a-game guide** [#11](https://github.com/bjorkgard/destination/issues/11)
       Blocked by: T08.
     - CI step: if a pull request changes files in a game module, it fails unless that game's manifest version increased and its `CHANGELOG.md` has an entry.
