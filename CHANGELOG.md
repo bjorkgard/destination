@@ -2,6 +2,20 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.4.0.0] - 2026-12-19
+
+### Changed
+
+- **Every address is in English.** Platform pages now live at `/players/{handle}`, `/privacy`, `/terms`, `/credits`, `/site-password`, `/language` and `/city/positions`.
+- **Destination Göteborg has its own address space.** Its pages live under `/games/destination-goteborg/`: `how-to-play`, `play`, `rooms`, `rooms/{code}`, `matches/{match}` and `flights/{flight}`. The game's routes now come from its own module, loaded from its manifest. Destination Göteborg is now version 1.1.0.
+- **Old shared links keep working.** Ten old Swedish addresses, among them player pages, shared flights, room invites and match links, redirect permanently to their new pages. A form sent to an old address gets an error instead of being lost silently.
+- **A broken game no longer stops the site.** A game whose manifest cannot be loaded is logged and skipped, and `games:sync` rejects a deploy where a game's routes file is missing.
+
+### For operators
+
+- Point the Nginx `auth_request` at `/site-password/check`. The old `/losenord/kontroll` keeps answering for this release.
+- Run `games:sync` before `route:cache` in the deploy script, and deploy when no match is in progress: open match pages call the old match addresses, which have no redirect.
+
 ## [0.3.1.0] - 2026-12-18
 
 ### Changed
