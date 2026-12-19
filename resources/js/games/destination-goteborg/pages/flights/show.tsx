@@ -17,8 +17,8 @@ import { useVisit } from '@/hooks/use-visit';
 import type { Flight } from '@/lib/city/flight';
 import { t, tc } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { destroy } from '@/routes/flights';
-import { create } from '@/routes/games';
+import { destroy } from '@/routes/destination-goteborg/flights';
+import { create } from '@/routes/destination-goteborg/play';
 import type { ProfileMap } from '@/types/profile';
 
 /**

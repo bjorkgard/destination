@@ -29,7 +29,7 @@ class RoomSeatController extends Controller
             $addBot->handle($room, $bot);
         }
 
-        return to_route('rooms.show', $room);
+        return to_route('destination-goteborg.rooms.show', $room);
     }
 
     /**
@@ -47,7 +47,7 @@ class RoomSeatController extends Controller
         }
 
         return $removed?->isOf(IdentifyGuest::hash($request), $request->user()) && $room->seats()->whereKey($removed->id)->doesntExist()
-            ? to_route('rooms.create')
-            : to_route('rooms.show', $room);
+            ? to_route('destination-goteborg.rooms.create')
+            : to_route('destination-goteborg.rooms.show', $room);
     }
 }

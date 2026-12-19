@@ -37,7 +37,7 @@ class RoomController extends Controller
      */
     public function store(StoreRoomRequest $request, CreateRoom $createRoom): RedirectResponse
     {
-        return to_route('rooms.show', $createRoom->handle($request->validated('name'), IdentifyGuest::hash($request), $request->user()));
+        return to_route('destination-goteborg.rooms.show', $createRoom->handle($request->validated('name'), IdentifyGuest::hash($request), $request->user()));
     }
 
     /**
@@ -46,7 +46,7 @@ class RoomController extends Controller
     public function show(Request $request, Game $room): Response|RedirectResponse
     {
         if (Gate::allows('play', $room)) {
-            return to_route('games.show', $room);
+            return to_route('destination-goteborg.matches.show', $room);
         }
 
         $status = match (true) {
@@ -112,7 +112,7 @@ class RoomController extends Controller
         $startRoom->handle($room);
 
         // That page knows what to show if the room could not be started.
-        return to_route('rooms.show', $room);
+        return to_route('destination-goteborg.rooms.show', $room);
     }
 
     private function suggestedName(?Game $room = null): string

@@ -26,7 +26,7 @@ it('plays a legal action and the bots until the person acts again', function () 
     $keptTrips = MatchState::of($game)->seats[0]->offeredTrips;
     sort($keptTrips);
     $keepAll = array_find_key(
-        $this->get(route('games.show', $game))->inertiaProps('game.legalActions'),
+        $this->get(route('destination-goteborg.matches.show', $game))->inertiaProps('game.legalActions'),
         fn (array $action) => count($action['tripIds']) === 3,
     );
 
@@ -69,7 +69,7 @@ it('returns 422 for an action outside the list and changes nothing', function (m
     $game = $this->startGame('easy');
     $before = storedGame($game);
 
-    $this->postJson(route('games.actions.store', $game), ['version' => 1, 'action' => $action])
+    $this->postJson(route('destination-goteborg.matches.actions.store', $game), ['version' => 1, 'action' => $action])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('action');
 

@@ -37,8 +37,8 @@ test('registration says that creating an account accepts the terms and the priva
     $page = File::get(resource_path('js/pages/auth/register.tsx'));
 
     expect($page)->toMatch("#'By creating an account, you accept the terms and the privacy notice\\.',\\s*\\)\\}\\{' '\\}\\s*<TextLink href=\\{terms\\(\\)\\}[^>]*>\\s*\\{t\\('Terms'\\)\\}\\s*</TextLink>\\s*\\{' · '\\}\\s*<TextLink href=\\{privacy\\(\\)\\}#")
-        ->and(route('legal.terms', absolute: false))->toBe('/villkor')
-        ->and(route('legal.privacy', absolute: false))->toBe('/integritet');
+        ->and(route('legal.terms', absolute: false))->toBe('/terms')
+        ->and(route('legal.privacy', absolute: false))->toBe('/privacy');
 });
 
 test('new users can register', function () {

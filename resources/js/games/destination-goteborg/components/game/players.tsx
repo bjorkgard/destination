@@ -12,8 +12,8 @@ import { LeaveGame } from '@/games/destination-goteborg/components/game/leave-ga
 import { LanguageSwitch } from '@/components/language-switch';
 import { describeEvent, isChoosing, scoreOf } from '@/lib/game';
 import { cn } from '@/lib/utils';
-import { create } from '@/routes/games';
-import { create as createRoom } from '@/routes/rooms';
+import { create } from '@/routes/destination-goteborg/play';
+import { create as createRoom } from '@/routes/destination-goteborg/rooms';
 import type { GameData, GameMap, Rules } from '@/types/game';
 import { t, tc } from '@/lib/i18n';
 

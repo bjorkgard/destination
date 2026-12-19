@@ -22,7 +22,7 @@ it('lets everyone in while the password is empty', function (?string $empty) {
     config(['site.password' => $empty]);
 
     $this->get(route('home'))->assertOk()->assertHeaderMissing('X-Robots-Tag');
-    $this->get(route('rooms.create'))->assertOk();
+    $this->get(route('destination-goteborg.rooms.create'))->assertOk();
     $this->get(route('site-password.show'))->assertRedirect(route('home'));
 })->with([[''], [null]]);
 
@@ -30,21 +30,21 @@ it('sends every page and action to the password page', function (string $method,
     $this->call($method, $uri)->assertRedirect(route('site-password.show'));
 })->with([
     ['GET', '/'],
-    ['GET', '/spel'],
-    ['GET', '/spel/rum'],
-    ['GET', '/spel/rum/ABC234'],
+    ['GET', '/games/destination-goteborg/play'],
+    ['GET', '/games/destination-goteborg/rooms'],
+    ['GET', '/games/destination-goteborg/rooms/ABC234'],
     ['GET', '/login'],
     ['GET', '/dashboard'],
-    ['POST', '/spel'],
-    ['POST', '/spel/rum'],
-    ['GET', '/spel/1/lage'],
-    ['POST', '/spel/1/actions'],
-    ['POST', '/spel/1/plats'],
-    ['DELETE', '/spel/1/plats'],
+    ['POST', '/games/destination-goteborg/play'],
+    ['POST', '/games/destination-goteborg/rooms'],
+    ['GET', '/games/destination-goteborg/matches/1/state'],
+    ['POST', '/games/destination-goteborg/matches/1/actions'],
+    ['POST', '/games/destination-goteborg/matches/1/seat'],
+    ['DELETE', '/games/destination-goteborg/matches/1/seat'],
 ]);
 
 it('answers a request for JSON with 401', function () {
-    $this->getJson('/spel/1/lage')->assertUnauthorized();
+    $this->getJson('/games/destination-goteborg/matches/1/state')->assertUnauthorized();
 });
 
 it('leaves the health check open', function () {
@@ -58,8 +58,8 @@ it('shows the password page, and says not to index it', function () {
 });
 
 it('says not to index any answer while the gate is on', function () {
-    $this->get('/spel')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
-    $this->withCredentials()->withCookie('site_access', siteAccessCookie())->get('/spel')->assertOk()
+    $this->get('/games/destination-goteborg/play')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    $this->withCredentials()->withCookie('site_access', siteAccessCookie())->get('/games/destination-goteborg/play')->assertOk()
         ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
 });
 
@@ -83,65 +83,65 @@ it('lets the right password in for 30 days', function () {
         ->and($sent->isHttpOnly())->toBeTrue()
         ->and($sent->getExpiresTime())->toBe(now()->addDays(30)->getTimestamp());
 
-    $this->withCredentials()->withCookie('site_access', $cookie->getValue())->get('/spel')->assertOk();
+    $this->withCredentials()->withCookie('site_access', $cookie->getValue())->get('/games/destination-goteborg/play')->assertOk();
 });
 
 it('refuses a cookie older than 30 days, and one from the future', function () {
     $this->freezeTime();
 
     $this->withCredentials()->withCookie('site_access', siteAccessCookie(issuedAt: now()->subDays(30)->subSecond()->getTimestamp()))
-        ->get('/spel')->assertRedirect(route('site-password.show'));
+        ->get('/games/destination-goteborg/play')->assertRedirect(route('site-password.show'));
     $this->withCredentials()->withCookie('site_access', siteAccessCookie(issuedAt: now()->addMinute()->getTimestamp()))
-        ->get('/spel')->assertRedirect(route('site-password.show'));
+        ->get('/games/destination-goteborg/play')->assertRedirect(route('site-password.show'));
     $this->withCredentials()->withCookie('site_access', siteAccessCookie(issuedAt: now()->subDays(29)->getTimestamp()))
-        ->get('/spel')->assertOk();
+        ->get('/games/destination-goteborg/play')->assertOk();
     // The time cannot be changed without the password.
     $this->withCredentials()->withCookie('site_access', time().'.'.hash_hmac('sha256', 'x', config('app.key')))
-        ->get('/spel')->assertRedirect(route('site-password.show'));
+        ->get('/games/destination-goteborg/play')->assertRedirect(route('site-password.show'));
 });
 
 it('says not to index a 401 or a 404 either', function () {
-    $this->getJson('/spel/1/lage')->assertUnauthorized()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    $this->getJson('/games/destination-goteborg/matches/1/state')->assertUnauthorized()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     $this->withCredentials()->withCookie('site_access', siteAccessCookie())->get('/nowhere')->assertNotFound()
         ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
 });
 
 it('lands on the address that was asked for', function () {
-    $this->get('/spel/rum/ABC234')->assertRedirect(route('site-password.show'));
+    $this->get('/games/destination-goteborg/rooms/ABC234')->assertRedirect(route('site-password.show'));
 
-    $this->post(route('site-password.store'), ['password' => 'secret'])->assertRedirect(url('/spel/rum/ABC234'));
+    $this->post(route('site-password.store'), ['password' => 'secret'])->assertRedirect(url('/games/destination-goteborg/rooms/ABC234'));
 });
 
 it('does not take an action or a state request as the address to land on', function () {
-    $this->post('/spel/rum');
-    $this->getJson('/spel/1/lage');
+    $this->post('/games/destination-goteborg/rooms');
+    $this->getJson('/games/destination-goteborg/matches/1/state');
 
     $this->post(route('site-password.store'), ['password' => 'secret'])->assertRedirect(route('home'));
 });
 
 it('lands on the page that an action came from', function () {
-    $this->delete('/spel/1/plats', headers: ['Referer' => url('/spel/1')]);
+    $this->delete('/games/destination-goteborg/matches/1/seat', headers: ['Referer' => url('/games/destination-goteborg/matches/1')]);
 
-    $this->post(route('site-password.store'), ['password' => 'secret'])->assertRedirect(url('/spel/1'));
+    $this->post(route('site-password.store'), ['password' => 'secret'])->assertRedirect(url('/games/destination-goteborg/matches/1'));
 });
 
 it('does not land on another site that an action came from', function (string $referer) {
-    $this->post('/spel/rum', headers: ['Referer' => $referer]);
+    $this->post('/games/destination-goteborg/rooms', headers: ['Referer' => $referer]);
 
     $this->post(route('site-password.store'), ['password' => 'secret'])->assertRedirect(route('home'));
 })->with([
-    'another host' => ['https://example.com/spel/rum/ABC234'],
-    'a host that starts the same' => ['http://localhost.example.com/spel'],
-    'another port' => ['http://localhost:8080/spel'],
-    'not an address' => ['spel/rum'],
+    'another host' => ['https://example.com/games/destination-goteborg/rooms/ABC234'],
+    'a host that starts the same' => ['http://localhost.example.com/games/destination-goteborg/play'],
+    'another port' => ['http://localhost:8080/games/destination-goteborg/play'],
+    'not an address' => ['games/destination-goteborg/rooms'],
 ]);
 
 it('signs out everyone with the old password when the password changes', function () {
     config(['site.password' => 'changed']);
 
-    $this->withCredentials()->withCookie('site_access', siteAccessCookie())->get('/spel')
+    $this->withCredentials()->withCookie('site_access', siteAccessCookie())->get('/games/destination-goteborg/play')
         ->assertRedirect(route('site-password.show'));
-    $this->withCredentials()->withCookie('site_access', siteAccessCookie('changed'))->get('/spel')->assertOk();
+    $this->withCredentials()->withCookie('site_access', siteAccessCookie('changed'))->get('/games/destination-goteborg/play')->assertOk();
 });
 
 it('stops the sixth wrong try in a minute, even with the right password', function () {
@@ -191,3 +191,17 @@ it('lets every socket through while the password is empty', function () {
 
     expect($response->headers->getCookies())->toBeEmpty();
 });
+
+it('answers a socket at the old check address exactly as at the new one', function (?string $cookie, int $status) {
+    if ($cookie !== null) {
+        $this->withCredentials()->withCookie('site_access', $cookie);
+    }
+
+    expect(route('site-password.check-legacy', absolute: false))->toBe('/losenord/kontroll')
+        ->and(route('site-password.check', absolute: false))->toBe('/site-password/check');
+    $this->get('/losenord/kontroll')->assertStatus($status);
+    $this->get('/site-password/check')->assertStatus($status);
+})->with([
+    'with the password cookie' => [fn () => siteAccessCookie(), 204],
+    'without it' => [null, 401],
+]);

@@ -65,7 +65,7 @@ beforeEach(function () {
         try {
             $game = $this->startRoom(['Anna', 'Bo']);
             $this->keepStartingTrips($game, ['Anna', 'Bo']);
-            $actions = $this->actAsGuest($this->personToAct($game))->getJson(route('games.state.show', $game))->json('legalActions');
+            $actions = $this->actAsGuest($this->personToAct($game))->getJson(route('destination-goteborg.matches.state.show', $game))->json('legalActions');
             $this->sendAction($game, $game->version, array_search('draw_blind', array_column($actions, 'kind'), true))->assertOk();
 
             // The time is up now, so the deadline of the next turn is another one.

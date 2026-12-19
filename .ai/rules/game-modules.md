@@ -34,6 +34,14 @@ The manifest's `rules()` returns the game's `App\Games\Contracts\MatchRules`. Th
 
 Turn timing (deadlines, bot turns, the jobs that run them) lives in the module. Seats are platform: `App\Actions\Rooms\RemoveSeat` removes a lobby seat for any game and renumbers the rest 0..n-1. A game's Inertia pages are named `<slug>/pages/...` and live in `resources/js/games/<slug>/pages/`; no platform page may live under `resources/js/pages/*/pages/`. Deploy runs `php artisan games:sync`. The minimal example is `tests/Fixtures/Games/CounterRules.php`.
 
+## Routes
+
+- `routesFile()` returns the absolute path of the module's routes file, or null when the game has no routes. `routes/web.php` loads it inside the `web` middleware group, so it gets that group's middleware.
+- The routes file owns the `games/<slug>` URI prefix and the `<slug>.` name prefix: `Route::prefix('games/<slug>')->name('<slug>.')->group(...)`.
+- Controller-array actions only, so `route:cache` works.
+- A 301 redirect from an old address lives with the owner of its target: a redirect to a game page is in the game's routes file.
+- `games:sync` rejects a manifest whose routes file does not exist, so a game never loses its routes silently. Run it before `route:cache` on deploy.
+
 ## Current exceptions
 
 - **Platform imports are allowlisted for now.** Some platform files still import Destination Göteborg (`app/Games/DestinationGoteborg/`, the reference module). `tests/Feature/Games/ModuleBoundaryTest.php` lists them, each with a one-line reason, and fails on any other platform file under `app`, `bootstrap`, `config`, `routes` or `database` that names `App\Games\DestinationGoteborg`. The allowlist is provisional: removing an entry is always allowed, and adding one needs a reason and reviewer acceptance.

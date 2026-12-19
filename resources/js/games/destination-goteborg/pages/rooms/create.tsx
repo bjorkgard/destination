@@ -6,7 +6,7 @@ import { CardPage } from '@/components/rooms/card-page';
 import { FindRoomForm } from '@/games/destination-goteborg/components/rooms/find-room-form';
 import { GameTypeLinks } from '@/games/destination-goteborg/components/rooms/game-type-links';
 import { NameForm } from '@/games/destination-goteborg/components/rooms/name-form';
-import { store } from '@/routes/rooms';
+import { store } from '@/routes/destination-goteborg/rooms';
 import { t } from '@/lib/i18n';
 
 const createErrors = () => ({

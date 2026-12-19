@@ -41,7 +41,7 @@ class FlightController extends Controller
      */
     public function register(Game $game): RedirectResponse
     {
-        redirect()->setIntendedUrl(route('games.show', $game));
+        redirect()->setIntendedUrl(route('destination-goteborg.matches.show', $game));
 
         return to_route('register');
     }

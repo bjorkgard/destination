@@ -25,7 +25,7 @@ it('gives a browser a secret token for 90 days and stores only its hash', functi
     $this->freezeTime();
     $this->defaultCookies = [];
 
-    $response = $this->post(route('rooms.store'), ['name' => 'Anna'])->assertSessionHasNoErrors();
+    $response = $this->post(route('destination-goteborg.rooms.store'), ['name' => 'Anna'])->assertSessionHasNoErrors();
 
     $cookie = $response->getCookie('guest');
     $sent = $response->getCookie('guest', decrypt: false);
@@ -40,7 +40,7 @@ it('gives a browser a secret token for 90 days and stores only its hash', functi
 it('renews the token of a returning browser without changing it', function () {
     $this->freezeTime();
 
-    $response = $this->actAsGuest('Anna')->get(route('rooms.create'))->assertOk();
+    $response = $this->actAsGuest('Anna')->get(route('destination-goteborg.rooms.create'))->assertOk();
 
     expect($response->getCookie('guest'))
         ->getValue()->toBe($this->guestToken('Anna'))
@@ -48,7 +48,7 @@ it('renews the token of a returning browser without changing it', function () {
 });
 
 it('replaces a token that is not one of its own', function () {
-    $response = $this->withCookie('guest', 'guessed')->get(route('rooms.create'))->assertOk();
+    $response = $this->withCookie('guest', 'guessed')->get(route('destination-goteborg.rooms.create'))->assertOk();
 
     expect($response->getCookie('guest')->getValue())->toMatch('/^[0-9a-f]{64}$/');
 });
@@ -57,19 +57,19 @@ it('seats a person who is logged in under the handle, never the name of the acco
     $room = $this->createRoom(['Anna']);
 
     $this->actingAs(User::factory()->create(['name' => 'Account name', 'handle' => 'Bosse']));
-    assertRoomStatus($this->get(route('rooms.show', $room)), 'lobby');
-    $this->actAsGuest('Bo')->post(route('rooms.seats.store', $room))->assertSessionHasNoErrors();
+    assertRoomStatus($this->get(route('destination-goteborg.rooms.show', $room)), 'lobby');
+    $this->actAsGuest('Bo')->post(route('destination-goteborg.rooms.seats.store', $room))->assertSessionHasNoErrors();
 
     expect($room->refresh()->seats->pluck('name')->all())->toBe(['Anna', 'Bosse']);
 });
 
 it('creates a room with a code and the host in it', function () {
-    $this->get(route('rooms.create'))->assertOk();
+    $this->get(route('destination-goteborg.rooms.create'))->assertOk();
 
-    $response = $this->actAsGuest('Anna')->post(route('rooms.store'), ['name' => 'Anna']);
+    $response = $this->actAsGuest('Anna')->post(route('destination-goteborg.rooms.store'), ['name' => 'Anna']);
 
     $room = Game::query()->sole();
-    $response->assertRedirect("/spel/rum/{$room->code}");
+    $response->assertRedirect("/games/destination-goteborg/rooms/{$room->code}");
     expect($room)
         ->code->toMatch('/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/')
         ->state->toBeNull()
@@ -81,7 +81,7 @@ it('shows the lobby to those in it and a form with a free name to others', funct
     $room = $this->createRoom(['Anna', 'Bo'], ['easy']);
     $bot = $room->seats[1];
 
-    $response = $this->actAsGuest('Bo')->get(route('rooms.show', $room))->assertOk();
+    $response = $this->actAsGuest('Bo')->get(route('destination-goteborg.rooms.show', $room))->assertOk();
 
     assertRoomStatus($response, 'lobby');
     expect($response->inertiaProps('code'))->toBe($room->code)
@@ -95,20 +95,20 @@ it('shows the lobby to those in it and a form with a free name to others', funct
             ],
         ]);
 
-    $response = $this->actAsGuest('Cia')->get(route('rooms.show', $room))->assertOk();
+    $response = $this->actAsGuest('Cia')->get(route('destination-goteborg.rooms.show', $room))->assertOk();
 
     assertRoomStatus($response, 'open');
     expect(array_column($response->inertiaProps('room.seats'), 'isYou'))->toBe([false, false, false]);
-    $this->post(route('rooms.seats.store', $room), ['name' => $response->inertiaProps('suggestedName')])
+    $this->post(route('destination-goteborg.rooms.seats.store', $room), ['name' => $response->inertiaProps('suggestedName')])
         ->assertSessionHasNoErrors();
-    assertRoomStatus($this->get(route('rooms.show', $room)), 'lobby');
+    assertRoomStatus($this->get(route('destination-goteborg.rooms.show', $room)), 'lobby');
 });
 
 it('gives the same browser one seat however often it joins', function () {
     $room = $this->createRoom(['Anna', 'Bo']);
 
-    $this->post(route('rooms.seats.store', $room), ['name' => 'Bo'])->assertSessionHasNoErrors()->assertRedirectToRoute('rooms.show', $room);
-    $this->post(route('rooms.seats.store', $room), ['name' => 'Bosse'])->assertRedirectToRoute('rooms.show', $room);
+    $this->post(route('destination-goteborg.rooms.seats.store', $room), ['name' => 'Bo'])->assertSessionHasNoErrors()->assertRedirectToRoute('destination-goteborg.rooms.show', $room);
+    $this->post(route('destination-goteborg.rooms.seats.store', $room), ['name' => 'Bosse'])->assertRedirectToRoute('destination-goteborg.rooms.show', $room);
 
     expect($room->refresh())
         ->version->toBe(2)
@@ -118,23 +118,23 @@ it('gives the same browser one seat however often it joins', function () {
 it('tells a visitor that the room is full and adds nobody', function () {
     $room = $this->createRoom(['Anna', 'Bo', 'Cia'], ['easy', 'normal']);
 
-    $this->joinRoom($room, 'Dan')->assertRedirectToRoute('rooms.show', $room);
-    $response = $this->get(route('rooms.show', $room))->assertOk();
+    $this->joinRoom($room, 'Dan')->assertRedirectToRoute('destination-goteborg.rooms.show', $room);
+    $response = $this->get(route('destination-goteborg.rooms.show', $room))->assertOk();
 
     assertRoomStatus($response, 'full');
     expect($response->inertiaProps('room'))->toBeNull()
         ->and($room->refresh()->seats)->toHaveCount(5);
-    assertRoomStatus($this->actAsGuest('Cia')->get(route('rooms.show', $room)), 'lobby');
+    assertRoomStatus($this->actAsGuest('Cia')->get(route('destination-goteborg.rooms.show', $room)), 'lobby');
 });
 
 it('tells a visitor that the game has started and sends those in it to the game', function () {
     $room = $this->startRoom(['Anna', 'Bo']);
 
-    $this->joinRoom($room, 'Dan')->assertRedirectToRoute('rooms.show', $room);
+    $this->joinRoom($room, 'Dan')->assertRedirectToRoute('destination-goteborg.rooms.show', $room);
 
-    assertRoomStatus($this->get(route('rooms.show', $room))->assertOk(), 'started');
+    assertRoomStatus($this->get(route('destination-goteborg.rooms.show', $room))->assertOk(), 'started');
     expect($room->refresh()->seats)->toHaveCount(2);
-    $this->actAsGuest('Bo')->get(route('rooms.show', $room))->assertRedirectToRoute('games.show', $room);
+    $this->actAsGuest('Bo')->get(route('destination-goteborg.rooms.show', $room))->assertRedirectToRoute('destination-goteborg.matches.show', $room);
 });
 
 it('closes a room after 2 hours without a change', function () {
@@ -143,31 +143,31 @@ it('closes a room after 2 hours without a change', function () {
     $this->travel(119)->minutes();
     $this->joinRoom($room, 'Bo');
     $this->travel(120)->minutes();
-    assertRoomStatus($this->get(route('rooms.show', $room)), 'lobby');
+    assertRoomStatus($this->get(route('destination-goteborg.rooms.show', $room)), 'lobby');
 
     $this->travel(1)->second();
 
-    $this->joinRoom($room, 'Cia')->assertRedirectToRoute('rooms.show', $room);
-    assertRoomStatus($this->get(route('rooms.show', $room))->assertOk(), 'expired');
+    $this->joinRoom($room, 'Cia')->assertRedirectToRoute('destination-goteborg.rooms.show', $room);
+    assertRoomStatus($this->get(route('destination-goteborg.rooms.show', $room))->assertOk(), 'expired');
     $this->actAsGuest('Anna');
-    assertRoomStatus($this->get(route('rooms.show', $room))->assertOk(), 'expired');
-    $this->post(route('rooms.seats.store', $room), ['bot' => 'easy'])->assertRedirectToRoute('rooms.show', $room);
-    $this->post(route('rooms.start', $room))->assertRedirectToRoute('rooms.show', $room);
+    assertRoomStatus($this->get(route('destination-goteborg.rooms.show', $room))->assertOk(), 'expired');
+    $this->post(route('destination-goteborg.rooms.seats.store', $room), ['bot' => 'easy'])->assertRedirectToRoute('destination-goteborg.rooms.show', $room);
+    $this->post(route('destination-goteborg.rooms.start', $room))->assertRedirectToRoute('destination-goteborg.rooms.show', $room);
     expect($room->refresh())
         ->state->toBeNull()
         ->and($room->seats)->toHaveCount(2);
 });
 
 it('returns 404 and says that no room has the code', function (string $method, string $path) {
-    $response = $this->call($method, "/spel/rum/{$path}")->assertNotFound();
+    $response = $this->call($method, "/games/destination-goteborg/rooms/{$path}")->assertNotFound();
 
     assertRoomStatus($response, 'unknown');
     expect($response->inertiaProps('code'))->toBe('ABC234')
         ->and($response->inertiaProps('room'))->toBeNull();
 })->with([
     'the page' => ['GET', 'ABC234'],
-    'joining' => ['POST', 'ABC234/platser'],
-    'leaving' => ['DELETE', 'ABC234/platser/1'],
+    'joining' => ['POST', 'ABC234/seats'],
+    'leaving' => ['DELETE', 'ABC234/seats/1'],
     'starting' => ['POST', 'ABC234/start'],
 ]);
 
@@ -176,10 +176,10 @@ it('returns 403 when anyone but the host adds a bot, removes others or starts', 
     $before = seatsOf($room);
     $this->actAsGuest($guest);
 
-    $this->post(route('rooms.seats.store', $room), ['bot' => 'easy'])->assertForbidden();
-    $this->post(route('rooms.start', $room))->assertForbidden();
-    $this->delete(route('rooms.seats.destroy', [$room, $room->seats[0]->id]))->assertForbidden();
-    $this->delete(route('rooms.seats.destroy', [$room, $room->seats[1]->id]))->assertForbidden();
+    $this->post(route('destination-goteborg.rooms.seats.store', $room), ['bot' => 'easy'])->assertForbidden();
+    $this->post(route('destination-goteborg.rooms.start', $room))->assertForbidden();
+    $this->delete(route('destination-goteborg.rooms.seats.destroy', [$room, $room->seats[0]->id]))->assertForbidden();
+    $this->delete(route('destination-goteborg.rooms.seats.destroy', [$room, $room->seats[1]->id]))->assertForbidden();
 
     expect($room->refresh())
         ->version->toBe(3)
@@ -192,14 +192,14 @@ it('lets the host add bots with free names and remove anyone', function () {
     expect($room->seats->pluck('name')->unique())->toHaveCount(4);
     $this->actAsGuest('Anna');
 
-    $this->delete(route('rooms.seats.destroy', [$room, $room->seats[1]->id]))->assertRedirectToRoute('rooms.show', $room);
-    $this->delete(route('rooms.seats.destroy', [$room, $room->seats[3]->id]))->assertRedirectToRoute('rooms.show', $room);
+    $this->delete(route('destination-goteborg.rooms.seats.destroy', [$room, $room->seats[1]->id]))->assertRedirectToRoute('destination-goteborg.rooms.show', $room);
+    $this->delete(route('destination-goteborg.rooms.seats.destroy', [$room, $room->seats[3]->id]))->assertRedirectToRoute('destination-goteborg.rooms.show', $room);
 
     expect(seatsOf($room))->toBe([
         ['seat' => 0, 'name' => 'Anna', 'is_host' => true],
         ['seat' => 1, 'name' => $room->seats[2]->name, 'is_host' => false],
     ]);
-    assertRoomStatus($this->actAsGuest('Bo')->get(route('rooms.show', $room)), 'open');
+    assertRoomStatus($this->actAsGuest('Bo')->get(route('destination-goteborg.rooms.show', $room)), 'open');
 });
 
 it('removes nobody else when the host presses remove twice', function () {
@@ -207,8 +207,8 @@ it('removes nobody else when the host presses remove twice', function () {
     $bo = $room->seats[1]->id;
     $this->actAsGuest('Anna');
 
-    $this->delete(route('rooms.seats.destroy', [$room, $bo]));
-    $this->delete(route('rooms.seats.destroy', [$room, $bo]))->assertRedirectToRoute('rooms.show', $room);
+    $this->delete(route('destination-goteborg.rooms.seats.destroy', [$room, $bo]));
+    $this->delete(route('destination-goteborg.rooms.seats.destroy', [$room, $bo]))->assertRedirectToRoute('destination-goteborg.rooms.show', $room);
 
     expect($room->refresh())
         ->version->toBe(4)
@@ -219,7 +219,7 @@ it('does not remove a seat of another room', function () {
     $other = $this->createRoom(['Dan', 'Eva']);
     $room = $this->createRoom(['Anna']);
 
-    $this->delete(route('rooms.seats.destroy', [$room, $other->seats[1]->id]))->assertRedirectToRoute('rooms.show', $room);
+    $this->delete(route('destination-goteborg.rooms.seats.destroy', [$room, $other->seats[1]->id]))->assertRedirectToRoute('destination-goteborg.rooms.show', $room);
 
     expect($other->refresh()->seats)->toHaveCount(2);
 });
@@ -227,14 +227,14 @@ it('does not remove a seat of another room', function () {
 it('refuses a sixth seat and an unknown level for a bot', function () {
     $room = $this->createRoom(['Anna'], ['easy']);
 
-    $this->post(route('rooms.seats.store', $room), ['bot' => 'impossible'])->assertSessionHasErrors('bot');
-    $this->post(route('rooms.seats.store', $room), ['bot' => 'easy', 'name' => 'Bo'])->assertSessionHasErrors('bot');
+    $this->post(route('destination-goteborg.rooms.seats.store', $room), ['bot' => 'impossible'])->assertSessionHasErrors('bot');
+    $this->post(route('destination-goteborg.rooms.seats.store', $room), ['bot' => 'easy', 'name' => 'Bo'])->assertSessionHasErrors('bot');
 
     foreach (range(1, 3) as $ignored) {
-        $this->post(route('rooms.seats.store', $room), ['bot' => 'normal'])->assertSessionHasNoErrors();
+        $this->post(route('destination-goteborg.rooms.seats.store', $room), ['bot' => 'normal'])->assertSessionHasNoErrors();
     }
 
-    $this->post(route('rooms.seats.store', $room), ['bot' => 'normal'])->assertSessionHasErrors(['bot' => 'The room is full.']);
+    $this->post(route('destination-goteborg.rooms.seats.store', $room), ['bot' => 'normal'])->assertSessionHasErrors(['bot' => 'The room is full.']);
     expect($room->refresh()->seats)->toHaveCount(5);
 });
 
@@ -243,23 +243,23 @@ it('makes the person who has waited longest the host when the host leaves', func
     $bot = $room->seats[1]->name;
 
     $this->actAsGuest('Anna')
-        ->delete(route('rooms.seats.destroy', [$room, $room->seats[0]->id]))
-        ->assertRedirectToRoute('rooms.create');
+        ->delete(route('destination-goteborg.rooms.seats.destroy', [$room, $room->seats[0]->id]))
+        ->assertRedirectToRoute('destination-goteborg.rooms.create');
 
     expect(seatsOf($room))->toBe([
         ['seat' => 0, 'name' => $bot, 'is_host' => false],
         ['seat' => 1, 'name' => 'Bo', 'is_host' => true],
         ['seat' => 2, 'name' => 'Cia', 'is_host' => false],
     ]);
-    $this->actAsGuest('Bo')->post(route('rooms.start', $room))->assertSessionHasNoErrors();
+    $this->actAsGuest('Bo')->post(route('destination-goteborg.rooms.start', $room))->assertSessionHasNoErrors();
     expect(MatchState::of($room->refresh()))->not->toBeNull();
 });
 
 it('deletes the room when the last person leaves', function () {
     $room = $this->createRoom(['Anna', 'Bo'], ['easy']);
 
-    $this->actAsGuest('Anna')->delete(route('rooms.seats.destroy', [$room, $room->seats[0]->id]));
-    $this->actAsGuest('Bo')->delete(route('rooms.seats.destroy', [$room, $room->seats[2]->id]))->assertRedirectToRoute('rooms.create');
+    $this->actAsGuest('Anna')->delete(route('destination-goteborg.rooms.seats.destroy', [$room, $room->seats[0]->id]));
+    $this->actAsGuest('Bo')->delete(route('destination-goteborg.rooms.seats.destroy', [$room, $room->seats[2]->id]))->assertRedirectToRoute('destination-goteborg.rooms.create');
 
     $this->assertDatabaseEmpty('games');
     $this->assertDatabaseEmpty('game_seats');
@@ -267,24 +267,24 @@ it('deletes the room when the last person leaves', function () {
 
 it('sends a person who leaves a lobby to the page for rooms, and one whose room started to the room', function () {
     $room = $this->createRoom(['Anna', 'Bo', 'Cia']);
-    $this->actAsGuest('Cia')->delete(route('rooms.seats.destroy', [$room, $room->seats[2]->id]))->assertRedirectToRoute('rooms.create');
-    $this->actAsGuest('Anna')->post(route('rooms.start', $room))->assertSessionHasNoErrors();
+    $this->actAsGuest('Cia')->delete(route('destination-goteborg.rooms.seats.destroy', [$room, $room->seats[2]->id]))->assertRedirectToRoute('destination-goteborg.rooms.create');
+    $this->actAsGuest('Anna')->post(route('destination-goteborg.rooms.start', $room))->assertSessionHasNoErrors();
 
-    $this->actAsGuest('Bo')->delete(route('rooms.seats.destroy', [$room, $room->seats[1]->id]))->assertRedirectToRoute('rooms.show', $room);
+    $this->actAsGuest('Bo')->delete(route('destination-goteborg.rooms.seats.destroy', [$room, $room->seats[1]->id]))->assertRedirectToRoute('destination-goteborg.rooms.show', $room);
 
     expect($room->refresh()->seats->pluck('name')->all())->toBe(['Anna', 'Bo']);
 });
 
 it('needs two seats to start and starts once', function () {
     $room = $this->createRoom(['Anna']);
-    $this->post(route('rooms.start', $room))->assertSessionHasErrors(['seats' => 'You need 2 to 5 players to start.']);
+    $this->post(route('destination-goteborg.rooms.start', $room))->assertSessionHasErrors(['seats' => 'You need 2 to 5 players to start.']);
     expect(MatchState::of($room->refresh()))->toBeNull();
     $this->joinRoom($room, 'Bo');
     $this->actAsGuest('Anna');
 
-    $this->post(route('rooms.start', $room))->assertRedirectToRoute('rooms.show', $room);
+    $this->post(route('destination-goteborg.rooms.start', $room))->assertRedirectToRoute('destination-goteborg.rooms.show', $room);
     $seed = $room->refresh()->seed;
-    $this->post(route('rooms.start', $room))->assertRedirect();
+    $this->post(route('destination-goteborg.rooms.start', $room))->assertRedirect();
 
     expect($room->refresh())
         ->version->toBe(3)
@@ -295,10 +295,10 @@ it('changes no seat through the room once the game has started', function () {
     $room = $this->startRoom(['Anna', 'Bo'], ['easy']);
 
     foreach ($room->seats as $seat) {
-        $this->delete(route('rooms.seats.destroy', [$room, $seat->id]))->assertRedirect();
+        $this->delete(route('destination-goteborg.rooms.seats.destroy', [$room, $seat->id]))->assertRedirect();
     }
 
-    $this->post(route('rooms.seats.store', $room), ['bot' => 'easy'])->assertRedirect();
+    $this->post(route('destination-goteborg.rooms.seats.store', $room), ['bot' => 'easy'])->assertRedirect();
 
     expect($room->refresh())
         ->version->toBe(4)
@@ -306,19 +306,19 @@ it('changes no seat through the room once the game has started', function () {
 });
 
 it('accepts a display name', function (string $name) {
-    $this->post(route('rooms.store'), ['name' => $name])->assertSessionHasNoErrors();
+    $this->post(route('destination-goteborg.rooms.store'), ['name' => $name])->assertSessionHasNoErrors();
 
     expect(Game::query()->sole()->seats[0]->name)->toBe($name);
 })->with(['Bo', 'Åsa-Märta 2', 'Zoë Ñandú', 'Nazim', 'Youssef', 'twenty characters ok']);
 
 it('turns runs of spaces and hyphens into one before it checks a name', function () {
-    $this->post(route('rooms.store'), ['name' => 'Åsa   --  Bo'])->assertSessionHasNoErrors();
+    $this->post(route('destination-goteborg.rooms.store'), ['name' => 'Åsa   --  Bo'])->assertSessionHasNoErrors();
 
     expect(Game::query()->sole()->seats[0]->name)->toBe('Åsa - Bo');
 });
 
 it('rejects a display name and says why', function (?string $name, string $message) {
-    $this->post(route('rooms.store'), ['name' => $name])->assertSessionHasErrors(['name' => $message]);
+    $this->post(route('destination-goteborg.rooms.store'), ['name' => $name])->assertSessionHasErrors(['name' => $message]);
 
     $this->assertDatabaseEmpty('games');
 })->with([
@@ -349,7 +349,7 @@ it('rejects a name that is taken in the room, whatever its case', function () {
 
     foreach (['åSA', strtoupper($room->seats[1]->name)] as $name) {
         $this->actAsGuest('Bo')
-            ->post(route('rooms.seats.store', $room), ['name' => $name])
+            ->post(route('destination-goteborg.rooms.seats.store', $room), ['name' => $name])
             ->assertSessionHasErrors(['name' => 'Someone in this room already has that name. Choose another.']);
     }
 
@@ -360,10 +360,10 @@ it('finds a room by a code in small letters on every room address', function () 
     $room = $this->createRoom(['Anna', 'Bo']);
     $code = strtolower($room->code);
 
-    assertRoomStatus($this->actAsGuest('Anna')->get("/spel/rum/{$code}")->assertOk(), 'lobby');
-    $this->actAsGuest('Cia')->post("/spel/rum/{$code}/platser", ['name' => 'Cia'])->assertRedirect();
-    $this->actAsGuest('Anna')->delete("/spel/rum/{$code}/platser/{$room->seats[1]->id}")->assertRedirect();
-    $this->actAsGuest('Anna')->post("/spel/rum/{$code}/start")->assertRedirect();
+    assertRoomStatus($this->actAsGuest('Anna')->get("/games/destination-goteborg/rooms/{$code}")->assertOk(), 'lobby');
+    $this->actAsGuest('Cia')->post("/games/destination-goteborg/rooms/{$code}/seats", ['name' => 'Cia'])->assertRedirect();
+    $this->actAsGuest('Anna')->delete("/games/destination-goteborg/rooms/{$code}/seats/{$room->seats[1]->id}")->assertRedirect();
+    $this->actAsGuest('Anna')->post("/games/destination-goteborg/rooms/{$code}/start")->assertRedirect();
 
     expect($room->refresh()->seats->pluck('name')->all())->toBe(['Anna', 'Cia'])
         ->and($room->status)->not->toBe(GameStatus::Lobby);
@@ -372,10 +372,10 @@ it('finds a room by a code in small letters on every room address', function () 
 it('sends the seat limits of the rules to the room page', function () {
     $room = $this->createRoom(['Anna']);
 
-    $response = $this->actAsGuest('Anna')->get(route('rooms.show', $room));
+    $response = $this->actAsGuest('Anna')->get(route('destination-goteborg.rooms.show', $room));
 
     expect($response->inertiaProps('seatLimits'))->toBe(['min' => Rules::MIN_SEATS, 'max' => Rules::MAX_SEATS]);
-    expect($this->actAsGuest('Bo')->get('/spel/rum/ABC234')->inertiaProps('seatLimits'))
+    expect($this->actAsGuest('Bo')->get('/games/destination-goteborg/rooms/ABC234')->inertiaProps('seatLimits'))
         ->toBe(['min' => Rules::MIN_SEATS, 'max' => Rules::MAX_SEATS]);
 });
 
@@ -385,74 +385,74 @@ describe('limits', function () {
         $room = $this->createRoom(['Anna']);
 
         foreach (range(1, 11) as $ignored) {
-            $this->get(route('rooms.show', $room))->assertOk();
+            $this->get(route('destination-goteborg.rooms.show', $room))->assertOk();
         }
 
         foreach (range(1, 10) as $ignored) {
-            $this->get('/spel/rum/WRONG2')->assertNotFound();
+            $this->get('/games/destination-goteborg/rooms/WRONG2')->assertNotFound();
         }
 
-        $this->get('/spel/rum/WRONG2')->assertTooManyRequests();
-        $this->get(route('rooms.show', $room))->assertTooManyRequests();
-        $this->actAsGuest('Bo')->get(route('rooms.show', $room))->assertOk();
+        $this->get('/games/destination-goteborg/rooms/WRONG2')->assertTooManyRequests();
+        $this->get(route('destination-goteborg.rooms.show', $room))->assertTooManyRequests();
+        $this->actAsGuest('Bo')->get(route('destination-goteborg.rooms.show', $room))->assertOk();
         $this->travel(61)->seconds();
-        $this->actAsGuest('Anna')->get(route('rooms.show', $room))->assertOk();
+        $this->actAsGuest('Anna')->get(route('destination-goteborg.rooms.show', $room))->assertOk();
     });
 
     it('answers a limited visit to a room with the room page, and a request for JSON as usual', function () {
         $this->freezeTime();
 
         foreach (range(1, 10) as $ignored) {
-            $this->get('/spel/rum/WRONG2')->assertNotFound();
+            $this->get('/games/destination-goteborg/rooms/WRONG2')->assertNotFound();
         }
 
-        $response = $this->get('/spel/rum/WRONG2')->assertTooManyRequests();
+        $response = $this->get('/games/destination-goteborg/rooms/WRONG2')->assertTooManyRequests();
         assertRoomStatus($response, 'limited');
         expect($response->inertiaProps('code'))->toBe('WRONG2');
 
-        $inertia = $this->get('/spel/rum/WRONG2', ['X-Inertia' => 'true', 'X-Inertia-Version' => inertia()->getVersion()]);
+        $inertia = $this->get('/games/destination-goteborg/rooms/WRONG2', ['X-Inertia' => 'true', 'X-Inertia-Version' => inertia()->getVersion()]);
         $inertia->assertTooManyRequests()->assertHeader('X-Inertia', 'true');
         expect($inertia->json('props.status'))->toBe('limited');
 
-        $this->getJson('/spel/rum/WRONG2')->assertTooManyRequests()->assertJsonMissingPath('component');
-        $this->post(route('rooms.seats.store', 'WRONG2'), ['name' => 'Bo'])->assertTooManyRequests();
+        $this->getJson('/games/destination-goteborg/rooms/WRONG2')->assertTooManyRequests()->assertJsonMissingPath('component');
+        $this->post(route('destination-goteborg.rooms.seats.store', 'WRONG2'), ['name' => 'Bo'])->assertTooManyRequests();
     });
 
     it('returns 429 after 50 wrong codes in a minute from one network', function () {
         $this->freezeTime();
 
         foreach (range(1, 50) as $number) {
-            $this->actAsGuest("Guest {$number}")->get('/spel/rum/WRONG2')->assertNotFound();
+            $this->actAsGuest("Guest {$number}")->get('/games/destination-goteborg/rooms/WRONG2')->assertNotFound();
         }
 
-        $this->actAsGuest('Anna')->get('/spel/rum/WRONG2')->assertTooManyRequests();
+        $this->actAsGuest('Anna')->get('/games/destination-goteborg/rooms/WRONG2')->assertTooManyRequests();
     });
 
     it('returns 429 after 10 new rooms in an hour, not counting rejected names', function () {
         $this->freezeTime();
 
         foreach (range(1, 10) as $ignored) {
-            $this->post(route('rooms.store'), ['name' => 'B'])->assertSessionHasErrors('name');
+            $this->post(route('destination-goteborg.rooms.store'), ['name' => 'B'])->assertSessionHasErrors('name');
         }
 
         foreach (range(1, 10) as $ignored) {
-            $this->post(route('rooms.store'), ['name' => 'Bo'])->assertRedirect();
+            $this->post(route('destination-goteborg.rooms.store'), ['name' => 'Bo'])->assertRedirect();
         }
 
-        $this->post(route('rooms.store'), ['name' => 'Bo'])->assertTooManyRequests();
+        $this->post(route('destination-goteborg.rooms.store'), ['name' => 'Bo'])->assertTooManyRequests();
         $this->assertDatabaseCount('games', 10);
         $this->travel(61)->minutes();
-        $this->post(route('rooms.store'), ['name' => 'Bo'])->assertRedirect();
+        $this->post(route('destination-goteborg.rooms.store'), ['name' => 'Bo'])->assertRedirect();
     });
 
     it('returns 429 after 50 new rooms in an hour from one network', function () {
         $this->freezeTime();
 
         foreach (range(1, 50) as $number) {
-            $this->actAsGuest("Guest {$number}")->post(route('rooms.store'), ['name' => 'Bo'])->assertRedirect();
+            $this->actAsGuest("Guest {$number}")->post(route('destination-goteborg.rooms.store'), ['name' => 'Bo'])->assertRedirect();
         }
 
-        $this->actAsGuest('Anna')->post(route('rooms.store'), ['name' => 'Anna'])->assertTooManyRequests();
+        $this->actAsGuest('Anna')->post(route('destination-goteborg.rooms.store'), ['name' => 'Anna'])->assertTooManyRequests();
     });
 
     it('returns 429 after 180 state requests in a minute', function () {
@@ -460,20 +460,20 @@ describe('limits', function () {
         $game = $this->startRoom(['Anna', 'Bo']);
 
         foreach (range(1, 180) as $ignored) {
-            $this->getJson(route('games.state.show', $game))->assertOk();
+            $this->getJson(route('destination-goteborg.matches.state.show', $game))->assertOk();
         }
 
-        $this->getJson(route('games.state.show', $game))->assertTooManyRequests();
-        $this->actAsGuest('Bo')->getJson(route('games.state.show', $game))->assertOk();
+        $this->getJson(route('destination-goteborg.matches.state.show', $game))->assertTooManyRequests();
+        $this->actAsGuest('Bo')->getJson(route('destination-goteborg.matches.state.show', $game))->assertOk();
     });
 
     it('returns 429 after 1,800 state requests in a minute from one network', function () {
         $this->freezeTime();
 
         foreach (range(1, 1800) as $number) {
-            $this->actAsGuest("Guest {$number}")->getJson('/spel/unknown/lage')->assertNotFound();
+            $this->actAsGuest("Guest {$number}")->getJson('/games/destination-goteborg/matches/unknown/state')->assertNotFound();
         }
 
-        $this->actAsGuest('Anna')->getJson('/spel/unknown/lage')->assertTooManyRequests();
+        $this->actAsGuest('Anna')->getJson('/games/destination-goteborg/matches/unknown/state')->assertTooManyRequests();
     });
 });

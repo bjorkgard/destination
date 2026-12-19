@@ -6,7 +6,7 @@ import { focusPageHeading } from '@/components/rooms/page-heading';
 import { TextField } from '@/components/rooms/text-field';
 import { useVisit } from '@/hooks/use-visit';
 import { cleanCode, codeError } from '@/games/destination-goteborg/lib/room';
-import { show } from '@/routes/rooms';
+import { show } from '@/routes/destination-goteborg/rooms';
 import { t } from '@/lib/i18n';
 
 const FIELD_ID = 'room-code';

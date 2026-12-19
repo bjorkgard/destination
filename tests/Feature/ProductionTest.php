@@ -18,13 +18,13 @@ it('sends cookies only over HTTPS and links to HTTPS in production', function (s
     $this->refreshApplication();
     $this->withoutVite();
 
-    $response = $this->get(route('games.create'))->assertOk();
+    $response = $this->get(route('destination-goteborg.play.create'))->assertOk();
 
     foreach ([IdentifyGuest::COOKIE, 'XSRF-TOKEN', config('session.cookie')] as $name) {
         expect($response->getCookie($name, decrypt: false)?->isSecure())->toBe($secure);
     }
 
-    expect(str_starts_with(route('games.create'), 'https://'))->toBe($secure);
+    expect(str_starts_with(route('destination-goteborg.play.create'), 'https://'))->toBe($secure);
 })->with([
     'production' => ['production', true],
     'local' => ['local', false],
@@ -34,7 +34,7 @@ it('sends the guest cookie over HTTPS only exactly when the session cookie goes 
     config(['session.secure' => $secure]);
     $this->withoutVite();
 
-    $response = $this->get(route('games.create'))->assertOk();
+    $response = $this->get(route('destination-goteborg.play.create'))->assertOk();
 
     expect($response->getCookie(IdentifyGuest::COOKIE, decrypt: false)?->isSecure())->toBe($secure)
         ->and($response->getCookie(config('session.cookie'), decrypt: false)?->isSecure())->toBe($secure);
@@ -64,9 +64,9 @@ it('answers only to the host of APP_URL in production', function () {
     $this->withoutVite();
     $host = parse_url(config('app.url'), PHP_URL_HOST);
 
-    $this->get("https://{$host}/spel")->assertOk();
-    $this->get('https://evil.example/spel')->assertBadRequest();
-    $this->get("https://evil.{$host}/spel")->assertBadRequest();
+    $this->get("https://{$host}/games/destination-goteborg/play")->assertOk();
+    $this->get('https://evil.example/games/destination-goteborg/play')->assertBadRequest();
+    $this->get("https://evil.{$host}/games/destination-goteborg/play")->assertBadRequest();
 });
 
 it('tells browsers to send only the origin to other sites', function (string $path, int $status) {

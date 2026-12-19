@@ -32,8 +32,8 @@ import type { Flight } from '@/lib/city/flight';
 import { reloadIfGated } from '@/lib/gate';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { destroy, show } from '@/routes/flights';
-import { register, store } from '@/routes/games/flight';
+import { destroy, show } from '@/routes/destination-goteborg/flights';
+import { register, store } from '@/routes/destination-goteborg/matches/flight';
 import type { Auth } from '@/types';
 import type { GameData, GameMap } from '@/types/game';
 

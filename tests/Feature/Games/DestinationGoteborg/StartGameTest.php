@@ -9,16 +9,16 @@ use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('shows the start page', function () {
-    $this->get(route('games.create'))
+    $this->get(route('destination-goteborg.play.create'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('destination-goteborg/pages/games/create'));
 });
 
 it('creates a seat for the person and each bot, keeps the bots\' trips and redirects to the game', function () {
-    $response = $this->post(route('games.store'), ['bots' => ['easy', 'normal', 'easy']]);
+    $response = $this->post(route('destination-goteborg.play.store'), ['bots' => ['easy', 'normal', 'easy']]);
 
     $game = Game::query()->sole();
-    $response->assertRedirect(route('games.show', $game));
+    $response->assertRedirect(route('destination-goteborg.matches.show', $game));
 
     expect($game)
         ->version->toBe(1)
@@ -42,8 +42,8 @@ it('creates a seat for the person and each bot, keeps the bots\' trips and redir
 });
 
 it('gives every game a seed of its own', function () {
-    $this->post(route('games.store'), ['bots' => ['easy']]);
-    $this->post(route('games.store'), ['bots' => ['easy']]);
+    $this->post(route('destination-goteborg.play.store'), ['bots' => ['easy']]);
+    $this->post(route('destination-goteborg.play.store'), ['bots' => ['easy']]);
 
     expect(Game::query()->pluck('seed')->unique())->toHaveCount(2);
 });
@@ -51,7 +51,7 @@ it('gives every game a seed of its own', function () {
 it('sends the game, the map and the rules to the person who started it', function () {
     $game = $this->startGame('easy');
 
-    $this->get(route('games.show', $game))
+    $this->get(route('destination-goteborg.matches.show', $game))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('destination-goteborg/pages/games/show')
@@ -79,7 +79,7 @@ it('sends the game, the map and the rules to the person who started it', functio
 });
 
 it('rejects an invalid choice of bots', function (array $input, string $field) {
-    $this->post(route('games.store'), $input)->assertSessionHasErrors($field);
+    $this->post(route('destination-goteborg.play.store'), $input)->assertSessionHasErrors($field);
 
     $this->assertDatabaseEmpty('games');
 })->with([
@@ -94,7 +94,7 @@ it('rejects an invalid choice of bots', function (array $input, string $field) {
 it('sends a person who leaves a game against bots to the page for new games', function () {
     $game = $this->startGame('easy');
 
-    $this->delete(route('games.seat.destroy', $game))->assertRedirectToRoute('games.create');
+    $this->delete(route('destination-goteborg.matches.seat.destroy', $game))->assertRedirectToRoute('destination-goteborg.play.create');
 });
 
 it('returns 404 to another guest', function () {
@@ -102,11 +102,11 @@ it('returns 404 to another guest', function () {
 
     $this->actAsGuest('someone else');
 
-    $this->get(route('games.show', $game))->assertNotFound();
+    $this->get(route('destination-goteborg.matches.show', $game))->assertNotFound();
     $this->sendAction($game, 1, 0)->assertNotFound();
-    $this->getJson(route('games.state.show', $game))->assertNotFound();
-    $this->delete(route('games.seat.destroy', $game))->assertNotFound();
-    $this->postJson(route('games.actions.store', $game))->assertNotFound();
+    $this->getJson(route('destination-goteborg.matches.state.show', $game))->assertNotFound();
+    $this->delete(route('destination-goteborg.matches.seat.destroy', $game))->assertNotFound();
+    $this->postJson(route('destination-goteborg.matches.actions.store', $game))->assertNotFound();
 
     expect($game->refresh()->version)->toBe(1);
 });
@@ -123,10 +123,10 @@ it('answers the same for an unknown game as for the game of another person', fun
     expect($answer(Str::uuid7()->toString()))->toBe($answer($game->id))
         ->and($answer('not-an-id'))->toBe($answer($game->id));
 })->with([
-    'the page' => ['GET', 'games.show'],
-    'an action' => ['POST', 'games.actions.store'],
-    'the state' => ['GET', 'games.state.show'],
-    'leaving' => ['DELETE', 'games.seat.destroy'],
+    'the page' => ['GET', 'destination-goteborg.matches.show'],
+    'an action' => ['POST', 'destination-goteborg.matches.actions.store'],
+    'the state' => ['GET', 'destination-goteborg.matches.state.show'],
+    'leaving' => ['DELETE', 'destination-goteborg.matches.seat.destroy'],
 ])->with([
     'as HTML' => [[]],
     'as JSON' => [['Accept' => 'application/json']],
@@ -135,14 +135,14 @@ it('answers the same for an unknown game as for the game of another person', fun
 it('returns 429 after 50 solo games in an hour from one network, not counting refused ones', function () {
     $this->freezeTime();
 
-    $this->post(route('games.store'), ['bots' => []])->assertSessionHasErrors('bots');
+    $this->post(route('destination-goteborg.play.store'), ['bots' => []])->assertSessionHasErrors('bots');
 
     foreach (range(1, 50) as $number) {
-        $this->actAsGuest("Guest {$number}")->post(route('games.store'), ['bots' => ['easy']])->assertRedirect();
+        $this->actAsGuest("Guest {$number}")->post(route('destination-goteborg.play.store'), ['bots' => ['easy']])->assertRedirect();
     }
 
-    $this->actAsGuest('Anna')->post(route('games.store'), ['bots' => ['easy']])->assertTooManyRequests();
+    $this->actAsGuest('Anna')->post(route('destination-goteborg.play.store'), ['bots' => ['easy']])->assertTooManyRequests();
     $this->assertDatabaseCount('games', 50);
     $this->travel(61)->minutes();
-    $this->actAsGuest('Anna')->post(route('games.store'), ['bots' => ['easy']])->assertRedirect();
+    $this->actAsGuest('Anna')->post(route('destination-goteborg.play.store'), ['bots' => ['easy']])->assertRedirect();
 });

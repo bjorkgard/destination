@@ -27,9 +27,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         // Nginx asks here before it opens a socket. Outside the web group, so it starts no session and sets no cookie.
         then: function (): void {
-            Route::get('losenord/kontroll', [SitePasswordController::class, 'check'])
+            Route::get('site-password/check', [SitePasswordController::class, 'check'])
                 ->middleware([EncryptCookies::class, HandleLocale::class])
                 ->name('site-password.check');
+            // shortcut: the old address Nginx asks today, kept for one release; remove once Nginx asks /site-password/check.
+            Route::get('losenord/kontroll', [SitePasswordController::class, 'check'])
+                ->middleware([EncryptCookies::class, HandleLocale::class])
+                ->name('site-password.check-legacy');
         },
     )
     ->withCommands([app_path('Games/DestinationGoteborg/Console')])
@@ -57,7 +61,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // A limited visit to a room gets the page that says so. Requests that expect JSON keep the usual answer.
-        $exceptions->render(fn (ThrottleRequestsException $exception, Request $request) => $request->isMethod('GET') && $request->routeIs('rooms.show') && ! $request->expectsJson()
+        $exceptions->render(fn (ThrottleRequestsException $exception, Request $request) => $request->isMethod('GET') && $request->routeIs('destination-goteborg.rooms.show') && ! $request->expectsJson()
             ? RoomController::limited($request)
             : null);
         $exceptions->shouldRenderJsonWhen(

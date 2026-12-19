@@ -75,7 +75,7 @@ it('gives a lobby the game version only when it starts', function () {
     $room = $this->createRoom(['Anna', 'Bo']);
     expect($room->board_game_version)->toBeNull();
 
-    $this->actAsGuest('Anna')->post(route('rooms.start', $room))->assertSessionHasNoErrors();
+    $this->actAsGuest('Anna')->post(route('destination-goteborg.rooms.start', $room))->assertSessionHasNoErrors();
 
     expect($room->refresh()->board_game_version)->toBe(app(DestinationGoteborg::class)->version());
 });

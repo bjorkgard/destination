@@ -29,8 +29,8 @@ import {
     unansweredError,
 } from '@/games/destination-goteborg/lib/room';
 import { cn } from '@/lib/utils';
-import { start } from '@/routes/rooms';
-import { destroy, store } from '@/routes/rooms/seats';
+import { start } from '@/routes/destination-goteborg/rooms';
+import { destroy, store } from '@/routes/destination-goteborg/rooms/seats';
 import type { BotLevel } from '@/types/game';
 import type { RoomData, RoomSeat, SeatLimits } from '@/types/room';
 import { t } from '@/lib/i18n';

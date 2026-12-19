@@ -57,11 +57,11 @@ trait PlaysGames
      */
     protected function createRoom(array $people = ['Anna'], array $bots = []): Game
     {
-        $response = $this->actAsGuest($people[0])->post(route('rooms.store'), ['name' => $people[0]])->assertSessionHasNoErrors();
+        $response = $this->actAsGuest($people[0])->post(route('destination-goteborg.rooms.store'), ['name' => $people[0]])->assertSessionHasNoErrors();
         $room = Game::query()->where('code', basename($response->headers->get('Location')))->sole();
 
         foreach ($bots as $bot) {
-            $this->post(route('rooms.seats.store', $room), ['bot' => $bot])->assertSessionHasNoErrors();
+            $this->post(route('destination-goteborg.rooms.seats.store', $room), ['bot' => $bot])->assertSessionHasNoErrors();
         }
 
         foreach (array_slice($people, 1) as $person) {
@@ -76,7 +76,7 @@ trait PlaysGames
      */
     protected function joinRoom(Game $room, string $person): TestResponse
     {
-        return $this->actAsGuest($person)->post(route('rooms.seats.store', $room), ['name' => $person]);
+        return $this->actAsGuest($person)->post(route('destination-goteborg.rooms.seats.store', $room), ['name' => $person]);
     }
 
     /**
@@ -86,7 +86,7 @@ trait PlaysGames
     protected function startRoom(array $people, array $bots = []): Game
     {
         $room = $this->createRoom($people, $bots);
-        $this->actAsGuest($people[0])->post(route('rooms.start', $room))->assertSessionHasNoErrors();
+        $this->actAsGuest($people[0])->post(route('destination-goteborg.rooms.start', $room))->assertSessionHasNoErrors();
 
         return $room->refresh();
     }
@@ -201,7 +201,7 @@ trait PlaysGames
      */
     protected function startGame(string ...$bots): Game
     {
-        $this->post(route('games.store'), ['bots' => $bots])->assertSessionHasNoErrors();
+        $this->post(route('destination-goteborg.play.store'), ['bots' => $bots])->assertSessionHasNoErrors();
 
         return Game::query()->sole();
     }
@@ -211,7 +211,7 @@ trait PlaysGames
      */
     protected function sendAction(Game $game, int $version, int $action): TestResponse
     {
-        return $this->postJson(route('games.actions.store', $game), ['version' => $version, 'action' => $action]);
+        return $this->postJson(route('destination-goteborg.matches.actions.store', $game), ['version' => $version, 'action' => $action]);
     }
 
     /**
@@ -222,7 +222,7 @@ trait PlaysGames
      */
     protected function playToTheEnd(Game $game, ?callable $afterEach = null): TestResponse
     {
-        $actionCount = count($this->get(route('games.show', $game))->inertiaProps('game.legalActions'));
+        $actionCount = count($this->get(route('destination-goteborg.matches.show', $game))->inertiaProps('game.legalActions'));
         $version = $game->version;
         $this->movesSeed = (int) (getenv('MOVES_SEED') ?: random_int(0, 2 ** 31));
         $random = new Randomizer(new Mt19937($this->movesSeed));

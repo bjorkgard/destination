@@ -23,7 +23,7 @@ it('gives each guest the view of their own seat', function () {
     $game = $this->startRoom(['Anna', 'Bo'], ['easy']);
 
     foreach (['Anna' => 0, 'Bo' => 2] as $person => $seat) {
-        $sent = $this->actAsGuest($person)->get(route('games.show', $game))->assertOk()->inertiaProps('game');
+        $sent = $this->actAsGuest($person)->get(route('destination-goteborg.matches.show', $game))->assertOk()->inertiaProps('game');
 
         expect($sent['view']['seat'])->toBe($seat)
             ->and($sent['view']['cards'])->toBe(array_column(MatchState::of($game)->seats[$seat]->cards, 'value'))
@@ -76,7 +76,7 @@ it('sends a guest their own name as "You" and the others by name', function () {
     $game = $this->startRoom(['Anna', 'Bo']);
 
     foreach (['Anna' => ['You', 'Bo'], 'Bo' => ['Anna', 'You']] as $person => $names) {
-        $sent = $this->actAsGuest($person)->getJson(route('games.state.show', $game))->assertOk()->json();
+        $sent = $this->actAsGuest($person)->getJson(route('destination-goteborg.matches.state.show', $game))->assertOk()->json();
 
         expect(array_column($sent['seats'], 'name'))->toBe($names)
             ->and($sent['isRoom'])->toBeTrue();
@@ -100,7 +100,7 @@ it('sends the events after a version, or after the guest\'s own last move', func
     $game = $this->startRoom($people);
     $started = $game->version;
     $this->keepStartingTrips($game, $people);
-    $state = fn (array $query = []) => collect($this->getJson(route('games.state.show', [$game, ...$query]))->assertOk()->json('events'));
+    $state = fn (array $query = []) => collect($this->getJson(route('destination-goteborg.matches.state.show', [$game, ...$query]))->assertOk()->json('events'));
 
     $this->actAsGuest('Anna');
     expect($state()->pluck('type')->all())->toBe(['trips_kept', 'trips_kept'])
@@ -121,7 +121,7 @@ it('gives the seat of a person who leaves to a bot for good', function () {
     $seat = MatchState::of($game)->activeSeat;
     $version = $game->version;
 
-    $this->actAsGuest($leaver)->delete(route('games.seat.destroy', $game))->assertRedirectToRoute('rooms.create');
+    $this->actAsGuest($leaver)->delete(route('destination-goteborg.matches.seat.destroy', $game))->assertRedirectToRoute('destination-goteborg.rooms.create');
 
     expect($game->refresh())
         ->version->toBe($version + 1)
@@ -130,15 +130,15 @@ it('gives the seat of a person who leaves to a bot for good', function () {
     $this->letBotsPlay($game);
     expect(MatchState::of($game)->activeSeat)->not->toBe($seat)
         ->and($game->events()->where('version', $game->version)->where('public->seat', $seat)->exists())->toBeTrue();
-    $this->get(route('games.show', $game))->assertNotFound();
-    $this->getJson(route('games.state.show', $game))->assertNotFound();
+    $this->get(route('destination-goteborg.matches.show', $game))->assertNotFound();
+    $this->getJson(route('destination-goteborg.matches.state.show', $game))->assertNotFound();
     $this->sendAction($game, $game->version, 0)->assertNotFound();
-    $this->delete(route('games.seat.destroy', $game))->assertNotFound();
-    $this->postJson(route('games.seat.store', $game))->assertNotFound();
-    expect($this->get(route('rooms.show', $game))->inertiaProps('status'))->toBe('started');
+    $this->delete(route('destination-goteborg.matches.seat.destroy', $game))->assertNotFound();
+    $this->postJson(route('destination-goteborg.matches.seat.store', $game))->assertNotFound();
+    expect($this->get(route('destination-goteborg.rooms.show', $game))->inertiaProps('status'))->toBe('started');
 
     $next = $this->personToAct($game);
-    $this->actAsGuest($next)->getJson(route('games.state.show', $game))
+    $this->actAsGuest($next)->getJson(route('destination-goteborg.matches.state.show', $game))
         ->assertOk()
         ->assertJsonPath("seats.{$seat}", ['name' => $leaver, 'botLevel' => null, 'heldByBot' => true, 'left' => true])
         ->assertJsonPath('seats.'.MatchState::of($game)->activeSeat.'.left', false);
@@ -148,7 +148,7 @@ it('lets a Normal bot choose the starting trips of a person who leaves', functio
     $game = $this->startRoom(['Anna', 'Bo']);
     $this->app->bind(EasyBot::class, fn () => throw new LogicException('An Easy bot played for a person.'));
 
-    $this->actAsGuest('Anna')->delete(route('games.seat.destroy', $game))->assertRedirectToRoute('rooms.create');
+    $this->actAsGuest('Anna')->delete(route('destination-goteborg.matches.seat.destroy', $game))->assertRedirectToRoute('destination-goteborg.rooms.create');
 
     expect(MatchState::of($game->refresh())->seats[0])
         ->offeredTrips->toBe([])
@@ -158,11 +158,11 @@ it('lets a Normal bot choose the starting trips of a person who leaves', functio
 it('lets the bots finish the game when every person has left', function () {
     $game = $this->startRoom(['Anna', 'Bo'], ['easy']);
 
-    $this->actAsGuest('Anna')->delete(route('games.seat.destroy', $game));
+    $this->actAsGuest('Anna')->delete(route('destination-goteborg.matches.seat.destroy', $game));
     expect(MatchState::of($game->refresh())->phase)->toBe(Phase::StartingTrips)
         ->and(MatchState::of($game)->seats[0]->offeredTrips)->toBe([]);
 
-    $this->actAsGuest('Bo')->delete(route('games.seat.destroy', $game))->assertRedirect();
+    $this->actAsGuest('Bo')->delete(route('destination-goteborg.matches.seat.destroy', $game))->assertRedirect();
     expect(MatchState::of($game->refresh())->phase)->toBe(Phase::ChooseAction);
     $this->letBotsPlay($game);
 
@@ -175,8 +175,8 @@ it('keeps the result open when a person leaves after the end', function () {
     $this->playToTheEnd($game);
     $before = storedRoom($game);
 
-    $this->delete(route('games.seat.destroy', $game))->assertRedirect();
+    $this->delete(route('destination-goteborg.matches.seat.destroy', $game))->assertRedirect();
 
     expect(storedRoom($game))->toBe($before);
-    $this->get(route('games.show', $game))->assertOk();
+    $this->get(route('destination-goteborg.matches.show', $game))->assertOk();
 });

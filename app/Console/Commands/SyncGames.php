@@ -148,6 +148,7 @@ class SyncGames extends Command
             ];
             $minPlayers = $manifest->minPlayers();
             $maxPlayers = $manifest->maxPlayers();
+            $routesFile = $manifest->routesFile();
         } catch (BindingResolutionException) {
             return $this->reject($class, 'class', 'unresolvable', $class, 'cannot be built by the container', 'give the manifest a constructor without required values');
         } catch (Throwable $exception) {
@@ -194,6 +195,10 @@ class SyncGames extends Command
 
         if ($maxPlayers < $minPlayers) {
             $this->reject($class, 'maxPlayers', 'below_min', $maxPlayers, "is below minPlayers {$minPlayers}", 'make maxPlayers at least minPlayers');
+        }
+
+        if ($routesFile !== null && ! is_file($routesFile)) {
+            $this->reject($class, 'routes', 'missing', $routesFile, 'is not a file', 'create the file or return null from routesFile()');
         }
 
         return $values;

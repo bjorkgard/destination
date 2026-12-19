@@ -265,9 +265,9 @@ describe('pages and privacy', function () {
     test('a handle is found however it is written, with å ä ö percent-encoded', function () {
         $this->player->forceFill(['profile_is_public' => true])->save();
 
-        expect(route('players.show', 'Åsa'))->toEndWith('/spelare/%C3%85sa');
-        $this->get('/spelare/%C3%A5SA')->assertOk()->assertInertia(fn ($page) => $page->where('player.handle', 'Åsa'));
-        $this->get('/spelare/asa')->assertNotFound();
+        expect(route('players.show', 'Åsa'))->toEndWith('/players/%C3%85sa');
+        $this->get('/players/%C3%A5SA')->assertOk()->assertInertia(fn ($page) => $page->where('player.handle', 'Åsa'));
+        $this->get('/players/asa')->assertNotFound();
     });
 
     test('a private profile is not found by anyone but its owner', function () {
@@ -305,6 +305,6 @@ it('returns 429 after 60 public pages in a minute from one network', function ()
     }
 
     $this->get(route('players.show', 'ingen-alls'))->assertTooManyRequests();
-    $this->get(route('flights.show', 'ingen-alls'))->assertTooManyRequests();
-    $this->get(route('guide.show'))->assertTooManyRequests();
+    $this->get(route('destination-goteborg.flights.show', 'ingen-alls'))->assertTooManyRequests();
+    $this->get(route('destination-goteborg.how-to-play'))->assertTooManyRequests();
 });

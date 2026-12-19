@@ -61,11 +61,11 @@ it('asks for the site password in the language of the browser', function () {
 });
 
 it('lets a guest switch the language, and keeps it in a cookie', function () {
-    $this->withHeader('Accept-Language', 'en')->from(route('rooms.create'));
+    $this->withHeader('Accept-Language', 'en')->from(route('destination-goteborg.rooms.create'));
 
     $this->put(route('locale.update'), ['locale' => 'sv'], ['X-Inertia' => 'true'])
         ->assertStatus(409)
-        ->assertHeader('X-Inertia-Location', route('rooms.create'))
+        ->assertHeader('X-Inertia-Location', route('destination-goteborg.rooms.create'))
         ->assertCookie(HandleLocale::COOKIE, 'sv');
 });
 

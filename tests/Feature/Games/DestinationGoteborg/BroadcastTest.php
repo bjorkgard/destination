@@ -24,10 +24,10 @@ it('broadcasts only the new version when a lobby changes', function () {
     $room = $this->createRoom(['Anna']);
     $broadcasts = $this->recordBroadcasts();
 
-    $this->post(route('rooms.seats.store', $room), ['bot' => 'easy']);
+    $this->post(route('destination-goteborg.rooms.seats.store', $room), ['bot' => 'easy']);
     $this->joinRoom($room, 'Bo');
-    $this->actAsGuest('Anna')->delete(route('rooms.seats.destroy', [$room, $room->seats()->firstWhere('name', 'Bo')->id]));
-    $this->post(route('rooms.start', $room));
+    $this->actAsGuest('Anna')->delete(route('destination-goteborg.rooms.seats.destroy', [$room, $room->seats()->firstWhere('name', 'Bo')->id]));
+    $this->post(route('destination-goteborg.rooms.start', $room));
 
     expect($broadcasts->getArrayCopy())->toBe(array_map(fn (int $version) => [
         'channels' => ["games.{$room->id}"],
@@ -44,7 +44,7 @@ it('broadcasts every change of a running game', function () {
 
     $this->keepStartingTrips($game, $people);
     $this->letTimeRunOut($game);
-    $this->actAsGuest('Anna')->delete(route('games.seat.destroy', $game));
+    $this->actAsGuest('Anna')->delete(route('destination-goteborg.matches.seat.destroy', $game));
 
     expect(broadcastVersions($broadcasts))->toBe(range($started + 1, $game->refresh()->version));
 });
@@ -54,7 +54,7 @@ it('broadcasts nothing about a rejected move or a game against bots only', funct
     Event::fake([GameChanged::class]);
 
     $this->actAsGuest('Anna')->sendAction($game, $game->version, 99)->assertUnprocessable();
-    $this->post(route('games.store'), ['bots' => ['easy']]);
+    $this->post(route('destination-goteborg.play.store'), ['bots' => ['easy']]);
     $solo = Game::query()->whereNull('code')->sole();
     $this->sendAction($solo, $solo->version, 0)->assertOk();
 
@@ -79,7 +79,7 @@ it('queues jobs only after the change is stored, whatever the queue', function (
     Queue::fake();
     $game = $this->startRoom(['Anna'], ['easy']);
     $this->keepStartingTrips($game, ['Anna']);
-    $this->delete(route('games.seat.destroy', $game));
+    $this->delete(route('destination-goteborg.matches.seat.destroy', $game));
 
     Queue::assertPushed(EndTurnAtDeadline::class, fn (EndTurnAtDeadline $job) => $job->afterCommit === true);
     Queue::assertPushed(LetBotAct::class, fn (LetBotAct $job) => $job->afterCommit === true);

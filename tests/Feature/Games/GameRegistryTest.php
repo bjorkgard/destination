@@ -5,8 +5,11 @@ use App\Games\GameRegistry;
 use App\Games\UnknownGame;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Tests\Fixtures\Games\ConfigurableGame;
 use Tests\Fixtures\Games\KeylessGame;
+use Tests\Fixtures\Games\NotAGame;
 use Tests\Fixtures\Games\UnbuildableGame;
+use Tests\Fixtures\Games\UnroutableGame;
 
 it('finds a game by key while other manifests are broken, and logs each broken one', function () {
     Log::spy();
@@ -23,7 +26,7 @@ it('finds a game by key while other manifests are broken, and logs each broken o
 it('names the key and the fix when no game has the key', function () {
     expect(fn () => app(GameRegistry::class)->forKey('gone-game'))->toThrow(function (UnknownGame $exception) {
         expect($exception->key)->toBe('gone-game')
-            ->and($exception->getMessage())->toBe('No game registered for board_game_key `gone-game`: add its manifest class to `games.manifests` in config/games.php, then run `php artisan config:cache` and `php artisan games:sync`');
+            ->and($exception->getMessage())->toBe('No game registered for board_game_key `gone-game`: add its manifest class to `games.manifests` in config/games.php, then run `php artisan config:cache`, `php artisan route:cache` and `php artisan games:sync`');
     });
 });
 
@@ -34,4 +37,31 @@ it('answers a request for a game that is not registered with not found, and logs
     $this->get('test/unknown-game')->assertNotFound();
 
     Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context) => $context === ['board_game_key' => 'gone-game'])->once();
+});
+
+it('gives the routes file of every readable game, and logs and skips each game whose file it cannot give', function () {
+    Log::spy();
+    app()->instance(ConfigurableGame::class, new ConfigurableGame(routesFile: '/nowhere/routes.php'));
+    config(['games.manifests' => [
+        'Tests\Fixtures\Games\MissingGame',
+        NotAGame::class,
+        UnbuildableGame::class,
+        UnroutableGame::class,
+        ConfigurableGame::class,
+        DestinationGoteborg::class,
+    ]]);
+
+    expect(app(GameRegistry::class)->routeFiles())->toBe([app_path('Games/DestinationGoteborg/routes.php')]);
+
+    foreach ([
+        'Tests\Fixtures\Games\MissingGame' => '[class.missing]',
+        NotAGame::class => '[class.contract]',
+        UnbuildableGame::class => '[class.unresolvable]',
+        UnroutableGame::class => '[manifest.error]',
+        ConfigurableGame::class => '[routes.missing]',
+    ] as $class => $code) {
+        Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context) => str_starts_with($message, "{$code} {$class}: ")
+            && str_ends_with($message, 'games:sync rejects this deploy.')
+            && $context['class'] === $class)->once();
+    }
 });

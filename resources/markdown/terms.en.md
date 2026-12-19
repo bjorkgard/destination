@@ -1,6 +1,6 @@
 Last updated 17 December 2026.
 
-These terms apply when you use Game Room. By creating an account you accept them, together with the [privacy notice](/integritet).
+These terms apply when you use Game Room. By creating an account you accept them, together with the [privacy notice](/privacy).
 
 ## The service
 

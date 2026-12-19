@@ -15,7 +15,7 @@ function guideProp(): array
 {
     $guide = null;
 
-    test()->get(route('guide.show'))
+    test()->get(route('destination-goteborg.how-to-play'))
         ->assertOk()
         ->assertInertia(function (Assert $page) use (&$guide) {
             $guide = $page->component('destination-goteborg/pages/games/guide')->toArray()['props']['guide'];
@@ -25,7 +25,7 @@ function guideProp(): array
 }
 
 it('shows the guide with the map, the rules and the start of the game', function () {
-    $this->get(route('guide.show'))
+    $this->get(route('destination-goteborg.how-to-play'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('destination-goteborg/pages/games/guide')
@@ -80,7 +80,7 @@ it('stores nothing and sets no guest cookie', function () {
         }
     });
 
-    $this->get(route('guide.show'))->assertOk()->assertCookieMissing('guest');
+    $this->get(route('destination-goteborg.how-to-play'))->assertOk()->assertCookieMissing('guest');
 
     expect($writes)->toBe([]);
     $this->assertDatabaseEmpty('games');
@@ -120,5 +120,5 @@ it('keeps the bots\' cards and trips secret', function () {
 it('is behind the site password', function () {
     config(['site.password' => 'secret']);
 
-    $this->get(route('guide.show'))->assertRedirect(route('site-password.show'));
+    $this->get(route('destination-goteborg.how-to-play'))->assertRedirect(route('site-password.show'));
 });

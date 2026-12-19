@@ -32,17 +32,17 @@ it('answers 404 on its room routes for a room of any other game, even to its hos
         expect($response->inertiaProps('status'))->toBe('unknown', "{$key} {$method} {$path}");
     }
 })->with([
-    'the page' => ['GET', '/spel/rum/CODE'],
-    'joining' => ['POST', '/spel/rum/CODE/platser'],
-    'leaving' => ['DELETE', '/spel/rum/CODE/platser/0'],
-    'starting' => ['POST', '/spel/rum/CODE/start'],
+    'the page' => ['GET', '/games/destination-goteborg/rooms/CODE'],
+    'joining' => ['POST', '/games/destination-goteborg/rooms/CODE/seats'],
+    'leaving' => ['DELETE', '/games/destination-goteborg/rooms/CODE/seats/0'],
+    'starting' => ['POST', '/games/destination-goteborg/rooms/CODE/start'],
 ]);
 
 it('shows a room of another game exactly like a wrong code', function () {
     $room = otherGameMatch('counter-game', GameStatus::Lobby, $this->guestHash('Anna'));
 
-    $other = $this->actAsGuest('Anna')->get("/spel/rum/{$room->code}");
-    $wrong = $this->actAsGuest('Anna')->get('/spel/rum/ZZZZZZ');
+    $other = $this->actAsGuest('Anna')->get("/games/destination-goteborg/rooms/{$room->code}");
+    $wrong = $this->actAsGuest('Anna')->get('/games/destination-goteborg/rooms/ZZZZZZ');
 
     expect($other->inertiaProps('code'))->toBe($room->code)
         ->and($wrong->inertiaProps('code'))->toBe('ZZZZZZ')
@@ -57,11 +57,11 @@ it('answers 404 on its match routes for a match of any other game, even to a sea
             ->assertNotFound();
     }
 })->with([
-    'the page' => ['GET', '/spel/ID'],
-    'the state' => ['GET', '/spel/ID/lage'],
-    'an action' => ['POST', '/spel/ID/actions'],
-    'taking a seat' => ['POST', '/spel/ID/plats'],
-    'leaving' => ['DELETE', '/spel/ID/plats'],
-    'sharing the flight' => ['POST', '/spel/ID/flyg'],
-    'registering the flight' => ['GET', '/spel/ID/flyg/registrera'],
+    'the page' => ['GET', '/games/destination-goteborg/matches/ID'],
+    'the state' => ['GET', '/games/destination-goteborg/matches/ID/state'],
+    'an action' => ['POST', '/games/destination-goteborg/matches/ID/actions'],
+    'taking a seat' => ['POST', '/games/destination-goteborg/matches/ID/seat'],
+    'leaving' => ['DELETE', '/games/destination-goteborg/matches/ID/seat'],
+    'sharing the flight' => ['POST', '/games/destination-goteborg/matches/ID/flight'],
+    'registering the flight' => ['GET', '/games/destination-goteborg/matches/ID/flight/register'],
 ]);

@@ -11,7 +11,7 @@ import { inputClass } from '@/components/rooms/text-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useClipboard } from '@/hooks/use-clipboard';
-import { show } from '@/routes/rooms';
+import { show } from '@/routes/destination-goteborg/rooms';
 import { t } from '@/lib/i18n';
 
 /** How long the button says that the link was copied, in milliseconds. */

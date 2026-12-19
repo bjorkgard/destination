@@ -29,6 +29,6 @@ class GameSeatController extends Controller
     {
         $leaveGame->handle($game, $game->seatOf(IdentifyGuest::hash($request), $request->user()));
 
-        return to_route($game->isRoom() ? 'rooms.create' : 'games.create');
+        return to_route($game->isRoom() ? 'destination-goteborg.rooms.create' : 'destination-goteborg.play.create');
     }
 }

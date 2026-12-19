@@ -26,8 +26,8 @@ import { endsLabel, signed, typeName } from '@/lib/game';
 import { claimedRoutes, defaultSplit, tripShare, winRate } from '@/lib/profile';
 import { cn } from '@/lib/utils';
 import { dashboard, home } from '@/routes';
-import { create } from '@/routes/games';
-import { create as createRoom } from '@/routes/rooms';
+import { create } from '@/routes/destination-goteborg/play';
+import { create as createRoom } from '@/routes/destination-goteborg/rooms';
 import { edit } from '@/routes/profile';
 import type {
     ProfileMap,

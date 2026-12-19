@@ -24,7 +24,7 @@ const PEOPLE = ['Anna', 'Bo'];
  */
 function actionOfKind(object $test, Game $game, string $kind): int
 {
-    $actions = $test->getJson(route('games.state.show', $game))->json('legalActions');
+    $actions = $test->getJson(route('destination-goteborg.matches.state.show', $game))->json('legalActions');
 
     return array_search($kind, array_column($actions, 'kind'), true);
 }
@@ -113,10 +113,10 @@ describe('deadlines', function () {
 
     it('has none while a bot is to act and none against bots only', function () {
         $game = ($this->startBotTurn)();
-        $this->actAsGuest('Anna')->getJson(route('games.state.show', $game))->assertJsonPath('deadline', null);
+        $this->actAsGuest('Anna')->getJson(route('destination-goteborg.matches.state.show', $game))->assertJsonPath('deadline', null);
         Queue::fake();
 
-        $this->post(route('games.store'), ['bots' => ['easy']]);
+        $this->post(route('destination-goteborg.play.store'), ['bots' => ['easy']]);
         $solo = Game::query()->whereNull('code')->sole();
         $response = $this->sendAction($solo, $solo->version, 0)->assertOk();
 
@@ -224,7 +224,7 @@ describe('missed turns', function () {
         expect($game->seats->pluck('held_by_bot')->all())->toBe([true, true])
             ->and(MatchState::isBotsTurn($game))->toBeTrue()
             ->and($game->botLevels())->toBe([0 => BotLevel::Normal, 1 => BotLevel::Normal]);
-        $this->actAsGuest('Anna')->getJson(route('games.state.show', $game))
+        $this->actAsGuest('Anna')->getJson(route('destination-goteborg.matches.state.show', $game))
             ->assertJsonPath('missedTurns', 2)
             ->assertJsonPath('seats.0', ['name' => 'You', 'botLevel' => null, 'heldByBot' => true, 'left' => false])
             ->assertJsonPath('legalActions', []);
@@ -238,7 +238,7 @@ describe('missed turns', function () {
         $this->letTimeRunOut($game);
         expect(MatchState::of($game)->activeSeat)->toBe($seat);
 
-        $this->actAsGuest($person)->getJson(route('games.state.show', $game))->assertJsonPath('missedTurns', 1);
+        $this->actAsGuest($person)->getJson(route('destination-goteborg.matches.state.show', $game))->assertJsonPath('missedTurns', 1);
         $this->sendAction($game, $game->version, actionOfKind($this, $game, 'draw_blind'))->assertJsonPath('missedTurns', 0);
         $this->letTimeRunOut($game);
 
@@ -256,7 +256,7 @@ describe('taking a seat back', function () {
         $version = $game->version;
         $this->actAsGuest($this->personToAct($game));
 
-        $this->postJson(route('games.seat.store', $game))
+        $this->postJson(route('destination-goteborg.matches.seat.store', $game))
             ->assertOk()
             ->assertJsonPath('version', $version + 1)
             ->assertJsonPath("seats.{$seat}.heldByBot", false)
@@ -276,7 +276,7 @@ describe('taking a seat back', function () {
         $game = ($this->startTurns)();
         ($this->missTwoTurnsEach)($game);
         $seat = MatchState::of($game)->activeSeat;
-        $this->actAsGuest($this->personToAct($game))->postJson(route('games.seat.store', $game))->assertOk();
+        $this->actAsGuest($this->personToAct($game))->postJson(route('destination-goteborg.matches.seat.store', $game))->assertOk();
         $this->app->bind(EasyBot::class, fn () => throw new LogicException('An Easy bot played for a person.'));
 
         $this->letBotsPlay($game);
@@ -289,16 +289,16 @@ describe('taking a seat back', function () {
         $before = $game->getAttributes();
         $this->travel(1)->seconds();
 
-        $this->actAsGuest('Bo')->postJson(route('games.seat.store', $game))->assertOk();
+        $this->actAsGuest('Bo')->postJson(route('destination-goteborg.matches.seat.store', $game))->assertOk();
 
         expect($game->refresh()->getAttributes())->toBe($before);
     });
 
     it('returns 404 after leaving', function () {
         $game = ($this->startTurns)();
-        $this->actAsGuest('Anna')->delete(route('games.seat.destroy', $game));
+        $this->actAsGuest('Anna')->delete(route('destination-goteborg.matches.seat.destroy', $game));
 
-        $this->postJson(route('games.seat.store', $game))->assertNotFound();
+        $this->postJson(route('destination-goteborg.matches.seat.store', $game))->assertNotFound();
 
         expect($game->refresh()->seats[0]->held_by_bot)->toBeTrue()
             ->and($game->botLevels())->toBe([0 => BotLevel::Normal]);
