@@ -53,8 +53,8 @@ describe('sharing', function () {
     it('gives a registered seat one link of 22 base62 characters, and the same link again', function () {
         $seat = finishedFlight($this->player);
 
-        $token = $this->actingAs($this->player)->postJson(route('games.flight.store', $seat->game_id))->assertOk()->json('token');
-        $again = $this->postJson(route('games.flight.store', $seat->game_id))->assertOk()->json('token');
+        $token = $this->actingAs($this->player)->postJson(route('destination-goteborg.matches.flight.store', $seat->game_id))->assertOk()->json('token');
+        $again = $this->postJson(route('destination-goteborg.matches.flight.store', $seat->game_id))->assertOk()->json('token');
 
         expect($token)->toMatch('/^[A-Za-z0-9]{22}$/')
             ->and($again)->toBe($token)
@@ -64,7 +64,7 @@ describe('sharing', function () {
     it('refuses a guest seat, which can only watch', function () {
         $seat = finishedFlight(null);
 
-        $this->postJson(route('games.flight.store', $seat->game_id))->assertForbidden();
+        $this->postJson(route('destination-goteborg.matches.flight.store', $seat->game_id))->assertForbidden();
 
         expect(SharedFlight::query()->exists())->toBeFalse();
     });
@@ -72,7 +72,7 @@ describe('sharing', function () {
     it('does not let another player share a game they did not sit in', function () {
         $seat = finishedFlight($this->player);
 
-        $this->actingAs(User::factory()->create())->postJson(route('games.flight.store', $seat->game_id))->assertNotFound();
+        $this->actingAs(User::factory()->create())->postJson(route('destination-goteborg.matches.flight.store', $seat->game_id))->assertNotFound();
 
         expect(SharedFlight::query()->exists())->toBeFalse();
     });
@@ -81,8 +81,8 @@ describe('sharing', function () {
         $playing = finishedFlight($this->player, status: GameStatus::Playing);
         $empty = finishedFlight($this->player, []);
 
-        $this->actingAs($this->player)->postJson(route('games.flight.store', $playing->game_id))->assertForbidden();
-        $this->postJson(route('games.flight.store', $empty->game_id))->assertForbidden();
+        $this->actingAs($this->player)->postJson(route('destination-goteborg.matches.flight.store', $playing->game_id))->assertForbidden();
+        $this->postJson(route('destination-goteborg.matches.flight.store', $empty->game_id))->assertForbidden();
 
         expect(SharedFlight::query()->exists())->toBeFalse();
     });
@@ -90,7 +90,7 @@ describe('sharing', function () {
     it('draws a picture of the route when the link is made: a WebP of 1200 x 630 within 200 KB', function () {
         $seat = finishedFlight($this->player);
 
-        $token = $this->actingAs($this->player)->postJson(route('games.flight.store', $seat->game_id))->assertOk()->json('token');
+        $token = $this->actingAs($this->player)->postJson(route('destination-goteborg.matches.flight.store', $seat->game_id))->assertOk()->json('token');
 
         Storage::disk('public')->assertExists("flights/{$token}.webp");
         $bytes = Storage::disk('public')->get("flights/{$token}.webp");
@@ -104,21 +104,21 @@ describe('sharing', function () {
         $this->actingAs($this->player);
 
         foreach (range(1, 20) as $link) {
-            $token = $this->postJson(route('games.flight.store', $seat->game_id))->assertOk()->json('token');
-            $this->deleteJson(route('flights.destroy', $token))->assertNoContent();
+            $token = $this->postJson(route('destination-goteborg.matches.flight.store', $seat->game_id))->assertOk()->json('token');
+            $this->deleteJson(route('destination-goteborg.flights.destroy', $token))->assertNoContent();
         }
 
-        $this->postJson(route('games.flight.store', $seat->game_id))->assertTooManyRequests();
+        $this->postJson(route('destination-goteborg.matches.flight.store', $seat->game_id))->assertTooManyRequests();
         $this->travel(61)->minutes();
-        $this->postJson(route('games.flight.store', $seat->game_id))->assertOk();
+        $this->postJson(route('destination-goteborg.matches.flight.store', $seat->game_id))->assertOk();
     });
 
     it('sends a guest to register and then back to the game', function () {
         $seat = finishedFlight(null);
 
-        $this->get(route('games.flight.register', $seat->game_id))->assertRedirect(route('register'));
+        $this->get(route('destination-goteborg.matches.flight.register', $seat->game_id))->assertRedirect(route('register'));
 
-        expect(session('url.intended'))->toBe(route('games.show', $seat->game_id));
+        expect(session('url.intended'))->toBe(route('destination-goteborg.matches.show', $seat->game_id));
     });
 });
 
@@ -128,9 +128,9 @@ describe('the flight', function () {
         $routeIds = ['jarntorget-vasaplatsen', 'jarntorget-linneplatsen-a', 'jarntorget-brunnsparken-a'];
         $seat = finishedFlight($this->player, $routeIds);
         $engine = LongestRoute::for(array_map(app(GameMap::class)->route(...), $routeIds));
-        $token = $this->actingAs($this->player)->postJson(route('games.flight.store', $seat->game_id))->json('token');
+        $token = $this->actingAs($this->player)->postJson(route('destination-goteborg.matches.flight.store', $seat->game_id))->json('token');
 
-        $this->get(route('flights.show', $token))->assertInertia(fn ($page) => $page
+        $this->get(route('destination-goteborg.flights.show', $token))->assertInertia(fn ($page) => $page
             ->component('destination-goteborg/pages/flights/show')
             ->where('flight.length', 4)
             ->where('flight.mapVersion', app(GameMap::class)->version)
@@ -160,7 +160,7 @@ describe('the shared page', function () {
         $flight = SharedFlight::query()->create(['game_seat_id' => $seat->id]);
         $this->app['auth']->forgetGuards();
 
-        $response = $this->get(route('flights.show', $flight->token))->assertOk()->assertInertia(fn ($page) => $page
+        $response = $this->get(route('destination-goteborg.flights.show', $flight->token))->assertOk()->assertInertia(fn ($page) => $page
             ->component('destination-goteborg/pages/flights/show')
             ->where('player', ['handle' => 'Åsa', 'avatar' => $this->player->avatar?->value])
             ->where('score', 42)
@@ -176,9 +176,9 @@ describe('the shared page', function () {
 
     it('shows the picture of the route as its og:image, with its size', function () {
         $seat = finishedFlight($this->player);
-        $token = $this->actingAs($this->player)->postJson(route('games.flight.store', $seat->game_id))->json('token');
+        $token = $this->actingAs($this->player)->postJson(route('destination-goteborg.matches.flight.store', $seat->game_id))->json('token');
 
-        $response = $this->get(route('flights.show', $token))->assertOk()
+        $response = $this->get(route('destination-goteborg.flights.show', $token))->assertOk()
             ->assertSee('<meta property="og:image" content="'.url("/storage/flights/{$token}.webp").'">', false)
             ->assertSee('<meta property="og:image:width" content="1200">', false)
             ->assertSee('<meta property="og:image:height" content="630">', false);
@@ -188,10 +188,10 @@ describe('the shared page', function () {
 
     it('falls back to the still of the city when the picture is missing', function () {
         $seat = finishedFlight($this->player);
-        $token = $this->actingAs($this->player)->postJson(route('games.flight.store', $seat->game_id))->json('token');
+        $token = $this->actingAs($this->player)->postJson(route('destination-goteborg.matches.flight.store', $seat->game_id))->json('token');
         Storage::disk('public')->delete("flights/{$token}.webp");
 
-        $this->get(route('flights.show', $token))->assertOk()
+        $this->get(route('destination-goteborg.flights.show', $token))->assertOk()
             ->assertSee('<meta property="og:image" content="'.url('/city/dusk-wide.webp').'">', false)
             ->assertSee('<meta property="og:image:width" content="1600">', false)
             ->assertSee('<meta property="og:image:height" content="900">', false);
@@ -200,7 +200,7 @@ describe('the shared page', function () {
     it('is kept from search engines', function () {
         $flight = SharedFlight::query()->create(['game_seat_id' => finishedFlight($this->player)->id]);
 
-        $this->get(route('flights.show', $flight->token))->assertOk()
+        $this->get(route('destination-goteborg.flights.show', $flight->token))->assertOk()
             ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
             ->assertDontSee('<meta name="description"', false);
     });
@@ -209,19 +209,19 @@ describe('the shared page', function () {
         $this->player->forceFill(['profile_is_public' => true])->save();
         $flight = SharedFlight::query()->create(['game_seat_id' => finishedFlight($this->player)->id]);
 
-        $this->get(route('flights.show', $flight->token))->assertInertia(fn ($page) => $page
+        $this->get(route('destination-goteborg.flights.show', $flight->token))->assertInertia(fn ($page) => $page
             ->where('isPublic', true));
     });
 
     it('answers an unknown token with 404', function () {
-        $this->get(route('flights.show', str_repeat('a', 22)))->assertNotFound();
+        $this->get(route('destination-goteborg.flights.show', str_repeat('a', 22)))->assertNotFound();
     });
 
     it('is behind the site password like the rest', function () {
         config(['site.password' => 'secret']);
         $flight = SharedFlight::query()->create(['game_seat_id' => finishedFlight($this->player)->id]);
 
-        $this->get(route('flights.show', $flight->token))->assertRedirect(route('site-password.show'));
+        $this->get(route('destination-goteborg.flights.show', $flight->token))->assertRedirect(route('site-password.show'));
     });
 });
 
@@ -229,33 +229,33 @@ describe('deleting', function () {
     it('lets the owner delete the link from its page, which then answers 404', function () {
         $flight = SharedFlight::query()->create(['game_seat_id' => finishedFlight($this->player)->id]);
 
-        $this->actingAs($this->player)->get(route('flights.show', $flight->token))->assertInertia(fn ($page) => $page->where('isOwner', true));
-        $this->delete(route('flights.destroy', $flight->token))->assertRedirect(route('dashboard'));
+        $this->actingAs($this->player)->get(route('destination-goteborg.flights.show', $flight->token))->assertInertia(fn ($page) => $page->where('isOwner', true));
+        $this->delete(route('destination-goteborg.flights.destroy', $flight->token))->assertRedirect(route('dashboard'));
 
-        $this->get(route('flights.show', $flight->token))->assertNotFound();
+        $this->get(route('destination-goteborg.flights.show', $flight->token))->assertNotFound();
     });
 
     it('answers the results screen without leaving it', function () {
         $flight = SharedFlight::query()->create(['game_seat_id' => finishedFlight($this->player)->id]);
 
-        $this->actingAs($this->player)->deleteJson(route('flights.destroy', $flight->token))->assertNoContent();
+        $this->actingAs($this->player)->deleteJson(route('destination-goteborg.flights.destroy', $flight->token))->assertNoContent();
 
         expect(SharedFlight::query()->exists())->toBeFalse();
     });
 
     it('deletes the picture with the link', function () {
         $seat = finishedFlight($this->player);
-        $token = $this->actingAs($this->player)->postJson(route('games.flight.store', $seat->game_id))->json('token');
+        $token = $this->actingAs($this->player)->postJson(route('destination-goteborg.matches.flight.store', $seat->game_id))->json('token');
         Storage::disk('public')->assertExists("flights/{$token}.webp");
 
-        $this->deleteJson(route('flights.destroy', $token))->assertNoContent();
+        $this->deleteJson(route('destination-goteborg.flights.destroy', $token))->assertNoContent();
 
         Storage::disk('public')->assertMissing("flights/{$token}.webp");
     });
 
     it('deletes the pictures of a deleted account', function () {
         $seat = finishedFlight($this->player);
-        $token = $this->actingAs($this->player)->postJson(route('games.flight.store', $seat->game_id))->json('token');
+        $token = $this->actingAs($this->player)->postJson(route('destination-goteborg.matches.flight.store', $seat->game_id))->json('token');
         Storage::disk('public')->assertExists("flights/{$token}.webp");
 
         $this->delete(route('profile.destroy'), ['password' => 'password'])->assertSessionHasNoErrors();
@@ -266,9 +266,9 @@ describe('deleting', function () {
     it('refuses anyone but the owner', function () {
         $flight = SharedFlight::query()->create(['game_seat_id' => finishedFlight($this->player)->id]);
 
-        $this->actingAs(User::factory()->create())->deleteJson(route('flights.destroy', $flight->token))->assertForbidden();
+        $this->actingAs(User::factory()->create())->deleteJson(route('destination-goteborg.flights.destroy', $flight->token))->assertForbidden();
         $this->app['auth']->forgetGuards();
-        $this->deleteJson(route('flights.destroy', $flight->token))->assertUnauthorized();
+        $this->deleteJson(route('destination-goteborg.flights.destroy', $flight->token))->assertUnauthorized();
 
         expect(SharedFlight::query()->exists())->toBeTrue();
     });
@@ -278,7 +278,7 @@ describe('deleting', function () {
 
         $this->actingAs($this->player)->delete(route('profile.destroy'), ['password' => 'password'])->assertSessionHasNoErrors();
 
-        $this->get(route('flights.show', $flight->token))->assertNotFound();
+        $this->get(route('destination-goteborg.flights.show', $flight->token))->assertNotFound();
         $this->assertModelMissing($flight);
     });
 });

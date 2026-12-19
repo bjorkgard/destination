@@ -52,8 +52,8 @@ it('stores the results of people and bots in the request that finishes the game,
 
 it('stores the result of a person who left as left early, with score and placement', function () {
     $game = $this->startRoom(['Anna', 'Bo'], ['easy']);
-    $this->actAsGuest('Anna')->delete(route('games.seat.destroy', $game));
-    $this->actAsGuest('Bo')->delete(route('games.seat.destroy', $game));
+    $this->actAsGuest('Anna')->delete(route('destination-goteborg.matches.seat.destroy', $game));
+    $this->actAsGuest('Bo')->delete(route('destination-goteborg.matches.seat.destroy', $game));
 
     $this->letBotsPlay($game);
 

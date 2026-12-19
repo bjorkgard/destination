@@ -6,7 +6,7 @@ import { CardPage } from '@/components/rooms/card-page';
 import { FindRoomForm } from '@/games/destination-goteborg/components/rooms/find-room-form';
 import { focusPageHeading } from '@/components/rooms/page-heading';
 import { useVisit } from '@/hooks/use-visit';
-import { create, show } from '@/routes/rooms';
+import { create, show } from '@/routes/destination-goteborg/rooms';
 import type { RoomStatus } from '@/types/room';
 import { t } from '@/lib/i18n';
 

@@ -310,7 +310,10 @@ class Browser {
                     data = undefined;
                     await response.body?.cancel();
 
-                    if (url.pathname === '/losenord' && path !== '/losenord') {
+                    if (
+                        url.pathname === '/site-password' &&
+                        path !== '/site-password'
+                    ) {
                         throw new FatalError(
                             'The site asks for its password. Set SITE_PASSWORD in the environment.',
                         );
@@ -411,18 +414,18 @@ class Browser {
             return;
         }
 
-        await this.page('page', 'GET', '/losenord');
+        await this.page('page', 'GET', '/site-password');
         const answer = await this.request(
             'visit',
             'password',
             'POST',
-            '/losenord',
+            '/site-password',
             {
                 password,
             },
         );
 
-        if (new URL(answer.url).pathname === '/losenord') {
+        if (new URL(answer.url).pathname === '/site-password') {
             throw new FatalError('The site did not take SITE_PASSWORD.');
         }
     }
@@ -786,10 +789,19 @@ class Player {
 
     /** Hosts a room: creates it, waits for the others, and starts it. */
     async host(round) {
-        await this.browser.page('visit', 'GET', '/spel/rum');
-        let page = await this.browser.page('create', 'POST', '/spel/rum', {
-            name: this.name,
-        });
+        await this.browser.page(
+            'visit',
+            'GET',
+            '/games/destination-goteborg/rooms',
+        );
+        let page = await this.browser.page(
+            'create',
+            'POST',
+            '/games/destination-goteborg/rooms',
+            {
+                name: this.name,
+            },
+        );
 
         if (page.props.room === null || page.props.room === undefined) {
             throw new Error(
@@ -812,7 +824,7 @@ class Player {
             page = await this.browser.page(
                 'start',
                 'POST',
-                `/spel/rum/${page.props.code}/start`,
+                `/games/destination-goteborg/rooms/${page.props.code}/start`,
             );
         }
 
@@ -833,11 +845,15 @@ class Player {
 
         // Opening the shared link is a full load of the page.
         this.browser.inertiaVersion = null;
-        await this.browser.page('page', 'GET', `/spel/rum/${code}`);
+        await this.browser.page(
+            'page',
+            'GET',
+            `/games/destination-goteborg/rooms/${code}`,
+        );
         let page = await this.browser.page(
             'join',
             'POST',
-            `/spel/rum/${code}/platser`,
+            `/games/destination-goteborg/rooms/${code}/seats`,
             {
                 name: this.name,
             },
@@ -874,7 +890,7 @@ class Player {
                 this.browser.page(
                     'visit',
                     'GET',
-                    `/spel/rum/${page.props.code}`,
+                    `/games/destination-goteborg/rooms/${page.props.code}`,
                 ),
             onAnswer: (answer) => {
                 page = answer;
@@ -925,7 +941,7 @@ class Player {
                     await this.json(
                         'state',
                         'GET',
-                        `/spel/${game.id}/lage?since=${game.version}`,
+                        `/games/destination-goteborg/matches/${game.id}/state?since=${game.version}`,
                     )
                 ).body,
             onAnswer: show,
@@ -955,7 +971,7 @@ class Player {
                             'json',
                             'action',
                             'POST',
-                            `/spel/${game.id}/actions`,
+                            `/games/destination-goteborg/matches/${game.id}/actions`,
                             {
                                 version: game.version,
                                 action: chooseAction(game.legalActions),

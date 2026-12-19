@@ -9,8 +9,8 @@ import type { LightPhase } from '@/lib/city/sun';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { dashboard, login } from '@/routes';
-import { create } from '@/routes/games';
-import { show as guide } from '@/routes/guide';
+import { create } from '@/routes/destination-goteborg/play';
+import { howToPlay as guide } from '@/routes/destination-goteborg';
 
 const whiteRing = cn(
     focusRing,

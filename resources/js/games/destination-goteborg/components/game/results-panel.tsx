@@ -19,7 +19,7 @@ import {
 import { useStartGame } from '@/hooks/use-start-game';
 import { endsLabel, findTrip, ordinal, signed } from '@/lib/game';
 import { cn } from '@/lib/utils';
-import { create } from '@/routes/rooms';
+import { create } from '@/routes/destination-goteborg/rooms';
 import type { GameData, GameMap, Rules, SeatResult } from '@/types/game';
 import { t, tc } from '@/lib/i18n';
 

@@ -1,6 +1,6 @@
 Senast ändrade 17 december 2026.
 
-De här villkoren gäller när du använder Game Room. Genom att skapa ett konto godkänner du dem, tillsammans med [integritetspolicyn](/integritet).
+De här villkoren gäller när du använder Game Room. Genom att skapa ett konto godkänner du dem, tillsammans med [integritetspolicyn](/privacy).
 
 ## Tjänsten
 

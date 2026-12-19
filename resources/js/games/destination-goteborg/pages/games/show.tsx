@@ -88,10 +88,10 @@ import {
 import type { Coach, GuideScript, PointerTarget } from '@/lib/guide';
 import type { Banners, Failure, Notice } from '@/lib/live';
 import { cn } from '@/lib/utils';
-import { store } from '@/routes/games/actions';
-import { store as takeSeat } from '@/routes/games/seat';
-import { show as showState } from '@/routes/games/state';
-import { create } from '@/routes/rooms';
+import { store } from '@/routes/destination-goteborg/matches/actions';
+import { store as takeSeat } from '@/routes/destination-goteborg/matches/seat';
+import { show as showState } from '@/routes/destination-goteborg/matches/state';
+import { create } from '@/routes/destination-goteborg/rooms';
 import type {
     GameData,
     GameMap,

@@ -19,7 +19,7 @@ it('shows the still of the light Göteborg has now', function (string $time, str
 ]);
 
 it('preloads no still on other pages', function () {
-    $this->get(route('guide.show'))->assertOk()->assertDontSee('<link rel="preload" as="image"', false);
+    $this->get(route('destination-goteborg.how-to-play'))->assertOk()->assertDontSee('<link rel="preload" as="image"', false);
 });
 
 it('renders the bare scene for a signed still address only', function () {

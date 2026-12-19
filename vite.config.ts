@@ -28,6 +28,11 @@ export default defineConfig({
                   tailwindcss(),
                   wayfinder({
                       formVariants: true,
+                      patterns: [
+                          'routes/**/*.php',
+                          'app/**/Http/**/*.php',
+                          'app/Games/**/routes.php',
+                      ],
                   }),
               ],
     ),

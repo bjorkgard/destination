@@ -2,8 +2,8 @@ import { Link } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 import { focusRing } from '@/components/game/controls';
 import { cn } from '@/lib/utils';
-import { create } from '@/routes/games';
-import { create as createRoom } from '@/routes/rooms';
+import { create } from '@/routes/destination-goteborg/play';
+import { create as createRoom } from '@/routes/destination-goteborg/rooms';
 import { t } from '@/lib/i18n';
 
 /** The choice between the two start pages. It looks like the choices on them. */

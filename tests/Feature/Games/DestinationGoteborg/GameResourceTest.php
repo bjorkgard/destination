@@ -149,11 +149,11 @@ it('sends no secret at any step of a full game and everything at the end', funct
     $check = function (array $sent) use ($game): void {
         expect(leaks($sent, $game->refresh()))->toBe([]);
     };
-    $check($this->get(route('games.show', $game))->inertiaProps('game'));
+    $check($this->get(route('destination-goteborg.matches.show', $game))->inertiaProps('game'));
 
     $last = $this->playToTheEnd($game, function (TestResponse $response) use ($game, $check, &$steps): void {
         $version = $response->json('version');
-        $page = $this->get(route('games.show', $game))->assertOk();
+        $page = $this->get(route('destination-goteborg.matches.show', $game))->assertOk();
         $conflict = $this->sendAction($game, $version - 1, 0)->assertConflict();
         $invalid = $this->sendAction($game, $version, 9999)->assertUnprocessable();
 
@@ -200,11 +200,11 @@ it('sends nobody a secret of another seat at any step of a full game with three 
 
         foreach ($people as $person) {
             $this->actAsGuest($person);
-            $page = $this->get(route('games.show', $game))->assertOk();
-            $state = $this->getJson(route('games.state.show', [$game, 'since' => $checkedVersion]))->assertOk();
+            $page = $this->get(route('destination-goteborg.matches.show', $game))->assertOk();
+            $state = $this->getJson(route('destination-goteborg.matches.state.show', [$game, 'since' => $checkedVersion]))->assertOk();
             $conflict = $this->sendAction($game, MatchState::of($game)->phase === Phase::StartingTrips ? 0 : $game->version - 1, 9999);
-            $takenBack = $this->postJson(route('games.seat.store', $game))->assertOk()->assertJsonPath('version', $game->version);
-            array_push($responses, $page, $state, $conflict, $takenBack, $this->get(route('rooms.show', $game))->assertRedirect());
+            $takenBack = $this->postJson(route('destination-goteborg.matches.seat.store', $game))->assertOk()->assertJsonPath('version', $game->version);
+            array_push($responses, $page, $state, $conflict, $takenBack, $this->get(route('destination-goteborg.rooms.show', $game))->assertRedirect());
 
             foreach ([$page->inertiaProps('game'), $state->json(), $conflict->json(), $takenBack->json()] as $sent) {
                 if (isset($sent['view'])) {
@@ -216,15 +216,15 @@ it('sends nobody a secret of another seat at any step of a full game with three 
         }
 
         $this->actAsGuest('someone else');
-        $room = $this->get(route('rooms.show', $game))->assertOk();
+        $room = $this->get(route('destination-goteborg.rooms.show', $game))->assertOk();
         expect($room->inertiaProps())->toMatchArray(['status' => 'started', 'room' => null]);
         array_push(
             $responses,
             $room,
-            $this->get(route('games.show', $game))->assertNotFound(),
-            $this->getJson(route('games.state.show', $game))->assertNotFound(),
+            $this->get(route('destination-goteborg.matches.show', $game))->assertNotFound(),
+            $this->getJson(route('destination-goteborg.matches.state.show', $game))->assertNotFound(),
             $this->sendAction($game, $game->version, 0)->assertNotFound(),
-            $this->postJson(route('games.seat.store', $game))->assertNotFound(),
+            $this->postJson(route('destination-goteborg.matches.seat.store', $game))->assertNotFound(),
         );
 
         if (MatchState::isBotsTurn($game)) {
@@ -233,7 +233,7 @@ it('sends nobody a secret of another seat at any step of a full game with three 
         } elseif (! $isFinished) {
             $mover = $this->personToAct($game);
             $this->actAsGuest($mover);
-            $actions = $this->getJson(route('games.state.show', $game))->json('legalActions');
+            $actions = $this->getJson(route('destination-goteborg.matches.state.show', $game))->json('legalActions');
             $claims = array_keys(array_column($actions, 'kind'), 'claim_route');
             $action = Arr::random($claims ?: array_keys($actions)); // Claiming when possible keeps the game short.
             $responses[] = $invalid = $this->sendAction($game, $game->version, 9999)->assertUnprocessable();
@@ -270,7 +270,7 @@ it('sends nobody a secret of another seat at any step of a full game with three 
 
     // The end reveals the trips, but not who drew what. The whole log from the start keeps that secret too.
     foreach ($people as $person) {
-        $sent = $this->actAsGuest($person)->getJson(route('games.state.show', [$game, 'since' => 0]))->assertOk()->json();
+        $sent = $this->actAsGuest($person)->getJson(route('destination-goteborg.matches.state.show', [$game, 'since' => 0]))->assertOk()->json();
 
         expect($sent['events'])->toHaveCount($game->events->count())
             ->and(eventLeaks($sent['events'], $game, $seats[$person]))->toBe([]);
@@ -282,7 +282,7 @@ it('sends no secret in a lobby, whoever asks', function () {
     $hashes = $room->seats->pluck('guest_hash')->filter()->all();
 
     foreach (['Anna', 'Bo', 'someone else'] as $guest) {
-        $response = $this->actAsGuest($guest)->get(route('rooms.show', $room))->assertOk();
+        $response = $this->actAsGuest($guest)->get(route('destination-goteborg.rooms.show', $room))->assertOk();
         $sent = Arr::except($response->inertiaProps(), ['errors', 'name', 'auth', 'locale', 'translations', 'sidebarOpen', 'seatLimits']);
 
         expect($hashes)->toHaveCount(2)
@@ -292,8 +292,8 @@ it('sends no secret in a lobby, whoever asks', function () {
             expect($response->getContent())->not->toContain($hash);
         }
 
-        $this->get(route('games.show', $room))->assertNotFound();
-        $this->getJson(route('games.state.show', $room))->assertNotFound();
+        $this->get(route('destination-goteborg.matches.show', $room))->assertNotFound();
+        $this->getJson(route('destination-goteborg.matches.state.show', $room))->assertNotFound();
         $this->sendAction($room, $room->version, 0)->assertNotFound();
     }
 });

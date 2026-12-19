@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { rememberGuideOffered } from '@/hooks/use-guide-offer';
 import { reloadIfGated } from '@/lib/gate';
 import { PATIENCE } from '@/lib/live';
-import { store } from '@/routes/games';
+import { store } from '@/routes/destination-goteborg/play';
 import type { BotLevel } from '@/types/game';
 
 export type StartError =

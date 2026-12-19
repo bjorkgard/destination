@@ -4,7 +4,7 @@ import { GameButton, LinkButton, focusRing } from '@/components/game/controls';
 import { GUIDE_STEPS, returnPath } from '@/lib/guide';
 import type { Coach } from '@/lib/guide';
 import { cn } from '@/lib/utils';
-import { create } from '@/routes/games';
+import { create } from '@/routes/destination-goteborg/play';
 import { t } from '@/lib/i18n';
 
 /** Gets the focus on each new step, so that it is read out. */

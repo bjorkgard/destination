@@ -19,6 +19,7 @@ class ConfigurableGame implements GameManifest
         public bool $isBeta = false,
         public int $minPlayers = 2,
         public int $maxPlayers = 4,
+        public ?string $routesFile = null,
     ) {}
 
     public function key(): string
@@ -68,7 +69,7 @@ class ConfigurableGame implements GameManifest
 
     public function routesFile(): ?string
     {
-        return null;
+        return $this->routesFile;
     }
 
     public function rules(): MatchRules

@@ -6,7 +6,7 @@ import { RoomCode } from '@/games/destination-goteborg/components/rooms/room-cod
 import { SeatRow } from '@/games/destination-goteborg/components/rooms/seat-row';
 import { reloadRoom } from '@/games/destination-goteborg/lib/reload-room';
 import { unansweredError } from '@/games/destination-goteborg/lib/room';
-import { store } from '@/routes/rooms/seats';
+import { store } from '@/routes/destination-goteborg/rooms/seats';
 import type { RoomData, SeatLimits } from '@/types/room';
 import { t } from '@/lib/i18n';
 

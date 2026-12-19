@@ -16,7 +16,7 @@ class UnknownGame extends RuntimeException
 {
     public function __construct(public readonly string $key)
     {
-        parent::__construct("No game registered for board_game_key `{$key}`: add its manifest class to `games.manifests` in config/games.php, then run `php artisan config:cache` and `php artisan games:sync`");
+        parent::__construct("No game registered for board_game_key `{$key}`: add its manifest class to `games.manifests` in config/games.php, then run `php artisan config:cache`, `php artisan route:cache` and `php artisan games:sync`");
     }
 
     public function report(): void

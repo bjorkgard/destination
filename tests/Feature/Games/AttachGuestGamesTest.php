@@ -132,7 +132,7 @@ it('raises the version of an unfinished game and tells the room, so the others s
     expect($room->seats()->where('user_id', $this->player->id)->value('name'))->toBe('Åsa')
         ->and($room->fresh()->version)->toBe($room->version + 1);
     Event::assertDispatched(GameChanged::class, fn ($event) => $event->version === $room->version + 1);
-    $this->get(route('games.show', $room))->assertOk();
+    $this->get(route('destination-goteborg.matches.show', $room))->assertOk();
 });
 
 it('goes on with a playing match of another game through its own rules', function () {

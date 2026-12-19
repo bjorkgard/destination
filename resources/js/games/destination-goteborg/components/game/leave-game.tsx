@@ -9,9 +9,9 @@ import { isStrayPress } from '@/lib/game';
 import { reloadIfGated } from '@/lib/gate';
 import { inTime, isLeaveUnknown } from '@/lib/live';
 import { cn } from '@/lib/utils';
-import { destroy } from '@/routes/games/seat';
-import { show } from '@/routes/games/state';
-import { create } from '@/routes/rooms';
+import { destroy } from '@/routes/destination-goteborg/matches/seat';
+import { show } from '@/routes/destination-goteborg/matches/state';
+import { create } from '@/routes/destination-goteborg/rooms';
 import { t } from '@/lib/i18n';
 
 const errors = () => ({

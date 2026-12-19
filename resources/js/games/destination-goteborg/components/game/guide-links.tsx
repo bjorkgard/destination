@@ -7,7 +7,7 @@ import {
     useIsGuideOffered,
 } from '@/hooks/use-guide-offer';
 import { cn } from '@/lib/utils';
-import { show } from '@/routes/guide';
+import { howToPlay as show } from '@/routes/destination-goteborg';
 import { t } from '@/lib/i18n';
 
 const OFFER_HEADING_ID = 'guide-offer-heading';

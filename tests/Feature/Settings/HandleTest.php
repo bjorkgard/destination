@@ -11,7 +11,7 @@ test('an account without a handle chooses one before any game, room or settings 
     $this->actingAs(User::factory()->withoutHandle()->create())
         ->get(route($route))
         ->assertRedirect(route('handle.create'));
-})->with(['games.create', 'rooms.create', 'profile.edit', 'security.edit', 'appearance.edit']);
+})->with(['destination-goteborg.play.create', 'destination-goteborg.rooms.create', 'profile.edit', 'security.edit', 'appearance.edit']);
 
 test('an account without a handle can still log out', function () {
     $this->actingAs(User::factory()->withoutHandle()->create())->post(route('logout'));
@@ -28,17 +28,17 @@ test('the page to choose a handle offers the avatars', function () {
 
 test('a chosen handle leads on to the page that was asked for', function () {
     $user = User::factory()->withoutHandle()->create();
-    $this->actingAs($user)->get(route('rooms.create'));
+    $this->actingAs($user)->get(route('destination-goteborg.rooms.create'));
 
     $this->post(route('handle.store'), ['handle' => 'Åsa', 'avatar' => 'harbour-seal'])
         ->assertSessionHasNoErrors()
-        ->assertRedirect(route('rooms.create'));
+        ->assertRedirect(route('destination-goteborg.rooms.create'));
 
     expect($user->refresh())
         ->handle->toBe('Åsa')
         ->avatar->value->toBe('harbour-seal')
         ->handle_changed_at->toBeNull();
-    $this->get(route('rooms.create'))->assertOk();
+    $this->get(route('destination-goteborg.rooms.create'))->assertOk();
 });
 
 test('the handle chosen first is checked as at registration', function () {

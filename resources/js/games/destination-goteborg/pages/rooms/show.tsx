@@ -6,7 +6,7 @@ import { ClosedRoom } from '@/games/destination-goteborg/components/rooms/closed
 import { JoinRoom } from '@/games/destination-goteborg/components/rooms/join-room';
 import { Lobby } from '@/games/destination-goteborg/components/rooms/lobby';
 import { isOlderRoom } from '@/games/destination-goteborg/lib/room';
-import { create } from '@/routes/rooms';
+import { create } from '@/routes/destination-goteborg/rooms';
 import type { RoomData, RoomStatus, SeatLimits } from '@/types/room';
 import { t } from '@/lib/i18n';
 

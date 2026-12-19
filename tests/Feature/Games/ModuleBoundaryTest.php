@@ -20,7 +20,6 @@ const MODULE_IMPORT_ALLOWLIST = [
     'app/Jobs/EndTurnAtDeadline.php' => 'legacy class names for queued jobs, removed next release',
     'app/Providers/AppServiceProvider.php' => 'binds the GameMap singleton',
     'bootstrap/app.php' => 'registers the module commands and renders a rate-limited room page with RoomController, until T10',
-    'routes/web.php' => 'routes to the module controllers until the manifest loads the routes file (T09)',
     'config/games.php' => 'registers the manifest',
     'database/migrations/2026_12_15_141003_fill_in_game_seat_results.php' => 'historical migration, predates board_game_key',
     'database/factories/GameFactory.php' => 'builds started Destination matches for tests with the engine, the map and the manifest',

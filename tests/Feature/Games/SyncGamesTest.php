@@ -282,6 +282,17 @@ it('rejects a class that is not a manifest', function (string $class, string $co
     'missing' => ['Tests\Fixtures\Games\MissingGame', 'class.missing'],
 ]);
 
+it('rejects a manifest whose routes file is missing', function () {
+    registerManifests(configureManifest(['routesFile' => '/nowhere/routes.php']));
+
+    $this->artisan('games:sync')
+        ->expectsOutputToContain('[routes.missing] '.ConfigurableGame::class.': routes "/nowhere/routes.php" is not a file. Fix: create the file or return null from routesFile().')
+        ->expectsOutputToContain('No changes written.')
+        ->assertFailed();
+
+    $this->assertDatabaseEmpty('board_games');
+});
+
 it('reports a manifest that throws and still checks the others', function () {
     registerManifests(BrokenGame::class, configureManifest(['version' => '1.0'], OtherConfigurableGame::class));
 

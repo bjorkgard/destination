@@ -1,15 +1,7 @@
 <?php
 
 use App\Enums\LightPhase;
-use App\Games\DestinationGoteborg\Http\Controllers\FlightController;
-use App\Games\DestinationGoteborg\Http\Controllers\GameActionController;
-use App\Games\DestinationGoteborg\Http\Controllers\GameController;
-use App\Games\DestinationGoteborg\Http\Controllers\GameSeatController;
-use App\Games\DestinationGoteborg\Http\Controllers\GameStateController;
-use App\Games\DestinationGoteborg\Http\Controllers\GuideController;
-use App\Games\DestinationGoteborg\Http\Controllers\RoomController;
-use App\Games\DestinationGoteborg\Http\Controllers\RoomSeatController;
-use App\Games\DestinationGoteborg\Http\Middleware\EnsureOwnMatch;
+use App\Games\GameRegistry;
 use App\Http\Controllers\CityPositionsController;
 use App\Http\Controllers\Games\AttachGamesController;
 use App\Http\Controllers\LegalController;
@@ -19,7 +11,7 @@ use App\Http\Controllers\SitePasswordController;
 use App\Http\Middleware\EnsureHasHandle;
 use App\Http\Middleware\IdentifyGuest;
 use App\Http\PublicPage;
-use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Routing\RedirectController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -32,28 +24,22 @@ Route::get('/', fn () => Inertia::render('welcome', [
     'top' => request()->hasValidSignature() && request()->filled('top') ? array_map(floatval(...), explode(',', (string) request('top'))) : null,
 ])->withViewData(['og' => PublicPage::og(__('Göteborg is your board'))]))->name('home');
 
-Route::get('stad/positioner', [CityPositionsController::class, 'show'])->name('city.positions');
+Route::get('city/positions', [CityPositionsController::class, 'show'])->name('city.positions');
 
-Route::get('losenord', [SitePasswordController::class, 'show'])->name('site-password.show');
-Route::post('losenord', [SitePasswordController::class, 'store'])->name('site-password.store');
+Route::get('site-password', [SitePasswordController::class, 'show'])->name('site-password.show');
+Route::post('site-password', [SitePasswordController::class, 'store'])->name('site-password.store');
 
-Route::put('sprak', [LocaleController::class, 'update'])->name('locale.update');
+Route::put('language', [LocaleController::class, 'update'])->name('locale.update');
 
-Route::get('integritet', [LegalController::class, 'privacy'])->name('legal.privacy');
-Route::get('villkor', [LegalController::class, 'terms'])->name('legal.terms');
-Route::get('kallor', [LegalController::class, 'credits'])->name('legal.credits');
+Route::get('privacy', [LegalController::class, 'privacy'])->name('legal.privacy');
+Route::get('terms', [LegalController::class, 'terms'])->name('legal.terms');
+Route::get('credits', [LegalController::class, 'credits'])->name('legal.credits');
 
 Route::middleware(['auth', 'verified', EnsureHasHandle::class])->group(function () {
     Route::get('dashboard', [PlayerController::class, 'own'])->name('dashboard');
 });
 
-Route::get('spelare/{handle}', [PlayerController::class, 'show'])->middleware('throttle:public-pages')->name('players.show');
-
-Route::get('flyg/{flight}', [FlightController::class, 'show'])->middleware('throttle:public-pages')->name('flights.show');
-Route::delete('flyg/{flight}', [FlightController::class, 'destroy'])->middleware('auth')->can('delete', 'flight')->name('flights.destroy');
-
-// Before the game routes, whose {game} would take the address. It knows no guest and stores nothing.
-Route::get('spel/sa-spelar-du', [GuideController::class, 'show'])->middleware('throttle:public-pages')->name('guide.show');
+Route::get('players/{handle}', [PlayerController::class, 'show'])->middleware('throttle:public-pages')->name('players.show');
 
 // Not behind EnsureHasHandle, which would forget the page that was asked for. The page sends a player without a handle on.
 Route::middleware(['auth', IdentifyGuest::class])->group(function () {
@@ -61,31 +47,17 @@ Route::middleware(['auth', IdentifyGuest::class])->group(function () {
     Route::post('attach-games', [AttachGamesController::class, 'store'])->name('attach-games.store');
 });
 
-Route::middleware([IdentifyGuest::class, EnsureHasHandle::class])->group(function () {
-    Route::get('spel', [GameController::class, 'create'])->name('games.create');
-    Route::post('spel', [GameController::class, 'store'])->middleware('throttle:new-games')->name('games.store');
+// The Swedish addresses before T09, for links people already shared. GET only: an old form post gets 405, not a visit.
+Route::get('spelare/{handle}', '\\'.RedirectController::class)->where('handle', '[a-zA-Z0-9åäöÅÄÖ-]{3,20}')
+    ->defaults('destination', '/players/{handle}')->defaults('status', 301);
+Route::get('integritet', '\\'.RedirectController::class)->defaults('destination', '/privacy')->defaults('status', 301);
+Route::get('villkor', '\\'.RedirectController::class)->defaults('destination', '/terms')->defaults('status', 301);
+Route::get('kallor', '\\'.RedirectController::class)->defaults('destination', '/credits')->defaults('status', 301);
 
-    Route::get('spel/rum', [RoomController::class, 'create'])->name('rooms.create');
-    Route::post('spel/rum', [RoomController::class, 'store'])->middleware('throttle:new-rooms')->name('rooms.store');
-
-    Route::middleware(['throttle:room-codes', EnsureOwnMatch::class])->missing(RoomController::unknown(...))->group(function () {
-        Route::get('spel/rum/{room:code}', [RoomController::class, 'show'])->name('rooms.show');
-        Route::post('spel/rum/{room:code}/platser', [RoomSeatController::class, 'store'])->name('rooms.seats.store');
-        Route::delete('spel/rum/{room:code}/platser/{seat}', [RoomSeatController::class, 'destroy'])->name('rooms.seats.destroy');
-        Route::post('spel/rum/{room:code}/start', [RoomController::class, 'start'])->can('host', 'room')->name('rooms.start');
-    });
-
-    // An unknown game answers exactly as the policy does for a game that belongs to someone else.
-    Route::middleware([EnsureOwnMatch::class, 'can:play,game'])->missing(fn () => throw (new AuthorizationException)->asNotFound())->group(function () {
-        Route::get('spel/{game}', [GameController::class, 'show'])->name('games.show');
-        Route::get('spel/{game}/lage', [GameStateController::class, 'show'])->middleware('throttle:game-state')->name('games.state.show');
-        Route::post('spel/{game}/actions', [GameActionController::class, 'store'])->name('games.actions.store');
-        Route::post('spel/{game}/plats', [GameSeatController::class, 'store'])->name('games.seat.store');
-        Route::delete('spel/{game}/plats', [GameSeatController::class, 'destroy'])->name('games.seat.destroy');
-        Route::post('spel/{game}/flyg', [FlightController::class, 'store'])->can('shareFlight', 'game')->middleware('throttle:new-flight-links')->name('games.flight.store');
-        Route::get('spel/{game}/flyg/registrera', [FlightController::class, 'register'])->name('games.flight.register');
-    });
-});
+// Each game's own routes, from its manifest. Not require_once: every application a test builds needs them again.
+foreach (app(GameRegistry::class)->routeFiles() as $file) {
+    require $file;
+}
 
 // Fortify has registered its routes by now but takes no limiter for these two. A cached route list keeps them.
 Route::getRoutes()->refreshNameLookups();

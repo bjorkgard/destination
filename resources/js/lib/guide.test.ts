@@ -181,23 +181,26 @@ describe('pointerTargets', () => {
 describe('returnPath', () => {
     it('returns to a path of this site', () => {
         expect(
-            returnPath('/spel/sa-spelar-du?from=%2Fspel%2Frum', '/spel'),
-        ).toBe('/spel/rum');
+            returnPath(
+                '/games/destination-goteborg/how-to-play?from=%2Fgames%2Fdestination-goteborg%2Frooms',
+                '/games/destination-goteborg/play',
+            ),
+        ).toBe('/games/destination-goteborg/rooms');
     });
 
     it('keeps the path, search and hash, also from a full address of this site', () => {
         expect(
             returnPath(
-                '/spel/sa-spelar-du?from=%2Fspel%2Frum%3Fa%3D1%23b',
-                '/spel',
+                '/games/destination-goteborg/how-to-play?from=%2Fgames%2Fdestination-goteborg%2Frooms%3Fa%3D1%23b',
+                '/games/destination-goteborg/play',
             ),
-        ).toBe('/spel/rum?a=1#b');
+        ).toBe('/games/destination-goteborg/rooms?a=1#b');
         expect(
             returnPath(
-                `/spel/sa-spelar-du?from=${encodeURIComponent('http://localhost/spel/rum')}`,
-                '/spel',
+                `/games/destination-goteborg/how-to-play?from=${encodeURIComponent('http://localhost/games/destination-goteborg/rooms')}`,
+                '/games/destination-goteborg/play',
             ),
-        ).toBe('/spel/rum');
+        ).toBe('/games/destination-goteborg/rooms');
     });
 
     it('falls back for a missing or foreign address', () => {
@@ -207,7 +210,7 @@ describe('returnPath', () => {
             '?from=%2F%2Fevil.example',
             '?from=https%3A%2F%2Fevil.example',
             '?from=%2F%5Cevil.example',
-            '?from=spel',
+            '?from=games',
             '?from=%2F%09%2Fevil.example%2Fx',
             '?from=%2F%0A%2Fevil.example%2Fx',
             '?from=%2F%0D%2Fevil.example%2Fx',
@@ -217,9 +220,12 @@ describe('returnPath', () => {
             '?from=https%3A%2F%2Fevil.example%2Fx',
             '?from=javascript%3Aalert(1)',
         ]) {
-            expect(returnPath(`/spel/sa-spelar-du${from}`, '/spel')).toBe(
-                '/spel',
-            );
+            expect(
+                returnPath(
+                    `/games/destination-goteborg/how-to-play${from}`,
+                    '/games/destination-goteborg/play',
+                ),
+            ).toBe('/games/destination-goteborg/play');
         }
     });
 });

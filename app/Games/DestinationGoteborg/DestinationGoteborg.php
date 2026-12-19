@@ -32,7 +32,7 @@ class DestinationGoteborg implements GameManifest
 
     public function version(): string
     {
-        return '1.0.1';
+        return '1.1.0';
     }
 
     public function isBeta(): bool
@@ -61,7 +61,7 @@ class DestinationGoteborg implements GameManifest
 
     public function routesFile(): ?string
     {
-        return null;
+        return __DIR__.'/routes.php';
     }
 
     public function rules(): MatchRules
