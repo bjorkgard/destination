@@ -1,0 +1,794 @@
+# Game Room design language
+
+Status: approved 2026-12-21, for T14 ([#15](https://github.com/bjorkgard/destination/issues/15)).
+Applies to every page of the platform and every game module. The rules in `.ai/rules/design-quality.md` still apply; this document gives them values.
+
+Three kinds of content, with different weight:
+
+- **Fixed rules.** The idea, what materials mean, the light rules, what players can always see and do, motion that never delays a move, section 15, and every accessibility limit: contrast, 44 px targets, smallest text, keyboard use, reduced motion. Only the owner changes them, here.
+- **Starting values.** Colours, sizes, radii, shadows and preferred times. T15 may tune them when they are seen in a real screen, as long as the fixed rules and the contrast test hold. After T15 the values in `resources/css/app.css` are the truth, and this document is updated in the same pull request.
+- **Left to the task.** Composition of each page, artwork, and a game's own interaction details. A game task keeps the behaviour the game has today unless its own brief changes it.
+
+When beauty and playing collide, playing wins.
+
+Section 12 is provisional until a second game has been built with it.
+
+## 1. The idea: one table, one lamp
+
+Game Room is a table in a room, with one lamp above it. Every page is a view of that table. Games come and go in their boxes; the table and the lamp stay.
+
+**The lamp is the interface.** It shines on the one thing that needs you now: your move, the game about to be opened, the form to fill in. When nothing needs you, it shows who the table is waiting for. When attention moves, the light moves. **When you pick something, the lamp comes down**: your choice stays lit and everything else on the table steps back into the shade until you confirm or let go. This is the one thing people should remember about how Game Room looks, so it gets the boldness. Everything around it stays quiet.
+
+A cardboard box cannot do that, and a dashboard would not think of it.
+
+### Three tests for any screen
+
+1. **Squint test.** View the screen blurred and in greyscale. The thing the player should act on still stands out. Do it on the busiest state the page has, on a phone and on a desktop: for a game that is the middle of a full game, not the first turn.
+2. **Hand test.** For every object, you can say what your hand would do with it: read it, press it, pick it up, or leave it alone.
+3. **Box test.** Remove the logo. It still could not be a settings page from another product.
+
+### A picture of a table, not a simulator
+
+- The camera never moves by itself during play. A showpiece (section 8) is the only exception, and it plays after the game. The player may zoom and pan a board that does not fit; section 7 has the two board views. No free 3D camera, no physics the player has to fight.
+- A move without a choice, like drawing a card, takes one tap. A move with a choice, like claiming a route, is select, then one enamel button that says what will happen. Dragging is an extra, never the only way.
+- State a player needs in order to choose a move is always visible: whose turn it is, scores, cards left, their own hand, a deadline. Only details move to selection.
+- Where paper would be slower or less clear than pixels, use pixels. A list of routes may be a plain list on a sheet.
+
+## 2. Materials have meanings
+
+Material tells the player what a thing is for. Never pick a material for decoration.
+
+| Material                  | Means                            | Used for                                    | Never used for                                  |
+| ------------------------- | -------------------------------- | ------------------------------------------- | ----------------------------------------------- |
+| **Wood** (the table)      | The ground. Nothing happens here | Page background, the edge around a board    | Buttons, panels, body text                      |
+| **Felt** (the playmat)    | Play happens here                | The play area, drop zones, a hand of cards  | Forms, settings, reading                        |
+| **Sheet** (paper)         | Read or fill in                  | Forms, rules, results, menus, dialogs       | Anything that is dragged                        |
+| **Card** (card stock)     | Pick up                          | Playing cards, tickets, trip cards          | Page sections. A page section is never a "card" |
+| **Enamel** (sign plate)   | Press                            | Buttons, toggles, tabs, number badges       | Static decoration                               |
+| **Brass**                 | Earned, or your turn             | Turn marker, winner, record, completed trip | Buttons, borders, headings, icons               |
+| **Painted wood** (pieces) | Belongs to a player              | Pieces, seat markers, score markers         | Platform controls                               |
+
+Enamel comes from street and stop signs: a flat colour, a thin white line just inside the edge, a soft shine at the top. The white line also keeps the button visible on dark wood, where the blue alone has too little contrast.
+
+Brass is rare. There is one brass turn marker for each player the table is waiting for, normally one. Other brass marks something a player has earned: a completed trip, a record, the winner. Nothing else.
+
+### Textures
+
+- Wood, felt and paper textures are **rendered or photographed seamless tiles**, never CSS gradients or SVG noise. We tried generated grain; it looked cheap and hurt the text on it.
+- Every surface has a flat colour that is complete on its own. The texture is laid over it, so a slow or failed download changes the feel and not the layout or contrast.
+- One tile per material, at most 1024 px and 33 KB as AVIF, with a WebP fallback. No texture on a sheet behind form fields.
+- Original or licensed for commercial use, listed on the credits page. T17 delivers the three tiles with the landing art. T15 builds on the flat colours and does not wait for them.
+
+## 3. Light
+
+- The lamp hangs above the top left. Light falls to the lower right. Highlights are on top and left edges. Cast shadows fall right and down, 1 across to 2 down.
+- **Lamp pool:** one soft ellipse of light per screen, centred on the thing that matters now. Two pools on one screen is an error.
+- **What the lamp shows, in order.** The first that applies wins:
+    1. Something is wrong or running out: connection lost, a seat to recover, the last seconds of a deadline when nothing is picked. The lamp stands on the message or the control that solves it.
+    2. You have something to decide, also when others are choosing at the same time. Each player's screen has its own lamp.
+        - Nothing is picked yet: the lamp stands on **your own place**, meaning your hand and your seat. It says "you, now" and leaves every legal move open. What can be played is shown by its own mark, not by light.
+        - Something is picked: the lamp comes down on it (see below).
+    3. Someone else is acting. The lamp stands on their seat. If several are, such as when others still choose trips, it stands on the status line that says so, never on several seats.
+    4. Nobody is acting. The lamp stands on what just happened or on the result.
+- **The lamp comes down.** From picking until confirming or cancelling, everything that is not part of the choice is shaded with `shade-down`: other cards, piles, routes and pieces, and the ground of the board. The picked object, the cards that pay for it, the slip with the button, the seats and all text on the ground stay clear.
+    - This is the one time light covers objects. Checked in a full five-player game, blurred and grey: without it the pale cards and pieces win over the choice; with it the choice wins.
+    - **The order of drawing decides, not one cover over the page.** On a board there are two orders, from the bottom. Normally: ground, the lamp's shade and light, routes and pieces, names. With the lamp down: ground, the lamp's shade, routes and pieces, `shade-down`, the lamp's light, the picked route, names. Each slot's casing is drawn just before its own fill. Beside the board, each card and pile that is not part of the choice carries its own shade, and wood and felt keep their normal lamp. Text on the ground is drawn above every shade, so its contrast never falls.
+    - Numbers on shaded cards stay readable (4.80). Shaded routes fall to between 2.0 and 3.3 against the board. This is a named exception to the contrast rule, in section 17: it lasts only while the player is choosing, and one tap outside ends it. With `prefers-contrast: more` the shade is 0.25.
+    - It uses `light` (section 8). With reduced motion it switches at once.
+    - The shade lifts as soon as there is no choice left: done, cancelled, no longer legal, not confirmed, or time up. A refused move that is still legal keeps its choice and its shade, and the slip says why.
+- **How the lamp is built.** The rule is the result: the centre, the reach and the strengths below, on every surface, with no unshaded edge wherever the lamp stands. The method belongs to T15. A single gradient that is moved and scaled does not work: scaling changes its reach, and a smaller one no longer covers the surface. A method that does work is one full layer per surface for the old place and one for the new, faded over each other with `opacity`. While they change, for at most the time of `light`, both pools may be seen faintly; that is the only exception to one pool. T15 starts with this on a mid-range phone, before any component, because the whole idea rests on it. The layers never intercept pointer events and are hidden from screen readers.
+- What the lamp points at is decided by one small function that takes the state and returns a target. It is separate from the drawing, so the order above and the table below can be tested without a browser.
+- When several things happen at once, the lamp goes straight to the last target. It never visits the seats in between, and a new target ends the old movement.
+- Light is never the only signal. Every seat the table waits for also has the brass turn marker and a text: "Your turn", "Anna's turn" or "3 players are choosing".
+- On a board full of colour the lamp shows the area, and the selected mark of section 4 shows the exact object. A board needs both.
+
+| Surface                 | Light at the centre, day  | Shade around it, day   | Light, evening            | Shade, evening       | Lit to shaded, day / evening |
+| ----------------------- | ------------------------- | ---------------------- | ------------------------- | -------------------- | ---------------------------- |
+| Wood                    | `rgb(255 255 255 / 0.15)` | `rgb(30 20 10 / 0.28)` | `rgb(255 196 120 / 0.25)` | `rgb(4 9 14 / 0.55)` | 1.93 / 2.40                  |
+| Felt                    | `rgb(255 255 255 / 0.06)` | `rgb(4 9 14 / 0.45)`   | `rgb(255 196 120 / 0.20)` | `rgb(4 9 14 / 0.55)` | 1.95 / 2.17                  |
+| A game's own dark board | `rgb(255 196 120 / 0.25)` | `rgb(4 9 14 / 0.45)`   | as day                    | as day               | 1.97 on `#0d1a33`            |
+
+- **The lamp must be seen.** On any surface, the lit centre is at least 1.8 times as light as the shade (the WCAG ratio between the two results), and all text on it stays above 4.5 in both. A game that brings its own surface chooses its two values by that rule. A dark board is an object with its own colour, so its lamp is warm in both appearances; white light on navy cannot be seen in the day.
+- **Colours on a lit board.** Lamp light lifts the ground towards the route colours, and several of them fall under 3 against it (line 5 to 2.1 on a lit park). So every free slot has a casing at least 2 px wide in the board's darkest ground colour, drawn above the ordinary light. Against that casing the weakest line has 5.24.
+- **Three sizes of pool.** Size is measured from the lit object's edge, so the lamp fits what it points at.
+
+    | Pool   | Lights                                   | Light reaches            | Full shade from   |
+    | ------ | ---------------------------------------- | ------------------------ | ----------------- |
+    | Object | A seat, a card, a route, a button's slip | 48 px outside the object | 120 px outside it |
+    | Area   | Your hand, a box in the lobby, a sheet   | 80 px outside            | 200 px outside    |
+    | Page   | Landing and result                       | 46% of the table's width | The table's edges |
+
+    The light is strongest at the object's centre and fades evenly to nothing at its reach. The shade starts at the object's edge. Compare the lit object with its neighbour, not with the far corner. Where neighbours stand closer than the reach, such as seats on a phone, the light cannot separate them; there the brass ring does it, and the lamp only adds mood.
+
+- **When the lit object covers its own light.** A sheet or card hides the ground under it, so the pool must show outside it: leave at least 24 px of table on two sides. Where that is impossible, such as a full-width sheet on a phone, the lamp is only atmosphere, and place, size and enamel do the pointing. Log in, settings, rules and admin on a phone are such pages. A control inside a sheet is never pointed out by the lamp.
+- The lamp makes a place stand out mostly by **shading what is around it**, not by adding light. More light than this makes white text on felt unreadable (2.67 at 0.45 in the day).
+- Light and shade fall on wood, felt and a board's ground only. Routes, pieces and all text lie above them. They never cover a sheet, a card or the room, except when the lamp comes down.
+- Cast shadows do not follow the lamp pool. They always fall to the lower right, so objects do not flicker when the turn changes.
+
+**The lamp through a game**
+
+| Moment                                                                                                                   | Lamp on                                                  | Pool              |
+| ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- | ----------------- |
+| Everyone picks their first trips                                                                                         | Your trip cards                                          | Area              |
+| Your turn opens                                                                                                          | Your hand and seat                                       | Area              |
+| You pick a route                                                                                                         | The route, the cards that pay, the slip                  | Object, lamp down |
+| You have drawn one card and may draw another                                                                             | The piles                                                | Area              |
+| The server has not answered yet                                                                                          | Stays where it was                                       | Unchanged         |
+| Anna's turn                                                                                                              | Anna's seat                                              | Object            |
+| You are done, several others still choose                                                                                | The status line: "3 players are choosing"                | Object            |
+| Ten seconds left on your turn, nothing picked                                                                            | The time, in the status line                             | Object            |
+| Ten seconds left, something picked                                                                                       | Stays on the choice. The time gets its ring and its text | Object, lamp down |
+| Connection lost, by the same rule as today (`isLost`: off the channel and a question has failed). Never for a short drop | The message with its button                              | Object            |
+| The game is over                                                                                                         | The result                                               | Page              |
+
+### Two appearances: day and evening
+
+The settings keep the names Light and Dark. In the design they are the same table at two times of day.
+
+- **Day** (light): cool window light over pale soaped ash. The pool is white, and is seen because the table around it is shaded.
+- **Evening** (dark): the room is dusk blue, the table is smoked oak and the lamp is warm.
+
+**Objects keep their colour, sheets follow the light.** Cards, pieces, enamel and box lids look the same in both. Sheets, the table, the felt and the room change. A card must be the same card at noon and at midnight; a form must not glare at midnight.
+
+The landing page is always evening, because the hero is a picture of the lamp. Section 13 says how, so that neither the first paint nor a stored choice turns it back to day.
+
+Log in, register and the password pages belong to the same entrance, so they are also evening, unless the player has chosen Light. The way from the landing page to a form must not flash from night to day.
+
+## 4. Colour
+
+Colours are named after what they are, not where they are used.
+
+| Token                      | Day                   | Evening               | Use                                                                                 |
+| -------------------------- | --------------------- | --------------------- | ----------------------------------------------------------------------------------- |
+| `room`                     | `#d5dee2`             | `#0f1b26`             | The bar at the top, the ground of Admin, and what shows before the table has loaded |
+| `table`                    | `#cdb693`             | `#3d2a1e`             | Wood ground                                                                         |
+| `felt`                     | `#1f5a60`             | `#123c42`             | Play area. A game may replace it                                                    |
+| `on-felt` / `on-felt-soft` | `#ffffff` / `#c8dcdc` | `#ffffff` / `#b9d2d3` | Text on felt                                                                        |
+| `sheet`                    | `#fcfcfa`             | `#1b2a36`             | Paper                                                                               |
+| `sheet-soft`               | `#e9eae9`             | `#2c3a45`             | Hovered row, disabled plate, quiet fill on a sheet                                  |
+| `ink` / `ink-soft`         | `#14212b` / `#4b5a65` | `#f2f4f3` / `#b0bec8` | Text on room, wood and sheet (`ink-soft` not on wood)                               |
+| `line`                     | `#677682`             | `#7a8b98`             | Input borders, meaningful rules                                                     |
+| `link`                     | `#0052bd`             | `#8cc4ff`             | Links on sheet and room                                                             |
+| `success`                  | `#006640`             | `#6fdca8`             | Success text on sheet                                                               |
+| `danger-text`              | `#b31a26`             | `#ff9d97`             | Error text on sheet                                                                 |
+
+The same in both appearances:
+
+| Token                | Value                 | Use                                                                      |
+| -------------------- | --------------------- | ------------------------------------------------------------------------ |
+| `ivory`              | `#f1e6cb`             | Dice                                                                     |
+| `card-stock` / `key` | `#fcfcfa` / `#14212b` | Card faces, and the dark print on cards, brass and pieces                |
+| `enamel`             | `#0059cc`             | Main action. White text                                                  |
+| `enamel-white`       | `#fcfcfa`             | Second action. `key` text and inner line                                 |
+| `enamel-red`         | `#b31a26`             | Destructive action. White text                                           |
+| `brass`              | `#d3a03c`             | Turn and win. `key` text, always with a `key` outline                    |
+| `shade-down`         | `rgb(4 9 14 / 0.5)`   | On objects outside the choice (section 3), and one cover behind a dialog |
+
+**Text, lines and icons take their colour from what they stand on**, never from the page:
+
+| Stands on                                          | Text and icons                    | Soft text      | Lines          |
+| -------------------------------------------------- | --------------------------------- | -------------- | -------------- |
+| Room, sheet                                        | `ink`                             | `ink-soft`     | `line`         |
+| Wood                                               | `ink`, only `display` and `title` | None           | None           |
+| Felt                                               | `on-felt`                         | `on-felt-soft` | `on-felt-soft` |
+| A game's own board                                 | `on-board`                        | None           | `board-line`   |
+| Card stock, white enamel, brass, a piece, the slip | `key`                             | None           | `key`          |
+| Blue and red enamel                                | White                             | None           | White          |
+
+A game that brings a board must also bring `on-board` and `board-line`. Destination Göteborg uses `#ffffff` and `#9db0cf`. `board-line` is for lines only: as text it falls to 3.17 in lamp light. Without this rule `ink` on that board in the day would be 1.06, which is invisible.
+
+### Seats
+
+Five seats, the same in every game. The colours are all pale, with almost the same lightness (1.04 to 1.45 between any two), so in greyscale they cannot be told apart. Therefore the colour is never alone: each seat has a shape (as today) and a pattern on its pieces, both in `key`.
+
+- Every piece and seat marker has a `key` outline, at least 1.25 px on a piece and 2 px on a marker. Without it a white piece disappears on a pale table (1.96).
+- A placed row of pieces also carries one seat marker at its middle. On parallel routes the markers are moved apart along the route, as `board-shapes.tsx` does today. Where they would still touch in the overview, they shrink to a plain dot with the seat's shape at 16 px, and if that does not fit either, only the pieces' colour is shown there and the detail view has the marker. The pattern alone is not enough on a phone.
+- Pattern and shape must be told apart in greyscale at the smallest size the game uses, 10 px wide pieces and 24 px markers. T15 shows them at that size on its preview page. If two patterns cannot be told apart there, pieces under 14 px wide are drawn plain with the outline, and the seat marker alone names the owner.
+- A game for more than five players adds seats with a new shape and pattern here before it is built. It does not invent its own.
+
+| Seat | Colour    | Shape    | Pattern on pieces |
+| ---- | --------- | -------- | ----------------- |
+| 0    | `#ffffff` | Disc     | Plain             |
+| 1    | `#ffd9b3` | Triangle | Diagonal stripes  |
+| 2    | `#b3f2cc` | Square   | Dots              |
+| 3    | `#e6ccff` | Diamond  | One wide band     |
+| 4    | `#f2f299` | Cross    | Checks            |
+
+### Checked contrast
+
+Computed with the WCAG 2.2 formula from the hex values above.
+
+| Pair                                                                 | Day                                   | Evening                            | Needs   |
+| -------------------------------------------------------------------- | ------------------------------------- | ---------------------------------- | ------- |
+| `danger-text` on `sheet`                                             | 6.61                                  | 7.35                               | 4.5     |
+| `ink` on `room` / `table` / `sheet`                                  | 11.99 / 8.35 / 15.94                  | 15.77 / 12.28 / 13.28              | 4.5     |
+| `ink-soft` on `room` / `sheet`                                       | 5.21 / 6.93                           | 9.17 / 7.72                        | 4.5     |
+| `line` on `room` / `sheet`                                           | 3.42 / 4.55                           | 4.96 / 4.17                        | 3       |
+| `link` on `room` / `sheet`                                           | 5.23 / 6.95                           | 9.51 / 8.00                        | 4.5     |
+| `on-felt` / `on-felt-soft` on `felt`                                 | 7.81 / 5.48                           | 11.99 / 7.55                       | 4.5     |
+| White on `enamel` / `enamel-red`                                     | 6.36 / 6.79                           | same                               | 4.5     |
+| `key` on `brass`                                                     | 6.91                                  | same                               | 4.5     |
+| `success` on `sheet`                                                 | 6.87                                  | 8.72                               | 4.5     |
+| `ink` in the brightest lamp light on `table`                         | 9.33                                  | 6.63                               | 4.5     |
+| `on-felt` / `on-felt-soft` in the brightest lamp light on `felt`     | 6.70 / 4.70                           | 7.77 / 4.89                        | 4.5     |
+| `ink` in the lamp's shade on `table`                                 | 4.83                                  | 15.91                              | 4.5     |
+| `on-felt` / `on-felt-soft` in the lamp's shade on `felt`             | 13.04 / 9.15                          | 16.85 / 10.61                      | 4.5     |
+| `on-board` / `board-line` on Destination's sea `#0d1a33`             | 17.32 / 7.87                          | same                               | 4.5 / 3 |
+| `on-board` / `board-line` on Destination's land `#1a2b4d`            | 14.03 / 6.38                          | same                               | 4.5 / 3 |
+| `on-board` / `board-line` on Destination's park `#1b3a36`            | 12.32 / 5.60                          | same                               | 4.5 / 3 |
+| `on-board` / `board-line` in lamp light, weakest of the three (park) | 6.97 / 3.17                           | same                               | 4.5 / 3 |
+| Line colour on its casing, weakest (line 5)                          | 5.24                                  | same                               | 3       |
+| `key` on `enamel-white`                                              | 15.94                                 | same                               | 4.5     |
+| `key` on a shaded card                                               | 4.80                                  | same                               | 4.5     |
+| `key` on seat colour 0 / 1 / 2 / 3 / 4                               | 16.38 / 12.34 / 12.86 / 11.27 / 13.99 | same                               | 4.5     |
+| Seat colour 0 / 1 / 2 / 3 / 4 on `felt`                              | 7.81 / 5.88 / 6.13 / 5.37 / 6.67      | 11.99 / 9.04 / 9.42 / 8.25 / 10.25 | 3       |
+
+Objects with one colour in both appearances cannot reach 3:1 against every surface: enamel blue and red against dark surfaces, brass against pale ones. They are handled by construction, not by a new colour. Enamel always has its inner line (white, or `key` on white enamel), and brass always has its `key` outline.
+
+### Focus
+
+One focus ring for every surface, because one colour cannot work on wood, felt, paper and enamel. From the object outwards: 2 px gap, 3 px white, 3 px `key`. One of the two rings is always visible. In forced-colours mode it is the system outline. Focus never depends on the lamp.
+
+A mark for "selected" or "last move" can lie on more than one surface too, so it uses the same two colours in its own shape: 2 px `key` and 2 px white, tight against the object with no gap. The focus ring goes outside it, so both show at once.
+
+## 5. Typography
+
+**Familjen Grotesk**, weights 400, 500, 600 and 700, from Bunny Fonts through the existing Vite font loader. It replaces Instrument Sans. It is a Swedish typeface with real character at large sizes, full å ä ö, and digits of equal width by default, so scores do not jump. One family for the whole platform keeps the "one strong sans-serif" of the approved direction.
+
+| Style     | Size / line                            | Weight | Tracking | Use                                                                                                               |
+| --------- | -------------------------------------- | ------ | -------- | ----------------------------------------------------------------------------------------------------------------- |
+| `display` | `clamp(2.75rem, 6.2vw, 5.5rem)` / 0.96 | 700    | -0.035em | One per page: landing, game front page, result                                                                    |
+| `title`   | `clamp(1.75rem, 3vw, 2.5rem)` / 1.1    | 700    | -0.02em  | Page heading                                                                                                      |
+| `heading` | 1.375rem / 1.2                         | 600    | -0.01em  | Sheet heading                                                                                                     |
+| `body`    | 1.0625rem / 1.55                       | 400    | 0        | Text, at most 68 characters wide                                                                                  |
+| `label`   | 0.9375rem / 1.35                       | 600    | 0        | Field labels, buttons, tabs                                                                                       |
+| `small`   | 0.875rem / 1.45                        | 400    | 0        | Help text. The smallest size on a page, sheet or control                                                          |
+| `count`   | 0.75rem / 1                            | 600    | 0        | Only numbers in a seat, a count badge, and names on a board. Nothing is smaller, as seen on the screen after zoom |
+| `score`   | 1.75rem / 1                            | 700    | -0.02em  | Points and counts. 1.25rem on a phone                                                                             |
+
+- Digits that change (`score`, `count`, the time) also set `tabular-nums`, in case the fallback font shows.
+- Sentence case everywhere. No letter-spaced capitals, except place names printed on a game map.
+- Only `display` and `title` may stand directly on wood. All other text stands on a sheet, felt, or the room.
+- Headings are left aligned. Centring is kept for the winner.
+
+`label` on a 48 px button and `body` in a field are the control sizes. The font is loaded with Swedish characters included.
+
+**Games bring their own lettering** for their box lid and board. It is delivered as artwork or as one font file of at most 30 KB, and is never used for controls.
+
+## 6. Shape and depth
+
+A corner belongs to its object. There is no general corner radius.
+
+| Object                          | Corner                                                                      |
+| ------------------------------- | --------------------------------------------------------------------------- |
+| Sheet, dialog, menu             | 3 px (cut paper)                                                            |
+| Input                           | 4 px                                                                        |
+| Piece                           | 4 px                                                                        |
+| Die                             | 18% of its width                                                            |
+| Box lid                         | 5 px                                                                        |
+| Enamel button                   | 10 px                                                                       |
+| Card                            | 7% of its width, written `7% / 5%` for a 5:7 card, or the corner turns oval |
+| Felt                            | 28 px, or none when it reaches the screen edge                              |
+| Token, seat marker, turn marker | Round                                                                       |
+
+Height is how far an object is from the table. An object has exactly one height at a time.
+
+| Height            | Objects at rest                | Rises to                                        |
+| ----------------- | ------------------------------ | ----------------------------------------------- |
+| 0 Printed         | Text, map, felt, printed track |                                                 |
+| 1 Resting         | Sheet, card, button, token     | Card: 2 on hover, focus or selection            |
+| 2 Raised          | Piece, die, box                | Box and die: 3 on hover, focus or while rolling |
+| 3 Held            | A card or piece that is moving |                                                 |
+| 4 Above the table | Dialog, menu, toast            |                                                 |
+
+The shadow tokens are `shadow-rest`, `shadow-raised`, `shadow-held` and `shadow-above` for heights 1 to 4.
+
+In the evening a shadow is hard to see on dark wood, so sheets, dialogs and menus also have a 1 px `line` edge there (3.86 against the table, 4.17 against another sheet).
+
+An object touching the table has a tight contact shadow straight under it and a softer cast shadow. When it rises, the contact shadow fades and the cast shadow moves away and softens, so `shadow-held` has no contact layer.
+
+## 7. Layout
+
+- The table fills the page below the bar, edge to edge. Objects lie on it, with space between them. Do not split a page into boxes. Admin has no table and lies on the room.
+- **The bar** (T16) stands on the room: 56 px high on a phone, 64 px on wider screens, with no shadow. Logo to the left, then Lobby, language and the player's menu to the right. The current page is marked with a white enamel plate, as a tab. On a phone only the logo and the player's menu are left; the menu holds the rest. In a game the bar is gone and one 44 px menu button remains in the status line.
+- Text starts from one left edge. The object the page is about sits to the right of the text on wide screens and follows the rule for narrow pages below.
+- Spacing steps: 4, 8, 12, 16, 24, 40, 64, 96 px. Inside an object use 24 or less. Between objects use 40 or more on wide screens, 24 or more on phones.
+- Smallest width 360 px. Touch targets are at least 44 × 44 px.
+- Sizes: button and field 48 px high, small button 44 px. Card 5:7, 64 to 160 px wide (44 px in the compact form on a phone), and at least 96 px wide where its art should be seen. Die 56 px. Token and seat marker 32 px, 24 px on a board. Piece length follows its slot, at least 10 px wide on a phone.
+- A card in a fanned hand is known by the strip that shows: number or symbol in its top left corner, and the count badge on that same corner. Nothing the player needs is printed only on the right side or the bottom.
+- The corner holds, from the left: count, number or symbol, colour. The check mark for a picked card stands in the opposite corner. When a card rises, its neighbours move apart, so that it never covers their corner.
+- Cards may be turned up to 9 degrees. Sheets, buttons and anything with a form are never turned.
+
+```
+Landing, wide                              Landing, phone
++----------------------------------+       +----------------+
+| Game Room              SV  Log in|       | Game Room   SV |
+|                      ,-----.     |       |    ,------.    |
+|                    /  lamp   \   |       |   / table  \   |
+| Lay the table     |  cards    |  |       |   \ still  /   |
+| for a game        |  ticket   |  |       | Lay the table  |
+|                    \ pieces  /   |       | for a game     |
+| [Play as guest]     `-----'      |       | [Play as guest]|
+| [Log in]                         |       | [Log in]       |
++----------------------------------+       +----------------+
+
+Lobby, wide                                In a game, wide
++----------------------------------+       +----------------------------------+
+| Game Room      Lobby     Anna  v |       |   seat     seat (lamp)    seat   |
+| Hi Anna                          |       | +------------------------+ pile  |
+|  +--------+  +--------+          |       | |         board          | [ ][ ]|
+|  | box    |  | box    |   sheet: |       | |                        | [ ][ ]|
+|  | (lamp) |  |        |   your   |       | +------------------------+       |
+|  +--------+  +--------+   stats  |       |      / your hand, fanned \       |
++----------------------------------+       +----------------------------------+
+
+In a game, phone (360 x 640)               Waiting room, phone
++------------------+                       +----------------+
+|(Your turn)  0:42=|  status, 44 px        | Room K7M2P8    |  sheet
+|[o31][^24][#18]...|  five seats, 44 px    | [Copy the link]|  (lamp while you are alone)
+|+----------------+|                       |                |
+||     board      ||  all height that is   | (o) You        |  seats on felt
+||  detail view   ||  left, at least 45%   | /^\ Anna       |
+||                ||                       | ( ) empty      |  empty place
+|| slip [Claim]   ||  the choice stays     |                |
+|+----------------+|  visible above it     | [Start]        |  (lamp when you can start)
+|[c][t][ ][ ][ ][ ][ ]  seven of 44 px    +----------------+
+|/ hand, fanned  \ |  scrolls sideways
++------------------+
+
+In a game, phone on its side
++----------------------------------------+
+|(Your turn) 0:42 [o31][^24][#18][<>27] =|
+|+-------------------------+ [c][t][ ][ ]|
+||                         | [ ][ ][ ]   |
+||         board           | hand, two   |
+||                         | rows        |
+|+-------------------------+ slip [Claim]|
++----------------------------------------+
+```
+
+**Sizes in between**
+
+- Up to 639 px: phone. 640 to 1023 px: the wide layout with the piles in a row under the board. From 1024 px: the wide layout.
+- Lower than 560 px, 560 to 1023 px wide: the phone on its side, as above. Narrower and lower, such as 360 x 540 with a keyboard open: the upright phone layout, and the page scrolls.
+- What gives way first when room runs out: empty space, then artwork, then soft text, then card size. Never the main action, a seat, the time or the size of a target.
+- Buttons, tabs and fields grow with their text. Swedish labels are long; nothing is cut with dots except a player's name.
+- On a narrow page the text and main action come first, then the picture. On the landing page the picture comes first, but the action must be visible without scrolling at 360 x 640.
+
+**A game on a phone**
+
+- The status line always says what the table waits for, and the time left when there is a limit. Nobody or several may be active: "Choose your trips", "3 players are choosing", "Anna's turn", "The game is over". Without a limit the place of the time is empty.
+- A seat shows marker and score, and under them cars left and number of cards in `count`, each with its small symbol. The active seat has a brass ring. Five such seats fit in 360 px (65 px each, 44 px high). A tap shows the name and the rest.
+- The row of piles holds everything that can be drawn. For Destination that is two decks (cards `c`, trips `t`) and five face-up cards: seven of 44 px with 6 px between them and 8 px at the edges is exactly 360 px. Drawing trips commits the player to keep at least one, so it is a move with a choice and goes through the slip.
+- Compact cards show symbol and number, art as background only. A long press or the detail button shows the full card.
+- The slip with the button never covers the object it is about. If it would, the board moves up by that much; this is the player's own action, so it does not break the camera rule.
+
+**Two board views**
+
+| View     | Shows                                                                                                     | Used                                     |
+| -------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Overview | The whole board. Owners, routes and marks. No place names smaller than `count`; they are left out instead | At the start, and through one button     |
+| Detail   | Names, slots and all actions, at the place and zoom the player last chose                                 | When the player zooms or picks something |
+
+When another player does something outside the picture, a marker appears at that edge and a "Show move" button. The board does not go there by itself, and after "Show move" one tap returns to where the player was.
+
+**Touch and small objects.** The 44 px target is the smallest distance a finger is given, not the size of the drawing.
+
+- In a fanned hand, at least 44 px of every card is uncovered. With more kinds of cards the hand scrolls.
+- On the board a tap searches within 22 px. One route found: it is picked. Several found: a short list with their names, colours and lengths. The nearest is never picked in silence.
+- Pieces and markers on the board are not targets of their own. Their route is.
+
+## 8. Motion
+
+Things on the table have weight. They are quick to answer and slow to settle.
+
+| Token     | Time                                    | Curve                             | Use                                                        |
+| --------- | --------------------------------------- | --------------------------------- | ---------------------------------------------------------- |
+| `press`   | 90 ms                                   | ease-out                          | Button goes down                                           |
+| `lift`    | 160 ms                                  | ease-out                          | Card or box rises on hover, focus or selection             |
+| `move`    | 320 ms                                  | ease-in-out                       | Card travels, panel opens                                  |
+| `settle`  | 420 ms                                  | One small bounce, 4% past the end | Piece, die or card lands                                   |
+| `light`   | 700 ms, 200 ms when the lamp comes down | ease-in-out                       | The lamp moves to the next seat, or comes down on a choice |
+| `moment`  | 1200 ms at most                         | Composed                          | A completed trip, the winner                               |
+| Showpiece | 12 to 45 seconds                        | Composed by the game              | The flight over the finished board. See below              |
+
+- **Input comes first.** A player can act at once. Motion never delays a legal move; a new action finishes the old animation immediately.
+- Several events at once play in order, 60 ms apart, in at most 1200 ms in all. After that, jump to the final state.
+- Animate `transform` and `opacity` only. Never animate a blurred shadow; fade between two.
+- Nothing moves by itself, except the landing page once when it opens: the lamp comes on over the table and settles. After that the landing page answers the visitor: a die rolls when it is pressed, a card lifts under the pointer, and the lamp leans at most 4% towards the pointer. Moving scenery (the 3D city) has a visible pause button.
+- One `moment` at a time.
+
+**A showpiece** is a film the player chooses to watch, like the end-of-game flight. It starts from a button, or by itself only after the game is over and with the result already on screen. It can always be skipped and paused, it never holds back a result or another player, and with reduced motion it is replaced by a still picture with the same content.
+
+### Five beats of a game
+
+Everything else in a game stays calm so that these can be felt. Points for a claimed route are given at once, and simply travel to the seat with `move`.
+
+| Beat                | What happens                                                                                                                                                                                                                         | In text                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| A player joins      | Their piece drops on the empty place and settles                                                                                                                                                                                     | "Anna is here"                                                              |
+| Your turn           | The lamp comes to your place, the brass marker lands on your seat, your hand rises 6 px once                                                                                                                                         | "Your turn". The page title changes too, for a player in another tab        |
+| A trip is completed | Brass lands on your own trip card. Only you see it: other players' trips are secret until the end. Look only at trips you hold: at the end `completedTripIds` lists everyone's. No points move, because trips are counted at the end | "Trip completed. 10 points when the game ends"                              |
+| Last round          | The lamp takes in the whole table for one `moment`                                                                                                                                                                                   | "Last round. Everyone has one turn left"                                    |
+| The result          | The lamp opens to the page. Winner first, with brass. Every other player gets their own best thing in the same size: longest trip, most routes, a personal record. Trip points travel into the scores here, and only here            | Place, points and that one thing. Everyone who shares first place has brass |
+
+While waiting, a player can do everything except move: look around the board, plan, read trips and sort the hand. The lamp on someone else never locks anything.
+
+### Reduced motion
+
+With `prefers-reduced-motion: reduce` the end state appears at once. No travel, bounce, roll, tilt or cursor-following light. A fade of at most 120 ms is allowed where it helps the player notice a change. What moves is never the only message. CSS cannot stop motion made in JavaScript or three.js, so every helper asks for the preference itself. A busy sign must still be seen: the spinner becomes a still clock symbol.
+
+Screen readers hear what the game already announces today, including its choice not to read out every bot turn. A game that adds an event adds its text.
+
+## 9. Primitives and their states
+
+The components of T15. Every state differs by more than colour.
+
+| Primitive       | Material and colour                                                                                                 | Corner, height     | States                                                                   | Motion                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------ | ----------------------------- |
+| `TableSurface`  | Wood, `table`. Holds the lamp                                                                                       | None, 0            | Day, evening, plain (settings: lamp but no texture; admin: neither)      | `light`                       |
+| `PaperPanel`    | Sheet, `sheet`                                                                                                      | 3 px, 1            | Resting, open topic (the lamp is on the table behind it)                 | `move` when it opens          |
+| `TactileButton` | Enamel: blue, white or red                                                                                          | 10 px, 1           | See below                                                                | `press`                       |
+| `Card`          | `card-stock` with `key` print                                                                                       | 7%, 1              | See below                                                                | `lift`, `move`, `settle`      |
+| `Piece`         | Painted wood in the seat's colour and pattern                                                                       | 4 px, 2            | Placed, just placed, last move (the mark of section 4)                   | `settle`                      |
+| `Die`           | `ivory` with `key` pips                                                                                             | 18%, 2             | Resting, rolling, result (pips, and the number as text)                  | At most 900 ms, then `settle` |
+| `Token`         | White enamel with `key` symbol. Brass if earned                                                                     | Round, 1           | Resting, selected (the mark of section 4), spent (outline only, no fill) | `settle`                      |
+| `ScoreTrack`    | Printed on what it lies on, with the line and text colour of that surface (section 4). Seat markers in painted wood | 4 px, 0. Markers 2 | At rest, moving, shared space (markers fan out so each shape shows)      | `move`                        |
+
+Effect helpers in T15: `settle`, `lift` and `glow`. **Glow is lamp light on one object**: the evening lamp colour, spread 24 px around it, for at most one `moment`. It is not a permanent state.
+
+**`TactileButton`**
+
+| State    | Looks like                                                                                                  |
+| -------- | ----------------------------------------------------------------------------------------------------------- |
+| Resting  | Flat enamel, inner line, `shadow-rest`                                                                      |
+| Hover    | Top highlight brightens. The button does not rise                                                           |
+| Pressed  | Moves 1 px right and 2 px down, loses its cast shadow                                                       |
+| Focus    | The focus ring                                                                                              |
+| Busy     | Keeps its size and label, adds a spinner before the label, ignores presses                                  |
+| Disabled | Flat, no shadow or inner line, `ink-soft` text on a `sheet-soft` plate. The reason stands in text beside it |
+
+**`Card`**
+
+| State          | Looks like                                                                                                 |
+| -------------- | ---------------------------------------------------------------------------------------------------------- |
+| Resting        | `shadow-rest`                                                                                              |
+| Can be played  | A 2 px `enamel` line just inside the card edge, on the card stock, and named as playable to screen readers |
+| Hover or focus | Rises 18 px (height 2) with `lift`. On touch there is no lift before the tap                               |
+| Selected       | Stays raised, with a check mark in the corner                                                              |
+| Not playable   | Stays on the table and stays readable. Never faded below the contrast limits                               |
+| Face down      | The game's card back                                                                                       |
+| Turning over   | 320 ms around the vertical axis. A fade with reduced motion                                                |
+
+**Choices**
+
+| Control          | Off                                                                | On                                                                                                    |
+| ---------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Checkbox, radio  | `line` outline on the sheet                                        | Blue enamel plate with a white mark                                                                   |
+| Switch           | Track filled with `line`, white knob with a `key` edge to the left | Blue enamel track, knob to the right, "On" as text for screen readers                                 |
+| Tabs             | Text on the sheet, `label` style                                   | White enamel plate with its full `key` line all around. The plate alone cannot be seen on a day sheet |
+| Select, menu row | Text on the sheet                                                  | Check mark at the row, `sheet-soft` fill                                                              |
+
+**Form fields on a sheet:** resting (`line` border), focus (ring), error (2 px `danger-text` border, an icon and the message under the field), disabled (no border fill, `ink-soft`).
+
+**The slip** is the strip that shows what will happen and holds the one button. It is `card-stock` with `key` text in both appearances, because it must win over the table when the lamp is down. Height 4, corner as a sheet.
+
+### From picking to done
+
+The same for every move with a choice, in every game:
+
+1. **Pick.** The object gets the selected mark and the lamp comes down.
+2. **See.** The slip says what it costs, what it gives and what is left to choose, such as which cards to pay with.
+3. **Confirm** with one button named after the move: "Claim the route", never "OK".
+4. **Waiting for the server.** The choice stays lit, the button is busy, nothing else can be picked.
+5. **Done** or **not done**. Done: the piece lands and the lamp goes up. Not done: the choice is still there if it is still legal, and the slip says why.
+
+A tap on the empty table, Escape or the slip's cross cancels in steps 1 to 3. A move that takes effect at once, such as drawing a card, says so on the object before it is pressed when it costs more than usual, such as "Whole turn".
+
+### States of a page and of a game
+
+| State                                                              | On the table                                                                                | Words                                                           | Way out                                     |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------- |
+| Loading                                                            | The flat shapes of the objects at their final size. No shimmer. No lamp                     | Announced to screen readers                                     |                                             |
+| Partly loaded                                                      | What has arrived can be used. The missing object is its flat shape                          | None for art. "Statistics could not be loaded" for facts        | "Try again" on that object only             |
+| Empty                                                              | An empty place                                                                              | One line that says what goes there                              | One action                                  |
+| Failed                                                             | The object stays                                                                            | A sheet beside it says what happened                            | One action                                  |
+| Saved                                                              | A green check and text on the same sheet, beside the button, for 4 seconds                  | "Saved"                                                         |                                             |
+| Move not confirmed (no answer within the time the game uses today) | The board as it was, with the attempted move as an outline                                  | "We do not know if your move was received"                      | "Check the table". Never "Send again" first |
+| Move refused                                                       | The objects return with `move`                                                              | The reason                                                      | The choice is open again if it is legal     |
+| Out of date                                                        | The true board replaces the old. A choice that is no longer legal is let go                 | "The table has changed"                                         |                                             |
+| Connection lost                                                    | The last known board, shaded. It can still be explored, and what can be pressed is as today | "Connection lost. Trying again"                                 | "Try now"                                   |
+| A player is away                                                   | Their piece lies down at the seat                                                           | "Anna is away"                                                  | What the game does next                     |
+| Seat to recover                                                    | The seat stands empty with your marker                                                      | "This is your seat"                                             | "Take your seat"                            |
+| Time running out                                                   | From 10 seconds: the time in `score` size with a `danger-text` ring                         | "10 seconds left" once, then "Time is up" and what the game did |                                             |
+
+### Things above the table
+
+| Object  | Place                                                             | Behind it                    | Leaves                                                                                   |
+| ------- | ----------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------- |
+| Dialog  | Centre. On a phone at the bottom edge, full width                 | `shade-down` over everything | Its button, Escape, a tap outside. Not by a tap outside if something typed would be lost |
+| Menu    | At its button                                                     | Nothing                      | Choice, Escape, a tap outside                                                            |
+| Toast   | Bottom centre, above the hand. One at a time, the newest replaces | Nothing                      | After 5 seconds, or a press. Never the only place for an error                           |
+| Tooltip | At the object, `sheet`, `small`                                   | Nothing                      | Shown on hover and focus. Never holds something that is only there                       |
+
+A dialog never opens another dialog.
+
+Light, shade and disabled looks only show what is allowed. The server decides what is allowed, as today.
+
+### Keyboard
+
+A whole turn can be played without a pointer.
+
+- Tab moves between groups: status, seats, board, piles, hand, slip. Arrow keys move inside a group. Enter or Space picks, Escape lets go and returns the focus to where it was.
+- The board has an equal way in as a list of routes and places, with the same actions.
+- The lamp, another player's move or a new turn never moves the focus. A new turn is announced.
+- The focused card rises above its neighbours, and no edge cuts its ring.
+- The game screen has one main heading and landmarks for board, hand and players.
+
+## 10. Art
+
+All art shares the lamp: lit from the top left, warm highlights, shadows with colour in them and never pure black.
+
+- **Stills of the table** (T17): photographic, taken from a seated player's eye, 30 to 45 degrees above the table. Shallow focus on one object. Real wear on the wood and card edges. No people, no text in the picture, and an empty dark area on the left for the heading.
+- **Card art** (T31): ink line with watercolour, as on the approved mockup cards. One subject, seen from the front at an angle, filling two thirds of the picture, on a pale wash that fades to `card-stock`. A 6% border. The number or symbol is set in type outside the picture, never painted into it.
+- **Avatars** (T26): drawn as painted wooden pieces, front on, at most four flat tones plus one highlight, on a round `card-stock` disc. Must be recognisable at 24 px. The seat's colour, when needed, is a ring around the disc.
+- **Box lids:** full-bleed art with the game's name as its own lettering. A thin light edge at the top and left, and 6 px of box side visible at the right and bottom.
+- **One screen, one drawing style per kind of object.** Ground is photographed or rendered (wood, felt). Printed things are drawn: card art and box lids in ink and watercolour. Pieces, avatars and signs are flat shapes with one highlight. A photograph is never printed on a card, and a drawing never stands on the table as if it were an object. The photographic stills are used on the landing page only. A card in a still is a real printed card carrying our own drawn art, so picture and game show the same card.
+- **Icons:** the Lucide set already in use, 2 px line, in the text colour of what they stand on.
+
+No sound for now. No design may depend on sound.
+
+## 11. Mood per page
+
+| Page                               | On the table                                                                                                                       | Lamp on                                                                                                                            | Notes                                                                                                                                                                                                                                |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Landing                            | Objects from our own games: a tram card, a ferry card, a ticket, a piece of route board and one die. Never a general deck of cards | The objects                                                                                                                        | Always evening. The boldest page. New games add their objects to the picture                                                                                                                                                         |
+| Lobby                              | Game boxes. One sheet with your statistics, once there are any                                                                     | First that applies: a game where it is your turn, a room that waits for you, the game last played, the first game                  | Boxes, not a grid of equal tiles. The lit box is largest. With one game it stands alone, large. A guest's sheet says that an account keeps the statistics                                                                            |
+| Game front page                    | The open box with the game's own art                                                                                               | The way to start                                                                                                                   | The game decides the picture. The platform decides the controls                                                                                                                                                                      |
+| Log in and register                | One sheet                                                                                                                          | The sheet                                                                                                                          | Fast and calm. One small object beside it, nothing in front of the fields                                                                                                                                                            |
+| Settings                           | Sheets, one per topic                                                                                                              | The open topic                                                                                                                     | Flat table colour, no texture                                                                                                                                                                                                        |
+| Admin                              | One wide sheet, a ledger                                                                                                           | None                                                                                                                               | Dense rows, no texture, no turned objects. Speed over mood                                                                                                                                                                           |
+| Room and join (an invitation link) | One sheet with the host's name, the game's box and one field                                                                       | The sheet                                                                                                                          | Shows the host's display name and nothing more about them. A guest's first meeting with Game Room. From link to seat in one screen, no account needed, with the checks the server has today                                          |
+| Waiting room                       | The game's felt with the seats around it. Empty places are visible                                                                 | The invitation link while the host is alone, then the start button. For a guest: the seat of the host, with "Anna starts the game" | Arriving players put their piece down with `settle`                                                                                                                                                                                  |
+| In a game                          | Felt or board, seats, hand, piles                                                                                                  | See the order in section 3                                                                                                         | No panels. Details appear on selection                                                                                                                                                                                               |
+| Replay after your own game         | The finished board as a showpiece                                                                                                  | The result                                                                                                                         | For those who played                                                                                                                                                                                                                 |
+| Shared flight                      | The owner's own route, as a showpiece                                                                                              | The owner's score                                                                                                                  | Open to anyone with the link, so it shows only the owner's handle, avatar, score, route and date, and a link to the profile only when the owner made it public. Never another player, the winner or the room. Tests guard this today |
+| Share image                        | The box lid's lettering, the owner's route and score                                                                               | The route                                                                                                                          | A still made on the server, under the same limit as the shared flight. Readable at 600 px wide. The server cannot use the web font: the task adds a font file with a licence for it                                                  |
+| Profile and results                | Score sheet and the seat's pieces                                                                                                  | The result                                                                                                                         | Brass for what was earned                                                                                                                                                                                                            |
+| Rules, legal and credits           | One sheet for reading                                                                                                              | The sheet                                                                                                                          | At most 68 characters a line                                                                                                                                                                                                         |
+| Not found and errors               | An empty box insert                                                                                                                | The way back                                                                                                                       | Say what happened and offer one action                                                                                                                                                                                               |
+
+## 12. What a game may change
+
+| A game module may set                                               | A game module may not change                                                       |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Felt colour or board surface                                        | Light direction and height scale                                                   |
+| Box lid art and lettering                                           | Meaning of the materials                                                           |
+| Card fronts and backs, tickets                                      | Enamel, brass and focus ring                                                       |
+| Its own type colours, with symbols, and `on-board` and `board-line` | Seat colours, shapes and patterns                                                  |
+| Its own `moment` effects                                            | Motion times, reduced-motion rules, type scale, and the steps from picking to done |
+
+**Exceptions.** A game that truly needs something from the right column (a sixth seat, a second lamp, another motion time) gets it by a decision in section 17 of this document, with the reason. It is not done silently in the game module.
+
+A game sets its values on one wrapper element, in one CSS file of its own that the contrast test also reads. A felt it chooses must carry the fixed `on-felt` colours at 4.5 or more, in lamp light too.
+
+A wrapper reaches only what CSS draws. The 3D city reads colours from the root of the page, and the picture made on the server has its own copy in `DrawFlightPreview.php`. Colours used there stay global, as `--color-type-*` is today, and a change is made in both places.
+Destination Göteborg keeps its navy (`#0d1a33`) as board surface and its line colours and symbols.
+
+## 13. Tokens for the code
+
+For T15. Names are Tailwind 4 theme names; `:root` holds day and `.dark` holds evening.
+
+```css
+/* Static, because boards, games and three.js read tokens by name at run time. */
+@theme static {
+    --font-sans: 'Familjen Grotesk', ui-sans-serif, system-ui, sans-serif;
+
+    /* From :root and .dark, with the names and values of section 4. */
+    --color-room: var(--room);
+    --color-table: var(--table);
+    --color-felt: var(--felt);
+    --color-on-felt: var(--on-felt);
+    --color-on-felt-soft: var(--on-felt-soft);
+    --color-sheet: var(--sheet);
+    --color-sheet-soft: var(--sheet-soft);
+    --color-ink: var(--ink);
+    --color-ink-soft: var(--ink-soft);
+    --color-line: var(--line);
+    --color-link: var(--link);
+    --color-success: var(--success);
+    --color-danger-text: var(--danger-text);
+
+    /* The same in both appearances. */
+    --color-card-stock: #fcfcfa;
+    --color-key: #14212b;
+    --color-ivory: #f1e6cb;
+    --color-enamel: #0059cc;
+    --color-enamel-white: #fcfcfa;
+    --color-enamel-red: #b31a26;
+    --color-brass: #d3a03c;
+    --color-shade-down: rgb(4 9 14 / 0.5);
+
+    /* A game with its own board sets these on its wrapper. */
+    --color-on-board: var(--on-felt);
+    --color-board-line: var(--on-felt-soft);
+
+    --text-display: clamp(2.75rem, 6.2vw, 5.5rem);
+    --text-display--line-height: 0.96;
+    --text-display--letter-spacing: -0.035em;
+    --text-display--font-weight: 700;
+    /* title, heading, body, label, small, count and score follow the same pattern with the values of section 5. */
+
+    --radius-sheet: 3px;
+    --radius-field: 4px;
+    --radius-piece: 4px;
+    --radius-box: 5px;
+    --radius-enamel: 10px;
+    --radius-felt: 28px;
+    --radius-card: 7% / 5%;
+    --radius-die: 18%;
+
+    --shadow-rest:
+        0 1px 1px rgb(var(--shade) / calc(var(--shade-strength) * 1.4)),
+        1px 2px 3px rgb(var(--shade) / var(--shade-strength));
+    --shadow-raised:
+        0 1px 1px rgb(var(--shade) / var(--shade-strength)),
+        4px 8px 10px rgb(var(--shade) / var(--shade-strength));
+    --shadow-held: 9px 18px 24px rgb(var(--shade) / var(--shade-strength));
+    --shadow-above:
+        0 2px 3px rgb(var(--shade) / var(--shade-strength)),
+        14px 28px 48px rgb(var(--shade) / var(--shade-strength));
+
+    --ease-settle: cubic-bezier(0.2, 0.9, 0.25, 1.15);
+}
+
+:root {
+    --shade: 62 38 16;
+    --shade-strength: 0.2;
+
+    /* The lamp, section 3. A game with its own board sets the two felt values on its wrapper. */
+    --lamp-wood: rgb(255 255 255 / 0.15);
+    --lamp-wood-shade: rgb(30 20 10 / 0.28);
+    --lamp-felt: rgb(255 255 255 / 0.06);
+    --lamp-felt-shade: rgb(4 9 14 / 0.45);
+
+    --time-press: 90ms;
+    --time-lift: 160ms;
+    --time-move: 320ms;
+    --time-settle: 420ms;
+    --time-light: 700ms;
+    --time-moment: 1200ms;
+}
+
+.dark {
+    --shade: 0 0 0;
+    --shade-strength: 0.42;
+
+    --lamp-wood: rgb(255 196 120 / 0.25);
+    --lamp-wood-shade: rgb(4 9 14 / 0.55);
+    --lamp-felt: rgb(255 196 120 / 0.2);
+    --lamp-felt-shade: rgb(4 9 14 / 0.55);
+}
+```
+
+`cn()` in `resources/js/lib/utils.ts` must know the new names. Without this, `tailwind-merge` takes `text-display` for a colour and drops it beside `text-ink` (tried with the installed version; the setup below fixes it):
+
+```ts
+const twMerge = extendTailwindMerge({
+    extend: {
+        theme: {
+            text: [
+                'display',
+                'title',
+                'heading',
+                'body',
+                'label',
+                'small',
+                'count',
+                'score',
+            ],
+            radius: [
+                'sheet',
+                'field',
+                'piece',
+                'box',
+                'enamel',
+                'felt',
+                'card',
+                'die',
+            ],
+            shadow: ['rest', 'raised', 'held', 'above'],
+        },
+    },
+});
+```
+
+The seat colours keep their names, `--color-player-0` to `--color-player-4`. A game that sets its own felt overrides `--color-felt` on its wrapper, not `--felt`.
+
+The existing `components/ui` components keep working because their variables point at the new tokens:
+
+| Existing variable                                           | Takes                                                                                                                                                                                                                                                                            |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--background`, `--foreground`                              | `room`, `ink`                                                                                                                                                                                                                                                                    |
+| `--card`, `--popover`, `--sidebar`, and their `-foreground` | `sheet`, `ink`                                                                                                                                                                                                                                                                   |
+| `--primary`, `--sidebar-primary`, and their `-foreground`   | `enamel`, white                                                                                                                                                                                                                                                                  |
+| `--secondary`, `--muted`, `--accent`, `--sidebar-accent`    | `sheet-soft`                                                                                                                                                                                                                                                                     |
+| Their `-foreground`, except muted                           | `ink`                                                                                                                                                                                                                                                                            |
+| `--muted-foreground`                                        | `ink-soft`                                                                                                                                                                                                                                                                       |
+| `--destructive`                                             | `enamel-red`, for fills with white text only                                                                                                                                                                                                                                     |
+| `--destructive-foreground`                                  | `danger-text`, for text. Code that uses `text-destructive` or `border-destructive` (also as `aria-invalid:border-destructive` in six `components/ui` files) changes to the `-foreground` name. The 80% opacity on the error text in `alert.tsx` goes: on `room` it would be 3.90 |
+| `--border`, `--input`, `--sidebar-border`                   | `line`                                                                                                                                                                                                                                                                           |
+| `--ring`, `--sidebar-ring`                                  | `key` in the day, white in the evening. The full two-colour ring is one shared utility that replaces the `ring` classes in `components/ui`                                                                                                                                       |
+| `--radius`                                                  | 6 px, so that `rounded-md`, which fields use, becomes 4 px. Components that stand for an enamel or sheet object use their own radius                                                                                                                                             |
+| `--chart-1` to `--chart-5`                                  | Unchanged. Not used by this language                                                                                                                                                                                                                                             |
+
+- `resources/views/app.blade.php` paints the page background before the CSS loads. Its two colours must be `room`.
+- **Pages that are always evening.** Today three places decide the appearance: the class from the server, the script in `app.blade.php`, and `initializeTheme()`, which runs on every load and again when the system changes. All three, and visits inside the app, must ask one shared answer: the page's own appearance if it has one, otherwise the player's choice. It also sets `color-scheme`. The choice is stored twice, in a cookie and in the browser, and the cookie can expire alone. The browser's copy wins, and the script in `app.blade.php` reads it before the first paint. The page's own appearance is never saved as the player's choice. The landing page forces evening; log in, register and password pages use evening unless the player chose Light. A nested `.dark` wrapper does not work, because the theme colours are resolved at the root. Test: a stored Light on the landing page, a system change while there, back and forward, and landing to log in to settings.
+- **The `.game` scope** in `app.css` holds today's look, and must look the same after T15. It takes three things from the page today, so T15 sets them on `.game` itself: `font-family: 'Instrument Sans'` (the property; setting only `--font-sans` changes nothing, because children inherit the ready family from `body`), `--radius-lg/md/sm` at 10, 8 and 6 px, and today's focus ring. Menus and dialogs that open outside `.game` get the new look early, which is fine. Check with pictures before and after of the game, room, profile, shared flight and landing page.
+- Much more than the game screen uses `.game`: the landing page, room and join pages, creating a game, the public profile, shared flights, legal pages, the site password page and some dialogs. Each task that redesigns a page takes `.game` off it. The scope and Instrument Sans go when a search finds no use left, normally in T33. Until then the game board needs that font, because its station names and badges were placed by hand around it. Both fonts load in the meantime, a temporary exception to the limit in section 14. Instrument Sans gets `preload: false`, so that it does not compete with the landing page's picture.
+- Today only `.game` switches motion off for `prefers-reduced-motion`, by removing every animation and transition. T15 makes a rule for the whole platform that removes movement but keeps the short fade and the busy sign of section 8. `.game` keeps its own rule while it exists.
+- `components/ui/card.tsx` is a sheet in this language, not a card. The T15 `Card` is the object a player picks up. Never use one for the other.
+- Between T15 and T24 the pages not yet redesigned get the new colours and font on the old layouts. That is expected and must stay usable.
+
+## 14. Speed
+
+- The first paint uses flat colours and text only. Textures, stills and 3D arrive after it and never move the layout.
+- Textures on one page: at most 100 KB. The font: at most 4 files, Latin subset, `font-display: swap`.
+- T15 adds a contrast test that reads the colours from `app.css` and from each game's CSS file, and checks every pair in section 4. It checks four situations one by one, each built in the order of section 3: no lamp, the lit centre, the shaded edge, and the lamp down. It never mixes light and shade from different places into one colour, because that hides failures. It fails when a token is missing. It is a **Pest** test: `composer ci:check` does not run the JavaScript tests, so one written there would never stop anything.
+- A game screen is accepted when it passes the squint test with the most players the game allows, a full hand and something picked, at 360 x 640, 390 x 844, a phone on its side and 1440 x 900, in day and evening, and when a whole turn has been played with the keyboard.
+- At most one `backdrop-filter` on a screen, and none in a game.
+- A game stays at 60 frames a second on a mid-range phone while a card is drawn and while the lamp comes down.
+- Also tried before a game screen is accepted: text at 200%, forced colours, the longest Swedish labels at 360 x 640, a move that is refused, not confirmed or out of date while the lamp is down, and drawing trips on a phone.
+
+## 15. Never
+
+- A page made of equal rounded boxes with the same grey shadow.
+- Green casino felt, dark wood with gold, or any look borrowed from gambling.
+- Text on wood, except `display` and `title`.
+- Brass because something looked empty.
+- Glow, blur or gradients that do not come from the lamp or a material's own shine.
+- Colour as the only signal.
+
+## 16. Where each task takes its answers
+
+| Task                                                          | Sections                                            |
+| ------------------------------------------------------------- | --------------------------------------------------- |
+| T15 Primitives                                                | 2 to 9, 12, 13, 14. All of section 13 is T15's work |
+| T16 Shell                                                     | 3, 4, 5, 7, 9, 11                                   |
+| T17, T18 Landing                                              | 2 to 11, 14                                         |
+| T20 Lobby, T21 front page, T22 statistics                     | 7, 9, 11, 12                                        |
+| T23, T24 Auth and settings, T13 Admin                         | 4, 5, 7, 9, 11                                      |
+| T26 Avatars                                                   | 3, 4, 10                                            |
+| T31 Card art                                                  | 2, 6, 10, 12                                        |
+| T27 to T30, T32, T33 Destination Göteborg                     | 1 to 12                                             |
+| Room and join pages, waiting room, shared flight, share image | 3, 5, 7, 8, 9, 11                                   |
+| T34 Effects                                                   | 3, 8, 9                                             |
+
+Parts of a game screen that are not in T15's list: T27 places the slip, the status line, the edge marker with "Show move" and the list of routes for the keyboard; T28 and T29 give the board the order of drawing in section 3 and the casing; T33 builds the rest. T15 touches every page through section 13, so it is easier to review as two pull requests: first tokens and move, then primitives.
+
+## 17. Decisions
+
+| Decision                                                           | Why                                                                                                                                              |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The lamp is the signature                                          | It is useful (shows whose turn it is), digital, and works for every game                                                                         |
+| Materials carry meaning                                            | A rule can be checked in review. "Make it tactile" cannot                                                                                        |
+| The landing page shows Destination Göteborg's own objects          | A table with ordinary cards and dice could belong to any game site                                                                               |
+| Petrol felt                                                        | Green reads as casino, red collides with errors, and navy belongs to Destination Göteborg                                                        |
+| Familjen Grotesk                                                   | Swedish, distinct at large sizes, equal-width digits, one family                                                                                 |
+| Enamel blue stays `#0059cc`                                        | It is the blue players already know, and it passes with white text                                                                               |
+| Seat colours unchanged, outline and pattern added                  | They were chosen not to collide with the line colours, but they are equally light. The outline, shape and pattern carry the meaning in greyscale |
+| The lamp comes down when you pick                                  | Tried on a full five-player board. Light on the ground alone lost to the pale cards and pieces in the squint test                                |
+| Exception: shaded routes may fall under 3:1 while the lamp is down | See section 3. The choice, names, seats, time and card numbers keep their full contrast, and the player ends it with one tap                     |
+| A shared flight shows only its owner                               | The link is open to anyone, and the other players have not agreed to be shown                                                                    |
+| The board never moves to another player's move                     | A player who is planning must not lose their place. An edge marker and "Show move" do the job                                                    |
+| The lamp shows your own decision first                             | Everyone chooses trips at the same time in Destination Göteborg. A lamp on "the active seat" would point at nobody                               |
+| The lamp shades more than it lights                                | Measured: at 0.45 white light in the day, white text on felt falls to 2.67                                                                       |
+| Sheets go dark in the evening, cards do not                        | Comfort for reading, consistency for objects                                                                                                     |
+
+Directions we turned down:
+
+| Direction                                                | Why not                                                                                                                                |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Extend Destination's navy and blue to the whole platform | Cheapest, but the platform would look like one game, and the next game would look like a guest                                         |
+| Every game owns its whole look                           | No platform identity, and every game pays the full cost                                                                                |
+| A real 3D table with a free camera                       | Slow controls and hidden state are what players complain about on 3D tables. We take the light and the materials, and leave the camera |

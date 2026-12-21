@@ -119,7 +119,7 @@ Design record: `docs/designs/game-room-platform.md`.
 
 ## Phase 2: Design language
 
-- [ ] **T14 Design language spec** [#15](https://github.com/bjorkgard/destination/issues/15)
+- [x] **T14 Design language spec** [#15](https://github.com/bjorkgard/destination/issues/15)
     - `docs/design/design-language.md`: the "game table" look for the whole platform. Materials (wood, felt, paper, brass, enamel), colour tokens (light and dark), typography, light direction, shadow and depth scale, corner radii, motion principles and timings, sound (none for now), reduced-motion behaviour, and a per-page mood (landing, lobby, auth, settings, admin, in-game).
     - Uses `.ai/rules/design-quality.md` and the approved mockup direction (dramatic light, large type, illustrated cards).
     - Done when: every later design task can take its tokens and primitives from this spec.
@@ -127,6 +127,8 @@ Design record: `docs/designs/game-room-platform.md`.
       Blocked by: T14.
     - Tailwind tokens and React components in `resources/js/components/table/`: `TableSurface`, `PaperPanel`, `TactileButton`, `Card` (front/back, flip, lift on hover), `Piece`, `Die` (with roll), `Token`, `ScoreTrack`, plus effect helpers (spring, drop-and-settle, glow) that honour `prefers-reduced-motion`.
     - A dev-only preview page showing every primitive.
+    - Start with a trial of the lamp on a mid-range phone (section 3 of `docs/design/design-language.md`), then all of its section 13: tokens, the font change to Familjen Grotesk, evening pages, `.game` kept as it looks today, reduced motion for the whole platform.
+    - A Pest contrast test that reads the colours from `app.css` (section 14).
 - [ ] **T16 Platform shell** [#17](https://github.com/bjorkgard/destination/issues/17)
       Blocked by: T15.
     - Replace the starter-kit sidebar/header layouts with a Game Room shell: logo, lobby link, user menu (settings, admin for admins, log out), language switch, guest state ("Playing as guest", sign-up prompt).
@@ -136,7 +138,8 @@ Design record: `docs/designs/game-room-platform.md`.
 
 - [ ] **T17 Landing page art** [#18](https://github.com/bjorkgard/destination/issues/18)
       Blocked by: T14.
-    - Photoreal stills of a wooden game table with cards, dice, pieces and warm light: wide and tall crops, AVIF and WebP, at least 2 sizes each, plus separate layers (cards, dice) for the 3D layer if needed.
+    - Photoreal stills of a wooden game table in warm light with Destination Göteborg's own objects: a tram card, a ferry card, a ticket, a piece of route board and one die. The two cards use the art from T31, so make those two first. Stills in wide and tall crops, AVIF and WebP, at least 2 sizes each, plus separate layers (cards, die) for the 3D layer if needed.
+    - Three seamless material tiles for the whole platform: wood, felt and paper (section 2 of `docs/design/design-language.md`).
     - Original art only. Record its source and licence in the credits page.
 - [ ] **T18 Landing page** [#19](https://github.com/bjorkgard/destination/issues/19)
       Blocked by: T15, T17, T21.
