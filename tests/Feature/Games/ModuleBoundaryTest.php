@@ -1,6 +1,7 @@
 <?php
 
 use App\Games\Contracts\GameManifest;
+use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Games\GameRegistry;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -15,11 +16,9 @@ const MODULE_IMPORT_ALLOWLIST = [
     'app/Enums/BotLevel.php' => 'maps each level to the bot class of the game',
     'app/Actions/Players/SummarizeGames.php' => 'counts the vehicle types of claimed routes for the player profile, until per-game stats (T22)',
     'app/Http/Controllers/Players/PlayerController.php' => 'draws the flights on the player profile with PlanFlight and GameMap, until per-game stats (T22)',
-    'app/Console/Commands/RenderCityStills.php' => 'renders flight previews with DrawFlightPreview: Destination landing-page art, until T10',
     'app/Jobs/LetBotAct.php' => 'legacy class names for queued jobs, removed next release',
     'app/Jobs/EndTurnAtDeadline.php' => 'legacy class names for queued jobs, removed next release',
     'app/Providers/AppServiceProvider.php' => 'binds the GameMap singleton',
-    'bootstrap/app.php' => 'registers the module commands and renders a rate-limited room page with RoomController, until T10',
     'config/games.php' => 'registers the manifest',
     'database/migrations/2026_12_15_141003_fill_in_game_seat_results.php' => 'historical migration, predates board_game_key',
     'database/factories/GameFactory.php' => 'builds started Destination matches for tests with the engine, the map and the manifest',
@@ -70,4 +69,11 @@ it('registers at most one game that is not beta', function () {
 
     expect(count($public))->toBeLessThanOrEqual(1, 'config/games.php registers more than one game that is not beta ('.implode(', ', $public)
         .'). Routes belong to Destination Göteborg until T09, beta is checked on the server from T12 and stats count per game from T22; all three must land first.');
+});
+
+it('registers only Destination Göteborg in production config until T12', function () {
+    // Read from the file, so a test that sets games.manifests at runtime cannot hide a change to it.
+    expect((require base_path('config/games.php'))['manifests'])->toBe([DestinationGoteborg::class], 'config/games.php registers a game besides '
+        .'Destination Göteborg. Until beta is checked on the server (T12), a new game stays on its own unmerged branch. '
+        .'See docs/adding-a-game.md#before-t12.');
 });

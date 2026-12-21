@@ -1,6 +1,6 @@
 <?php
 
-use App\Console\Commands\RenderCityStills;
+use App\Games\DestinationGoteborg\Console\RenderCityStills;
 
 it('fails rather than writes a still GD could not encode', function (Closure $write) {
     $encode = fn () => $this->encode($write);

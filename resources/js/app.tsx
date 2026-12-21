@@ -52,7 +52,8 @@ void createInertiaApp({
         switch (true) {
             case name === 'welcome':
             case name === 'site-password':
-            case name.startsWith('destination-goteborg/'):
+            // A game page, <slug>/pages/..., brings its own layout; resources/views/app.blade.php matches the same shape.
+            case /^[a-z0-9-]+\/pages\//.test(name):
             case name.startsWith('players/'):
             case name.startsWith('legal/'):
                 return null;

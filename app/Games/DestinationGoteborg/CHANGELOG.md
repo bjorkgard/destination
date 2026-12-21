@@ -2,6 +2,14 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.1.1] - 2026-12-19
+
+### Changed
+
+- The `map:stills` command moved into the module (`App\Games\DestinationGoteborg\Console\RenderCityStills`); its name and output are unchanged.
+- `RoomController` answers a throttled room page through the platform's `AnswersLimitedVisits` interface. The limited-room page is unchanged; any other throttled room action gets the usual 429.
+- The manifest declares `resources/maps/goteborg.json` as a versioned path, so a change to the map's trip points and routes bumps the game's version.
+
 ## [1.1.0] - 2026-12-19
 
 ### Changed

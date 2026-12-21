@@ -455,6 +455,16 @@ describe('limits', function () {
         $this->actAsGuest('Anna')->post(route('destination-goteborg.rooms.store'), ['name' => 'Anna'])->assertTooManyRequests();
     });
 
+    it('answers a limited new room with the usual 429, not the room page', function () {
+        $this->freezeTime();
+
+        foreach (range(1, 10) as $ignored) {
+            $this->post(route('destination-goteborg.rooms.store'), ['name' => 'Bo'])->assertRedirect();
+        }
+
+        $this->post(route('destination-goteborg.rooms.store'), ['name' => 'Bo'])->assertTooManyRequests()->assertSee('<title>Too Many Requests</title>', false);
+    });
+
     it('returns 429 after 180 state requests in a minute', function () {
         $this->freezeTime();
         $game = $this->startRoom(['Anna', 'Bo']);

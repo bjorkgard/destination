@@ -32,7 +32,7 @@ class DestinationGoteborg implements GameManifest
 
     public function version(): string
     {
-        return '1.1.0';
+        return '1.1.1';
     }
 
     public function isBeta(): bool
@@ -57,6 +57,14 @@ class DestinationGoteborg implements GameManifest
     public function avatars(): array
     {
         return [];
+    }
+
+    /**
+     * The trip points and route data of the map, which decide matches (GameMap, AppServiceProvider).
+     */
+    public function versionedPaths(): array
+    {
+        return ['resources/maps/goteborg.json'];
     }
 
     public function routesFile(): ?string

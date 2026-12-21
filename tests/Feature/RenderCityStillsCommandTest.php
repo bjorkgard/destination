@@ -1,6 +1,6 @@
 <?php
 
-use App\Console\Commands\RenderCityStills;
+use App\Games\DestinationGoteborg\Console\RenderCityStills;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 
