@@ -40,7 +40,7 @@ final readonly class DeleteAccount
             }
 
             // Sessions keep the address and browser of whoever was logged in.
-            DB::table(config()->string('session.table'))->where('user_id', $user->id)->delete();
+            DB::connection(config('session.connection'))->table(config()->string('session.table'))->where('user_id', $user->id)->delete();
             DB::table(config()->string('auth.passwords.users.table'))->where('email', $user->email)->delete();
 
             $user->delete();

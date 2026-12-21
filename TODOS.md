@@ -110,6 +110,11 @@ Design record: `docs/designs/game-room-platform.md`.
     - `resources/views/app.blade.php` picks the page file by the `destination-goteborg/` prefix; make it generic for any module.
     - Must be done before a second game is registered.
 
+- [x] **T38 End old access when a password is reset** [#54](https://github.com/bjorkgard/destination/issues/54)
+    - A completed password reset ends all the account's sessions and removes all its passkeys.
+    - A password change in settings ends the account's other sessions, keeps the current one and leaves passkeys alone.
+    - A login waiting at the two-factor challenge is refused when the password has changed since the password step.
+
 ## Phase 2: Design language
 
 - [ ] **T14 Design language spec** [#15](https://github.com/bjorkgard/destination/issues/15)
