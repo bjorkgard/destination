@@ -102,6 +102,7 @@ Design record: `docs/designs/game-room-platform.md`.
     - `/admin/users`: paginated, searchable list (handle, email, created, games played, role, beta access).
     - A checkbox per user ticks or unticks beta access with an optimistic update.
     - Only admins reach it (403 for others, link hidden in the menu).
+    - The Admin link is a row in `menuRows` in `resources/js/components/shell/menu-rows.ts`, for admins only, at every width. The server's `admin` middleware stays the guard.
     - Tests: admin can toggle, non-admin gets 403, toggle is idempotent.
     - Consider a way for an admin to remove a retired `board_games` row, which frees its slug (deferred from the T07 review).
 - [x] **T37 Decouple the platform from Destination Göteborg** [#46](https://github.com/bjorkgard/destination/issues/46)
@@ -129,7 +130,7 @@ Design record: `docs/designs/game-room-platform.md`.
     - A dev-only preview page showing every primitive.
     - Start with a trial of the lamp on a mid-range phone (section 3 of `docs/design/design-language.md`), then all of its section 13: tokens, the font change to Familjen Grotesk, evening pages, `.game` kept as it looks today, reduced motion for the whole platform.
     - A Pest contrast test that reads the colours from `app.css` (section 14).
-- [ ] **T16 Platform shell** [#17](https://github.com/bjorkgard/destination/issues/17)
+- [x] **T16 Platform shell** [#17](https://github.com/bjorkgard/destination/issues/17)
       Blocked by: T15.
     - Replace the starter-kit sidebar/header layouts with a Game Room shell: logo, lobby link, user menu (settings, admin for admins, log out), language switch, guest state ("Playing as guest", sign-up prompt).
     - Used by lobby, settings and admin.
@@ -155,6 +156,7 @@ Design record: `docs/designs/game-room-platform.md`.
       Blocked by: T07, T12, T16, T22.
     - `/lobby` for guests and users: the player's statistics (totals and per game), the list of games visible to them (name, short description, version, beta badge, last played), click opens the game's front page.
     - Settings link for signed-in users only. Guests see a "create an account to keep your stats" prompt.
+    - The Lobby link in the bar is one `pageLinks()` entry in `resources/js/components/shell/page-links.ts`.
 - [ ] **T21 Destination Göteborg front page** [#22](https://github.com/bjorkgard/destination/issues/22)
       Blocked by: T08, T09.
     - Move today's landing content (3D city fly-over with light phases, `CityBackdrop`, stills mode) to `/games/destination-goteborg`.

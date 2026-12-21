@@ -1,11 +1,13 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { useEffect, useSyncExternalStore } from 'react';
+import { PlatformBar } from '@/components/shell/platform-bar';
 import { PreviewButton } from '@/components/table/preview-button';
 import { PreviewLampCases } from '@/components/table/preview-lamp-cases';
 import { PreviewRound } from '@/components/table/preview-round';
 import { PreviewScene } from '@/components/table/preview-scene';
 import { PreviewStates } from '@/components/table/preview-states';
 import { applyTheme } from '@/hooks/use-appearance';
+import type { User } from '@/types';
 
 /** The preview of the table and its parts, for those who build it. In plain English, and only where the site is developed or tested. */
 export default function Table() {
@@ -23,45 +25,87 @@ export default function Table() {
     );
 
     return (
-        <main className="min-h-dvh bg-room text-ink">
-            <Head title="Table preview" />
-            <h1 className="sr-only">Table preview</h1>
-            <div
-                role="group"
-                aria-label="How the page is shown"
-                className="sticky top-0 z-10 flex flex-wrap gap-2 bg-sheet p-2 shadow-rest *:grow"
-            >
-                <PreviewButton
-                    isPressed={!isEvening}
-                    onClick={() => toggleRootClass('dark', false)}
+        <>
+            <ShellPreview />
+            <main className="min-h-dvh bg-room text-ink">
+                <Head title="Table preview" />
+                <h1 className="sr-only">Table preview</h1>
+                <div
+                    role="group"
+                    aria-label="How the page is shown"
+                    className="sticky top-0 z-10 flex flex-wrap gap-2 bg-sheet p-2 shadow-rest *:grow"
                 >
-                    Day
-                </PreviewButton>
-                <PreviewButton
-                    isPressed={isEvening}
-                    onClick={() => toggleRootClass('dark', true)}
-                >
-                    Evening
-                </PreviewButton>
-                <PreviewButton
-                    isPressed={isGreyscale}
-                    onClick={() => toggleRootClass('grayscale')}
-                >
-                    Greyscale
-                </PreviewButton>
-                <PreviewButton
-                    isPressed={isBlurred}
-                    onClick={() => toggleRootClass('blur-xs')}
-                >
-                    Blur
-                </PreviewButton>
-            </div>
-            <PreviewScene />
-            <PreviewRound />
-            <PreviewStates />
-            <PreviewLampCases />
-            <FocusList />
-        </main>
+                    <PreviewButton
+                        isPressed={!isEvening}
+                        onClick={() => toggleRootClass('dark', false)}
+                    >
+                        Day
+                    </PreviewButton>
+                    <PreviewButton
+                        isPressed={isEvening}
+                        onClick={() => toggleRootClass('dark', true)}
+                    >
+                        Evening
+                    </PreviewButton>
+                    <PreviewButton
+                        isPressed={isGreyscale}
+                        onClick={() => toggleRootClass('grayscale')}
+                    >
+                        Greyscale
+                    </PreviewButton>
+                    <PreviewButton
+                        isPressed={isBlurred}
+                        onClick={() => toggleRootClass('blur-xs')}
+                    >
+                        Blur
+                    </PreviewButton>
+                </div>
+                <PreviewScene />
+                <PreviewRound />
+                <PreviewStates />
+                <PreviewLampCases />
+                <FocusList />
+            </main>
+        </>
+    );
+}
+
+/** A made-up player, with a handle of the longest length allowed. */
+const PREVIEW_PLAYER: User = {
+    id: 0,
+    name: 'Preview Player',
+    email: 'preview@example.test',
+    handle: 'Kungsportsavenyn2026',
+    avatar: null,
+    profile_is_public: false,
+    role: 'player',
+    email_verified_at: null,
+    created_at: '',
+    updated_at: '',
+};
+
+/** The platform bar, as a guest and as a player. Its log out and language do nothing here. */
+function ShellPreview() {
+    const { url } = usePage();
+
+    return (
+        <div className="grid gap-4 bg-room py-4 text-ink">
+            <section aria-label="Guest (preview)">
+                <p className="px-6 text-small sm:px-10">Guest (preview)</p>
+                <PlatformBar user={null} links={[]} preview />
+            </section>
+            <section aria-label="Player (preview)">
+                <p className="px-6 text-small sm:px-10">Player (preview)</p>
+                <PlatformBar
+                    user={PREVIEW_PLAYER}
+                    links={[
+                        // The page's own address, so the link shows as current. Its route exists only here.
+                        { label: 'This page', href: { url, method: 'get' } },
+                    ]}
+                    preview
+                />
+            </section>
+        </div>
     );
 }
 

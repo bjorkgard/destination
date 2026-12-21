@@ -15,7 +15,8 @@ export type User = {
 };
 
 export type Auth = {
-    user: User;
+    /** Null for a guest. */
+    user: User | null;
 };
 
 export type Passkey = {

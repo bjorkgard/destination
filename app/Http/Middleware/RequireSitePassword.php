@@ -27,8 +27,9 @@ class RequireSitePassword
             return $next($request);
         }
 
-        // The language can change on the page that asks for the password.
-        if (! $request->routeIs('site-password.*', 'locale.update') && ! self::hasAccess($request)) {
+        // The language can change on the page that asks for the password, and a player whose access ran out can still log
+        // out. Log out still needs its session and form token.
+        if (! $request->routeIs('site-password.*', 'locale.update', 'logout') && ! self::hasAccess($request)) {
             $response = $this->turnAway($request);
         } else {
             $response = $next($request);

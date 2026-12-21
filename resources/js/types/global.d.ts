@@ -16,7 +16,6 @@ declare module '@inertiajs/core' {
             pageAppearance: PageAppearance;
             locale: Locale;
             translations: { locale: Locale; texts: Record<string, string> };
-            sidebarOpen: boolean;
             [key: string]: unknown;
         };
     }
