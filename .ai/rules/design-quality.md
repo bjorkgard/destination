@@ -17,4 +17,6 @@ Players only come back to a game that looks and feels good. Visual quality is a 
 
 ## Where the design language lives
 
-The design system spec (tokens, materials, shadows, motion) is created in the TODOS task "Design language spec". Until it exists, follow the rules above and the existing card-art watercolour style.
+In [`docs/design/design-language.md`](../../docs/design/design-language.md): the idea, materials, light, colour, type, shape, layout, motion, primitives, mood per page and the tokens. Read it before you design or build anything a player sees. Section 16 says which sections each task needs, and section 12 what a game may change.
+
+Until T15 has put the tokens in `resources/css/app.css`, existing pages keep their present look.
