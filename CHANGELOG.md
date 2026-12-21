@@ -2,6 +2,24 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.1.0] - 2026-12-21
+
+### Added
+
+- **A game in beta is hidden from everyone without beta access.** Its pages, room codes, match links and shared flights answer as if the game did not exist. Beta access is a setting on each account, and all accounts start without it. No game is in beta today, so nothing looks different on the site.
+- **`php artisan games:sync --check` tells whether the game catalog is in step.** It compares the games the app ships with the catalog, changes nothing, and exits with an error that names each difference. It also runs every hour and logs an error when something is wrong.
+
+### Changed
+
+- **Live updates for a beta game are private.** Only players with a seat in the match and beta access can listen. Destination Göteborg keeps its open channel, which carries version numbers only.
+- **A match page keeps up while its live connection is missing.** The page asks for news every few seconds until it is connected. Before, a page whose connection was refused got no news. Destination Göteborg is now version 1.1.2.
+- **Game descriptions are no longer sent to the browser.** The Swedish descriptions moved to a file that only the server reads.
+
+### For operators
+
+- Set `REVERB_APP_ID`, `REVERB_APP_KEY` and `REVERB_APP_SECRET` before you deploy. If one of them is missing, the app does not start. An empty value lets it start, but live updates then fail.
+- Deploy with `config:cache`, `migrate --force`, `games:sync`, `games:sync --check`, `route:cache`, then `queue:restart` once the new release is active. The deploy script must stop at the first command that fails.
+
 ## [0.5.0.0] - 2026-12-21
 
 ### Added
