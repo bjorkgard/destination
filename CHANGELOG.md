@@ -2,6 +2,20 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.2.0] - 2026-12-21
+
+### Added
+
+- **Log in, register and the password pages welcome you in the evening.** They show the dark look unless you have chosen light. The landing page is always dark, and every other page follows your own choice as before.
+- **One focus ring that shows on every background.** When you move with the keyboard, buttons, fields and links on log in and register get the same ring, on light and dark alike.
+- **Game Room has the pieces of a real table.** Cards, buttons, paper panels, pieces, a die, tokens, a score track and the table they lie on, lit by a lamp that points at what matters now. No player page uses them yet. Developers see them all at `/dev/table`, a page that does not exist in production.
+
+### Changed
+
+- **New colours and a new font, Familjen Grotesk.** You see them on log in, register and settings first. Matches, rooms, results and player profiles look as before.
+- **Reduced motion now counts on the whole site.** If your device asks for less motion, every page follows, not only the game.
+- Destination Göteborg is now version 1.1.3. The game plays and looks the same.
+
 ## [0.5.1.0] - 2026-12-21
 
 ### Added
