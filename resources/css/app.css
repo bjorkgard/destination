@@ -12,7 +12,7 @@
 
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
+        'Familjen Grotesk', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
@@ -107,75 +107,248 @@
     --color-player-4: #f2f299;
 }
 
+/* The table, from docs/design/design-language.md. Static, because boards, games and three.js read tokens by name at run time. */
+@theme static {
+    --color-room: var(--room);
+    --color-table: var(--table);
+    --color-felt: var(--felt);
+    --color-on-felt: var(--on-felt);
+    --color-on-felt-soft: var(--on-felt-soft);
+    --color-sheet: var(--sheet);
+    --color-sheet-soft: var(--sheet-soft);
+    --color-ink: var(--ink);
+    --color-ink-soft: var(--ink-soft);
+    --color-line: var(--line);
+    --color-link: var(--link);
+    --color-success: var(--success);
+    --color-danger-text: var(--danger-text);
+
+    /* The same in both appearances. */
+    --color-card-stock: #fcfcfa;
+    --color-key: #14212b;
+    --color-ivory: #f1e6cb;
+    --color-enamel: #0059cc;
+    --color-enamel-white: #fcfcfa;
+    --color-enamel-red: #b31a26;
+    --color-brass: #d3a03c;
+    --color-shade-down: rgb(4 9 14 / 0.5);
+
+    /* A game with its own board sets these on its wrapper. */
+    --color-on-board: var(--on-felt);
+    --color-board-line: var(--on-felt-soft);
+
+    --text-display: clamp(2.75rem, 6.2vw, 5.5rem);
+    --text-display--line-height: 0.96;
+    --text-display--letter-spacing: -0.035em;
+    --text-display--font-weight: 700;
+    --text-title: clamp(1.75rem, 3vw, 2.5rem);
+    --text-title--line-height: 1.1;
+    --text-title--letter-spacing: -0.02em;
+    --text-title--font-weight: 700;
+    --text-heading: 1.375rem;
+    --text-heading--line-height: 1.2;
+    --text-heading--letter-spacing: -0.01em;
+    --text-heading--font-weight: 600;
+    --text-body: 1.0625rem;
+    --text-body--line-height: 1.55;
+    --text-body--letter-spacing: 0;
+    --text-body--font-weight: 400;
+    --text-label: 0.9375rem;
+    --text-label--line-height: 1.35;
+    --text-label--letter-spacing: 0;
+    --text-label--font-weight: 600;
+    --text-small: 0.875rem;
+    --text-small--line-height: 1.45;
+    --text-small--letter-spacing: 0;
+    --text-small--font-weight: 400;
+    --text-count: 0.75rem;
+    --text-count--line-height: 1;
+    --text-count--letter-spacing: 0;
+    --text-count--font-weight: 600;
+    --text-score: var(--score-size);
+    --text-score--line-height: 1;
+    --text-score--letter-spacing: -0.02em;
+    --text-score--font-weight: 700;
+
+    --radius-sheet: 3px;
+    --radius-field: 4px;
+    --radius-piece: 4px;
+    --radius-box: 5px;
+    --radius-enamel: 10px;
+    --radius-felt: 28px;
+    --radius-card: 7% / 5%;
+    --radius-die: 18%;
+
+    --shadow-rest:
+        0 1px 1px rgb(var(--shade) / calc(var(--shade-strength) * 1.4)),
+        1px 2px 3px rgb(var(--shade) / var(--shade-strength));
+    --shadow-raised:
+        0 1px 1px rgb(var(--shade) / var(--shade-strength)),
+        4px 8px 10px rgb(var(--shade) / var(--shade-strength));
+    --shadow-held: 9px 18px 24px rgb(var(--shade) / var(--shade-strength));
+    --shadow-above:
+        0 2px 3px rgb(var(--shade) / var(--shade-strength)),
+        14px 28px 48px rgb(var(--shade) / var(--shade-strength));
+
+    --ease-settle: cubic-bezier(0.2, 0.9, 0.25, 1.15);
+}
+
+/* The names of components/ui take the tokens of the table. An evening value follows by itself, as both blocks sit on the root element. */
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
+    --background: var(--room);
+    --foreground: var(--ink);
+    --card: var(--sheet);
+    --card-foreground: var(--ink);
+    --popover: var(--sheet);
+    --popover-foreground: var(--ink);
+    --primary: var(--color-enamel);
+    --primary-foreground: #ffffff;
+    --secondary: var(--sheet-soft);
+    --secondary-foreground: var(--ink);
+    --muted: var(--sheet-soft);
+    --muted-foreground: var(--ink-soft);
+    --accent: var(--sheet-soft);
+    --accent-foreground: var(--ink);
+    /* For fills with white text. Text and borders take the -foreground. */
+    --destructive: var(--color-enamel-red);
+    --destructive-foreground: var(--danger-text);
+    --border: var(--line);
+    --input: var(--line);
+    --ring: #14212b;
     --chart-1: oklch(0.646 0.222 41.116);
     --chart-2: oklch(0.6 0.118 184.704);
     --chart-3: oklch(0.398 0.07 227.392);
     --chart-4: oklch(0.828 0.189 84.429);
     --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    --radius: 6px;
+    --sidebar: var(--sheet);
+    --sidebar-foreground: var(--ink);
+    --sidebar-primary: var(--color-enamel);
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: var(--sheet-soft);
+    --sidebar-accent-foreground: var(--ink);
+    --sidebar-border: var(--line);
+    --sidebar-ring: var(--ring);
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
+    --ring: #ffffff;
     --chart-1: oklch(0.488 0.243 264.376);
     --chart-2: oklch(0.696 0.17 162.48);
     --chart-3: oklch(0.769 0.188 70.08);
     --chart-4: oklch(0.627 0.265 303.9);
     --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+}
+
+:root {
+    --room: #d5dee2;
+    --table: #cdb693;
+    --felt: #1f5a60;
+    --on-felt: #ffffff;
+    --on-felt-soft: #c8dcdc;
+    --sheet: #fcfcfa;
+    --sheet-soft: #e9eae9;
+    --ink: #14212b;
+    --ink-soft: #4b5a65;
+    --line: #677682;
+    --link: #0052bd;
+    --success: #006640;
+    --danger-text: #b31a26;
+
+    --shade: 62 38 16;
+    --shade-strength: 0.2;
+
+    /* The lamp. A game with its own board sets the two felt values on its wrapper. */
+    --lamp-light: 255 196 120;
+    --lamp-wood: rgb(255 255 255 / 0.15);
+    --lamp-wood-shade: rgb(30 20 10 / 0.28);
+    --lamp-felt: rgb(255 255 255 / 0.06);
+    --lamp-felt-shade: rgb(4 9 14 / 0.45);
+
+    --time-press: 90ms;
+    --time-lift: 160ms;
+    --time-move: 320ms;
+    --time-settle: 420ms;
+    --time-light: 700ms;
+    --time-moment: 1200ms;
+
+    /* Points and counts are smaller on a phone. */
+    --score-size: 1.25rem;
+
+    @media (width >= 40rem) {
+        --score-size: 1.75rem;
+    }
+
+    @media (prefers-contrast: more) {
+        --color-shade-down: rgb(4 9 14 / 0.25);
+    }
+}
+
+.dark {
+    --room: #0f1b26;
+    --table: #3d2a1e;
+    --felt: #123c42;
+    --on-felt: #ffffff;
+    --on-felt-soft: #b9d2d3;
+    --sheet: #1b2a36;
+    --sheet-soft: #2c3a45;
+    --ink: #f2f4f3;
+    --ink-soft: #b0bec8;
+    --line: #7a8b98;
+    --link: #8cc4ff;
+    --success: #6fdca8;
+    --danger-text: #ff9d97;
+
+    --shade: 0 0 0;
+    --shade-strength: 0.42;
+
+    --lamp-wood: rgb(var(--lamp-light) / 0.25);
+    --lamp-wood-shade: rgb(4 9 14 / 0.55);
+    --lamp-felt: rgb(var(--lamp-light) / 0.2);
+    --lamp-felt-shade: rgb(4 9 14 / 0.55);
+}
+
+/* One ring for every surface: a gap, white, then key, so that one of the two is always seen. A surface that is not the room sets --focus-gap to its own colour. In forced colours the transparent outline becomes the one of the system. */
+@utility focus-table {
+    --tw-ring-shadow:
+        0 0 0 2px var(--focus-gap, var(--color-background)), 0 0 0 5px #ffffff,
+        0 0 0 8px var(--color-key);
+    outline: 3px solid transparent;
+    outline-offset: 2px;
+    box-shadow:
+        var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
+        var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+
+    /* Today's ring. It reads the ring utilities, because the game still sets its colour and offset with them. */
+    .game & {
+        --tw-ring-shadow: 0 0 0
+            calc(var(--game-ring-width, 3px) + var(--tw-ring-offset-width))
+            var(
+                --tw-ring-color,
+                color-mix(in oklab, var(--color-ring) 50%, transparent)
+            );
+    }
+}
+
+/* The same ring inside a row, whose list would cut it off. */
+@utility focus-table-inset {
+    outline: 3px solid transparent;
+    outline-offset: -3px;
+    box-shadow:
+        inset 0 0 0 3px var(--color-key),
+        inset 0 0 0 6px #ffffff;
+}
+
+/* A button that cannot be pressed: flat, without shadow or line. With a spinner it is busy, and keeps its enamel. */
+@utility disabled-plate {
+    opacity: var(--disabled-opacity, 1);
+
+    &:not(.game *, :has([role='status'])) {
+        border-color: transparent;
+        background-color: var(--color-sheet-soft);
+        color: var(--color-ink-soft);
+        box-shadow: none;
+    }
 }
 
 @layer base {
@@ -210,7 +383,25 @@
         --color-input: var(--color-game-control);
         --color-destructive: var(--color-game-danger);
         --color-destructive-foreground: var(--color-game-danger);
+        --color-danger-text: var(--color-game-danger);
+        --color-link: var(--color-game-blue);
+        --color-success: var(--color-game-success);
 
+        /* The board of Destination Göteborg, until its colours move into its own CSS file. */
+        --color-on-board: #ffffff;
+        --color-board-line: #9db0cf;
+        --lamp-felt: rgb(var(--lamp-light) / 0.25);
+        --lamp-felt-shade: rgb(4 9 14 / 0.45);
+
+        --radius-lg: 10px;
+        --radius-md: 8px;
+        --radius-sm: 6px;
+        --disabled-opacity: 0.5;
+
+        font-family:
+            'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
+            'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+            'Noto Color Emoji';
         color-scheme: light;
         background-color: var(--color-game-navy);
         color: var(--color-game-navy);
@@ -242,5 +433,43 @@ html:has(.game) {
     .game *::after {
         animation: none;
         transition: none;
+    }
+}
+
+/* The rest of the platform keeps short fades of colour and opacity, and loses all travel, scale, rotation and loops. */
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --default-transition-duration: 120ms;
+        --animate-spin: none;
+        --animate-pulse: none;
+    }
+
+    :not(.game *),
+    :not(.game *)::before,
+    :not(.game *)::after {
+        --tw-animation-duration: 120ms;
+        --tw-enter-translate-x: 0;
+        --tw-enter-translate-y: 0;
+        --tw-enter-scale: 1;
+        --tw-enter-rotate: 0deg;
+        --tw-exit-translate-x: 0;
+        --tw-exit-translate-y: 0;
+        --tw-exit-scale: 1;
+        --tw-exit-rotate: 0deg;
+
+        transition-property:
+            color, background-color, border-color, outline-color,
+            text-decoration-color, fill, stroke, opacity;
+    }
+
+    /* Only what has a time of its own, as any other element would start to fade. */
+    [class*='duration-']:not(.game *),
+    [class*='duration-']:not(.game *)::before,
+    [class*='duration-']:not(.game *)::after {
+        transition-duration: 120ms;
+    }
+
+    .animate-caret-blink:not(.game *) {
+        animation: none;
     }
 }

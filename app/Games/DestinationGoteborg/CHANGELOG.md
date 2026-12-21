@@ -2,6 +2,12 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.1.3] - 2026-12-21
+
+### Changed
+
+- The room page test knows the platform's new shared prop `pageAppearance`. Nothing in the game has changed.
+
 ## [1.1.2] - 2026-12-21
 
 ### Changed

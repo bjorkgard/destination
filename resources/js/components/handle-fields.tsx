@@ -84,7 +84,7 @@ export function AvatarPicker({
                 {avatars.map((avatar) => (
                     <label
                         key={avatar.value}
-                        className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-input p-2 text-sm has-checked:border-game-blue has-checked:bg-game-tint/40 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+                        className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-input p-2 text-sm has-checked:border-game-blue has-checked:bg-game-tint/40 has-focus-visible:focus-table"
                     >
                         <input
                             type="radio"

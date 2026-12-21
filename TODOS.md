@@ -123,9 +123,9 @@ Design record: `docs/designs/game-room-platform.md`.
     - `docs/design/design-language.md`: the "game table" look for the whole platform. Materials (wood, felt, paper, brass, enamel), colour tokens (light and dark), typography, light direction, shadow and depth scale, corner radii, motion principles and timings, sound (none for now), reduced-motion behaviour, and a per-page mood (landing, lobby, auth, settings, admin, in-game).
     - Uses `.ai/rules/design-quality.md` and the approved mockup direction (dramatic light, large type, illustrated cards).
     - Done when: every later design task can take its tokens and primitives from this spec.
-- [ ] **T15 Tactile UI primitives** [#16](https://github.com/bjorkgard/destination/issues/16)
+- [x] **T15 Tactile UI primitives** [#16](https://github.com/bjorkgard/destination/issues/16)
       Blocked by: T14.
-    - Tailwind tokens and React components in `resources/js/components/table/`: `TableSurface`, `PaperPanel`, `TactileButton`, `Card` (front/back, flip, lift on hover), `Piece`, `Die` (with roll), `Token`, `ScoreTrack`, plus effect helpers (spring, drop-and-settle, glow) that honour `prefers-reduced-motion`.
+    - Tailwind tokens and React components in `resources/js/components/table/`: `TableSurface`, `PaperPanel`, `TactileButton`, `PlayingCard` (front/back, flip, lift on hover), `Piece`, `Die` (with roll), `Token`, `ScoreTrack`, plus effect helpers (spring, drop-and-settle, glow) that honour `prefers-reduced-motion`.
     - A dev-only preview page showing every primitive.
     - Start with a trial of the lamp on a mid-range phone (section 3 of `docs/design/design-language.md`), then all of its section 13: tokens, the font change to Familjen Grotesk, evening pages, `.game` kept as it looks today, reduced motion for the whole platform.
     - A Pest contrast test that reads the colours from `app.css` (section 14).
