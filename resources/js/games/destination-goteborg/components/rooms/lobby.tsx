@@ -63,7 +63,7 @@ export function Lobby({
     const { announcements, announce } = useAnnouncements();
     const focusFallback = useFocusFallback(SEATS_HEADING_ID);
     const { isLost, isAsking, askNow } = useUpdates({
-        gameId: room.id,
+        channel: room.channel,
         version: room.version,
         isPaused: isBusy,
         request: reloadRoom,

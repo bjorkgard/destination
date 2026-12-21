@@ -884,7 +884,7 @@ class Player {
         const news = new Signal();
         const follower = new Follower({
             socket: this.socket,
-            channel: `games.${page.props.room.id}`,
+            channel: page.props.room.channel,
             version: page.props.room.version,
             ask: () =>
                 this.browser.page(
@@ -934,7 +934,7 @@ class Player {
         };
         const follower = new Follower({
             socket: this.socket,
-            channel: `games.${game.id}`,
+            channel: game.channel,
             version: game.version,
             ask: async () =>
                 (

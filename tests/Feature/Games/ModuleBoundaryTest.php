@@ -1,7 +1,6 @@
 <?php
 
 use App\Games\Contracts\GameManifest;
-use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Games\GameRegistry;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -68,12 +67,6 @@ it('registers at most one game that is not beta', function () {
     );
 
     expect(count($public))->toBeLessThanOrEqual(1, 'config/games.php registers more than one game that is not beta ('.implode(', ', $public)
-        .'). Routes belong to Destination Göteborg until T09, beta is checked on the server from T12 and stats count per game from T22; all three must land first.');
-});
-
-it('registers only Destination Göteborg in production config until T12', function () {
-    // Read from the file, so a test that sets games.manifests at runtime cannot hide a change to it.
-    expect((require base_path('config/games.php'))['manifests'])->toBe([DestinationGoteborg::class], 'config/games.php registers a game besides '
-        .'Destination Göteborg. Until beta is checked on the server (T12), a new game stays on its own unmerged branch. '
-        .'See docs/adding-a-game.md#before-t12.');
+        .'). The player profile counts one game until stats count per game (T22), so a new game stays beta until then: let isBeta() return true. '
+        .'See docs/adding-a-game.md#what-works-today.');
 });

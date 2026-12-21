@@ -74,6 +74,7 @@ class GuideController extends Controller
     {
         return [
             'id' => 'guide',
+            'channel' => null,
             // As in a room, the bots' turns are shown one by one. The page knows the guide, and asks for no updates.
             'isRoom' => true,
             'version' => $version,

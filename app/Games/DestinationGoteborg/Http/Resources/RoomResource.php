@@ -2,6 +2,7 @@
 
 namespace App\Games\DestinationGoteborg\Http\Resources;
 
+use App\Events\GameChanged;
 use App\Http\Middleware\IdentifyGuest;
 use App\Models\Game;
 use App\Models\GameSeat;
@@ -28,6 +29,7 @@ class RoomResource extends JsonResource
 
         return [
             'id' => $this->id,
+            'channel' => GameChanged::channel($this->id, $this->board_game_key)->name,
             'version' => $this->version,
             'seats' => $this->seats->map(fn (GameSeat $seat) => [
                 'id' => $seat->id,

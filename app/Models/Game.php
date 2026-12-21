@@ -50,7 +50,7 @@ class Game extends Model
     {
         static::updated(function (Game $game) {
             if ($game->isRoom() && $game->wasChanged('version')) {
-                GameChanged::dispatch($game->id, $game->version);
+                GameChanged::dispatch($game->id, $game->board_game_key, $game->version);
             }
         });
     }

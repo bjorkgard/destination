@@ -96,6 +96,7 @@ function game(
 
     return {
         id: 'game',
+        channel: 'games.game',
         isRoom: false,
         version: 2,
         status: 'playing',

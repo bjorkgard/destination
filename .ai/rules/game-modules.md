@@ -14,7 +14,7 @@ Game Room hosts many board games. Adding a game must be a self-contained, repeat
 
     Inertia page names of the form `<x>/pages/...` are reserved for games. A manifest may also declare extra versioned paths outside these folders (`versionedPaths()`), such as a data file the platform loads for the game.
 
-2. **Every game has a manifest** that implements the platform's game-manifest contract: key, slug, name, short description (one sentence, translated), version, beta flag, min/max players, the avatars it contributes, its extra versioned paths, its routes file and its match rules (see Match rules below). The manifest is the source of truth. The sync command creates or updates it in the `board_games` table, which adds `created_at` and `updated_at`. To add a game, follow the steps in `docs/adding-a-game.md`.
+2. **Every game has a manifest** that implements the platform's game-manifest contract: key, slug, name, short description (one English sentence; the Swedish one is in `lang/sv/games.php`), version, beta flag, min/max players, the avatars it contributes, its extra versioned paths, its routes file and its match rules (see Match rules below). The manifest is the source of truth. The sync command creates or updates it in the `board_games` table, which adds `created_at` and `updated_at`. To add a game, follow the steps in `docs/adding-a-game.md`.
 3. **Versions are SemVer `X.Y.Z`.** Any pull request that changes a game module bumps that game's manifest version and records the change in the game's `CHANGELOG.md` in its module folder:
     - `X` major: rules change, saved games or stats are no longer comparable, or a full redesign.
     - `Y` minor: new feature or visible design change that keeps the rules.
@@ -22,7 +22,7 @@ Game Room hosts many board games. Adding a game must be a self-contained, repeat
 
     Every change to a game module bumps the version, test-only changes included. A change to a path the manifest declares in `versionedPaths()` counts as a change to the module. `php artisan games:check-versions` enforces this in CI.
 
-4. **Beta is enforced on the server.** A beta game is visible and playable only to signed-in users with beta access. Every route, query, broadcast channel, room join code and share link of a beta game checks this through the board-game policy and answers 404 to everyone else. Hiding it in the UI is not enough. Each game's tests cover a guest and a signed-in user without beta access.
+4. **Beta is enforced on the server.** A beta game is visible and playable only to signed-in users with beta access. Every route, query, broadcast channel, room join code and share link of a beta game checks this through the board-game policy and answers 404 to everyone else. Hiding it in the UI is not enough. Each game's tests cover a guest and a signed-in user without beta access. A game never writes a public file while it is beta, and a released game does not go back to beta. The only exceptions to the 404 are the accepted limits listed under "Beta access" in `docs/adding-a-game.md`, such as 405 for a wrong method. None gives access.
 5. **Games are stored by key.** A played match (`games` table) stores the `board_game_key` it belongs to. Stats are computed per game key. A game key never changes once synced. A rename needs its own migration of matches, stats and avatar references. A game slug never changes once synced.
 6. Follow `docs/adding-a-game.md` when adding or changing a game. Update that guide when the process changes.
 
@@ -34,11 +34,11 @@ The manifest's `rules()` returns the game's `App\Games\Contracts\MatchRules`. Th
 - `playOverdue(Game $game)`: `game:play-overdue` calls it every minute for a room whose turn is overdue (a lost job). The match is partial (`id`, `version`, `deadline_at`, `board_game_key` only) and may be outdated: reload it under lock and check it again before acting.
 - `resumeAfterSeatTakeover(Game $game)`: attaching guest games calls it, with the match locked, after a guest seat in a playing match passed to an account.
 
-Turn timing (deadlines, bot turns, the jobs that run them) lives in the module. Seats are platform: `App\Actions\Rooms\RemoveSeat` removes a lobby seat for any game and renumbers the rest 0..n-1. A game's Inertia pages are named `<slug>/pages/...` and live in `resources/js/games/<slug>/pages/`; no platform page may live under `resources/js/pages/*/pages/`. Deploy runs `php artisan games:sync`. The minimal example is `tests/Fixtures/Games/CounterRules.php`.
+Turn timing (deadlines, bot turns, the jobs that run them) lives in the module. Seats are platform: `App\Actions\Rooms\RemoveSeat` removes a lobby seat for any game and renumbers the rest 0..n-1. A game's Inertia pages are named `<slug>/pages/...` and live in `resources/js/games/<slug>/pages/`; no platform page may live under `resources/js/pages/*/pages/`. Deploy runs `php artisan games:sync` and `php artisan games:sync --check`, in the order that `docs/adding-a-game.md` gives. The minimal example is `tests/Fixtures/Games/CounterRules.php`.
 
 ## Routes
 
-- `routesFile()` returns the absolute path of the module's routes file, or null when the game has no routes. `routes/web.php` loads it inside the `web` middleware group, so it gets that group's middleware.
+- `routesFile()` returns the absolute path of the module's routes file, or null when the game has no routes. `routes/web.php` calls `GameRegistry::registerRoutes()`, which loads it inside the `web` middleware group, behind the check that the visitor may see that game. A module adds no check of its own.
 - The routes file owns the `games/<slug>` URI prefix and the `<slug>.` name prefix: `Route::prefix('games/<slug>')->name('<slug>.')->group(...)`.
 - Controller-array actions only, so `route:cache` works.
 - A 301 redirect from an old address lives with the owner of its target: a redirect to a game page is in the game's routes file.
@@ -47,4 +47,4 @@ Turn timing (deadlines, bot turns, the jobs that run them) lives in the module. 
 ## Current exceptions
 
 - **Platform imports are allowlisted for now.** Some platform files still import Destination Göteborg (`app/Games/DestinationGoteborg/`, the reference module). `tests/Feature/Games/ModuleBoundaryTest.php` lists them, each with a one-line reason, and fails on any other platform file under `app`, `bootstrap`, `config`, `routes` or `database` that names `App\Games\DestinationGoteborg`. The allowlist is provisional: removing an entry is always allowed, and adding one needs a reason and reviewer acceptance.
-- **One game that is not beta until T09, T12 and T22.** The platform reaches a game's matches only through its `MatchRules`, but the routes are still Destination Göteborg's until T09 ([#10](https://github.com/bjorkgard/destination/issues/10), routes per game), beta is not checked on the server until T12 ([#13](https://github.com/bjorkgard/destination/issues/13)), and the player profile counts every finished seat as Destination Göteborg until T22 ([#23](https://github.com/bjorkgard/destination/issues/23), stats per game). Until all three land, the same test file fails when `config/games.php` registers more than one game that is not beta.
+- **One game that is not beta until T22.** The player profile counts one game until T22 ([#23](https://github.com/bjorkgard/destination/issues/23), stats per game). Until it lands, the same test file fails when `config/games.php` registers more than one game that is not beta.

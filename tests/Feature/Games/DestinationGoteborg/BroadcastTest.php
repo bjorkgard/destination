@@ -1,8 +1,12 @@
 <?php
 
 use App\Events\GameChanged;
+use App\Games\DestinationGoteborg\DestinationGoteborg;
+use App\Games\DestinationGoteborg\Http\Resources\GameResource;
+use App\Games\DestinationGoteborg\Http\Resources\RoomResource;
 use App\Games\DestinationGoteborg\Jobs\EndTurnAtDeadline;
 use App\Games\DestinationGoteborg\Jobs\LetBotAct;
+use App\Http\Middleware\IdentifyGuest;
 use App\Models\Game;
 use App\Models\GameEvent;
 use Illuminate\Broadcasting\BroadcastException;
@@ -10,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
+use Tests\Fixtures\Games\ConfigurableGame;
 
 /**
  * @param  iterable<array{payload: array<string, mixed>}>  $broadcasts
@@ -35,6 +40,24 @@ it('broadcasts only the new version when a lobby changes', function () {
         'payload' => ['version' => $version],
     ], [2, 3, 4, 5]));
 });
+
+it('broadcasts on the channel that the page data names', function (Closure $changeManifest, string $prefix) {
+    $game = $this->startRoom(['Anna', 'Bo']);
+    $changeManifest();
+    $broadcasts = $this->recordBroadcasts();
+    request()->attributes->set(IdentifyGuest::class, $this->guestHash('Anna'));
+
+    $game->update(['version' => $game->version + 1]);
+
+    $channel = "{$prefix}games.{$game->id}";
+    expect(array_column([...$broadcasts], 'channels'))->toBe([[$channel]])
+        ->and(GameResource::make($game)->resolve(request())['channel'])->toBe($channel)
+        ->and(RoomResource::make($game)->resolve(request())['channel'])->toBe($channel);
+})->with([
+    'a public game' => [fn () => null, ''],
+    'a beta game' => [fn () => app()->instance(DestinationGoteborg::class, new ConfigurableGame(key: 'destination-goteborg', isBeta: true)), 'private-'],
+    'a game whose manifest cannot be read' => [fn () => config(['games.manifests' => ['Tests\Fixtures\Games\MissingGame']]), 'private-'],
+]);
 
 it('broadcasts every change of a running game', function () {
     $people = ['Anna', 'Bo'];

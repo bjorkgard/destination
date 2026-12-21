@@ -29,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
+        channels: __DIR__.'/../routes/channels.php',
         health: '/up',
         // Nginx asks here before it opens a socket. Outside the web group, so it starts no session and sets no cookie.
         then: function (): void {

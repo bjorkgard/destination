@@ -85,7 +85,7 @@ Design record: `docs/designs/game-room-platform.md`.
     - Command `users:make-admin {email}` (and `--revoke`).
     - Tests: only `Admin` passes the gate; the command changes only the given user.
     - The alias is the middleware group `admin`: `auth`, `verified`, `EnsureHasHandle`, `can:admin`. Guests, unverified users and users without a handle are redirected; only a verified player with a handle gets 403.
-- [ ] **T12 Beta access enforced on the server** [#13](https://github.com/bjorkgard/destination/issues/13)
+- [x] **T12 Beta access enforced on the server** [#13](https://github.com/bjorkgard/destination/issues/13)
       Blocked by: T07, T08.
     - `users.has_beta_access` boolean, default false. Guests never have it.
     - `BoardGamePolicy::view` and `play`; scope `BoardGame::visibleTo(?User)`.
@@ -95,6 +95,8 @@ Design record: `docs/designs/game-room-platform.md`.
     - Also guard the public broadcast channel (`app/Events/GameChanged.php`) and public flight preview images (`app/Games/DestinationGoteborg/Actions/DrawFlightPreview.php`) for beta games.
     - Add a read-only readiness check that fails when registered manifests and active `board_games` rows disagree, so a deploy that never ran `games:sync` is not silent.
     - Moved from T08: game descriptions must not reach users who cannot see the game. `HandleInertiaRequests` shares the whole locale dictionary, so serve catalog descriptions from a server-only or allowlisted translation source. A broken or missing manifest must never cause beta text to be sent.
+    - The lobby list is tested through `BoardGame::visibleTo()`, since the lobby comes with T20. T20 also looks up the Swedish descriptions in `lang/sv/games.php`, with the manifest's English as fallback.
+    - Deploy: the owner adds `games:sync --check` after `games:sync` once, and checks that the script stops at a failed command and that the Reverb keys are set. The full order and the accepted limits are in `docs/adding-a-game.md`.
 - [ ] **T13 Admin: users and beta access** [#14](https://github.com/bjorkgard/destination/issues/14)
       Blocked by: T11, T12, T16.
     - `/admin/users`: paginated, searchable list (handle, email, created, games played, role, beta access).

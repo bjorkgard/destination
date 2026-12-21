@@ -15,8 +15,8 @@ use Illuminate\Testing\TestResponse;
  */
 const PUBLIC_FIELDS = [
     '' => [
-        'id', 'isRoom', 'version', 'status', 'deadline', 'serverTime', 'missedTurns', 'isAccountSeat', 'view', 'seats', 'legalActions',
-        'completedTripIds', 'events', 'results', 'flight', 'flightToken',
+        'id', 'channel', 'isRoom', 'version', 'status', 'deadline', 'serverTime', 'missedTurns', 'isAccountSeat', 'view', 'seats',
+        'legalActions', 'completedTripIds', 'events', 'results', 'flight', 'flightToken',
     ],
     'flight' => ['mapVersion', 'length', 'routes'],
     'flight.routes.*' => ['id', 'from', 'to', 'type'],
@@ -51,7 +51,7 @@ const PUBLIC_FIELDS = [
     'results.*.longestRoute' => ['length', 'routeIds'],
     'results.*.carsByType' => ['1', '2', '3', '4', '5', '8', 'ferry', 'bike', 'taxi'],
     'room' => ['code', 'status', 'room', 'suggestedName'],
-    'room.room' => ['id', 'version', 'seats'],
+    'room.room' => ['id', 'channel', 'version', 'seats'],
     'room.room.seats.*' => ['id', 'name', 'botLevel', 'isHost', 'isYou'],
 ];
 

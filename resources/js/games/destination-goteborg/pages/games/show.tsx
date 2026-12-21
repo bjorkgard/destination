@@ -212,9 +212,9 @@ export function GameTable({
     const deadline =
         game.deadline === null ? null : Date.parse(game.deadline) - difference;
     const { isLost, isAsking, askNow } = useUpdates({
-        gameId:
+        channel:
             guide === undefined && game.isRoom && !isOver && !isBlocked
-                ? game.id
+                ? game.channel
                 : null,
         version: game.version,
         isTimeUp: useIsTimeUp(deadline),

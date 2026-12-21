@@ -19,13 +19,14 @@ import {
     isLeaveUnknown,
     joinGames,
     lastSecondsLine,
+    mustPollAfter,
     positionNews,
     secondsLeft,
     timeAnnouncement,
     timeLabel,
     unconfirmedTakeBack,
 } from './live';
-import type { Banners } from './live';
+import type { Banners, SocketNews } from './live';
 
 const rules: Rules = {
     routePoints: { 1: 2 },
@@ -66,6 +67,7 @@ function game(
 
     return {
         id: 'game',
+        channel: 'games.game',
         isRoom: true,
         version: 5,
         status: 'playing',
@@ -220,6 +222,41 @@ describe('haveClocksParted', () => {
         ['the clock is corrected little by little', 3, false],
     ])('%s', (_, change, expected) => {
         expect(haveClocksParted(5000, 5000 + change)).toBe(expected);
+    });
+});
+
+describe('mustPollAfter', () => {
+    it.each<[string, SocketNews[], boolean]>([
+        ['the socket is still opening', ['connecting'], true],
+        ['the socket is open but the channel is not', ['connected'], true],
+        ['the channel is open', ['connected', 'subscribed'], false],
+        [
+            'an open connection is told twice',
+            ['connected', 'subscribed', 'connected'],
+            false,
+        ],
+        [
+            'the connection was lost',
+            ['connected', 'subscribed', 'disconnected'],
+            true,
+        ],
+        [
+            'the connection is back but the channel is not',
+            ['connected', 'subscribed', 'connecting', 'connected'],
+            true,
+        ],
+        [
+            'the channel is back too',
+            ['connected', 'subscribed', 'failed', 'connected', 'subscribed'],
+            false,
+        ],
+    ])('%s', (_, news, expected) => {
+        expect(
+            news.reduce(
+                (mustPoll, next) => mustPollAfter(next, mustPoll),
+                true,
+            ),
+        ).toBe(expected);
     });
 });
 
