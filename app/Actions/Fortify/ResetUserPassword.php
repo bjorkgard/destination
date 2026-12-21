@@ -27,7 +27,7 @@ class ResetUserPassword implements ResetsUserPasswords
             'password' => $input['password'],
         ])->save();
 
-        DB::table(config()->string('session.table'))->where('user_id', $user->id)->delete();
+        DB::connection(config('session.connection'))->table(config()->string('session.table'))->where('user_id', $user->id)->delete();
         $user->passkeys()->delete();
     }
 }

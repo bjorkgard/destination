@@ -1,8 +1,10 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Laravel\Fortify\Features;
 use Laravel\Passkeys\Support\WebAuthn;
@@ -201,4 +203,37 @@ test('a login that waits at the two-factor challenge signs in when the password 
 
     $this->post(route('two-factor.login.store'), ['recovery_code' => 'recovery-code-1'])->assertRedirect();
     $this->assertAuthenticatedAs($user);
+});
+
+test('old sessions also end when sessions have their own database connection', function () {
+    config([
+        'database.connections.sessions' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => ''],
+        'session.connection' => 'sessions',
+    ]);
+    Schema::connection('sessions')->create('sessions', function (Blueprint $table) {
+        $table->string('id')->primary();
+        $table->foreignId('user_id')->nullable();
+        $table->string('ip_address')->nullable();
+        $table->text('user_agent')->nullable();
+        $table->longText('payload');
+        $table->integer('last_activity');
+    });
+    $user = User::factory()->create();
+
+    $first = logInFromNewBrowser($user);
+    $second = logInFromNewBrowser($user);
+    useBrowser($second);
+    $this->put(route('user-password.update'), [
+        'current_password' => 'password',
+        'password' => 'changed-password',
+        'password_confirmation' => 'changed-password',
+    ])->assertSessionHasNoErrors();
+    useBrowser($first);
+    $this->get(route('profile.edit'))->assertRedirect(route('login'));
+    useBrowser($second);
+    $this->get(route('profile.edit'))->assertOk();
+
+    resetPasswordFromNewBrowser($user);
+    useBrowser($second);
+    $this->get(route('profile.edit'))->assertRedirect(route('login'));
 });

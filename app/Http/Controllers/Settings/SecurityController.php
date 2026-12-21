@@ -60,7 +60,7 @@ class SecurityController extends Controller
             'password' => $request->password,
         ]);
 
-        DB::table(config()->string('session.table'))
+        DB::connection(config('session.connection'))->table(config()->string('session.table'))
             ->where('user_id', $request->user()->id)
             ->where('id', '!=', $request->session()->getId())
             ->delete();
