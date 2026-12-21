@@ -2,6 +2,7 @@
 
 namespace App\Games\DestinationGoteborg\Actions;
 
+use App\Games\GameRegistry;
 use App\Models\SharedFlight;
 use GdImage;
 use Illuminate\Support\Facades\Storage;
@@ -48,14 +49,19 @@ final readonly class DrawFlightPreview
 
     private const int MAX_BYTES = 200_000;
 
-    public function __construct(private PlanFlight $planFlight) {}
+    public function __construct(private PlanFlight $planFlight, private GameRegistry $games) {}
 
     /**
      * Draw the flight's route on the city and keep it on the public disk. Nothing is drawn for a flight that has no plan
-     * or whose routes the geometry does not have; its page then shows the still of the city.
+     * or whose routes the geometry does not have; its page then shows the still of the city. Nor while guests may not see
+     * the game, since the web server gives the picture to anyone.
      */
     public function handle(SharedFlight $flight): void
     {
+        if (! $this->games->isVisibleTo($flight->seat->game->board_game_key, null)) {
+            return;
+        }
+
         $plan = $this->planFlight->handle($flight->seat);
         $geometry = json_decode((string) file_get_contents(resource_path('maps/goteborg-geometry.json')), true, flags: JSON_THROW_ON_ERROR);
 

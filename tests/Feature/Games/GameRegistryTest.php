@@ -3,6 +3,10 @@
 use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Games\GameRegistry;
 use App\Games\UnknownGame;
+use App\Http\Middleware\EnsureGameIsVisible;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Route as RouteDefinition;
+use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Tests\Fixtures\Games\ConfigurableGame;
@@ -39,8 +43,9 @@ it('answers a request for a game that is not registered with not found, and logs
     Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context) => $context === ['board_game_key' => 'gone-game'])->once();
 });
 
-it('gives the routes file of every readable game, and logs and skips each game whose file it cannot give', function () {
+it('registers the routes of every readable game, and logs and skips each game whose file it cannot give', function () {
     Log::spy();
+    Route::setRoutes(new RouteCollection);
     app()->instance(ConfigurableGame::class, new ConfigurableGame(routesFile: '/nowhere/routes.php'));
     config(['games.manifests' => [
         'Tests\Fixtures\Games\MissingGame',
@@ -51,7 +56,11 @@ it('gives the routes file of every readable game, and logs and skips each game w
         DestinationGoteborg::class,
     ]]);
 
-    expect(app(GameRegistry::class)->routeFiles())->toBe([app_path('Games/DestinationGoteborg/routes.php')]);
+    app(GameRegistry::class)->registerRoutes();
+
+    $middleware = collect(Route::getRoutes()->getRoutes())->map(fn (RouteDefinition $route) => $route->gatherMiddleware()[0]);
+    expect($middleware->unique()->all())->toBe([EnsureGameIsVisible::class.':destination-goteborg'])
+        ->and(Route::getRoutes()->match(Request::create('games/destination-goteborg/play'))->getName())->toBe('destination-goteborg.play.create');
 
     foreach ([
         'Tests\Fixtures\Games\MissingGame' => '[class.missing]',

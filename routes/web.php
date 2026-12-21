@@ -55,10 +55,8 @@ Route::get('integritet', '\\'.RedirectController::class)->defaults('destination'
 Route::get('villkor', '\\'.RedirectController::class)->defaults('destination', '/terms')->defaults('status', 301);
 Route::get('kallor', '\\'.RedirectController::class)->defaults('destination', '/credits')->defaults('status', 301);
 
-// Each game's own routes, from its manifest. Not require_once: every application a test builds needs them again.
-foreach (app(GameRegistry::class)->routeFiles() as $file) {
-    require $file;
-}
+// Each game's own routes, from its manifest.
+app(GameRegistry::class)->registerRoutes();
 
 // Fortify has registered its routes by now but takes no limiter for the first two, and a waiting two-factor login needs a check on the last two. A cached route list keeps them.
 Route::getRoutes()->refreshNameLookups();

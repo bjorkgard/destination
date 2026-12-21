@@ -2,6 +2,7 @@
 
 use App\Enums\BotLevel;
 use App\Enums\GameStatus;
+use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Games\DestinationGoteborg\Map\GameMap;
 use App\Games\DestinationGoteborg\Scoring\LongestRoute;
 use App\Models\Game;
@@ -97,6 +98,23 @@ describe('sharing', function () {
 
         expect(getimagesizefromstring($bytes))->toMatchArray([0 => 1200, 1 => 630, 'mime' => 'image/webp'])
             ->and(strlen($bytes))->toBeLessThanOrEqual(200_000);
+    });
+
+    it('draws no public picture while the game is beta, and the page shows the still of the city', function () {
+        app()->instance(DestinationGoteborg::class, new class extends DestinationGoteborg
+        {
+            public function isBeta(): bool
+            {
+                return true;
+            }
+        });
+        $tester = User::factory()->betaTester()->create();
+        $seat = finishedFlight($tester);
+
+        $token = $this->actingAs($tester)->postJson(route('destination-goteborg.matches.flight.store', $seat->game_id))->assertOk()->json('token');
+
+        expect(Storage::disk('public')->allFiles())->toBe([])
+            ->and($this->get(route('destination-goteborg.flights.show', $token))->assertOk()->viewData('og')['image'])->toBe(url('/city/dusk-wide.webp'));
     });
 
     it('refuses the 21st link one player makes within an hour, also when each was deleted before the next', function () {

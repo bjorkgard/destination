@@ -3,8 +3,11 @@
 namespace App\Games;
 
 use App\Games\Contracts\GameManifest;
+use App\Http\Middleware\EnsureGameIsVisible;
+use App\Models\User;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use Throwable;
 use UnexpectedValueException;
 
@@ -82,19 +85,17 @@ class GameRegistry
     }
 
     /**
-     * Get the routes file of every readable game that has one. A file that cannot be given is logged and skipped.
-     *
-     * @return list<string>
+     * Register the routes of every readable game that has them, each behind the check that the visitor may see that game.
+     * A game whose key or file cannot be given is logged and skipped.
      */
-    public function routeFiles(): array
+    public function registerRoutes(): void
     {
-        $files = [];
-
         foreach ($this->readableManifests() as $manifest) {
             try {
+                $key = $manifest->key();
                 $file = $manifest->routesFile();
             } catch (Throwable $exception) {
-                $this->warn($manifest::class, 'manifest.error', $exception::class.' while reading the routes file', 'make every manifest method return its value', $exception);
+                $this->warn($manifest::class, 'manifest.error', $exception::class.' while reading the key or the routes file', 'make every manifest method return its value', $exception);
 
                 continue;
             }
@@ -106,11 +107,47 @@ class GameRegistry
             }
 
             if ($file !== null) {
-                $files[] = $file;
+                Route::middleware(EnsureGameIsVisible::class.':'.$key)->group($file);
+            }
+        }
+    }
+
+    /**
+     * Whether the user, or a guest, may see the game with the key. Everyone sees a public game, and only a user with beta
+     * access a beta game. Nobody sees a game whose manifest is missing or cannot be read.
+     */
+    public function isVisibleTo(string $key, ?User $user): bool
+    {
+        return in_array($key, $this->visibleKeys($user), true);
+    }
+
+    /**
+     * Get the key of every game that the user, or a guest, may see. When several manifests hold a key, all of them must
+     * allow the user, so a copied key never opens a beta game.
+     *
+     * @return list<string>
+     */
+    public function visibleKeys(?User $user): array
+    {
+        $isVisible = [];
+
+        foreach ($this->readableManifests() as $manifest) {
+            $key = null;
+
+            try {
+                $key = $manifest->key();
+                $isVisible[$key] = (! $manifest->isBeta() || $user?->has_beta_access === true) && ($isVisible[$key] ?? true);
+            } catch (Throwable $exception) {
+                $this->warn($manifest::class, 'manifest.error', $exception::class.' while reading the key or the beta flag', 'make every manifest method return its value', $exception);
+
+                if ($key !== null) {
+                    $isVisible[$key] = false;
+                }
             }
         }
 
-        return $files;
+        // PHP turns an array key of digits into an integer.
+        return array_map(strval(...), array_keys(array_filter($isVisible)));
     }
 
     /**

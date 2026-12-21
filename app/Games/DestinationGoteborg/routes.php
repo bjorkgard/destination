@@ -15,13 +15,15 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Routing\RedirectController;
 use Illuminate\Support\Facades\Route;
 
-// Loaded by routes/web.php from the manifest, inside the web middleware group. Controller actions only, for route:cache.
+// Loaded by GameRegistry::registerRoutes(), inside the web middleware group. Controller actions only, for route:cache.
 Route::prefix('games/destination-goteborg')->name('destination-goteborg.')->group(function () {
     // It knows no guest and stores nothing.
     Route::get('how-to-play', [GuideController::class, 'show'])->middleware('throttle:public-pages')->name('how-to-play');
 
-    Route::get('flights/{flight}', [FlightController::class, 'show'])->middleware('throttle:public-pages')->name('flights.show');
-    Route::delete('flights/{flight}', [FlightController::class, 'destroy'])->middleware('auth')->can('delete', 'flight')->name('flights.destroy');
+    Route::middleware(EnsureOwnMatch::class)->group(function () {
+        Route::get('flights/{flight}', [FlightController::class, 'show'])->middleware('throttle:public-pages')->name('flights.show');
+        Route::delete('flights/{flight}', [FlightController::class, 'destroy'])->middleware('auth')->can('delete', 'flight')->name('flights.destroy');
+    });
 
     Route::middleware([IdentifyGuest::class, EnsureHasHandle::class])->group(function () {
         Route::get('play', [GameController::class, 'create'])->name('play.create');

@@ -51,6 +51,16 @@ class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the user sees and plays beta games.
+     */
+    public function betaTester(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'has_beta_access' => true,
+        ]);
+    }
+
+    /**
      * Indicate that the account is from before handles and has none yet.
      */
     public function withoutHandle(): static

@@ -6,6 +6,7 @@ use App\Enums\GameStatus;
 use App\Models\Game;
 use App\Models\GameSeat;
 use App\Models\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -74,6 +75,19 @@ describe('statistics', function () {
             ->where('statistics.people.wins', 0)
             ->where('statistics.people.totalPoints', 70)
             ->where('statistics.people.bestScore', 70));
+    });
+
+    test('a finished seat of another game changes nothing', function () {
+        played($this->player, ['score' => 30, 'claimed_routes' => ['stenpiren-jarntorget']]);
+        $profile = $this->actingAs($this->player)->get(route('dashboard'))->inertiaProps();
+
+        // The latest seat with a longest route, so it would take the top of the page as well.
+        $other = played($this->player, ['score' => 99, 'placement' => 1, 'longest_route' => 9, 'claimed_routes' => ['jarntorget-vasaplatsen']], withPeople: true);
+        $other->game->update(['board_game_key' => 'counter-game']);
+
+        expect($profile['statistics']['bots']['games'])->toBe(1)
+            ->and(Arr::only($this->get(route('dashboard'))->inertiaProps(), ['statistics', 'claims', 'flight']))
+            ->toBe(Arr::only($profile, ['statistics', 'claims', 'flight']));
     });
 
     test('a game is with people when another person sat in it at the start, even if a bot took the seat', function () {

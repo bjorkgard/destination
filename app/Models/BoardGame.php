@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Games\GameRegistry;
 use Database\Factories\BoardGameFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -27,6 +30,17 @@ class BoardGame extends Model
 {
     /** @use HasFactory<BoardGameFactory> */
     use HasFactory;
+
+    /**
+     * The active games that the user, or a guest, may see. The manifests decide, never the stored is_beta.
+     *
+     * @param  Builder<BoardGame>  $query
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, ?User $user): void
+    {
+        $query->whereNull('retired_at')->whereIn('key', app(GameRegistry::class)->visibleKeys($user));
+    }
 
     /**
      * Get the attributes that should be cast.

@@ -60,6 +60,12 @@ test('a role sent with the registration is ignored', function () {
     expect(User::query()->sole()->role)->toBe(Role::Player);
 });
 
+test('beta access sent with the registration is ignored', function () {
+    $this->post(route('register.store'), registration(['has_beta_access' => true]))->assertSessionHasNoErrors();
+
+    expect(User::query()->sole()->has_beta_access)->toBeFalse();
+});
+
 test('a handle has 3 to 20 of a-z, å, ä, ö, digits and hyphens in either case', function (string $handle) {
     $this->post(route('register.store'), registration(['handle' => $handle]))->assertSessionHasNoErrors();
 
