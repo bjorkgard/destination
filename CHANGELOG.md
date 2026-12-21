@@ -2,6 +2,24 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.3.0] - 2026-12-21
+
+### Added
+
+- **Your settings pages now sit in the Game Room frame.** A bar at the top takes you home, switches the language and opens your player menu. A footer at the bottom links to the legal pages. A "Skip to content" link takes keyboard users straight past the bar.
+- **Your player menu shows your avatar and handle.** From it you reach your profile and settings, and you log out. On a phone the language switch is in the menu too.
+- **Settings look like the rest of the table.** They lie on paper under a lamp, and the side menu marks the page you are on.
+
+### Changed
+
+- **The bar tells you when log out or a language switch fails.** A message under the bar says what went wrong, and you can try again. While a request is on its way, a second press sends nothing.
+- **You can log out even when the site password has run out.**
+- **Buttons on the security page wrap onto two lines** instead of running off a narrow screen with large text.
+
+### Removed
+
+- **The old side menu, its header and its breadcrumbs are gone,** and so is the cookie that remembered whether the side menu was open. The privacy notice no longer lists that cookie.
+
 ## [0.5.2.0] - 2026-12-21
 
 ### Added

@@ -45,7 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
     // Each game module's commands. Command names are app-wide, so they must stay unique.
     ->withCommands(glob(app_path('Games/*/Console'), GLOB_ONLYDIR) ?: [])
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        $middleware->encryptCookies(except: ['appearance']);
 
         // Reset links are built from the Host of the request. Nginx also turns other hosts away; this holds without it.
         $middleware->trustHosts(subdomains: false);

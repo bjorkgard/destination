@@ -1,4 +1,4 @@
-Senast ändrad 17 december 2026.
+Senast ändrad 21 december 2026.
 
 Game Room är en gratis spelplattform för hobbybruk. Här står vad vi sparar om dig, varför, hur länge och vad du kan göra åt det.
 
@@ -45,7 +45,6 @@ Vi använder inga kakor för reklam eller statistik och inga kakor från tredje 
 | `remember_web_…`    | Håller dig inloggad, bara om du kryssar i "Kom ihåg mig" | 400 dagar                                   |
 | `locale`            | Språket du väljer                                        | 5 år                                        |
 | `appearance`        | Utseendet du väljer                                      | 1 år                                        |
-| `sidebar_state`     | Om sidopanelen i inställningarna är öppen                | 7 dagar                                     |
 
 Din webbläsare sparar också några saker i sin egen lagring. Inget av det är personuppgifter, och det lämnar aldrig din enhet:
 

@@ -1,4 +1,4 @@
-Last updated 17 December 2026.
+Last updated 21 December 2026.
 
 Game Room is a free hobby game platform. This notice says what we keep about you, why, for how long, and what you can do about it.
 
@@ -45,7 +45,6 @@ We use no cookies for advertising or statistics, and no third-party cookies.
 | `remember_web_…`    | Keeps you logged in, only if you tick "Remember me" | 400 days                          |
 | `locale`            | The language you choose                             | 5 years                           |
 | `appearance`        | The appearance you choose                           | 1 year                            |
-| `sidebar_state`     | Whether the settings sidebar is open                | 7 days                            |
 
 Your browser also keeps some things in its own storage. None of it is personal data, and it never leaves your device:
 

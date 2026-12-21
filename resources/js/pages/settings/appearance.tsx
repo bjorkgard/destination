@@ -2,7 +2,6 @@ import { Head } from '@inertiajs/react';
 import AppearanceTabs from '@/components/appearance-tabs';
 import Heading from '@/components/heading';
 import { LanguageTabs } from '@/components/language-switch';
-import { edit as editAppearance } from '@/routes/appearance';
 import { t } from '@/lib/i18n';
 
 export default function Appearance() {
@@ -36,12 +35,3 @@ export default function Appearance() {
         </>
     );
 }
-
-Appearance.layout = () => ({
-    breadcrumbs: [
-        {
-            title: t('Appearance settings'),
-            href: editAppearance(),
-        },
-    ],
-});

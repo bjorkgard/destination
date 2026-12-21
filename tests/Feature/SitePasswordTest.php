@@ -1,7 +1,13 @@
 <?php
 
 use App\Http\Controllers\SitePasswordController;
+use App\Models\User;
+use Illuminate\Auth\Middleware\Authenticate;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     $this->withoutVite();
@@ -205,3 +211,33 @@ it('answers a socket at the old check address exactly as at the new one', functi
     'with the password cookie' => [fn () => siteAccessCookie(), 204],
     'without it' => [null, 401],
 ]);
+
+it('lets a player log out after the password cookie has run out', function () {
+    config(['site.password' => 'x']);
+    $this->freezeTime();
+    $this->actingAs(User::factory()->create());
+
+    $this->withCredentials()->withCookie('site_access', siteAccessCookie('x', now()->subDays(30)->subSecond()->getTimestamp()))
+        ->post(route('logout'))->assertRedirect(route('home'));
+
+    $this->assertGuest();
+});
+
+it('still asks a log out for a session and the form token', function () {
+    // The kernel gives the router the order. Laravel skips the form-token check in tests, so only the list proves it.
+    app(Kernel::class);
+    $classes = array_map(fn (string $name) => Str::before($name, ':'), Route::gatherRouteMiddleware(Route::getRoutes()->getByName('logout')));
+
+    expect($classes)->toContain(Authenticate::class, PreventRequestForgery::class);
+});
+
+it('still sends another action with a run-out password cookie to the password page', function () {
+    config(['site.password' => 'x']);
+    $this->freezeTime();
+    $this->actingAs(User::factory()->create());
+
+    $this->withCredentials()->withCookie('site_access', siteAccessCookie('x', now()->subDays(30)->subSecond()->getTimestamp()))
+        ->post(route('handle.store'), ['handle' => 'Anna'])->assertRedirect(route('site-password.show'));
+
+    $this->assertAuthenticated();
+});

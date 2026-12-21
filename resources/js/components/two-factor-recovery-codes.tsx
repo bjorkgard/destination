@@ -70,7 +70,7 @@ export default function TwoFactorRecoveryCodes({
                 <div className="flex flex-col gap-3 select-none sm:flex-row sm:items-center sm:justify-between">
                     <Button
                         onClick={toggleCodesVisibility}
-                        className="w-fit"
+                        className="h-auto min-h-9 w-fit max-w-full whitespace-normal"
                         aria-expanded={codesAreVisible}
                         aria-controls="recovery-codes-section"
                     >
@@ -93,6 +93,7 @@ export default function TwoFactorRecoveryCodes({
                                 <Button
                                     variant="secondary"
                                     type="submit"
+                                    className="h-auto min-h-9 max-w-full whitespace-normal"
                                     disabled={processing}
                                     aria-describedby="regenerate-warning"
                                 >

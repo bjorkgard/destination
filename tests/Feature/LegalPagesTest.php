@@ -28,9 +28,12 @@ it('names the controller, the mail processor and every kind of data in the priva
     $this->withCookie(HandleLocale::COOKIE, $locale)
         ->get(route('legal.privacy'))
         ->assertInertia(fn (Assert $page) => $page->where('content', function (string $content) {
-            foreach (['Nathanael Björkgård', 'nathanael.bjorkgard@natcraft.studio', 'Postmark', 'Laravel Forge', 'DigitalOcean', 'Frankfurt', 'CC0', 'guest', 'locale', 'appearance', 'sidebar_state', 'XSRF-TOKEN'] as $text) {
+            foreach (['Nathanael Björkgård', 'nathanael.bjorkgard@natcraft.studio', 'Postmark', 'Laravel Forge', 'DigitalOcean', 'Frankfurt', 'CC0', 'guest', 'locale', 'appearance', 'XSRF-TOKEN'] as $text) {
                 expect($content)->toContain($text);
             }
+
+            // The settings no longer have a sidebar, so the cookie is gone.
+            expect($content)->not->toContain('sidebar_state');
 
             return true;
         }));

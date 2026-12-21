@@ -68,6 +68,7 @@ export default function ManageTwoFactor(props: Props) {
                                 <Button
                                     variant="destructive"
                                     type="submit"
+                                    className="h-auto min-h-9 max-w-full text-center hyphens-auto whitespace-normal"
                                     disabled={processing}
                                 >
                                     {t('Disable 2FA')}
@@ -92,7 +93,10 @@ export default function ManageTwoFactor(props: Props) {
 
                     <div>
                         {hasSetupData ? (
-                            <Button onClick={() => setShowSetupModal(true)}>
+                            <Button
+                                className="h-auto min-h-9 max-w-full text-center hyphens-auto whitespace-normal"
+                                onClick={() => setShowSetupModal(true)}
+                            >
                                 <ShieldCheck />
                                 {t('Continue setup')}
                             </Button>
@@ -102,7 +106,11 @@ export default function ManageTwoFactor(props: Props) {
                                 onSuccess={() => setShowSetupModal(true)}
                             >
                                 {({ processing }) => (
-                                    <Button type="submit" disabled={processing}>
+                                    <Button
+                                        type="submit"
+                                        disabled={processing}
+                                        className="h-auto min-h-9 max-w-full text-center hyphens-auto whitespace-normal"
+                                    >
                                         {t('Enable 2FA')}
                                     </Button>
                                 )}

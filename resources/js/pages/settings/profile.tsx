@@ -18,29 +18,33 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { edit } from '@/routes/profile';
-import type { Auth } from '@/types';
+import type { User } from '@/types';
 import { send } from '@/routes/verification';
 import { t } from '@/lib/i18n';
 
-type PageProps = {
-    auth: Auth;
-};
-
-export default function Profile({
-    mustVerifyEmail,
-    status,
-    handleChangeableOn,
-}: {
+type Props = {
     mustVerifyEmail: boolean;
     status?: string;
     /** Null when the handle may change now. */
     handleChangeableOn: string | null;
-}) {
-    const { auth } = usePage<PageProps>().props;
-    const [email, setEmail] = useState(auth.user.email);
+};
+
+/** Settings need a login, so the user is always there; it is narrowed once, here. */
+export default function Profile(props: Props) {
+    const { user } = usePage().props.auth;
+
+    return user === null ? null : <ProfileSettings {...props} user={user} />;
+}
+
+function ProfileSettings({
+    mustVerifyEmail,
+    status,
+    handleChangeableOn,
+    user,
+}: Props & { user: User }) {
+    const [email, setEmail] = useState(user.email);
     // The server stores addresses in lowercase, so only another address needs the password.
-    const isChangingEmail = email.trim().toLowerCase() !== auth.user.email;
+    const isChangingEmail = email.trim().toLowerCase() !== user.email;
 
     return (
         <>
@@ -72,7 +76,7 @@ export default function Profile({
                                 <Input
                                     id="name"
                                     className="mt-1 block w-full"
-                                    defaultValue={auth.user.name}
+                                    defaultValue={user.name}
                                     name="name"
                                     required
                                     autoComplete="name"
@@ -94,7 +98,7 @@ export default function Profile({
                                     id="email"
                                     type="email"
                                     className="mt-1 block w-full"
-                                    defaultValue={auth.user.email}
+                                    defaultValue={user.email}
                                     onChange={(event) =>
                                         setEmail(event.target.value)
                                     }
@@ -138,7 +142,7 @@ export default function Profile({
                             )}
 
                             {mustVerifyEmail &&
-                                auth.user.email_verified_at === null && (
+                                user.email_verified_at === null && (
                                     <div>
                                         <p className="-mt-4 text-sm text-muted-foreground">
                                             {t(
@@ -199,7 +203,7 @@ export default function Profile({
                         <>
                             <HandleField
                                 className="mt-1 block w-full"
-                                defaultValue={auth.user.handle ?? ''}
+                                defaultValue={user.handle ?? ''}
                                 required
                                 disabled={handleChangeableOn !== null}
                                 help={
@@ -229,17 +233,16 @@ export default function Profile({
                 </Form>
             </div>
 
-            <PublicProfile />
+            <PublicProfile user={user} />
 
             <DeleteUser />
         </>
     );
 }
 
-function PublicProfile() {
-    const { auth } = usePage<PageProps>().props;
-    const [isPublic, setIsPublic] = useState(auth.user.profile_is_public);
-    const handle = auth.user.handle ?? '';
+function PublicProfile({ user }: { user: User }) {
+    const [isPublic, setIsPublic] = useState(user.profile_is_public);
+    const handle = user.handle ?? '';
 
     return (
         <div id="public-profile" className="scroll-mt-4 space-y-6">
@@ -278,7 +281,7 @@ function PublicProfile() {
 
                         <VisibilityDetails />
 
-                        {auth.user.profile_is_public && (
+                        {user.profile_is_public && (
                             <div className="space-y-2">
                                 <p className="text-sm break-all">
                                     {t('Your profile:')}{' '}
@@ -312,12 +315,3 @@ function PublicProfile() {
         </div>
     );
 }
-
-Profile.layout = () => ({
-    breadcrumbs: [
-        {
-            title: t('Profile settings'),
-            href: edit(),
-        },
-    ],
-});
