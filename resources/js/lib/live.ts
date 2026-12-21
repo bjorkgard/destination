@@ -1,3 +1,4 @@
+import type { ConnectionStatus } from '@laravel/echo-react';
 import { describeEvent, isWaiting, newRouteIds, statusOf } from './game';
 import type { VisitError } from '@/hooks/use-visit';
 import type { GameData, GameMap, Phase, Rules } from '@/types/game';
@@ -61,6 +62,17 @@ export function inTime<Answer>(
  */
 export function haveClocksParted(before: number, now: number): boolean {
     return Math.abs(now - before) > CLOCK_TOLERANCE;
+}
+
+/** What the socket tells: the status of its connection, or that the server let the page in on the channel. */
+export type SocketNews = ConnectionStatus | 'subscribed';
+
+/**
+ * Whether the page must ask by itself after this news. An open connection is not enough: the server can refuse the
+ * channel, and after a lost connection the channel must be joined again.
+ */
+export function mustPollAfter(news: SocketNews, mustPoll: boolean): boolean {
+    return news === 'connected' ? mustPoll : news !== 'subscribed';
 }
 
 /** How far the clock of the server is ahead of this one, in milliseconds. Too low by the time the answer took. */

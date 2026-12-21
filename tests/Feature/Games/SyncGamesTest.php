@@ -3,14 +3,19 @@
 use App\Models\BoardGame;
 use Illuminate\Cache\Lock;
 use Illuminate\Console\Command;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Tests\Fixtures\Games\BrokenGame;
 use Tests\Fixtures\Games\ConfigurableGame;
 use Tests\Fixtures\Games\ExampleGame;
 use Tests\Fixtures\Games\NotAGame;
 use Tests\Fixtures\Games\OtherConfigurableGame;
+use Tests\Fixtures\Games\UnbuildableGame;
 
 /**
  * Register these manifest classes in config/games.php.
@@ -480,4 +485,84 @@ it('writes nothing while the database lock store is held', function () {
     $this->artisan('games:sync')->expectsOutputToContain('[sync.locked]')->assertFailed();
 
     $this->assertDatabaseEmpty('board_games');
+});
+
+it('passes the check when the catalog is in step, also while a sync holds the lock', function () {
+    BoardGame::factory()->retired()->create();
+    registerManifests(ExampleGame::class);
+    $this->artisan('games:sync')->assertSuccessful();
+    Cache::lock('games:sync', 600)->get();
+
+    $this->artisan('games:sync --check')
+        ->expectsOutputToContain('In step: 1 manifest.')
+        ->assertSuccessful();
+});
+
+it('fails the check with each difference and writes nothing', function (array $rows, string ...$differences) {
+    foreach ($rows as $row) {
+        BoardGame::factory()->create([
+            'slug' => $row['key'], 'name' => 'Configurable Game', 'description' => 'A game whose values the test chooses.', 'version' => '1.0.0', 'is_beta' => false, ...$row,
+        ]);
+    }
+
+    registerManifests(configureManifest());
+    $before = DB::table('board_games')->get()->all();
+    $this->travel(5)->seconds();
+
+    expect(Artisan::call('games:sync --check'))->toBe(Command::FAILURE);
+
+    expect(explode("\n", trim(Artisan::output())))->toBe([...$differences, 'No changes written.'])
+        ->and(DB::table('board_games')->get()->all())->toEqual($before);
+})->with([
+    'a missing row' => [[], '[row.missing] configurable-game: is registered but has no row in board_games. Fix: run games:sync.'],
+    'a retired row' => [
+        [['key' => 'configurable-game', 'retired_at' => '2026-12-01 12:00:00']],
+        '[row.retired] configurable-game: is registered but its row in board_games is retired. Fix: run games:sync.',
+    ],
+    'an extra active row' => [
+        [['key' => 'configurable-game'], ['key' => 'gone-game'], ['key' => 'retired-game', 'retired_at' => '2026-12-01 12:00:00']],
+        '[row.extra] gone-game: has an active row in board_games but is not registered. Fix: run games:sync.',
+    ],
+    'changed values' => [
+        [['key' => 'configurable-game', 'name' => 'Old "Name"', 'version' => '0.9.0', 'is_beta' => true]],
+        '[row.changed] configurable-game: name is "Old \"Name\"" in board_games but "Configurable Game" in the manifest. Fix: run games:sync.',
+        '[row.changed] configurable-game: version is "0.9.0" in board_games but "1.0.0" in the manifest. Fix: run games:sync.',
+        '[row.changed] configurable-game: is_beta is true in board_games but false in the manifest. Fix: run games:sync.',
+    ],
+]);
+
+it('fails the check as games:sync fails when a manifest or the config is wrong', function (mixed $manifests, string $code) {
+    $stored = BoardGame::factory()->create(['key' => 'broken-game']);
+    config(['games.manifests' => $manifests]);
+
+    $this->artisan('games:sync --check')
+        ->expectsOutputToContain($code)
+        ->doesntExpectOutputToContain('[row.')
+        ->assertFailed();
+
+    expect($stored->fresh()->retired_at)->toBeNull();
+})->with([
+    'a manifest that throws' => [[BrokenGame::class], '[manifest.error] '.BrokenGame::class.': '.RuntimeException::class],
+    'a manifest that cannot be built' => [[UnbuildableGame::class], '[manifest.error] '.UnbuildableGame::class],
+    'a class that does not exist' => [['Tests\Fixtures\Games\MissingGame'], '[class.missing] Tests\Fixtures\Games\MissingGame'],
+    'an invalid config' => [null, '[config.invalid]'],
+]);
+
+it('checks the catalog every hour and logs an error with the reason when it fails', function () {
+    $check = collect(app(Schedule::class)->events())->sole(fn (Event $event) => str_ends_with((string) $event->command, 'games:sync --check'));
+    $check->sendOutputTo($output = tempnam(sys_get_temp_dir(), 'games-sync-check'));
+    file_put_contents($output, '[row.missing] configurable-game');
+    Log::spy();
+
+    try {
+        $check->finish(app(), Command::SUCCESS);
+        Log::shouldNotHaveReceived('error');
+
+        $check->finish(app(), Command::FAILURE);
+        Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message) => str_contains($message, '[row.missing] configurable-game'));
+    } finally {
+        unlink($output);
+    }
+
+    expect($check->expression)->toBe('0 * * * *');
 });

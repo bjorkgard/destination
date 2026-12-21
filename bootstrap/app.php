@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Contracts\AnswersLimitedVisits;
+use App\Http\Contracts\ChecksOwnMatch;
 use App\Http\Controllers\SitePasswordController;
+use App\Http\Middleware\EnsureGameIsVisible;
 use App\Http\Middleware\EnsureHasHandle;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -13,9 +15,11 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
@@ -25,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
+        channels: __DIR__.'/../routes/channels.php',
         health: '/up',
         // Nginx asks here before it opens a socket. Outside the web group, so it starts no session and sets no cookie.
         then: function (): void {
@@ -59,6 +64,15 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // The password comes before everything that could answer, such as a login redirect or a missing room.
         $middleware->appendToPriorityList(after: ShareErrorsFromSession::class, append: RequireSitePassword::class);
+
+        // A hidden game does not exist, so nothing else may answer for it first: no 419, login redirect, 429 or missing room.
+        $middleware->appendToPriorityList(after: RequireSitePassword::class, append: EnsureGameIsVisible::class);
+        $middleware->appendToPriorityList(after: EnsureGameIsVisible::class, append: PreventRequestForgery::class);
+
+        // A match of another game is answered where an unknown one is, before the language and Inertia touch the answer.
+        // HandleLocale is listed too, because the list only orders the middleware that are in it.
+        $middleware->appendToPriorityList(after: SubstituteBindings::class, append: ChecksOwnMatch::class);
+        $middleware->appendToPriorityList(after: ChecksOwnMatch::class, append: HandleLocale::class);
 
         // The limits and the policies need to know the guest.
         $middleware->prependToPriorityList(before: ThrottleRequests::class, prepend: IdentifyGuest::class);

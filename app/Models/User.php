@@ -40,13 +40,14 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property CarbonImmutable|null $handle_changed_at When the handle was last changed. Null while it is the first one.
  * @property string|null $locale The language the player chose, "sv" or "en". Null until they choose.
  * @property Role $role Not fillable: only users:make-admin changes it.
+ * @property bool $has_beta_access Whether the user sees and plays beta games. Not fillable.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, GameSeat> $seats
  * @property-read Collection<int, GameSeat> $declinedGuestSeats
  */
 #[Fillable(['name', 'email', 'password', 'handle', 'avatar'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'has_beta_access'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -62,6 +63,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     protected $attributes = [
         'profile_is_public' => false,
         'role' => 'player',
+        'has_beta_access' => false,
     ];
 
     /**
@@ -116,6 +118,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'handle_changed_at' => 'datetime',
             'avatar' => Avatar::class,
             'role' => Role::class,
+            'has_beta_access' => 'boolean',
         ];
     }
 

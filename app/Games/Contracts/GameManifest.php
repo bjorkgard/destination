@@ -21,7 +21,8 @@ interface GameManifest
     public function name(): string;
 
     /**
-     * One English sentence. It is the `lang/sv.json` key, so it is translated where it is shown.
+     * One English sentence. Its Swedish text is in `lang/sv/games.php` under the game's key, never in `lang/sv.json`,
+     * which every visitor gets. Nothing shows a description yet; what does so falls back to this sentence.
      */
     public function description(): string;
 

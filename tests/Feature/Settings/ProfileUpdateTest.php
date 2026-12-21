@@ -51,6 +51,17 @@ test('a role sent with the profile is ignored', function () {
     expect($user->refresh())->name->toBe('New Name')->role->toBe(Role::Player);
 });
 
+test('beta access sent with the profile is ignored', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->patch(route('profile.update'), ['name' => 'New Name', 'email' => $user->email, 'has_beta_access' => true])
+        ->assertSessionHasNoErrors();
+
+    expect($user->refresh())->name->toBe('New Name')->has_beta_access->toBeFalse()
+        ->and($user->isFillable('has_beta_access'))->toBeFalse();
+});
+
 test('email is stored in lowercase so the user can still log in', function () {
     $user = User::factory()->create();
 

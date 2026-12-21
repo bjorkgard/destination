@@ -1,6 +1,7 @@
 <?php
 
 use App\Games\GameRegistry;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Fixtures\Games\TicTacToe\TicTacToe;
@@ -14,11 +15,8 @@ beforeEach(function () {
     config(['games.manifests' => [TicTacToe::class], 'inertia.testing.ensure_pages_exist' => false]);
     $this->withoutVite();
 
-    // As routes/web.php loads the routes file of every game, inside the web middleware group.
-    foreach (app(GameRegistry::class)->routeFiles() as $file) {
-        Route::middleware('web')->group($file);
-    }
-
+    // As routes/web.php registers the routes of every game, inside the web middleware group.
+    Route::middleware('web')->group(fn () => app(GameRegistry::class)->registerRoutes());
     Route::getRoutes()->refreshNameLookups();
 });
 
@@ -37,8 +35,8 @@ it('routes the module under games/<slug> with <slug>. names, in the web middlewa
         ->and($route?->gatherMiddleware())->toContain('web');
 });
 
-it('renders the first page by its <slug>/pages/... name', function () {
-    $this->get('/games/tic-tac-toe/play')
+it('renders the first page by its <slug>/pages/... name to a user with beta access', function () {
+    $this->actingAs(User::factory()->betaTester()->create())->get('/games/tic-tac-toe/play')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('tic-tac-toe/pages/play'));
 });
@@ -47,4 +45,10 @@ it('is a beta game', function () {
     expect(app(TicTacToe::class)->isBeta())->toBeTrue();
 });
 
-it('answers 404 to everyone without beta access')->todo('T12: 404 without beta access');
+it('answers a guest with 404', function () {
+    $this->get('/games/tic-tac-toe/play')->assertNotFound();
+});
+
+it('answers a user without beta access with 404', function () {
+    $this->actingAs(User::factory()->create())->get('/games/tic-tac-toe/play')->assertNotFound();
+});

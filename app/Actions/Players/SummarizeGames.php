@@ -2,6 +2,7 @@
 
 namespace App\Actions\Players;
 
+use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Games\DestinationGoteborg\VehicleType;
 use App\Models\GameSeat;
 use App\Models\User;
@@ -29,8 +30,9 @@ final readonly class SummarizeGames
     public const int RECENT_GAMES = 20;
 
     /**
-     * Sum up the finished games of a player from the results of their seats, in one query. Games with another person who
-     * sat in them at the start count apart from games against bots only. A game left early counts as played, never as won.
+     * Sum up the finished games of a player from the results of their seats, in one query. Only Destination Göteborg
+     * counts, until each game has its own statistics (T22). Games with another person who sat in them at the start count
+     * apart from games against bots only. A game left early counts as played, never as won.
      *
      * The claims count every route over all games, by route ID. The latest seat with a longest route of 1 car or more is
      * the one whose flight the profile shows.
@@ -50,6 +52,8 @@ final readonly class SummarizeGames
                 ->on('others.game_id', '=', 'game_seats.game_id')
                 ->on('others.id', '!=', 'game_seats.id')
                 ->whereNull('others.bot_level'))
+            ->join('games', 'games.id', '=', 'game_seats.game_id')
+            ->where('games.board_game_key', app(DestinationGoteborg::class)->key())
             ->where('game_seats.user_id', $user->id)
             ->whereNotNull('game_seats.finished_at')
             ->groupBy('game_seats.id')

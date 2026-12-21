@@ -3,6 +3,9 @@
 use App\Enums\GameStatus;
 use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Models\Game;
+use App\Models\SharedFlight;
+use App\Models\User;
+use Illuminate\Support\Str;
 use Tests\Fixtures\Games\ConfigurableGame;
 use Tests\Fixtures\Games\CounterGame;
 
@@ -65,3 +68,27 @@ it('answers 404 on its match routes for a match of any other game, even to a sea
     'sharing the flight' => ['POST', '/games/destination-goteborg/matches/ID/flight'],
     'registering the flight' => ['GET', '/games/destination-goteborg/matches/ID/flight/register'],
 ]);
+
+it('answers a flight or match of another game exactly like an unknown one, even to its player', function (string $method, string $path, string $accept) {
+    config(['app.debug' => false]);
+    $player = User::factory()->create();
+    $game = otherGameMatch('counter-game', GameStatus::Playing, $this->guestHash('Anna'));
+    $game->seats[0]->update(['user_id' => $player->id]);
+    $flight = SharedFlight::factory()->for($game->seats[0], 'seat')->create();
+    $address = fn (string $token, string $id) => str_replace(['TOKEN', 'ID'], [$token, $id], $path);
+    [$unknownToken, $unknownId] = [str_repeat('a', 22), Str::uuid7()->toString()];
+    $ask = fn (string $uri) => $this->actingAs($player)
+        ->{strtolower($method)}($uri, headers: ['Accept' => $accept, 'Accept-Language' => 'sv'])->assertNotFound();
+
+    // The unknown one first: the language that a request chooses stays for the next one in a test.
+    $unknown = $ask($address($unknownToken, $unknownId));
+    $other = $ask($address($flight->token, $game->id));
+
+    expect(str_replace([$flight->token, $game->id], [$unknownToken, $unknownId], $other->getContent()))->toBe($unknown->getContent())
+        ->and($other->headers->all('vary'))->toBe($unknown->headers->all('vary'));
+    $this->assertModelExists($flight);
+})->with([
+    'viewing a flight' => ['GET', '/games/destination-goteborg/flights/TOKEN'],
+    'deleting a flight' => ['DELETE', '/games/destination-goteborg/flights/TOKEN'],
+    'a match' => ['GET', '/games/destination-goteborg/matches/ID'],
+])->with(['HTML' => 'text/html', 'JSON' => 'application/json']);

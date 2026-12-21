@@ -2,6 +2,16 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.1.2] - 2026-12-21
+
+### Changed
+
+- The room and match pages get the name of their live channel from the server, and ask for news every few seconds until they are on it. Before, a page that the socket refused got no news.
+- A match page, a room and a shared flight answer 404 for a match of any other game, as for one that does not exist.
+- The game's pages answer 404 to visitors without beta access while it is a beta game.
+- No preview picture of a shared flight is drawn while guests may not see the game.
+- The Swedish description moved to `lang/sv/games.php`, which is not sent to the browser.
+
 ## [1.1.1] - 2026-12-19
 
 ### Changed

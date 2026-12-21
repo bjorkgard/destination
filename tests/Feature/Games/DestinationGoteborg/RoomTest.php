@@ -87,6 +87,7 @@ it('shows the lobby to those in it and a form with a free name to others', funct
     expect($response->inertiaProps('code'))->toBe($room->code)
         ->and($response->inertiaProps('room'))->toBe([
             'id' => $room->id,
+            'channel' => "games.{$room->id}",
             'version' => 3,
             'seats' => [
                 ['id' => $room->seats[0]->id, 'name' => 'Anna', 'botLevel' => null, 'isHost' => true, 'isYou' => false],

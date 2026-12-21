@@ -89,7 +89,7 @@ class CounterGame implements GameManifest
 
     public function routesFile(): ?string
     {
-        return null;
+        return __DIR__.'/Counter/routes.php';
     }
 
     public function rules(): MatchRules

@@ -5,44 +5,44 @@ how to change and release a game. The rules behind it are in `.ai/rules/game-mod
 
 ## Checklist
 
-1. Work on a branch that stays unmerged until T12 (see [What works today](#before-t12)).
+1. Work on a branch. An unfinished game may be merged to main while it is beta (see
+   [What works today](#what-works-today)).
 2. Pick the key and the slug: lowercase kebab-case, permanent once synced. `general` is reserved. The Folder is the
    StudlyCase name, for example `tic-tac-toe` and `TicTacToe`.
 3. Write the manifest, `app/Games/<Folder>/<Folder>.php`, with `isBeta()` true and version `1.0.0`.
 4. Write the match rules, `app/Games/<Folder>/<Folder>Rules.php`.
 5. Write `app/Games/<Folder>/CHANGELOG.md` with `## [1.0.0]` and notes.
-6. Add the description to `lang/sv.json`, with its Swedish text.
+6. Add the Swedish description to `lang/sv/games.php`, by game key.
 7. Register the manifest in `config/games.php`.
 8. Write the routes file, the controller and the first page.
-9. Write the tests: a guest test, a beta test and the T12 todo.
-10. Commit everything, then run `games:sync`, `games:check-versions` and the tests.
+9. Write the tests: a guest and a user without beta access get 404, and a user with beta access gets the page.
+10. Commit everything, then run `games:sync`, `games:sync --check`, `games:check-versions` and the tests.
 11. Run `npm run dev` and open the first page.
 
 **Gotchas**
 
-- The description is a `lang/sv.json` key. `tests/Feature/TranslationsTest.php` fails when it has no Swedish text, or
-  when a page also asks for the same sentence with `t()`. Every `t()` key on your pages needs Swedish text too, and
-  `lang/sv.json` may not keep a key that nothing asks for.
+- The description never goes in `lang/sv.json`: that file is sent to every visitor who reads Swedish, so it would
+  announce a beta game. `tests/Feature/TranslationsTest.php` fails when a description is there, or has no Swedish text in
+  `lang/sv/games.php`. Every `t()` key on your pages needs Swedish text in `lang/sv.json`, and that file may not keep a
+  key that nothing asks for.
 - Pass `Inertia::render()` a plain string that starts with `<slug>/pages/`, and create the page file.
   `tests/Feature/InertiaPagesTest.php` checks every render in `app/` and `routes/`.
 - A test that opens a page fails with "Unable to locate file in Vite manifest" when the build is older than the page.
   Keep `npm run dev` running, or run `npm run build`.
 - `games:sync` rejects a manifest whose routes file does not exist, and a slug that another key holds, even a retired one.
 - Command names are app-wide: a module's command may not reuse a name another command has.
-- On your branch the full suite fails one test in `tests/Feature/Games/ModuleBoundaryTest.php` on purpose (see
-  [What works today](#before-t12)).
 - `games:check-versions` refuses to run while game files or `config/games.php` have uncommitted changes. Commit first.
 
-<a id="before-t12"></a>
+<a id="what-works-today"></a>
 
 ## What works today and what does not
 
-- These are not in place yet: beta enforcement on the server (T12), the catalog and lobby (T20) and stats per game (T22).
-- Until T12, a registered module's routes are public to anyone who knows the URL. So build a new game and commit it,
-  with its `config/games.php` line, on a branch that is not merged to main until T12.
-- `tests/Feature/Games/ModuleBoundaryTest.php` has the test "registers only Destination Göteborg in production config
-  until T12". It reads `config/games.php` itself and fails when any other game is registered. That failure is what keeps
-  an unfinished game off main. T12 deletes the test.
+- Beta is enforced on the server. A registered beta game answers 404 to everyone without beta access, so you may merge an
+  unfinished game to main. Everyone with beta access can play it as soon as it is deployed. See [Beta access](#beta-access).
+- These are not in place yet: the admin page that gives beta access (T13), the catalog and lobby (T20) and stats per game
+  (T22). Until T13, beta access is a manual change of `users.has_beta_access` in the database.
+- Until T22, a new game stays beta. `tests/Feature/Games/ModuleBoundaryTest.php` has the test "registers at most one game
+  that is not beta", and Destination Göteborg is that one.
 - A module that is not registered fails `games:check-versions` with `[module.orphan]`, on purpose. So the registration
   line is part of the module from its first commit.
 
@@ -167,10 +167,10 @@ All notable changes to Tic-Tac-Toe are listed here. Versions use SemVer `X.Y.Z` 
 - The play page.
 ```
 
-**`lang/sv.json`**, the description as a key, with its Swedish text:
+**`lang/sv/games.php`**, the Swedish description, by game key:
 
-```json
-"Get three marks in a row before your friend does.": "Få tre i rad före din vän."
+```php
+'tic-tac-toe' => 'Få tre i rad före din vän.',
 ```
 
 **`config/games.php`**, the registration line:
@@ -191,7 +191,7 @@ controller-array actions only, so `route:cache` works:
 use App\Games\TicTacToe\Http\Controllers\PlayController;
 use Illuminate\Support\Facades\Route;
 
-// Loaded by routes/web.php from the manifest, inside the web middleware group. Controller actions only, for route:cache.
+// Loaded by GameRegistry::registerRoutes(), inside the web middleware group. Controller actions only, for route:cache.
 Route::prefix('games/tic-tac-toe')->name('tic-tac-toe.')->group(function () {
     Route::get('play', [PlayController::class, 'show'])->name('play.show');
 });
@@ -241,36 +241,34 @@ export default function Play() {
 }
 ```
 
-**`tests/Feature/Games/TicTacToe/PlayTest.php`**, a guest test, a beta test and the T12 todo:
+**`tests/Feature/Games/TicTacToe/PlayTest.php`**. Rule 4 of `.ai/rules/game-modules.md` asks every game for the first two
+tests:
 
 ```php
 <?php
 
-use App\Games\TicTacToe\TicTacToe;
+use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
-it('shows the play page to a guest', function () {
-    $this->get(route('tic-tac-toe.play.show'))
+it('answers a guest with 404', function () {
+    $this->get(route('tic-tac-toe.play.show'))->assertNotFound();
+});
+
+it('answers a user without beta access with 404', function () {
+    $this->actingAs(User::factory()->create())->get(route('tic-tac-toe.play.show'))->assertNotFound();
+});
+
+it('shows the play page to a user with beta access', function () {
+    $this->actingAs(User::factory()->betaTester()->create())->get(route('tic-tac-toe.play.show'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('tic-tac-toe/pages/play'));
 });
-
-it('is a beta game', function () {
-    expect(app(TicTacToe::class)->isBeta())->toBeTrue();
-});
-
-// Server-side beta enforcement lands in T12; then this test asserts the 404.
-it('answers 404 to everyone without beta access')->todo('T12: 404 without beta access');
 ```
 
-Before you run the commands:
-
-- **Commit everything first,** on the unpublished branch. `games:check-versions` refuses a dirty tree with `[git.dirty]`.
-- **Do not merge to main before T12** (see [What works today](#before-t12)). On this branch the full suite fails the
-  production-config test in `ModuleBoundaryTest` by design; that failure is what keeps the game off main.
+Before you run the commands, **commit everything**. `games:check-versions` refuses a dirty tree with `[git.dirty]`.
 
 ```bash
-php artisan games:sync && php artisan games:check-versions && php artisan test --compact --filter=TicTacToe
+php artisan games:sync && php artisan games:sync --check && php artisan games:check-versions && php artisan test --compact --filter=TicTacToe
 ```
 
 The filtered run does not include `ManifestVersionTest`. Run it on its own:
@@ -295,6 +293,63 @@ Synced 2 manifests: 1 created, 0 updated, 1 unchanged, 0 retired, 0 restored.
 
 The Destination Göteborg line says `updated` instead when your database held an older version. A failure prints a
 line like `[<field>.<rule>] <class>: ... Fix: ...` and `No changes written.`, and exits 1.
+
+`php artisan games:sync --check` writes nothing. It exits 1 and names every difference between the manifests and the active
+rows, or prints what `games:sync` would reject. It also runs every hour and logs an error when it fails.
+
+<a id="deploy"></a>
+
+## Deploy
+
+The deploy script runs these commands in this order, and stops at the first one that fails:
+
+1. `php artisan config:cache`. An old config cache holds the old list of games, and every later step would agree on it.
+2. `php artisan migrate --force`, before the new code serves traffic.
+3. `php artisan games:sync`
+4. `php artisan games:sync --check`
+5. `php artisan route:cache`. An old route cache serves routes without the beta check.
+6. `php artisan queue:restart`, once the new release is active. Old workers keep sending on the old channel.
+
+When the check fails, read its message, fix the manifest and run `games:sync` again. An hourly check that runs in the
+middle of a deploy can log one error; it is over when the next check logs none.
+
+The app does not start with `BROADCAST_CONNECTION=reverb` and no `REVERB_APP_KEY`, `REVERB_APP_SECRET` or `REVERB_APP_ID`:
+`routes/channels.php` asks for them on every request and command. Set them before the deploy. The app
+does start when a key is present but empty, so a successful start does not prove that the keys are set.
+
+<a id="beta-access"></a>
+
+## Beta access
+
+A beta game does not exist for anyone without beta access. The manifest's `isBeta()` decides, never the stored row. A
+manifest that cannot be read hides its game from everyone.
+
+- **Routes.** `GameRegistry::registerRoutes()` puts the check on every route of the module, before anything else can answer.
+  You add nothing.
+- **Live updates.** Send the page the channel of the match, `GameChanged::channel($game->id, $game->board_game_key)->name`,
+  and give it to `useUpdates()`. It is private while the game is beta. When the server refuses the channel, the page asks
+  for news every few seconds.
+- **Files.** Never write a public file, such as a preview picture, for a beta game: the web server gives it to anyone. Ask
+  `GameRegistry::isVisibleTo($key, null)` first, as `DrawFlightPreview` does.
+- **Release.** Let `isBeta()` return false, with a version bump. A released game does not go back to beta.
+
+The goal is no access and no announcement, not a secret source. The built JavaScript and the `t()` texts of your pages are
+public, so someone who reads them can learn that the game exists.
+
+**Accepted limits.** Some of these can tell a determined visitor that a hidden address exists. None gives access.
+
+- A wrong method on a hidden address answers 405, and OPTIONS answers 200.
+- A hidden 404 sets session cookies, and an unknown address does not. With the site password on, a hidden address leads to
+  the password page.
+- When a public game turns beta, its routes close at once. Preview pictures already made stay public, and open pages keep
+  the old channel, which carries version numbers only. A guest seat from before can still be attached to an account.
+- When a beta game is released, pages open at that moment must be reloaded to get live updates again.
+- A tester who is logged out gets 404 on an invitation link and must log in first.
+- A host who loses beta access leaves a lobby that nobody can start. It expires after 2 hours.
+- Beta access is one switch per user, for all beta games.
+- A tester who loses access or leaves a match gets version numbers on an open connection until it closes. Pages and
+  actions close at once.
+- A manifest that cannot be read logs a warning each time a game address, broadcast or channel asks for it.
 
 ## First page
 
@@ -332,8 +387,8 @@ another game.
 
 The platform finds a game's parts in three ways:
 
-- **Manifests**, listed in `config/games.php`, for the catalog (`games:sync`) and the routes (`routes/web.php` loads
-  each manifest's `routesFile()`).
+- **Manifests**, listed in `config/games.php`, for the catalog (`games:sync`) and the routes
+  (`GameRegistry::registerRoutes()`, called by `routes/web.php`, loads each manifest's `routesFile()` behind the beta check).
 - **`app/Games/*/Console`**, for commands. `bootstrap/app.php` registers every command class in those folders.
 - **The page-name convention**, `<slug>/pages/...`, for the layout. `resources/js/app.tsx` and
   `resources/views/app.blade.php` use the same pattern.
@@ -440,14 +495,15 @@ The guard only reads the repository, so it is always safe to rerun.
 Naming: `game:*` commands act on matches, `games:*` on the catalog, and `map:*` build map assets. The names stay as they
 are.
 
-| Command                | Owner                | Scope                                                                     | Example                                               |
-| ---------------------- | -------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `games:sync`           | platform             | the `board_games` catalog, from `config/games.php`; deploy runs it        | `php artisan games:sync`                              |
-| `games:check-versions` | platform             | the version and changelog of every changed game                           | `php artisan games:check-versions --base=origin/main` |
-| `game:clean`           | platform             | abandoned rooms and games, and missing results of every game; runs hourly | `php artisan game:clean`                              |
-| `game:play-overdue`    | platform             | the turns of rooms whose job was lost, in every game; runs every minute   | `php artisan game:play-overdue`                       |
-| `map:terrain`          | platform             | the terrain tiles of Göteborg                                             | `php artisan map:terrain --force`                     |
-| `map:vector`           | platform             | the vector tiles of Göteborg                                              | `php artisan map:vector --build=20261216`             |
-| `game:simulate`        | Destination Göteborg | bot-only games and the balance table                                      | `php artisan game:simulate --games=1000 --seed=1`     |
-| `map:routes`           | Destination Göteborg | the route geometry of the Göteborg map                                    | `php artisan map:routes --fresh`                      |
-| `map:stills`           | Destination Göteborg | the landing-page stills and the flight-preview base                       | `php artisan map:stills --preview`                    |
+| Command                | Owner                | Scope                                                                                | Example                                               |
+| ---------------------- | -------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| `games:sync`           | platform             | the `board_games` catalog, from `config/games.php`; deploy runs it                   | `php artisan games:sync`                              |
+| `games:sync --check`   | platform             | whether the catalog matches the manifests; read-only; deploy runs it, and every hour | `php artisan games:sync --check`                      |
+| `games:check-versions` | platform             | the version and changelog of every changed game                                      | `php artisan games:check-versions --base=origin/main` |
+| `game:clean`           | platform             | abandoned rooms and games, and missing results of every game; runs hourly            | `php artisan game:clean`                              |
+| `game:play-overdue`    | platform             | the turns of rooms whose job was lost, in every game; runs every minute              | `php artisan game:play-overdue`                       |
+| `map:terrain`          | platform             | the terrain tiles of Göteborg                                                        | `php artisan map:terrain --force`                     |
+| `map:vector`           | platform             | the vector tiles of Göteborg                                                         | `php artisan map:vector --build=20261216`             |
+| `game:simulate`        | Destination Göteborg | bot-only games and the balance table                                                 | `php artisan game:simulate --games=1000 --seed=1`     |
+| `map:routes`           | Destination Göteborg | the route geometry of the Göteborg map                                               | `php artisan map:routes --fresh`                      |
+| `map:stills`           | Destination Göteborg | the landing-page stills and the flight-preview base                                  | `php artisan map:stills --preview`                    |

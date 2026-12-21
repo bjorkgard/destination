@@ -32,7 +32,7 @@ class DestinationGoteborg implements GameManifest
 
     public function version(): string
     {
-        return '1.1.1';
+        return '1.1.2';
     }
 
     public function isBeta(): bool

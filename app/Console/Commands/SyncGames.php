@@ -18,7 +18,9 @@ use Illuminate\Support\Str;
 use Throwable;
 use UnexpectedValueException;
 
-#[Signature('games:sync {--allow-downgrade : Accept a lower manifest version during a rollback}')]
+#[Signature('games:sync
+    {--allow-downgrade : Accept a lower manifest version during a rollback}
+    {--check : Write nothing, and fail when the catalog and the manifests differ}')]
 #[Description('Create or update the board-game catalog from the game manifests in config/games.php')]
 class SyncGames extends Command
 {
@@ -49,6 +51,10 @@ class SyncGames extends Command
                 .' is not a list of class strings. Fix: list the manifest classes, like [MyGame::class].';
 
             return $this->reportFailures();
+        }
+
+        if ($this->option('check')) {
+            return $this->check($classes);
         }
 
         try {
@@ -82,8 +88,7 @@ class SyncGames extends Command
     private function sync(array $classes): int
     {
         $this->committed = false;
-        $manifests = array_values(array_filter(array_map($this->read(...), $classes)));
-        $this->checkUnique($manifests);
+        $manifests = $this->readAll($classes);
 
         $written = DB::transaction(function () use ($manifests) {
             $stored = BoardGame::query()->lockForUpdate()->get();
@@ -118,6 +123,71 @@ class SyncGames extends Command
             ."{$results['unchanged']} unchanged, ".count($written['retired'])." retired, {$results['restored']} restored.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Check every manifest as a sync does, then name every difference that a sync would write.
+     *
+     * @param  list<string>  $classes
+     */
+    private function check(array $classes): int
+    {
+        $manifests = $this->readAll($classes);
+        $stored = BoardGame::query()->get();
+
+        foreach ($manifests as $manifest) {
+            $this->checkStored($manifest, $stored);
+        }
+
+        if ($this->failures !== []) {
+            return $this->reportFailures();
+        }
+
+        $rows = $stored->keyBy('key');
+
+        foreach ($manifests as $manifest) {
+            $key = $manifest['key'];
+            $game = $rows->get($key) ?? new BoardGame;
+
+            $result = $this->fill($game, $manifest);
+
+            if ($result === 'created') {
+                $this->differ('missing', $key, 'is registered but has no row in board_games');
+            } elseif ($result === 'restored') {
+                $this->differ('retired', $key, 'is registered but its row in board_games is retired');
+            } elseif ($result === 'updated') {
+                foreach (array_keys($game->getDirty()) as $field) {
+                    $this->differ('changed', $key, "{$field} is {$this->show($game->getOriginal($field))} in board_games but {$this->show($game->{$field})} in the manifest");
+                }
+            }
+        }
+
+        foreach ($this->unregistered($manifests, $rows) as $key => $game) {
+            $this->differ('extra', $key, 'has an active row in board_games but is not registered');
+        }
+
+        if ($this->failures !== []) {
+            return $this->reportFailures();
+        }
+
+        $count = count($manifests);
+        $this->info("In step: {$count} ".Str::plural('manifest', $count).'.');
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * Read and check every manifest without the stored rows.
+     *
+     * @param  list<string>  $classes
+     * @return list<array{class: string, key: string, slug: string, name: string, description: string, version: string, is_beta: bool}>
+     */
+    private function readAll(array $classes): array
+    {
+        $manifests = array_values(array_filter(array_map($this->read(...), $classes)));
+        $this->checkUnique($manifests);
+
+        return $manifests;
     }
 
     /**
@@ -275,30 +345,62 @@ class SyncGames extends Command
 
         foreach ($manifests as $manifest) {
             $game = $stored->get($manifest['key']) ?? new BoardGame;
-            $wasRetired = $game->retired_at !== null;
 
             if ($game->exists && version_compare($manifest['version'], $game->version, '<')) {
                 $downgrades[$manifest['key']] = "{$game->version} -> {$manifest['version']}";
             }
 
-            $game->fill([...Arr::except($manifest, 'class'), 'retired_at' => null]);
-            $results[$manifest['key']] = match (true) {
-                ! $game->exists => 'created',
-                $wasRetired => 'restored',
-                $game->isDirty() => 'updated',
-                default => 'unchanged',
-            };
+            $results[$manifest['key']] = $this->fill($game, $manifest);
             $game->saveOrFail();
         }
 
-        foreach ($stored as $key => $game) {
-            if (! isset($results[$key]) && $game->retired_at === null) {
-                $game->fill(['retired_at' => now()])->saveOrFail();
-                $retired[] = $key;
-            }
+        foreach ($this->unregistered($manifests, $stored) as $key => $game) {
+            $game->fill(['retired_at' => now()])->saveOrFail();
+            $retired[] = $key;
         }
 
         return ['results' => $results, 'downgrades' => $downgrades, 'retired' => $retired];
+    }
+
+    /**
+     * Give a row the values of its manifest without saving it, and tell what saving it does.
+     *
+     * @param  array{class: string, key: string, slug: string, name: string, description: string, version: string, is_beta: bool}  $manifest
+     * @return 'created'|'restored'|'updated'|'unchanged'
+     */
+    private function fill(BoardGame $game, array $manifest): string
+    {
+        $wasRetired = $game->retired_at !== null;
+        $game->fill([...Arr::except($manifest, 'class'), 'retired_at' => null]);
+
+        return match (true) {
+            ! $game->exists => 'created',
+            $wasRetired => 'restored',
+            $game->isDirty() => 'updated',
+            default => 'unchanged',
+        };
+    }
+
+    /**
+     * Get the active rows whose key left the registry.
+     *
+     * @param  list<array{class: string, key: string, slug: string, name: string, description: string, version: string, is_beta: bool}>  $manifests
+     * @param  Collection<string, BoardGame>  $stored
+     * @return Collection<string, BoardGame>
+     */
+    private function unregistered(array $manifests, Collection $stored): Collection
+    {
+        $keys = array_column($manifests, 'key');
+
+        return $stored->filter(fn (BoardGame $game) => $game->retired_at === null && ! in_array($game->key, $keys, true));
+    }
+
+    /**
+     * Collect a difference between the catalog and the manifests, which a sync would write.
+     */
+    private function differ(string $rule, string $key, string $problem): void
+    {
+        $this->failures[] = "[row.{$rule}] {$key}: {$problem}. Fix: run games:sync.";
     }
 
     /**

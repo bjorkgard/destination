@@ -21,6 +21,8 @@ export type RoomSeat = {
 
 export type RoomData = {
     id: string;
+    /** Where the server tells of a new version. */
+    channel: string;
     version: number;
     /** In seat order. */
     seats: RoomSeat[];

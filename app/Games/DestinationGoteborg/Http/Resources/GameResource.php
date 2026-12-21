@@ -2,6 +2,7 @@
 
 namespace App\Games\DestinationGoteborg\Http\Resources;
 
+use App\Events\GameChanged;
 use App\Games\DestinationGoteborg\Actions\Action;
 use App\Games\DestinationGoteborg\Actions\ClaimRoute;
 use App\Games\DestinationGoteborg\Actions\DrawBlind;
@@ -52,6 +53,7 @@ class GameResource extends JsonResource
 
         return [
             'id' => $this->id,
+            'channel' => GameChanged::channel($this->id, $this->board_game_key)->name,
             'isRoom' => $this->isRoom(),
             'version' => $this->version,
             'status' => $this->status,

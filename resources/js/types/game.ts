@@ -100,6 +100,8 @@ export type SeatResult = {
 
 export type GameData = {
     id: string;
+    /** Where the server tells of a new version. Null in the guide, which nobody else changes. */
+    channel: string | null;
     /** Whether people meet in the game. It then has time limits. */
     isRoom: boolean;
     version: number;

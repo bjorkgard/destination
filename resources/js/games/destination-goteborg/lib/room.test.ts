@@ -21,7 +21,7 @@ function seat(id: number, overrides: Partial<RoomSeat> = {}): RoomSeat {
 }
 
 function room(version: number, seats: RoomSeat[]): RoomData {
-    return { id: 'room', version, seats };
+    return { id: 'room', channel: 'games.room', version, seats };
 }
 
 describe('room codes', () => {
