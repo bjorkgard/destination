@@ -42,6 +42,13 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            // The page's own appearance, which goes before the player's choice. By route name, because the page is not
+            // chosen yet when this is built. Pages that ask a visitor to log in follow a player who chose Light.
+            'pageAppearance' => fn (): ?string => match (true) {
+                $request->routeIs('home') => 'dark',
+                $request->routeIs('login', 'register', 'password.request', 'password.reset', 'password.confirm', 'two-factor.login') => 'dark-unless-light',
+                default => null,
+            },
             'locale' => app()->getLocale(),
             // Sent once per language, not with every visit. Inertia fills in a left-out prop with the one
             // from the current page, so the texts carry their language and the client picks by it.

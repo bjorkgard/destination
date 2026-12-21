@@ -4,7 +4,7 @@ import { configureEcho } from '@laravel/echo-react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { initializeTheme } from '@/hooks/use-appearance';
+import { initializeTheme, withPageAppearance } from '@/hooks/use-appearance';
 import { trackVisits } from '@/hooks/use-arrival';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
@@ -37,15 +37,22 @@ router.on('navigate', (event) => {
     }
 });
 
+// Before the first page is resolved, which shows it with the player's choice.
+initializeTheme();
+
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     // Platform pages are named by their path under pages/, game pages by theirs under games/.
-    resolve: (name) =>
-        resolvePageComponent(
-            [`./pages/${name}.tsx`, `./games/${name}.tsx`],
-            import.meta.glob<ResolvedComponent>(
-                ['./pages/**/*.tsx', './games/*/pages/**/*.tsx'],
-                { import: 'default' },
+    // Runs for the first page, for visits and for history restores alike.
+    resolve: (name, page) =>
+        withPageAppearance(
+            page?.props.pageAppearance,
+            resolvePageComponent(
+                [`./pages/${name}.tsx`, `./games/${name}.tsx`],
+                import.meta.glob<ResolvedComponent>(
+                    ['./pages/**/*.tsx', './games/*/pages/**/*.tsx'],
+                    { import: 'default' },
+                ),
             ),
         ),
     layout: (name) => {
@@ -56,6 +63,7 @@ void createInertiaApp({
             case /^[a-z0-9-]+\/pages\//.test(name):
             case name.startsWith('players/'):
             case name.startsWith('legal/'):
+            case name.startsWith('dev/'):
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;
@@ -80,6 +88,3 @@ void createInertiaApp({
         color: '#4B5563',
     },
 });
-
-// This will set light / dark mode on load...
-initializeTheme();
