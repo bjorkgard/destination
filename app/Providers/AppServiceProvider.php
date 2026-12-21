@@ -2,14 +2,17 @@
 
 namespace App\Providers;
 
+use App\Enums\Role;
 use App\Games\DestinationGoteborg\Map\GameMap;
 use App\Http\Middleware\IdentifyGuest;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -32,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureGates();
         $this->configureRateLimiting();
         $this->configureDevCommands();
     }
@@ -58,6 +62,15 @@ class AppServiceProvider extends ServiceProvider
                 ->uncompromised()
             : null,
         );
+    }
+
+    /**
+     * Configure what a role may do.
+     */
+    private function configureGates(): void
+    {
+        // The gate checks the role only, so admin HTTP routes must use the `admin` middleware group.
+        Gate::define('admin', fn (User $user): bool => $user->role === Role::Admin);
     }
 
     /**

@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\GameStatus;
+use App\Enums\Role;
 use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Models\Game;
 use App\Models\ReleasedHandle;
@@ -38,6 +39,16 @@ test('profile information can be updated', function () {
     expect($user->name)->toBe('Test User');
     expect($user->email)->toBe('test@example.com');
     expect($user->email_verified_at)->toBeNull();
+});
+
+test('a role sent with the profile is ignored', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->patch(route('profile.update'), ['name' => 'New Name', 'email' => $user->email, 'role' => 'admin'])
+        ->assertSessionHasNoErrors();
+
+    expect($user->refresh())->name->toBe('New Name')->role->toBe(Role::Player);
 });
 
 test('email is stored in lowercase so the user can still log in', function () {

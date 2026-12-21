@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Role;
 use App\Models\ReleasedHandle;
 use App\Models\User;
 use Illuminate\Support\Facades\File;
@@ -51,6 +52,12 @@ test('new users can register', function () {
         ->handle_key->toBe('pär-1')
         ->avatar->value->toBe('herring-gull')
         ->handle_changed_at->toBeNull();
+});
+
+test('a role sent with the registration is ignored', function () {
+    $this->post(route('register.store'), registration(['role' => 'admin']))->assertSessionHasNoErrors();
+
+    expect(User::query()->sole()->role)->toBe(Role::Player);
 });
 
 test('a handle has 3 to 20 of a-z, å, ä, ö, digits and hyphens in either case', function (string $handle) {

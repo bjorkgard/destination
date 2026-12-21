@@ -72,18 +72,19 @@ Design record: `docs/designs/game-room-platform.md`.
     - Ten GET-only 301 redirects: the four above plus `spel`, `spel/rum`, `spel/sa-spelar-du`, `integritet`, `villkor` and `kallor`. An old POST gets 405.
     - The old Nginx check path `losenord/kontroll` stays one release as `site-password.check-legacy`, beside `/site-password/check`; remove it once Nginx asks the new path.
     - Allowed Swedish segments in `route:list`: the redirect routes and `site-password.check-legacy` only (the denylist test exempts exactly these).
-- [ ] **T10 Version-bump guard, changelog and adding-a-game guide** [#11](https://github.com/bjorkgard/destination/issues/11)
+- [x] **T10 Version-bump guard, changelog and adding-a-game guide** [#11](https://github.com/bjorkgard/destination/issues/11)
       Blocked by: T08.
     - CI step: if a pull request changes files in a game module, it fails unless that game's manifest version increased and its `CHANGELOG.md` has an entry.
     - `app/Games/DestinationGoteborg/CHANGELOG.md` starts at `1.0.0`.
     - `docs/adding-a-game.md`: step by step, from an empty module to a listed game, including the 2-avatar limit, beta flag, routes, tests and version.
     - Consider a `make:game` scaffold command alongside the guide (deferred from the T07 review).
     - From the T08 review: the guide names Destination Göteborg as the reference module. Make the command names consistent (`game:simulate`, `game:play-overdue`, `games:sync`, `map:stills`) or document why they differ. Derive a game's page layout and console commands from the registry instead of hard-coding them in `resources/js/app.tsx` and `bootstrap/app.php`.
-- [ ] **T11 User roles and admin gate** [#12](https://github.com/bjorkgard/destination/issues/12)
+- [x] **T11 User roles and admin gate** [#12](https://github.com/bjorkgard/destination/issues/12)
     - `App\Enums\Role` (`Player`, `Admin`), `users.role` column defaulting to `Player`.
     - Gate `admin`, middleware alias for admin routes.
     - Command `users:make-admin {email}` (and `--revoke`).
     - Tests: only `Admin` passes the gate; the command changes only the given user.
+    - The alias is the middleware group `admin`: `auth`, `verified`, `EnsureHasHandle`, `can:admin`. Guests, unverified users and users without a handle are redirected; only a verified player with a handle gets 403.
 - [ ] **T12 Beta access enforced on the server** [#13](https://github.com/bjorkgard/destination/issues/13)
       Blocked by: T07, T08.
     - `users.has_beta_access` boolean, default false. Guests never have it.

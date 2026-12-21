@@ -2,6 +2,7 @@
 
 use App\Http\Contracts\AnswersLimitedVisits;
 use App\Http\Controllers\SitePasswordController;
+use App\Http\Middleware\EnsureHasHandle;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HandleLocale;
@@ -53,6 +54,8 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        $middleware->group('admin', ['auth', 'verified', EnsureHasHandle::class, 'can:admin']);
 
         // The password comes before everything that could answer, such as a login redirect or a missing room.
         $middleware->appendToPriorityList(after: ShareErrorsFromSession::class, append: RequireSitePassword::class);
