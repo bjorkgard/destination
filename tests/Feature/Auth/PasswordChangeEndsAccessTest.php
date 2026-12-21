@@ -3,6 +3,7 @@
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
@@ -205,7 +206,8 @@ test('a login that waits at the two-factor challenge signs in when the password 
     $this->assertAuthenticatedAs($user);
 });
 
-test('old sessions also end when sessions have their own database connection', function () {
+function keepSessionsInTheirOwnDatabase(): void
+{
     config([
         'database.connections.sessions' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => ''],
         'session.connection' => 'sessions',
@@ -218,6 +220,10 @@ test('old sessions also end when sessions have their own database connection', f
         $table->longText('payload');
         $table->integer('last_activity');
     });
+}
+
+test('old sessions also end when sessions have their own database connection', function () {
+    keepSessionsInTheirOwnDatabase();
     $user = User::factory()->create();
 
     $first = logInFromNewBrowser($user);
@@ -236,4 +242,17 @@ test('old sessions also end when sessions have their own database connection', f
     resetPasswordFromNewBrowser($user);
     useBrowser($second);
     $this->get(route('profile.edit'))->assertRedirect(route('login'));
+});
+
+test('a deleted account takes its sessions with it when sessions have their own database connection', function () {
+    keepSessionsInTheirOwnDatabase();
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+    logInFromNewBrowser($other);
+    logInFromNewBrowser($user);
+    logInFromNewBrowser($user);
+
+    $this->delete(route('profile.destroy'), ['password' => 'password'])->assertSessionHasNoErrors();
+
+    expect(DB::connection('sessions')->table('sessions')->whereNotNull('user_id')->pluck('user_id')->all())->toBe([$other->id]);
 });
