@@ -8,6 +8,7 @@ use App\Http\Controllers\LegalController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Players\PlayerController;
 use App\Http\Controllers\SitePasswordController;
+use App\Http\Middleware\EnsureChallengeMatchesPassword;
 use App\Http\Middleware\EnsureHasHandle;
 use App\Http\Middleware\IdentifyGuest;
 use App\Http\PublicPage;
@@ -59,9 +60,11 @@ foreach (app(GameRegistry::class)->routeFiles() as $file) {
     require $file;
 }
 
-// Fortify has registered its routes by now but takes no limiter for these two. A cached route list keeps them.
+// Fortify has registered its routes by now but takes no limiter for the first two, and a waiting two-factor login needs a check on the last two. A cached route list keeps them.
 Route::getRoutes()->refreshNameLookups();
 Route::getRoutes()->getByName('register.store')->middleware('throttle:register');
 Route::getRoutes()->getByName('password.email')->middleware('throttle:password-email');
+Route::getRoutes()->getByName('two-factor.login')->middleware(EnsureChallengeMatchesPassword::class);
+Route::getRoutes()->getByName('two-factor.login.store')->middleware(EnsureChallengeMatchesPassword::class);
 
 require __DIR__.'/settings.php';
