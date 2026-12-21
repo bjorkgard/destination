@@ -7,6 +7,7 @@ All notable changes to Destination Göteborg are listed here. Versions use SemVe
 ### Changed
 
 - The `map:stills` command moved into the module (`App\Games\DestinationGoteborg\Console\RenderCityStills`); its name and output are unchanged.
+- The `map:stills` tests moved into the module's test folders (`tests/Feature/Games/DestinationGoteborg/`, `tests/Unit/Games/DestinationGoteborg/`), so a change to them counts toward the game's version.
 - `RoomController` answers a throttled room page through the platform's `AnswersLimitedVisits` interface. The limited-room page is unchanged; any other throttled room action gets the usual 429.
 - The manifest declares `resources/maps/goteborg.json` as a versioned path, so a change to the map's trip points and routes bumps the game's version.
 

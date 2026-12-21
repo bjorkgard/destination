@@ -39,7 +39,7 @@ Design record: `docs/designs/game-room-platform.md`.
 - [x] **T06 Rename the app to Game Room** [#7](https://github.com/bjorkgard/destination/issues/7)
     - `APP_NAME` in `config/app.php` and `.env.example`, `VITE_APP_NAME` default in `resources/js/app.tsx`, title fallback in `resources/views/app.blade.php`, aria-label in `resources/js/components/legal-links.tsx`, `lang/sv.json` ("About Destination"), OG texts, favicon/logo text.
     - Legal markdown (`resources/markdown/{privacy,terms,credits}.{sv,en}.md`): platform name Game Room; game name Destination Göteborg where the text is about the game. The session cookie becomes `game-room-session` (users are logged out once; the `guest` cookie is unchanged, so guest games are kept). Update the privacy text to the new cookie name.
-    - Tests that use `destination.test` keep working (`tests/Feature/RenderCityStillsCommandTest.php`).
+    - Tests that use `destination.test` keep working (`tests/Feature/Games/DestinationGoteborg/RenderCityStillsCommandTest.php`).
     - Done when: `grep -ri "destination" app config lang resources routes` shows only the game name "Destination Göteborg" or its slug.
 - [x] **T07 Game catalog: manifest, registry and `board_games` table** [#8](https://github.com/bjorkgard/destination/issues/8)
     - Contract `App\Games\Contracts\GameManifest` (key, slug, name, translated short description, version, isBeta, min/max players, avatars, routes file).
