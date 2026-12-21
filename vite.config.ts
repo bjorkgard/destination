@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import inertia from '@inertiajs/vite';
 import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 import tailwindcss from '@tailwindcss/vite';
@@ -18,8 +19,13 @@ export default defineConfig({
                       input: ['resources/css/app.css', 'resources/js/app.tsx'],
                       refresh: true,
                       fonts: [
+                          bunny('Familjen Grotesk', {
+                              weights: [400, 500, 600, 700],
+                          }),
+                          // Only for .game, until no page uses that class.
                           bunny('Instrument Sans', {
                               weights: [400, 500, 600],
+                              preload: false,
                           }),
                       ],
                   }),
@@ -49,6 +55,10 @@ export default defineConfig({
     },
     test: {
         include: ['resources/js/**/*.test.ts'],
+        // Without plugins nothing else tells the tests what @ is.
+        alias: {
+            '@': fileURLToPath(new URL('./resources/js', import.meta.url)),
+        },
     },
     lint: {
         ignorePatterns: [

@@ -33,7 +33,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
             lang={other.locale}
             onClick={() => switchTo(other.locale)}
             className={cn(
-                'inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                'inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-medium underline-offset-4 [--game-ring-width:2px] hover:underline focus-visible:focus-table focus-visible:ring-ring',
                 className,
             )}
         >
