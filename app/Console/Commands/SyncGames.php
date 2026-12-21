@@ -22,7 +22,8 @@ use UnexpectedValueException;
 #[Description('Create or update the board-game catalog from the game manifests in config/games.php')]
 class SyncGames extends Command
 {
-    private const string VERSION_PATTERN = '/\A(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\z/';
+    /** SemVer `X.Y.Z` without leading zeros, each part at most 9 digits. games:check-versions uses it too. */
+    public const string VERSION_PATTERN = '/\A(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\z/';
 
     private const string KEBAB_CASE_PATTERN = '/\A[a-z0-9]+(-[a-z0-9]+)*\z/';
 

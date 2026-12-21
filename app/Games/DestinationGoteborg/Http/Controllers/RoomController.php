@@ -8,6 +8,7 @@ use App\Games\DestinationGoteborg\Actions\StartRoom;
 use App\Games\DestinationGoteborg\Http\Requests\StoreRoomRequest;
 use App\Games\DestinationGoteborg\Http\Resources\RoomResource;
 use App\Games\DestinationGoteborg\Rules;
+use App\Http\Contracts\AnswersLimitedVisits;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IdentifyGuest;
@@ -20,7 +21,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
-class RoomController extends Controller
+class RoomController extends Controller implements AnswersLimitedVisits
 {
     private const array SUGGESTED_NAMES = ['Captain', 'Conductor', 'Cyclist', 'Driver', 'Harbour', 'Passenger', 'Sailor', 'Seagull'];
 
@@ -75,11 +76,11 @@ class RoomController extends Controller
     }
 
     /**
-     * Answer a visit that the limit for wrong codes stopped.
+     * Answer a visit to a room that the limit for wrong codes stopped. Every other limited route keeps the usual 429.
      */
-    public static function limited(Request $request): HttpResponse
+    public function limited(Request $request): ?HttpResponse
     {
-        return self::closed($request, 'limited', HttpResponse::HTTP_TOO_MANY_REQUESTS);
+        return $request->routeIs('destination-goteborg.rooms.show') ? self::closed($request, 'limited', HttpResponse::HTTP_TOO_MANY_REQUESTS) : null;
     }
 
     /**

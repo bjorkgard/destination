@@ -1,0 +1,453 @@
+# Adding a game
+
+This guide takes a new game from an empty folder to a synced, routed module with its first page. It also covers
+how to change and release a game. The rules behind it are in `.ai/rules/game-modules.md` and `.ai/rules/avatars.md`.
+
+## Checklist
+
+1. Work on a branch that stays unmerged until T12 (see [What works today](#before-t12)).
+2. Pick the key and the slug: lowercase kebab-case, permanent once synced. `general` is reserved. The Folder is the
+   StudlyCase name, for example `tic-tac-toe` and `TicTacToe`.
+3. Write the manifest, `app/Games/<Folder>/<Folder>.php`, with `isBeta()` true and version `1.0.0`.
+4. Write the match rules, `app/Games/<Folder>/<Folder>Rules.php`.
+5. Write `app/Games/<Folder>/CHANGELOG.md` with `## [1.0.0]` and notes.
+6. Add the description to `lang/sv.json`, with its Swedish text.
+7. Register the manifest in `config/games.php`.
+8. Write the routes file, the controller and the first page.
+9. Write the tests: a guest test, a beta test and the T12 todo.
+10. Commit everything, then run `games:sync`, `games:check-versions` and the tests.
+11. Run `npm run dev` and open the first page.
+
+**Gotchas**
+
+- The description is a `lang/sv.json` key. `tests/Feature/TranslationsTest.php` fails when it has no Swedish text, or
+  when a page also asks for the same sentence with `t()`. Every `t()` key on your pages needs Swedish text too, and
+  `lang/sv.json` may not keep a key that nothing asks for.
+- Pass `Inertia::render()` a plain string that starts with `<slug>/pages/`, and create the page file.
+  `tests/Feature/InertiaPagesTest.php` checks every render in `app/` and `routes/`.
+- A test that opens a page fails with "Unable to locate file in Vite manifest" when the build is older than the page.
+  Keep `npm run dev` running, or run `npm run build`.
+- `games:sync` rejects a manifest whose routes file does not exist, and a slug that another key holds, even a retired one.
+- Command names are app-wide: a module's command may not reuse a name another command has.
+- On your branch the full suite fails one test in `tests/Feature/Games/ModuleBoundaryTest.php` on purpose (see
+  [What works today](#before-t12)).
+- `games:check-versions` refuses to run while game files or `config/games.php` have uncommitted changes. Commit first.
+
+<a id="before-t12"></a>
+
+## What works today and what does not
+
+- These are not in place yet: beta enforcement on the server (T12), the catalog and lobby (T20) and stats per game (T22).
+- Until T12, a registered module's routes are public to anyone who knows the URL. So build a new game and commit it,
+  with its `config/games.php` line, on a branch that is not merged to main until T12.
+- `tests/Feature/Games/ModuleBoundaryTest.php` has the test "registers only Destination Göteborg in production config
+  until T12". It reads `config/games.php` itself and fails when any other game is registered. That failure is what keeps
+  an unfinished game off main. T12 deletes the test.
+- A module that is not registered fails `games:check-versions` with `[module.orphan]`, on purpose. So the registration
+  line is part of the module from its first commit.
+
+## Quickstart: a minimal module
+
+The quickstart builds Tic-Tac-Toe, slug `tic-tac-toe`, Folder `TicTacToe`. Replace the names with your game's.
+Destination Göteborg (`app/Games/DestinationGoteborg/`) is the reference module. `tests/Fixtures/Games/ExampleGame.php`
+is a reference for the manifest only.
+
+**`app/Games/TicTacToe/TicTacToe.php`**, the manifest:
+
+```php
+<?php
+
+namespace App\Games\TicTacToe;
+
+use App\Games\Contracts\GameManifest;
+use App\Games\Contracts\MatchRules;
+
+/**
+ * The manifest of Tic-Tac-Toe.
+ */
+class TicTacToe implements GameManifest
+{
+    public function key(): string
+    {
+        return 'tic-tac-toe';
+    }
+
+    public function slug(): string
+    {
+        return 'tic-tac-toe';
+    }
+
+    public function name(): string
+    {
+        return 'Tic-Tac-Toe';
+    }
+
+    public function description(): string
+    {
+        return 'Get three marks in a row before your friend does.';
+    }
+
+    public function version(): string
+    {
+        return '1.0.0';
+    }
+
+    public function isBeta(): bool
+    {
+        return true;
+    }
+
+    public function minPlayers(): int
+    {
+        return 2;
+    }
+
+    public function maxPlayers(): int
+    {
+        return 2;
+    }
+
+    public function avatars(): array
+    {
+        return [];
+    }
+
+    public function versionedPaths(): array
+    {
+        return [];
+    }
+
+    public function routesFile(): ?string
+    {
+        return __DIR__.'/routes.php';
+    }
+
+    public function rules(): MatchRules
+    {
+        return app(TicTacToeRules::class);
+    }
+}
+```
+
+**`app/Games/TicTacToe/TicTacToeRules.php`**, the match rules. The platform calls these methods for the game's matches
+(see "Match rules" in `.ai/rules/game-modules.md`). A game with no matches yet has nothing to do:
+
+```php
+<?php
+
+namespace App\Games\TicTacToe;
+
+use App\Games\Contracts\MatchRules;
+use App\Models\Game;
+
+/**
+ * The match rules of Tic-Tac-Toe.
+ */
+class TicTacToeRules implements MatchRules
+{
+    public function recordResults(Game $game): void {}
+
+    public function playOverdue(Game $game): void {}
+
+    public function resumeAfterSeatTakeover(Game $game): void {}
+}
+```
+
+**`app/Games/TicTacToe/CHANGELOG.md`**:
+
+```markdown
+# Changelog
+
+All notable changes to Tic-Tac-Toe are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
+
+## [1.0.0] - 2027-01-15
+
+### Added
+
+- The play page.
+```
+
+**`lang/sv.json`**, the description as a key, with its Swedish text:
+
+```json
+"Get three marks in a row before your friend does.": "Få tre i rad före din vän."
+```
+
+**`config/games.php`**, the registration line:
+
+```php
+'manifests' => [
+    DestinationGoteborg::class,
+    TicTacToe::class,
+],
+```
+
+**`app/Games/TicTacToe/routes.php`**. It owns the `games/<slug>` prefix and the `<slug>.` name prefix, and uses
+controller-array actions only, so `route:cache` works:
+
+```php
+<?php
+
+use App\Games\TicTacToe\Http\Controllers\PlayController;
+use Illuminate\Support\Facades\Route;
+
+// Loaded by routes/web.php from the manifest, inside the web middleware group. Controller actions only, for route:cache.
+Route::prefix('games/tic-tac-toe')->name('tic-tac-toe.')->group(function () {
+    Route::get('play', [PlayController::class, 'show'])->name('play.show');
+});
+```
+
+**`app/Games/TicTacToe/Http/Controllers/PlayController.php`**:
+
+```php
+<?php
+
+namespace App\Games\TicTacToe\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class PlayController extends Controller
+{
+    /**
+     * Show the first page of the game.
+     */
+    public function show(): Response
+    {
+        return Inertia::render('tic-tac-toe/pages/play');
+    }
+}
+```
+
+**`resources/js/games/tic-tac-toe/pages/play.tsx`**, the first page. It gets no platform layout, so it offers its own
+way back:
+
+```tsx
+import { Head, Link } from '@inertiajs/react';
+import { t } from '@/lib/i18n';
+import { home } from '@/routes';
+
+export default function Play() {
+    return (
+        <main className="flex min-h-dvh flex-col items-center justify-center gap-6 p-6">
+            <Head title="Tic-Tac-Toe" />
+            <h1 className="text-2xl font-semibold">Tic-Tac-Toe</h1>
+            <Link href={home()} className="underline">
+                {t('Back')}
+            </Link>
+        </main>
+    );
+}
+```
+
+**`tests/Feature/Games/TicTacToe/PlayTest.php`**, a guest test, a beta test and the T12 todo:
+
+```php
+<?php
+
+use App\Games\TicTacToe\TicTacToe;
+use Inertia\Testing\AssertableInertia as Assert;
+
+it('shows the play page to a guest', function () {
+    $this->get(route('tic-tac-toe.play.show'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('tic-tac-toe/pages/play'));
+});
+
+it('is a beta game', function () {
+    expect(app(TicTacToe::class)->isBeta())->toBeTrue();
+});
+
+// Server-side beta enforcement lands in T12; then this test asserts the 404.
+it('answers 404 to everyone without beta access')->todo('T12: 404 without beta access');
+```
+
+Before you run the commands:
+
+- **Commit everything first,** on the unpublished branch. `games:check-versions` refuses a dirty tree with `[git.dirty]`.
+- **Do not merge to main before T12** (see [What works today](#before-t12)). On this branch the full suite fails the
+  production-config test in `ModuleBoundaryTest` by design; that failure is what keeps the game off main.
+
+```bash
+php artisan games:sync && php artisan games:check-versions && php artisan test --compact --filter=TicTacToe
+```
+
+The filtered run does not include `ManifestVersionTest`. Run it on its own:
+
+```bash
+php artisan test --compact tests/Feature/Games/ManifestVersionTest.php
+```
+
+`tests/Feature/Games/AddingAGameGuideTest.php` keeps this quickstart honest: it syncs and routes the same module from
+`tests/Fixtures/Games/TicTacToe/`.
+
+## Sync
+
+`php artisan games:sync` creates or updates the `board_games` row of every registered manifest. It checks every
+manifest first and writes all of them or nothing. For the quickstart it prints a line per game, then a summary:
+
+```text
+destination-goteborg: unchanged
+tic-tac-toe: created
+Synced 2 manifests: 1 created, 0 updated, 1 unchanged, 0 retired, 0 restored.
+```
+
+The Destination Göteborg line says `updated` instead when your database held an older version. A failure prints a
+line like `[<field>.<rule>] <class>: ... Fix: ...` and `No changes written.`, and exits 1.
+
+## First page
+
+- A game's pages are named `<slug>/pages/...` and live in `resources/js/games/<slug>/pages/`. Rule 1 of
+  `.ai/rules/game-modules.md` reserves that form for games; no platform page may use it.
+- Game pages get no platform layout (`resources/js/app.tsx`). They own the full screen and must offer a way back. A
+  page may set its own `layout` to opt in to one.
+- Prove the page by running `npm run dev` and opening `/games/<slug>/...`, here `/games/tic-tac-toe/play`. The
+  fixture test proves the routing and the page name only, not that the page renders.
+
+## Avatars
+
+From `.ai/rules/avatars.md`:
+
+- A game contributes at most 2 avatars, declared in the manifest's `avatars()`.
+- Their keys are namespaced `<game-slug>/<name>` and permanent.
+- Their art lives in the game's module folder.
+
+## Match lifecycle
+
+A match is a row in the `games` table. Two columns tie it to its game:
+
+| Moment        | `board_game_key`              | `board_game_version`           | Where                                                         |
+| ------------- | ----------------------------- | ------------------------------ | ------------------------------------------------------------- |
+| Room created  | set to the manifest's `key()` | null                           | `app/Games/DestinationGoteborg/Actions/CreateRoom.php:33`     |
+| Match started | unchanged                     | the manifest's `version()`     | `app/Games/DestinationGoteborg/Actions/StartGame.php:26`      |
+| Solo game     | set                           | set, because it starts at once | `app/Games/DestinationGoteborg/Actions/CreateSoloGame.php:38` |
+
+The `board_game_key` column defaults to `destination-goteborg`, so a new game must always set its key.
+`tests/Feature/Games/DestinationGoteborg/BoardGameColumnsTest.php` covers these moments, and
+`tests/Feature/Games/DestinationGoteborg/GameKeyTest.php` shows how a game's routes answer 404 for a match of
+another game.
+
+## Boundaries and discovery
+
+The platform finds a game's parts in three ways:
+
+- **Manifests**, listed in `config/games.php`, for the catalog (`games:sync`) and the routes (`routes/web.php` loads
+  each manifest's `routesFile()`).
+- **`app/Games/*/Console`**, for commands. `bootstrap/app.php` registers every command class in those folders.
+- **The page-name convention**, `<slug>/pages/...`, for the layout. `resources/js/app.tsx` and
+  `resources/views/app.blade.php` use the same pattern.
+
+Command names are app-wide and must be unique. A module whose code remains keeps its commands registered, even when it
+is not in `config/games.php`.
+
+`tests/Feature/Games/ModuleBoundaryTest.php` checks only the `App\Games\DestinationGoteborg` namespace: platform files
+under `app`, `bootstrap`, `config`, `routes` and `database` may not name it unless allowlisted. It does not check
+imports of any other module.
+
+<a id="changing-a-game"></a>
+
+## Changing and releasing a game
+
+Every pull request that changes a game bumps its version (rule 3 of `.ai/rules/game-modules.md`):
+
+| Part      | When                                                                                |
+| --------- | ----------------------------------------------------------------------------------- |
+| `X` major | the rules change, saved games or stats are no longer comparable, or a full redesign |
+| `Y` minor | a new feature or a visible design change that keeps the rules                       |
+| `Z` patch | a bug fix, a balance tweak, a copy fix                                              |
+
+**What counts as a change to the game.** A changed file in one of its folders, or in one of its declared paths:
+
+- `app/Games/<Folder>/`, `tests/Feature/Games/<Folder>/` and `tests/Unit/Games/<Folder>/`;
+- `resources/js/games/<slug>/` and `resources/games/<slug>/`;
+- each path the manifest's `versionedPaths()` returns. For Destination Göteborg that is `resources/maps/goteborg.json`.
+  The other map files and the tile builders are platform and not versioned.
+
+Loose files in those roots, such as `app/Games/GameRegistry.php`, and `app/Games/Contracts/` are platform. A change to
+only the game's own `CHANGELOG.md` needs no bump, but its released headings are still checked.
+
+**Test-only changes count.** A pull request that changes only a module's tests still needs a patch bump.
+
+**CHANGELOG format** (`app/Games/<Folder>/CHANGELOG.md`):
+
+- The top heading is `## [X.Y.Z]`, with an optional date after it: `## [1.2.0] - 2027-01-15`.
+- The new section has notes.
+- Every released heading stays, in its order. You may correct the notes inside a released section.
+- Each pull request ships its own version. There is no `[Unreleased]` section.
+
+**The manifest matches the changelog.** `version()` must equal the top heading. `tests/Feature/Games/ManifestVersionTest.php`
+enforces it.
+
+**Check locally** with `php artisan games:check-versions`. It compares your branch with `origin/main` by default; pass
+`--base=<ref>` for another base. Commit first, because it refuses a dirty tree.
+
+**Renaming a module folder** keeps its version line: the renamed module must bump, like any change. Rename one module per
+pull request.
+
+**A revert** ships as a new, higher version.
+
+**Recovery**
+
+| Situation                                                               | What to do                                                                                                                                                                                               |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| You switched to a branch with a lower version than your database synced | `php artisan games:sync --allow-downgrade`                                                                                                                                                               |
+| An intentional rollback deploy runs an older version                    | `php artisan games:sync --allow-downgrade` on that deploy. To undo a change in code, ship a revert as a new, higher version instead.                                                                     |
+| A game is retired                                                       | Delete all its folders and its `config/games.php` line in one pull request. The next `games:sync` marks its row retired; its matches keep their `board_game_key`. Registering it again restores the row. |
+| You want a new slug or key                                              | You cannot. A slug never changes once synced and is never reused. A key never changes; a rename needs its own migration of matches, stats and avatar references (rule 5).                                |
+| Two pull requests pick the same version                                 | The second one to merge rebases and bumps again.                                                                                                                                                         |
+
+<a id="ci-troubleshooting"></a>
+
+## CI troubleshooting
+
+CI runs `php artisan games:check-versions --base=HEAD^1` on every pull request, in the "Check game versions" step of
+the `ci` job. Every failure message ends with a link here. Exit 1 is a problem in the release content; exit 2 is a git,
+configuration, dirty-tree or unexpected problem, and stops at the first error. For the version rules, see
+[Changing and releasing a game](#changing-a-game).
+
+| Code                   | Exit | Meaning                                                                                                                                              | Fix                                                                                                                                                                                                                                                                                   |
+| ---------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version.not-bumped`   | 1    | The top version is not greater than the base.                                                                                                        | Add at least `## [<next>] - YYYY-MM-DD` with notes, choosing major, minor or patch per rule 3. Set `version()` in the manifest to match.                                                                                                                                              |
+| `heading.malformed`    | 1    | The top heading is not `## [X.Y.Z]` (on your branch: file and line; on the base: the ref).                                                           | Put a `## [X.Y.Z]` heading on top.                                                                                                                                                                                                                                                    |
+| `heading.history-lost` | 1    | A released `## [X.Y.Z]` heading on the base is gone or out of order.                                                                                 | Restore the named headings, in their order, below the new heading.                                                                                                                                                                                                                    |
+| `body.empty`           | 1    | The new top section has no notes.                                                                                                                    | Add release notes.                                                                                                                                                                                                                                                                    |
+| `module.orphan`        | 1    | A game folder that no registered manifest owns, or a missing `CHANGELOG.md` while module files remain.                                               | Register the manifest, restore the `CHANGELOG.md`, or delete the whole module.                                                                                                                                                                                                        |
+| `module.unmapped`      | 2    | The manifest class is not in a `\Games\<Folder>\` namespace.                                                                                         | Move the manifest into `app/Games/<Folder>/`.                                                                                                                                                                                                                                         |
+| `module.bad-path`      | 2    | A `versionedPaths()` entry is not a valid repo-relative path that exists.                                                                            | Fix the entry in the manifest. Deleting or renaming a declared file means updating `versionedPaths()` in the same pull request, plus its runtime readers (for `goteborg.json`: `app/Providers/AppServiceProvider.php` and `app/Games/DestinationGoteborg/Console/SimulateGames.php`). |
+| `module.ambiguous`     | 2    | Two games share a Folder or slug, a path has two owners, declared paths overlap, or deleted and new modules in one diff are not exactly one of each. | Give each game its own Folder, slug and paths. Split a multi-module rename into separate pull requests.                                                                                                                                                                               |
+| `git.dirty`            | 2    | Uncommitted changes under game paths or in `config/games.php`.                                                                                       | Commit them, then rerun.                                                                                                                                                                                                                                                              |
+| `git.base-unresolved`  | 2    | `--base` is not a commit.                                                                                                                            | `git fetch origin main`, or pass `--base=<ref>`.                                                                                                                                                                                                                                      |
+| `git.shallow`          | 2    | A git call failed because the clone is shallow.                                                                                                      | Locally, `git fetch --unshallow`. In CI, the checkout needs `fetch-depth: 2`.                                                                                                                                                                                                         |
+| `git.no-merge-base`    | 2    | The base shares no history with your branch.                                                                                                         | Pass a `--base=<ref>` that shares history.                                                                                                                                                                                                                                            |
+| `git.show-failed`      | 2    | Reading a base file failed.                                                                                                                          | Fix the named path or ref, then rerun.                                                                                                                                                                                                                                                |
+| `git.failed`           | 2    | Another git call failed; the message names it.                                                                                                       | Fix the repository state, then rerun.                                                                                                                                                                                                                                                 |
+| `guard.crash`          | 2    | An unexpected error.                                                                                                                                 | Rerun with `-v` for the trace. Report it if it persists.                                                                                                                                                                                                                              |
+
+The guard only reads the repository, so it is always safe to rerun.
+
+- **A broken manifest** fails earlier, in the "Setup Application" step, because `composer setup` runs `games:sync`.
+  Those failures have `games:sync` codes like `[version.semver]` and end with `No changes written.`
+- **Pull requests only.** Direct pushes to main are blocked, so the guard runs on pull requests only.
+- **Up to date with main.** The committed ruleset, `.github/rulesets/protect-main.json`, sets
+  `strict_required_status_checks_policy: true` and requires the `ci` check. So a pull request must be up to date with
+  main before it merges, and CI runs the guard again against the current main. A version that another pull request took
+  on main meanwhile fails `[version.not-bumped]` there. The repository cannot check that the live GitHub setting matches
+  this file.
+
+## Command reference
+
+Naming: `game:*` commands act on matches, `games:*` on the catalog, and `map:*` build map assets. The names stay as they
+are.
+
+| Command                | Owner                | Scope                                                                     | Example                                               |
+| ---------------------- | -------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `games:sync`           | platform             | the `board_games` catalog, from `config/games.php`; deploy runs it        | `php artisan games:sync`                              |
+| `games:check-versions` | platform             | the version and changelog of every changed game                           | `php artisan games:check-versions --base=origin/main` |
+| `game:clean`           | platform             | abandoned rooms and games, and missing results of every game; runs hourly | `php artisan game:clean`                              |
+| `game:play-overdue`    | platform             | the turns of rooms whose job was lost, in every game; runs every minute   | `php artisan game:play-overdue`                       |
+| `map:terrain`          | platform             | the terrain tiles of Göteborg                                             | `php artisan map:terrain --force`                     |
+| `map:vector`           | platform             | the vector tiles of Göteborg                                              | `php artisan map:vector --build=20261216`             |
+| `game:simulate`        | Destination Göteborg | bot-only games and the balance table                                      | `php artisan game:simulate --games=1000 --seed=1`     |
+| `map:routes`           | Destination Göteborg | the route geometry of the Göteborg map                                    | `php artisan map:routes --fresh`                      |
+| `map:stills`           | Destination Göteborg | the landing-page stills and the flight-preview base                       | `php artisan map:stills --preview`                    |

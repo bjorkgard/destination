@@ -1,6 +1,6 @@
 <?php
 
-use App\Games\DestinationGoteborg\Http\Controllers\RoomController;
+use App\Http\Contracts\AnswersLimitedVisits;
 use App\Http\Controllers\SitePasswordController;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -36,7 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->name('site-password.check-legacy');
         },
     )
-    ->withCommands([app_path('Games/DestinationGoteborg/Console')])
+    // Each game module's commands. Command names are app-wide, so they must stay unique.
+    ->withCommands(glob(app_path('Games/*/Console'), GLOB_ONLYDIR) ?: [])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
@@ -60,9 +61,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(before: ThrottleRequests::class, prepend: IdentifyGuest::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // A limited visit to a room gets the page that says so. Requests that expect JSON keep the usual answer.
-        $exceptions->render(fn (ThrottleRequestsException $exception, Request $request) => $request->isMethod('GET') && $request->routeIs('destination-goteborg.rooms.show') && ! $request->expectsJson()
-            ? RoomController::limited($request)
+        // A limited visit may get a page that says so, from a controller that has one. Requests that expect JSON keep the usual answer.
+        // The class is checked first, so no other controller is built here.
+        $exceptions->render(fn (ThrottleRequestsException $exception, Request $request) => $request->isMethod('GET') && ! $request->expectsJson()
+            && is_a($request->route()?->getControllerClass(), AnswersLimitedVisits::class, true)
+            ? $request->route()->getController()->limited($request)
             : null);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),

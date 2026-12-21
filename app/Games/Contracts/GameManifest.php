@@ -47,6 +47,15 @@ interface GameManifest
     public function avatars(): array;
 
     /**
+     * Repo-relative paths outside the module folders whose changes are changes to this game, so games:check-versions
+     * asks for a version bump when they change. Each path is a file or folder that exists, with no leading `/`, no `..`
+     * segment and no glob character, and no other game may own or declare it.
+     *
+     * @return list<string>
+     */
+    public function versionedPaths(): array;
+
+    /**
      * The absolute path of the game's routes file, if it has one.
      */
     public function routesFile(): ?string;

@@ -31,6 +31,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
 
       - name: Setup PHP
@@ -48,6 +49,11 @@ jobs:
 
       - name: Setup Application
         run: composer setup
+
+      # HEAD^1 of the pull_request merge ref is the base tip the merge was built on.
+      - name: Check game versions
+        if: github.event_name == 'pull_request'
+        run: php artisan games:check-versions --base=HEAD^1
 
       - name: Run CI Checks
         run: composer ci:check

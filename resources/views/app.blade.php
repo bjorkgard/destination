@@ -59,7 +59,7 @@
         @endif
 
         @viteReactRefresh
-        {{-- A game's pages are named <slug>/pages/..., as resources/js/app.tsx resolves them. --}}
+        {{-- A game's pages are named <slug>/pages/...; resources/js/app.tsx resolves them and leaves out the platform layout by the same pattern. --}}
         @vite(['resources/css/app.css', 'resources/js/app.tsx', preg_match('#^[a-z0-9-]+/pages/#', $page['component']) ? "resources/js/games/{$page['component']}.tsx" : "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
             <title>{{ config('app.name', 'Game Room') }}</title>

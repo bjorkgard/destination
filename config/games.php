@@ -16,12 +16,24 @@ return [
     |
     | Platform files may still import Destination Göteborg only through
     | the provisional allowlist in tests/Feature/Games/ModuleBoundaryTest.php.
-    | The adding-a-game guide lands in T10.
+    | To add or change a game, follow docs/adding-a-game.md.
     |
     */
 
     'manifests' => [
         DestinationGoteborg::class,
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Repository Path
+    |--------------------------------------------------------------------------
+    |
+    | The git repository that `php artisan games:check-versions` reads. It is
+    | the application itself; tests point it at a temporary repository.
+    |
+    */
+
+    'repository_path' => base_path(),
 
 ];

@@ -82,6 +82,11 @@ class CounterGame implements GameManifest
         return [];
     }
 
+    public function versionedPaths(): array
+    {
+        return [];
+    }
+
     public function routesFile(): ?string
     {
         return null;
