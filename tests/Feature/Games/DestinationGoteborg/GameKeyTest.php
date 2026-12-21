@@ -75,7 +75,7 @@ it('answers a flight or match of another game exactly like an unknown one, even 
     $game = otherGameMatch('counter-game', GameStatus::Playing, $this->guestHash('Anna'));
     $game->seats[0]->update(['user_id' => $player->id]);
     $flight = SharedFlight::factory()->for($game->seats[0], 'seat')->create();
-    $address = fn (string $token, string $id) => str_replace(['TOKEN', 'ID'], [$token, $id], $path);
+    $address = fn (string $token, string $id) => strtr($path, ['TOKEN' => $token, 'ID' => $id]);
     [$unknownToken, $unknownId] = [str_repeat('a', 22), Str::uuid7()->toString()];
     $ask = fn (string $uri) => $this->actingAs($player)
         ->{strtolower($method)}($uri, headers: ['Accept' => $accept, 'Accept-Language' => 'sv'])->assertNotFound();
