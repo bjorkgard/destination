@@ -2,6 +2,18 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.0.0] - 2026-12-21
+
+### Added
+
+- **Accounts can now be administrators.** Every account is either a player or an administrator, and all existing accounts are players. There are no administrator pages yet, so nothing looks different on the site.
+- **The operator chooses the administrators from the server.** `php artisan users:make-admin <email>` appoints an account and refuses one whose email is not verified. Add `--revoke` to make the account a player again and see which administrators remain.
+
+### For operators
+
+- Run the database migration before the new code takes visitors. Until it has run, nobody can register.
+- Only appoint an account you registered yourself. Someone who created the account first could still be signed in to it.
+
 ## [0.4.0.0] - 2026-12-19
 
 ### Changed
