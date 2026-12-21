@@ -444,7 +444,7 @@ class CheckGameVersions extends Command
     }
 
     /**
-     * Whether the top section has a line that is neither blank nor a heading.
+     * Whether the top section has a line that is neither blank nor a Markdown heading (`#` to `######`, then a space or the line end).
      */
     private function hasNotes(string $contents): bool
     {
@@ -455,7 +455,7 @@ class CheckGameVersions extends Command
                 return false;
             }
 
-            if (trim($line) !== '' && ! str_starts_with(ltrim($line), '#')) {
+            if (trim($line) !== '' && ! preg_match('/\A {0,3}#{1,6}(?:[ \t]|\z)/', $line)) {
                 return true;
             }
         }

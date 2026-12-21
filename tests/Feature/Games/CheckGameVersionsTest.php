@@ -308,6 +308,16 @@ describe('triggers and bumps', function () {
             .'app/Games/Alpha/CHANGELOG.md has no notes (base 1.1.0, head 1.2.0). Fix: add release notes. '.GUIDE_LINK."\n"]);
     });
 
+    it('counts a note that starts with # as a note', function () {
+        moduleRepo();
+        put(['app/Games/Alpha/Rules.php' => "<?php // changed\n", 'app/Games/Alpha/CHANGELOG.md' => Str::replaceFirst(
+            "### Added\n\n", "### Fixed\n\n#123 fixed\n\n", withEmptyTop(changelog('1.1.0', '1.0.0'), '1.2.0'),
+        )]);
+        commit();
+
+        expect(checkVersions())->toBe(['exit' => 0, 'stdout' => "Alpha: changelog 1.1.0 -> 1.2.0 ok\n", 'stderr' => '']);
+    });
+
     it('fails a malformed base heading, naming the base ref', function () {
         moduleRepo(changelog('Unreleased', '1.1.0'));
         $mergeBase = git(repo(), 'rev-parse', 'HEAD');
