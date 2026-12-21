@@ -106,6 +106,7 @@ export function createShellRequests(
             }
         },
         clearFailed: () => set({ failed: null }),
+        release: () => set({ pending: null }),
     };
 }
 
@@ -130,6 +131,19 @@ export function ShellRequestsProvider({
     );
 
     useEffect(() => router.on('success', shell.clearFailed), [shell]);
+
+    // Back can restore this page from the browser's cache while a language switch still held it busy.
+    useEffect(() => {
+        const restored = (event: PageTransitionEvent) => {
+            if (event.persisted) {
+                shell.release();
+            }
+        };
+
+        window.addEventListener('pageshow', restored);
+
+        return () => window.removeEventListener('pageshow', restored);
+    }, [shell]);
 
     return createElement(
         ShellRequestsContext,

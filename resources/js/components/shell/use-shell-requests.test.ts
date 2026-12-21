@@ -231,3 +231,16 @@ it('keeps the status line in the page, empty, until something fails', () => {
 
     expect(markup).toMatch(/^<p role="status"[^>]*><\/p>$/);
 });
+
+it('lets go of a language switch when Back restores the page from cache', () => {
+    const shell = requests();
+
+    shell.switchLanguage('en');
+    shell.release();
+
+    expect(shell.getState()).toEqual({ pending: null, failed: null });
+
+    shell.logOut();
+
+    expect(sent).toHaveLength(2);
+});
