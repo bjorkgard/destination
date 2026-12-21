@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\Avatar;
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -37,6 +38,16 @@ class UserFactory extends Factory
             'handle' => fake()->unique()->regexify('[a-z]{3,8}-[0-9]{2}'),
             'avatar' => fake()->randomElement(Avatar::cases()),
         ];
+    }
+
+    /**
+     * Indicate that the user is an administrator.
+     */
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => Role::Admin,
+        ]);
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Avatar;
+use App\Enums\Role;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -38,6 +39,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property bool $profile_is_public
  * @property CarbonImmutable|null $handle_changed_at When the handle was last changed. Null while it is the first one.
  * @property string|null $locale The language the player chose, "sv" or "en". Null until they choose.
+ * @property Role $role Not fillable: only users:make-admin changes it.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, GameSeat> $seats
@@ -59,6 +61,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      */
     protected $attributes = [
         'profile_is_public' => false,
+        'role' => 'player',
     ];
 
     /**
@@ -112,6 +115,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'profile_is_public' => 'boolean',
             'handle_changed_at' => 'datetime',
             'avatar' => Avatar::class,
+            'role' => Role::class,
         ];
     }
 

@@ -6,6 +6,7 @@ export type User = {
     handle: string | null;
     avatar: string | null;
     profile_is_public: boolean;
+    role: 'player' | 'admin';
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
     created_at: string;
