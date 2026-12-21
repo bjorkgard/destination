@@ -535,10 +535,12 @@ describe('registry configuration', function () {
             .'AppServiceProvider.php:26, SimulateGames.php:38). '.GUIDE_LINK."\n"]);
     })->with([
         'missing on HEAD' => ['resources/maps/missing.json', 'does not exist on HEAD'],
-        'with ..' => ['resources/../maps/a.json', 'is not a repo-relative path: no leading or trailing /, no . or .. segment, no glob character'],
-        'absolute' => ['/resources/maps/a.json', 'is not a repo-relative path: no leading or trailing /, no . or .. segment, no glob character'],
-        'glob' => ['resources/maps/*.json', 'is not a repo-relative path: no leading or trailing /, no . or .. segment, no glob character'],
-        'empty' => ['', 'is not a repo-relative path: no leading or trailing /, no . or .. segment, no glob character'],
+        'with ..' => ['resources/../maps/a.json', 'is not a repo-relative path: no leading or trailing /, no . or .. segment, no glob character or backslash'],
+        'absolute' => ['/resources/maps/a.json', 'is not a repo-relative path: no leading or trailing /, no . or .. segment, no glob character or backslash'],
+        'glob' => ['resources/maps/*.json', 'is not a repo-relative path: no leading or trailing /, no . or .. segment, no glob character or backslash'],
+        'empty' => ['', 'is not a repo-relative path: no leading or trailing /, no . or .. segment, no glob character or backslash'],
+        'backslash' => ['resources\\maps\\a.json', 'is not a repo-relative path: no leading or trailing /, no . or .. segment, no glob character or backslash'],
+        'Windows absolute' => ['C:\\repo\\resources\\maps\\a.json', 'is not a repo-relative path: no leading or trailing /, no . or .. segment, no glob character or backslash'],
     ]);
 });
 

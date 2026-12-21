@@ -179,9 +179,9 @@ class CheckGameVersions extends Command
 
         foreach ($games as $game) {
             foreach ($game['paths'] as $path) {
-                $isPlain = array_intersect(explode('/', $path), ['', '.', '..']) === [] && strpbrk($path, '*?[') === false;
+                $isPlain = array_intersect(explode('/', $path), ['', '.', '..']) === [] && strpbrk($path, '*?[\\') === false;
                 $problem = match (true) {
-                    ! $isPlain => 'is not a repo-relative path: no leading or trailing /, no . or .. segment, no glob character',
+                    ! $isPlain => 'is not a repo-relative path: no leading or trailing /, no . or .. segment, no glob character or backslash',
                     ! $this->exists($this->headId, $path) => 'does not exist on HEAD',
                     default => null,
                 };
