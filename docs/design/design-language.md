@@ -76,7 +76,14 @@ Brass is rare. There is one brass turn marker for each player the table is waiti
     - Numbers on shaded cards stay readable (4.80). Shaded routes fall to between 2.0 and 3.3 against the board. This is a named exception to the contrast rule, in section 17: it lasts only while the player is choosing, and one tap outside ends it. With `prefers-contrast: more` the shade is 0.25.
     - It uses `light` (section 8). With reduced motion it switches at once.
     - The shade lifts as soon as there is no choice left: done, cancelled, no longer legal, not confirmed, or time up. A refused move that is still legal keeps its choice and its shade, and the slip says why.
-- **How the lamp is built.** The rule is the result: the centre, the reach and the strengths below, on every surface, with no unshaded edge wherever the lamp stands. The method belongs to T15. A single gradient that is moved and scaled does not work: scaling changes its reach, and a smaller one no longer covers the surface. A method that does work is one full layer per surface for the old place and one for the new, faded over each other with `opacity`. While they change, for at most the time of `light`, both pools may be seen faintly; that is the only exception to one pool. T15 starts with this on a mid-range phone, before any component, because the whole idea rests on it. The layers never intercept pointer events and are hidden from screen readers.
+- **How the lamp is built.** The rule is the result: the centre, the reach and the strengths below, on every surface, with no unshaded edge wherever the lamp stands. The code is `components/table/lamp.tsx`, tried on a phone in T15.
+    - **Two full layers for each surface**, one for the old place and one for the new, each as large as the surface. The new one fades in with `opacity` while the old one fades out, over the time of `light`. Both pools may be seen faintly meanwhile; that is the only exception to one pool. A single gradient that is moved and scaled does not work: scaling changes its reach, and a smaller one no longer covers the surface.
+    - **Shade and light are two parts**, `LampShade` and `LampLight`, and each has its own two layers. A board draws other things between them. All parts on all surfaces of a table follow one state, so they change together.
+    - **The shade's gradient ends in its full colour**, and the last colour of a gradient goes on for ever. That is why no edge is left unshaded, also on a surface that the pool does not reach.
+    - **An interruption.** The script reads how visible both layers really are. The one that is seen most becomes the old place. The other fades out for 60 ms, takes the new target while nobody can see it, and fades in. If the new target is the one the kept layer already stands on, that layer comes back from where it is.
+    - **The fades are made from script**, with `element.animate()` from the opacity that was read. A CSS transition keeps its old pace when it is interrupted late, and turns back in a single frame when it is interrupted early.
+    - With reduced motion the script makes no fade, and the lamp switches at once. The layers never intercept pointer events and are hidden from screen readers.
+    - **The place is measured, not given.** An object carries `data-lamp="hand"` on a wrapper that never lifts or turns, and the outermost `TableSurface` finds it. It measures again when something scrolls, changes size, or is added or removed, at most once per frame. The surfaces inside it draw the same place from their own corner.
 - What the lamp points at is decided by one small function that takes the state and returns a target. It is separate from the drawing, so the order above and the table below can be tested without a browser.
 - When several things happen at once, the lamp goes straight to the last target. It never visits the seats in between, and a new target ends the old movement.
 - Light is never the only signal. Every seat the table waits for also has the brass turn marker and a text: "Your turn", "Anna's turn" or "3 players are choosing".
@@ -223,6 +230,8 @@ Computed with the WCAG 2.2 formula from the hex values above.
 | `key` on seat colour 0 / 1 / 2 / 3 / 4                               | 16.38 / 12.34 / 12.86 / 11.27 / 13.99 | same                               | 4.5     |
 | Seat colour 0 / 1 / 2 / 3 / 4 on `felt`                              | 7.81 / 5.88 / 6.13 / 5.37 / 6.67      | 11.99 / 9.04 / 9.42 / 8.25 / 10.25 | 3       |
 
+A mark on a piece or token that `shade-down` covers is a shape and not text, so there it needs 3 (WCAG 1.4.11) instead of 4.5.
+
 Objects with one colour in both appearances cannot reach 3:1 against every surface: enamel blue and red against dark surfaces, brass against pale ones. They are handled by construction, not by a new colour. Enamel always has its inner line (white, or `key` on white enamel), and brass always has its `key` outline.
 
 ### Focus
@@ -273,13 +282,13 @@ A corner belongs to its object. There is no general corner radius.
 
 Height is how far an object is from the table. An object has exactly one height at a time.
 
-| Height            | Objects at rest                | Rises to                                        |
-| ----------------- | ------------------------------ | ----------------------------------------------- |
-| 0 Printed         | Text, map, felt, printed track |                                                 |
-| 1 Resting         | Sheet, card, button, token     | Card: 2 on hover, focus or selection            |
-| 2 Raised          | Piece, die, box                | Box and die: 3 on hover, focus or while rolling |
-| 3 Held            | A card or piece that is moving |                                                 |
-| 4 Above the table | Dialog, menu, toast            |                                                 |
+| Height            | Objects at rest                | Rises to                                                  |
+| ----------------- | ------------------------------ | --------------------------------------------------------- |
+| 0 Printed         | Text, map, felt, printed track |                                                           |
+| 1 Resting         | Sheet, card, button, token     | Card: 2 on hover, focus or selection, if it can be picked |
+| 2 Raised          | Piece, die, box                | Box and die: 3 on hover, focus or while rolling           |
+| 3 Held            | A card or piece that is moving |                                                           |
+| 4 Above the table | Dialog, menu, toast            |                                                           |
 
 The shadow tokens are `shadow-rest`, `shadow-raised`, `shadow-held` and `shadow-above` for heights 1 to 4.
 
@@ -296,7 +305,7 @@ An object touching the table has a tight contact shadow straight under it and a 
 - Smallest width 360 px. Touch targets are at least 44 × 44 px.
 - Sizes: button and field 48 px high, small button 44 px. Card 5:7, 64 to 160 px wide (44 px in the compact form on a phone), and at least 96 px wide where its art should be seen. Die 56 px. Token and seat marker 32 px, 24 px on a board. Piece length follows its slot, at least 10 px wide on a phone.
 - A card in a fanned hand is known by the strip that shows: number or symbol in its top left corner, and the count badge on that same corner. Nothing the player needs is printed only on the right side or the bottom.
-- The corner holds, from the left: count, number or symbol, colour. The check mark for a picked card stands in the opposite corner. When a card rises, its neighbours move apart, so that it never covers their corner.
+- The corner holds, from the left: count, number or symbol, colour. On a card the symbol is printed on card stock, and its colour is a dot beside it, because a symbol in the colour itself falls below 3 when shaded. The check mark for a picked card stands in the opposite corner. When a card rises, its neighbours move apart, so that it never covers their corner.
 - Cards may be turned up to 9 degrees. Sheets, buttons and anything with a form are never turned.
 
 ```
@@ -424,18 +433,18 @@ Screen readers hear what the game already announces today, including its choice 
 
 The components of T15. Every state differs by more than colour.
 
-| Primitive       | Material and colour                                                                                                 | Corner, height     | States                                                                   | Motion                        |
-| --------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------ | ----------------------------- |
-| `TableSurface`  | Wood, `table`. Holds the lamp                                                                                       | None, 0            | Day, evening, plain (settings: lamp but no texture; admin: neither)      | `light`                       |
-| `PaperPanel`    | Sheet, `sheet`                                                                                                      | 3 px, 1            | Resting, open topic (the lamp is on the table behind it)                 | `move` when it opens          |
-| `TactileButton` | Enamel: blue, white or red                                                                                          | 10 px, 1           | See below                                                                | `press`                       |
-| `Card`          | `card-stock` with `key` print                                                                                       | 7%, 1              | See below                                                                | `lift`, `move`, `settle`      |
-| `Piece`         | Painted wood in the seat's colour and pattern                                                                       | 4 px, 2            | Placed, just placed, last move (the mark of section 4)                   | `settle`                      |
-| `Die`           | `ivory` with `key` pips                                                                                             | 18%, 2             | Resting, rolling, result (pips, and the number as text)                  | At most 900 ms, then `settle` |
-| `Token`         | White enamel with `key` symbol. Brass if earned                                                                     | Round, 1           | Resting, selected (the mark of section 4), spent (outline only, no fill) | `settle`                      |
-| `ScoreTrack`    | Printed on what it lies on, with the line and text colour of that surface (section 4). Seat markers in painted wood | 4 px, 0. Markers 2 | At rest, moving, shared space (markers fan out so each shape shows)      | `move`                        |
+| Primitive       | Material and colour                                                                                                                | Corner, height     | States                                                                                                                                                  | Motion                                                                    |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `TableSurface`  | Wood, `table`. Holds the lamp                                                                                                      | None, 0            | Day, evening, plain (settings: lamp but no texture; admin: neither)                                                                                     | `light`                                                                   |
+| `PaperPanel`    | Sheet, `sheet`                                                                                                                     | 3 px, 1            | Resting, open topic (the lamp is on the table behind it)                                                                                                | Fades in and slides up 16 px in the time of `move`, by its own transition |
+| `TactileButton` | Enamel: blue, white or red                                                                                                         | 10 px, 1           | See below                                                                                                                                               | `press`                                                                   |
+| `PlayingCard`   | `card-stock` with `key` print                                                                                                      | 7%, 1              | See below                                                                                                                                               | `lift`, `move`, `settle`                                                  |
+| `Piece`         | Painted wood in the seat's colour and pattern                                                                                      | 4 px, 2            | Placed, just placed, last move (the mark of section 4)                                                                                                  | `settle`                                                                  |
+| `Die`           | `ivory` with `key` pips                                                                                                            | 18%, 2             | Resting, rolling, result (pips, and the number as text), cannot be rolled now (does not rise, keeps the focus, and the reason stands in text beside it) | At most 900 ms, then `settle`                                             |
+| `Token`         | White enamel with `key` symbol. Brass if earned, then `shade-down` at 85% so that the symbol keeps 3.06                            | Round, 1           | Resting, selected (the mark of section 4), spent (outline only, no fill)                                                                                | `settle`                                                                  |
+| `ScoreTrack`    | Printed on felt or a sheet, never on wood, with the line and text colour of that surface (section 4). Seat markers in painted wood | 4 px, 0. Markers 2 | At rest, moving, shared space (markers fan out so each shape shows)                                                                                     | `move`                                                                    |
 
-Effect helpers in T15: `settle`, `lift` and `glow`. **Glow is lamp light on one object**: the evening lamp colour, spread 24 px around it, for at most one `moment`. It is not a permanent state.
+Effect helpers in `resources/js/lib/motion.ts`: `lift` (rises), `move` (travels), `settle` (lands), `turn` (a card turns over), `roll` (a die rolls) and `glow`. **Glow is lamp light on one object**: the evening lamp colour, spread 24 px around it, for at most one `moment`. It is not a permanent state. With reduced motion glow shows nothing.
 
 **`TactileButton`**
 
@@ -448,17 +457,17 @@ Effect helpers in T15: `settle`, `lift` and `glow`. **Glow is lamp light on one 
 | Busy     | Keeps its size and label, adds a spinner before the label, ignores presses                                  |
 | Disabled | Flat, no shadow or inner line, `ink-soft` text on a `sheet-soft` plate. The reason stands in text beside it |
 
-**`Card`**
+**`PlayingCard`**
 
-| State          | Looks like                                                                                                 |
-| -------------- | ---------------------------------------------------------------------------------------------------------- |
-| Resting        | `shadow-rest`                                                                                              |
-| Can be played  | A 2 px `enamel` line just inside the card edge, on the card stock, and named as playable to screen readers |
-| Hover or focus | Rises 18 px (height 2) with `lift`. On touch there is no lift before the tap                               |
-| Selected       | Stays raised, with a check mark in the corner                                                              |
-| Not playable   | Stays on the table and stays readable. Never faded below the contrast limits                               |
-| Face down      | The game's card back                                                                                       |
-| Turning over   | 320 ms around the vertical axis. A fade with reduced motion                                                |
+| State          | Looks like                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| Resting        | `shadow-rest`                                                                                                |
+| Can be played  | A 2 px `enamel` line just inside the card edge, on the card stock, and named as playable to screen readers   |
+| Hover or focus | Rises 18 px (height 2) with `lift`, when it can be picked. On touch there is no lift before the tap          |
+| Selected       | Stays raised, with a check mark in the corner                                                                |
+| Not playable   | Stays on the table and stays readable. Never faded below the contrast limits. Never rises, not even on focus |
+| Face down      | The game's card back                                                                                         |
+| Turning over   | 320 ms around the vertical axis. A fade with reduced motion                                                  |
 
 **Choices**
 
@@ -647,6 +656,7 @@ For T15. Names are Tailwind 4 theme names; `:root` holds day and `.dark` holds e
     --shade-strength: 0.2;
 
     /* The lamp, section 3. A game with its own board sets the two felt values on its wrapper. */
+    --lamp-light: 255 196 120;
     --lamp-wood: rgb(255 255 255 / 0.15);
     --lamp-wood-shade: rgb(30 20 10 / 0.28);
     --lamp-felt: rgb(255 255 255 / 0.06);
@@ -664,9 +674,9 @@ For T15. Names are Tailwind 4 theme names; `:root` holds day and `.dark` holds e
     --shade: 0 0 0;
     --shade-strength: 0.42;
 
-    --lamp-wood: rgb(255 196 120 / 0.25);
+    --lamp-wood: rgb(var(--lamp-light) / 0.25);
     --lamp-wood-shade: rgb(4 9 14 / 0.55);
-    --lamp-felt: rgb(255 196 120 / 0.2);
+    --lamp-felt: rgb(var(--lamp-light) / 0.2);
     --lamp-felt-shade: rgb(4 9 14 / 0.55);
 }
 ```
@@ -727,14 +737,14 @@ The existing `components/ui` components keep working because their variables poi
 - **The `.game` scope** in `app.css` holds today's look, and must look the same after T15. It takes three things from the page today, so T15 sets them on `.game` itself: `font-family: 'Instrument Sans'` (the property; setting only `--font-sans` changes nothing, because children inherit the ready family from `body`), `--radius-lg/md/sm` at 10, 8 and 6 px, and today's focus ring. Menus and dialogs that open outside `.game` get the new look early, which is fine. Check with pictures before and after of the game, room, profile, shared flight and landing page.
 - Much more than the game screen uses `.game`: the landing page, room and join pages, creating a game, the public profile, shared flights, legal pages, the site password page and some dialogs. Each task that redesigns a page takes `.game` off it. The scope and Instrument Sans go when a search finds no use left, normally in T33. Until then the game board needs that font, because its station names and badges were placed by hand around it. Both fonts load in the meantime, a temporary exception to the limit in section 14. Instrument Sans gets `preload: false`, so that it does not compete with the landing page's picture.
 - Today only `.game` switches motion off for `prefers-reduced-motion`, by removing every animation and transition. T15 makes a rule for the whole platform that removes movement but keeps the short fade and the busy sign of section 8. `.game` keeps its own rule while it exists.
-- `components/ui/card.tsx` is a sheet in this language, not a card. The T15 `Card` is the object a player picks up. Never use one for the other.
+- `components/ui/card.tsx` is a sheet in this language, not a card. The T15 `PlayingCard` is the object a player picks up. Never use one for the other.
 - Between T15 and T24 the pages not yet redesigned get the new colours and font on the old layouts. That is expected and must stay usable.
 
 ## 14. Speed
 
 - The first paint uses flat colours and text only. Textures, stills and 3D arrive after it and never move the layout.
 - Textures on one page: at most 100 KB. The font: at most 4 files, Latin subset, `font-display: swap`.
-- T15 adds a contrast test that reads the colours from `app.css` and from each game's CSS file, and checks every pair in section 4. It checks four situations one by one, each built in the order of section 3: no lamp, the lit centre, the shaded edge, and the lamp down. It never mixes light and shade from different places into one colour, because that hides failures. It fails when a token is missing. It is a **Pest** test: `composer ci:check` does not run the JavaScript tests, so one written there would never stop anything.
+- T15 adds a contrast test that reads the colours from `app.css` and from each game's CSS file, and checks every pair in section 4. It checks four situations one by one, each built in the order of section 3: no lamp, the lit centre, the shaded edge, and the lamp down. It never mixes light and shade from different places into one colour, because that hides failures. It fails when a token is missing. It is a **Pest** test: `composer ci:check` also runs the JavaScript tests, but the contrast test stays in Pest, where it runs with the rest of the PHP suite.
 - A game screen is accepted when it passes the squint test with the most players the game allows, a full hand and something picked, at 360 x 640, 390 x 844, a phone on its side and 1440 x 900, in day and evening, and when a whole turn has been played with the keyboard.
 - At most one `backdrop-filter` on a screen, and none in a game.
 - A game stays at 60 frames a second on a mid-range phone while a card is drawn and while the lamp comes down.
