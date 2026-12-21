@@ -55,6 +55,11 @@ Route::get('integritet', '\\'.RedirectController::class)->defaults('destination'
 Route::get('villkor', '\\'.RedirectController::class)->defaults('destination', '/terms')->defaults('status', 301);
 Route::get('kallor', '\\'.RedirectController::class)->defaults('destination', '/credits')->defaults('status', 301);
 
+// The preview of the table and its parts, for those who build it. No page links to it.
+if (app()->environment('local', 'testing')) {
+    Route::get('dev/table', fn () => Inertia::render('dev/table'))->name('dev.table');
+}
+
 // Each game's own routes, from its manifest.
 app(GameRegistry::class)->registerRoutes();
 

@@ -1,5 +1,10 @@
+@php
+    $appearance ??= 'system';
+    $pageAppearance = $page['props']['pageAppearance'] ?? null;
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'system') == 'dark'])>
+{{-- Evening or day is decided here, in the script below and in resources/js/hooks/use-appearance.tsx, by the same rule. --}}
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => $pageAppearance === 'dark' || $appearance === 'dark' || ($appearance === 'system' && $pageAppearance !== null)])>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,29 +25,38 @@
         @endisset
         @endisset
 
-        {{-- Inline script to detect system dark mode preference and apply it immediately --}}
+        {{-- Before the first paint: the choice stored in the browser wins over the cookie, which can expire alone. --}}
         <script>
             (function() {
-                const appearance = '{{ $appearance ?? "system" }}';
+                const pageAppearance = '{{ $pageAppearance }}';
+                let appearance = '{{ $appearance }}';
 
-                if (appearance === 'system') {
-                    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                try {
+                    const stored = localStorage.getItem('appearance');
 
-                    if (prefersDark) {
-                        document.documentElement.classList.add('dark');
+                    if (['light', 'dark', 'system'].includes(stored)) {
+                        appearance = stored;
                     }
+                } catch {
+                    // The browser refuses storage, so the cookie decides.
                 }
+
+                const isDark = pageAppearance === 'dark' || appearance === 'dark'
+                    || (appearance === 'system' && (pageAppearance !== '' || window.matchMedia('(prefers-color-scheme: dark)').matches));
+
+                document.documentElement.classList.toggle('dark', isDark);
+                document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
             })();
         </script>
 
-        {{-- Inline style to set the HTML background color based on our theme in app.css --}}
+        {{-- The page background before the CSS loads: --room of app.css, in day and evening. --}}
         <style>
             html {
-                background-color: oklch(1 0 0);
+                background-color: #d5dee2;
             }
 
             html.dark {
-                background-color: oklch(0.145 0 0);
+                background-color: #0f1b26;
             }
         </style>
 

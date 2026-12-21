@@ -19,6 +19,8 @@ how to change and release a game. The rules behind it are in `.ai/rules/game-mod
 10. Commit everything, then run `games:sync`, `games:sync --check`, `games:check-versions` and the tests.
 11. Run `npm run dev` and open the first page.
 
+For the table, cards, pieces and buttons on that page, see "Building with the table primitives" in `.ai/rules/design-quality.md` and the preview at `/dev/table`.
+
 **Gotchas**
 
 - The description never goes in `lang/sv.json`: that file is sent to every visitor who reads Swedish, so it would

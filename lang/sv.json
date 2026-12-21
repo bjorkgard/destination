@@ -148,6 +148,12 @@
     "Pay with": "Betala med",
     "Claim for :count point|Claim for :count points": "Ta för :count poäng|Ta för :count poäng",
     "Choosing": "Väljer",
+    "Can be played": "Kan spelas",
+    "Selected": "Vald",
+    "Last move": "Senaste draget",
+    "Earned": "Intjänad",
+    "Spent": "Förbrukad",
+    "Face-down card": "Kort med baksidan upp",
     ":count card|:count cards": ":count kort|:count kort",
     ":count trip|:count trips": ":count resa|:count resor",
     "Left. Bot is playing": "Lämnade. Datorn spelar",
@@ -634,5 +640,8 @@
     "Terms": "Villkor",
     "Credits": "Källor",
     "About Game Room": "Om Game Room",
-    "By creating an account, you accept the terms and the privacy notice.": "Genom att skapa ett konto godkänner du villkoren och integritetspolicyn."
+    "By creating an account, you accept the terms and the privacy notice.": "Genom att skapa ett konto godkänner du villkoren och integritetspolicyn.",
+    "Roll the die": "Kasta tärningen",
+    "The die is not rolled": "Tärningen är inte kastad",
+    "The die shows :number": "Tärningen visar :number"
 }

@@ -19,4 +19,12 @@ Players only come back to a game that looks and feels good. Visual quality is a 
 
 In [`docs/design/design-language.md`](../../docs/design/design-language.md): the idea, materials, light, colour, type, shape, layout, motion, primitives, mood per page and the tokens. Read it before you design or build anything a player sees. Section 16 says which sections each task needs, and section 12 what a game may change.
 
-Until T15 has put the tokens in `resources/css/app.css`, existing pages keep their present look.
+## Building with the table primitives
+
+The shared objects are in `resources/js/components/table/`: `TableSurface`, `PaperPanel`, `TactileButton`, `PlayingCard`, `Piece`, `Die`, `Token` and `ScoreTrack`. The tokens are in `resources/css/app.css`. New table and game pages use them, and `TactileButton` for buttons. Pages in `components/ui` keep `ui/button` until their own task (T16, T23, T24), and say so in one comment in the file.
+
+To see them on a page:
+
+1. `composer setup`
+2. `composer dev`
+3. Open `/dev/table` (local and testing only).

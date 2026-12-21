@@ -51,7 +51,7 @@ export default function AttachGames({ games }: { games: GuestGame[] }) {
                                 {games.map((game) => (
                                     <label
                                         key={game.id}
-                                        className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-input p-3 text-sm has-checked:border-game-blue has-checked:bg-game-tint/40 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+                                        className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-input p-3 text-sm has-checked:border-game-blue has-checked:bg-game-tint/40 has-focus-visible:focus-table"
                                     >
                                         <input
                                             type="checkbox"

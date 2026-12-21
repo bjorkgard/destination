@@ -1,0 +1,153 @@
+/** How long the fade is that replaces a turn with reduced motion, in milliseconds. */
+const REDUCED_FADE = 120;
+
+/** How long a die rolls before it lands, in milliseconds. At most 900. */
+const ROLL_TIME = 800;
+
+/** How far a thing rises above the table, and how high it falls from, as a translate. */
+export const RAISED = '0 -18px';
+
+/** A thing on the table rises to where it now stands, from where it was. */
+export function lift(element: Element, from: Keyframe): void {
+    moveFrom(element, from, '--time-lift', 'ease-out');
+}
+
+/** A thing travels to where it now stands, from where it was. */
+export function move(element: Element, from: Keyframe): void {
+    moveFrom(element, from, '--time-move', 'ease-in-out');
+}
+
+/** A thing lands where it now stands, from where it was, with one small bounce. */
+export function settle(element: Element, from: Keyframe): void {
+    moveFrom(
+        element,
+        from,
+        '--time-settle',
+        token(element, '--ease-settle').trim(),
+    );
+}
+
+/**
+ * Turns a card over around its vertical axis: one side comes as the other leaves. Both need a hidden backface.
+ * The answer ends when the side that leaves can be taken away.
+ */
+export function turn(entering: Element, leaving: Element): Animation {
+    finishOld(entering);
+    finishOld(leaving);
+
+    if (isMotionReduced()) {
+        return leaving.animate(
+            { opacity: [1, 0] },
+            { duration: REDUCED_FADE, fill: 'forwards' },
+        );
+    }
+
+    const options = {
+        duration: milliseconds(entering, '--time-move'),
+        easing: 'ease-in-out',
+        fill: 'forwards',
+    } as const;
+
+    entering.animate(
+        { transform: [rotated(-180), rotated(0)] },
+        { ...options, fill: 'none' },
+    );
+
+    return leaving.animate({ transform: [rotated(0), rotated(180)] }, options);
+}
+
+/** Turns a die over and over until it stands as it now does. Null when it does not roll, with reduced motion. */
+export function roll(
+    element: Element,
+    from: string,
+    to: string,
+): Animation | null {
+    finishOld(element);
+
+    return isMotionReduced()
+        ? null
+        : element.animate(
+              { transform: [from, to] },
+              {
+                  duration: ROLL_TIME,
+                  easing: 'cubic-bezier(0.2, 0.6, 0.35, 1)',
+              },
+          );
+}
+
+/**
+ * Lamp light around one object, for one moment. The object is positioned and has its own corner, which the light
+ * follows. An SVG, such as a Piece, cannot hold the light: give it to an element around it. With reduced motion there is
+ * none, so it is never the only message. Provisional until a real page uses it.
+ */
+export function glow(element: Element): void {
+    // It may have left the page before its moment came.
+    if (!element.isConnected) {
+        return;
+    }
+
+    element.querySelector(':scope > [data-glow]')?.remove();
+
+    if (isMotionReduced()) {
+        return;
+    }
+
+    const light = document.createElement('span');
+
+    light.dataset.glow = '';
+    // The lamp of the evening, also in the day, where the lamp is white and would not show.
+    light.className =
+        'pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_0_24px_rgb(var(--lamp-light))]';
+    element.append(light);
+
+    light.animate(
+        { opacity: [0, 1, 0] },
+        {
+            duration: milliseconds(element, '--time-moment'),
+            easing: 'ease-in-out',
+        },
+    ).onfinish = () => light.remove();
+}
+
+function moveFrom(
+    element: Element,
+    from: Keyframe,
+    time: string,
+    easing: string,
+): void {
+    finishOld(element);
+
+    if (!isMotionReduced()) {
+        element.animate([{ ...from, offset: 0 }], {
+            duration: milliseconds(element, time),
+            easing,
+        });
+    }
+}
+
+/** A new action never waits for the old movement. */
+function finishOld(element: Element): void {
+    for (const animation of element.getAnimations()) {
+        animation.finish();
+    }
+}
+
+/** CSS cannot stop what script moves, so every movement asks for itself. */
+function isMotionReduced(): boolean {
+    return matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function rotated(degrees: number): string {
+    return `perspective(600px) rotateY(${degrees}deg)`;
+}
+
+function token(element: Element, name: string): string {
+    return getComputedStyle(element).getPropertyValue(name);
+}
+
+/** The build may write 700ms as .7s. */
+function milliseconds(element: Element, name: string): number {
+    const time = token(element, name).trim();
+
+    return parseFloat(time) * (time.endsWith('ms') ? 1 : 1000);
+}
