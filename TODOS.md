@@ -97,14 +97,15 @@ Design record: `docs/designs/game-room-platform.md`.
     - Moved from T08: game descriptions must not reach users who cannot see the game. `HandleInertiaRequests` shares the whole locale dictionary, so serve catalog descriptions from a server-only or allowlisted translation source. A broken or missing manifest must never cause beta text to be sent.
     - The lobby list is tested through `BoardGame::visibleTo()`, since the lobby comes with T20. T20 also looks up the Swedish descriptions in `lang/sv/games.php`, with the manifest's English as fallback.
     - Deploy: the owner adds `games:sync --check` after `games:sync` once, and checks that the script stops at a failed command and that the Reverb keys are set. The full order and the accepted limits are in `docs/adding-a-game.md`.
-- [ ] **T13 Admin: users and beta access** [#14](https://github.com/bjorkgard/destination/issues/14)
+- [x] **T13 Admin: users and beta access** [#14](https://github.com/bjorkgard/destination/issues/14)
       Blocked by: T11, T12, T16.
     - `/admin/users`: paginated, searchable list (handle, email, created, games played, role, beta access).
     - A checkbox per user ticks or unticks beta access with an optimistic update.
     - Only admins reach it (403 for others, link hidden in the menu).
     - The Admin link is a row in `menuRows` in `resources/js/components/shell/menu-rows.ts`, for admins only, at every width. The server's `admin` middleware stays the guard.
     - Tests: admin can toggle, non-admin gets 403, toggle is idempotent.
-    - Consider a way for an admin to remove a retired `board_games` row, which frees its slug (deferred from the T07 review).
+    - Not built: a way for an admin to remove a retired `board_games` row, which frees its slug (deferred from the T07 review). It waits until a game is retired.
+    - Every change of beta access is one info line in the log, with the IDs of the admin and the user and the new value.
 - [x] **T37 Decouple the platform from Destination Göteborg** [#46](https://github.com/bjorkgard/destination/issues/46)
       Blocked by: T08.
     - Platform code still assumes one game: `App\Models\Game` casts state to Destination's `GameState`, scores results and dispatches its jobs; `PlayOverdueTurns` and `CleanGames` act on every match. Route these through the game's manifest (or a game contract it returns) by `board_game_key`.
@@ -121,6 +122,7 @@ Design record: `docs/designs/game-room-platform.md`.
 - [ ] **T39 Clear a player's page data from browser history on log out** [#64](https://github.com/bjorkgard/destination/issues/64)
     - After log out, Back must not show any page data of the player who logged out. Today Inertia keeps each page's props in history state, so `/settings/profile` can show the name and email again on a shared computer.
     - Encrypt history for pages behind log in and clear it on log out. Inertia v3 offers history encryption (globally in `config/inertia.php` or per response) and clearing; check the current documentation for the exact API first.
+    - Done in T13: the admin pages ask for encrypted history, and log out and account deletion clear it, in the browser and on the next page from the server. Left: encryption of the other pages behind log in.
     - Encrypted history needs a secure context (HTTPS or localhost).
     - Tests: authenticated responses ask for encrypted history, and the log out response clears it. Checked by hand: log in, open settings, log out, press Back; no name or email appears.
     - Found in the T16 plan review; kept out of T16 because it touches every page behind log in.

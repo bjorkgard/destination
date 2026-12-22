@@ -41,8 +41,9 @@ For the table, cards, pieces and buttons on that page, see "Building with the ta
 
 - Beta is enforced on the server. A registered beta game answers 404 to everyone without beta access, so you may merge an
   unfinished game to main. Everyone with beta access can play it as soon as it is deployed. See [Beta access](#beta-access).
-- These are not in place yet: the admin page that gives beta access (T13), the catalog and lobby (T20) and stats per game
-  (T22). Until T13, beta access is a manual change of `users.has_beta_access` in the database.
+- An admin gives a user beta access, or takes it away, on `/admin/users`. The first admin is made on the server with
+  `php artisan users:make-admin <email>`.
+- These are not in place yet: the catalog and lobby (T20) and stats per game (T22).
 - Until T22, a new game stays beta. `tests/Feature/Games/ModuleBoundaryTest.php` has the test "registers at most one game
   that is not beta", and Destination Göteborg is that one.
 - A module that is not registered fails `games:check-versions` with `[module.orphan]`, on purpose. So the registration

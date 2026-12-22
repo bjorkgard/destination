@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import HandleController from '@/actions/App/Http/Controllers/Settings/HandleController';
 import { AvatarPicker, HandleField } from '@/components/handle-fields';
@@ -41,6 +41,7 @@ export default function ChooseHandle({ avatars }: { avatars: AvatarOption[] }) {
                         </Button>
                         <TextLink
                             href={logout()}
+                            onStart={() => router.clearHistory()}
                             className="mx-auto block text-sm"
                         >
                             {t('Log out')}

@@ -3,7 +3,7 @@ import { focusRing } from '@/components/game/controls';
 import { useArrival } from '@/hooks/use-arrival';
 import { cn } from '@/lib/utils';
 
-const PAGE_HEADING_ID = 'page-heading';
+export const PAGE_HEADING_ID = 'page-heading';
 
 export function focusPageHeading() {
     document.getElementById(PAGE_HEADING_ID)?.focus();

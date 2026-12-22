@@ -25,7 +25,7 @@ const { sent, order } = vi.hoisted(() => ({
 
 vi.mock('@inertiajs/react', () => ({
     router: {
-        flushAll: () => order.push('flushAll'),
+        clearHistory: () => order.push('clearHistory'),
         post: (
             url: string,
             data: unknown,
@@ -72,12 +72,12 @@ beforeEach(() => {
     reloads = 0;
 });
 
-it('clears the kept pages and the pointer lock before it sends one log out', () => {
+it('clears the history and the pointer lock before it sends one log out', () => {
     const shell = requests();
 
     shell.logOut();
 
-    expect(order).toEqual(['cleanup', 'flushAll', 'post']);
+    expect(order).toEqual(['cleanup', 'clearHistory', 'post']);
     expect(sent).toMatchObject([
         { method: 'post', url: logout.url(), data: {} },
     ]);

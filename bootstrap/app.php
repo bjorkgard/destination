@@ -23,6 +23,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Inertia\Middleware\EncryptHistory;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -60,7 +61,8 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 
-        $middleware->group('admin', ['auth', 'verified', EnsureHasHandle::class, 'can:admin']);
+        // Other people's emails: the browser keeps them encrypted in its history, and no cache keeps them at all.
+        $middleware->group('admin', ['auth', 'verified', EnsureHasHandle::class, 'can:admin', EncryptHistory::class, 'cache.headers:no_store']);
 
         // The password comes before everything that could answer, such as a login redirect or a missing room.
         $middleware->appendToPriorityList(after: ShareErrorsFromSession::class, append: RequireSitePassword::class);

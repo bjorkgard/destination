@@ -107,6 +107,36 @@ it('marks Settings current on every settings page', () => {
     ).toBe(true);
 });
 
+it('gives an admin, and nobody else, a way to the admin pages at every width', () => {
+    const admin: User = { ...anna, role: 'admin' };
+
+    expect(idsAndClasses(menuRows(admin, []))).toEqual([
+        ['player', ''],
+        ['profile', ''],
+        ['settings', ''],
+        ['admin', ''],
+        ['language', 'sm:hidden'],
+        ['separator', ''],
+        ['logout', ''],
+    ]);
+    expect(target(menuRows(admin, []), 'admin')).toBe('/admin/users');
+    expect(target(menuRows(anna, []), 'admin')).toBeUndefined();
+    expect(target(menuRows(null, []), 'admin')).toBeUndefined();
+});
+
+it('marks Admin current on every path under /admin', () => {
+    const row = menuRows({ ...anna, role: 'admin' }, []).find(
+        ({ id }) => id === 'admin',
+    );
+    const isHere = (url: string) =>
+        row?.kind === 'link' &&
+        isCurrent({ href: row.currentOn ?? row.href, match: row.match }, url);
+
+    expect(isHere('/admin/users?search=anna&page=2')).toBe(true);
+    expect(isHere('/admin/something-else')).toBe(true);
+    expect(isHere('/administration')).toBe(false);
+});
+
 it('keeps every way the old sidebar offered, apart from the footer links', () => {
     const ids = menuRows(anna, []).map((row) => row.id);
 

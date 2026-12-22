@@ -37,6 +37,13 @@ describe('t', () => {
         );
     });
 
+    it('shows a value with dollar signs as it is', () => {
+        expect(t('No :text here', { text: "a$&b $' $` $$ $1" })).toBe(
+            "No a$&b $' $` $$ $1 here",
+        );
+        expect(tc(':count for :text', 2, { text: '$$' })).toBe('2 for $$');
+    });
+
     it('ignores props without a known language', () => {
         setLocaleFrom({
             locale: 'de',

@@ -2,6 +2,8 @@
 
 use App\Enums\LightPhase;
 use App\Games\GameRegistry;
+use App\Http\Controllers\Admin\BetaAccessController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\CityPositionsController;
 use App\Http\Controllers\Games\AttachGamesController;
 use App\Http\Controllers\LegalController;
@@ -46,6 +48,11 @@ Route::get('players/{handle}', [PlayerController::class, 'show'])->middleware('t
 Route::middleware(['auth', IdentifyGuest::class])->group(function () {
     Route::get('attach-games', [AttachGamesController::class, 'create'])->name('attach-games.create');
     Route::post('attach-games', [AttachGamesController::class, 'store'])->name('attach-games.store');
+});
+
+Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
+    Route::get('users', [UserController::class, 'index'])->name('users.index');
+    Route::patch('users/{user}/beta-access', [BetaAccessController::class, 'update'])->whereNumber('user')->name('users.beta-access.update');
 });
 
 // The Swedish addresses before T09, for links people already shared. GET only: an old form post gets 405, not a visit.
