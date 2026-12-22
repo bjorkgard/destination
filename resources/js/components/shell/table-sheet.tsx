@@ -39,7 +39,7 @@ export function SheetHeading({ children }: PropsWithChildren) {
         <h1
             id={PAGE_HEADING_ID}
             tabIndex={-1}
-            className="mb-2 self-start rounded-sheet text-xl font-semibold tracking-tight outline-none focus-visible:focus-table"
+            className="mb-2 self-start rounded-sheet text-xl font-semibold tracking-tight wrap-anywhere outline-none focus-visible:focus-table"
         >
             {children}
         </h1>
