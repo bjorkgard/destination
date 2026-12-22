@@ -120,6 +120,19 @@ it('says in Swedish that a search is too long', function () {
         ->assertInertia(fn (Assert $page) => $page->where('errors.search', 'Sökningen får ha högst 255 tecken.'));
 });
 
+it('sends a search that is not valid UTF-8 to the list with its error', function (string $locale, string $error) {
+    $this->get('/admin/users?search=%FF', ['Accept-Language' => $locale])->assertRedirect(route('admin.users.index'));
+
+    // What cannot be stored would lose the whole session, and with it the login.
+    expect(session()->getHandler()->read(session()->getId()))->toBeJson();
+
+    $this->get(route('admin.users.index'), ['Accept-Language' => $locale])->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('errors.search', $error)->where('search', '')->has('users', 1));
+})->with([
+    'English' => ['en', 'The search field must be encoded in UTF-8.'],
+    'Swedish' => ['sv', 'Sökningen måste vara kodad som UTF-8.'],
+]);
+
 it('accepts a search of 255 characters', function () {
     expect(listedHandles($this->get(route('admin.users.index', ['search' => str_repeat('å', 255)]))))->toBe([]);
 });

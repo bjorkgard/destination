@@ -21,7 +21,7 @@ class UserIndexRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'search' => ['nullable', 'string', 'max:255'],
+            'search' => ['nullable', 'string', 'encoding:UTF-8', 'max:255'],
         ];
     }
 

@@ -6,7 +6,7 @@ import { t } from '@/lib/i18n';
 import { inTime } from '@/lib/live';
 
 /** The page whose list the answers are weighed against. */
-const USERS_PAGE = 'admin/users';
+export const USERS_PAGE = 'admin/users';
 
 /** How long "Saved" shows, in milliseconds. */
 const SAVED_TIME = 4000;
@@ -77,9 +77,16 @@ export function createBetaAccess(
             rows: { ...state.rows, [id]: { ...state.rows[id], ...next } },
         });
 
-    const changeRows = (change: (row: AccessRow) => AccessRow) =>
+    /** Changes the rows of these users, or of all. */
+    const changeRows = (
+        ids: number[] | null,
+        change: (row: AccessRow) => AccessRow,
+    ) =>
         Object.fromEntries(
-            Object.entries(state.rows).map(([id, row]) => [id, change(row)]),
+            Object.entries(state.rows).map(([id, row]) => [
+                id,
+                ids === null || ids.includes(Number(id)) ? change(row) : row,
+            ]),
         );
 
     const needList = () => {
@@ -181,13 +188,18 @@ export function createBetaAccess(
             visits.set(id, ++clock);
             set({ isVisiting: true });
         },
-        /** The list replaces only what was known before it was asked for. */
-        listArrived: (id: string) => {
+        /** The list replaces only what was known before it was asked for, about the users who are in it. */
+        listArrived: (id: string, userIds: number[]) => {
             const askedAt = visits.get(id) ?? 0;
+
+            // Still on its way until it ends, but nothing waits for its list any more. One that was stopped has ended already.
+            if (visits.has(id)) {
+                visits.set(id, 0);
+            }
 
             set({
                 needsList: state.needsList && neededAt > askedAt,
-                rows: changeRows((row) => ({
+                rows: changeRows(userIds, (row) => ({
                     ...row,
                     confirmed:
                         row.confirmed !== null && row.confirmed.at < askedAt
@@ -207,7 +219,7 @@ export function createBetaAccess(
             visits.delete(id);
             set({
                 isVisiting: visits.size > 0,
-                rows: changeRows((row) =>
+                rows: changeRows(null, (row) =>
                     row.status === 'unknown' && row.answeredAt < askedAt
                         ? { ...row, hasListFailed: true }
                         : row,
@@ -289,7 +301,12 @@ export const betaAccess = createBetaAccess();
 
 const listArrived = (page: Page | undefined, visitId: string | undefined) => {
     if (page?.component === USERS_PAGE && visitId !== undefined) {
-        betaAccess.listArrived(visitId);
+        const users = page.props.users as { id: number }[];
+
+        betaAccess.listArrived(
+            visitId,
+            users.map(({ id }) => id),
+        );
     }
 };
 

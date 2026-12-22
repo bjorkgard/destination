@@ -285,7 +285,7 @@ it('shows a confirmed value over a list that was asked for before it', async () 
     access.visitStarted('search');
     sent[0].answer(204);
     await settle();
-    access.listArrived('search');
+    access.listArrived('search', [ANNA.id]);
     access.visitEnded('search');
 
     expect(shown(ANNA, false)).toBe(true);
@@ -300,7 +300,7 @@ it('shows a list that was asked for after the value was confirmed', async () => 
     access.visitStarted('search');
     expect(shown(ANNA, false)).toBe(true);
 
-    access.listArrived('search');
+    access.listArrived('search', [ANNA.id]);
 
     // Another admin took it away again.
     expect(shown(ANNA, false)).toBe(false);
@@ -331,7 +331,7 @@ it('forgets what it did not know when a newer list arrives', async () => {
     expect(access.takeNeed()).toBe(true);
     expect(access.takeNeed()).toBe(false);
     access.visitStarted('again');
-    access.listArrived('again');
+    access.listArrived('again', [ANNA.id]);
     access.visitEnded('again');
 
     expect(row(ANNA).status).toBeNull();
@@ -339,6 +339,60 @@ it('forgets what it did not know when a newer list arrives', async () => {
         needsList: false,
         isVisiting: false,
     });
+});
+
+it('keeps what it knows about a user who is not in the list that arrives', async () => {
+    const { access, press, sent, shown } = setUp();
+
+    press(ANNA);
+    sent[0].answer(204);
+    await settle();
+    access.visitStarted('page 2');
+    access.listArrived('page 2', [BO.id]);
+    access.visitEnded('page 2');
+
+    // Back brings page 1 as it was, which still says no access.
+    expect(shown(ANNA, false)).toBe(true);
+
+    access.visitStarted('again');
+    access.listArrived('again', [ANNA.id, BO.id]);
+
+    expect(shown(ANNA, false)).toBe(false);
+});
+
+it('does not take a list without the user for one that never came', async () => {
+    const { access, press, sent, row } = setUp();
+
+    press(ANNA);
+    sent[0].answer(500);
+    press(BO);
+    sent[1].answer(404);
+    await settle();
+    access.visitStarted('page 2');
+    access.listArrived('page 2', []);
+    access.visitEnded('page 2');
+
+    expect(row(ANNA)).toMatchObject({
+        status: 'unknown',
+        hasListFailed: false,
+    });
+    expect(row(BO).status).toBe('gone');
+    expect(access.getState()).toMatchObject({
+        needsList: false,
+        isVisiting: false,
+    });
+});
+
+it('does not wait for a visit whose list arrives after its end', () => {
+    const { access } = setUp();
+
+    access.visitStarted('search');
+    access.visitEnded('search');
+    access.listArrived('search', []);
+    access.visitStarted('again');
+    access.visitEnded('again');
+
+    expect(access.getState().isVisiting).toBe(false);
 });
 
 it('offers to fetch the list again only once that has failed', async () => {
@@ -349,7 +403,7 @@ it('offers to fetch the list again only once that has failed', async () => {
     sent[0].answer(500);
     await settle();
     // This one was asked for too early to tell anything.
-    access.listArrived('search');
+    access.listArrived('search', [ANNA.id]);
     access.visitEnded('search');
 
     expect(row(ANNA)).toMatchObject({
@@ -440,7 +494,10 @@ async function freshStore() {
 it('follows the visits of the router', async () => {
     const betaAccess = await freshStore();
     const http = fakeHttp();
-    const users = { component: 'admin/users' };
+    const users = {
+        component: 'admin/users',
+        props: { users: [{ id: ANNA.id }] },
+    };
     // The list always says no access, so false means that the list shows and true that the confirmed value does.
     const listed = () => shownAccess(betaAccess.getState().rows[1], false);
     const press = async () => {

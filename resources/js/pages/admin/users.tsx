@@ -16,6 +16,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useAnnouncements } from '@/hooks/use-announcements';
 import { useArrival } from '@/hooks/use-arrival';
 import {
+    USERS_PAGE,
     betaAccess,
     outcomeText,
     shownAccess,
@@ -134,11 +135,23 @@ export default function Users({ users, pagination, search }: UsersProps) {
         refetch.clearError();
         visit(name, route, {
             onSuccess: (page) => {
-                const next = page.props as unknown as UsersProps;
+                // Without a session or the site password, another page answers.
+                if (page.component !== USERS_PAGE) {
+                    return;
+                }
 
-                setText(next.search);
+                const next = page.props as unknown as UsersProps;
+                const field = document.getElementById(
+                    SEARCH_ID,
+                ) as HTMLInputElement | null;
+
+                // Someone who has typed on since the visit began is left to it.
+                if (field?.value === text) {
+                    setText(next.search);
+                    focusPageHeading();
+                }
+
                 setGoneId(null);
-                focusPageHeading();
                 announce(countText(next.pagination.total, next.search));
             },
             onFail: handleFailure,
