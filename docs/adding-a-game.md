@@ -43,9 +43,8 @@ For the table, cards, pieces and buttons on that page, see "Building with the ta
   unfinished game to main. Everyone with beta access can play it as soon as it is deployed. See [Beta access](#beta-access).
 - An admin gives a user beta access, or takes it away, on `/admin/users`. The first admin is made on the server with
   `php artisan users:make-admin <email>`.
-- These are not in place yet: the catalog and lobby (T20) and stats per game (T22).
-- Until T22, a new game stays beta. `tests/Feature/Games/ModuleBoundaryTest.php` has the test "registers at most one game
-  that is not beta", and Destination Göteborg is that one.
+- The player profile counts every game, and a game can add its own part. See [Player profile](#player-profile).
+- These are not in place yet: the catalog and lobby (T20) and guest statistics (T22).
 - A module that is not registered fails `games:check-versions` with `[module.orphan]`, on purpose. So the registration
   line is part of the module from its first commit.
 
@@ -401,7 +400,42 @@ is not in `config/games.php`.
 
 `tests/Feature/Games/ModuleBoundaryTest.php` checks only the `App\Games\DestinationGoteborg` namespace: platform files
 under `app`, `bootstrap`, `config`, `routes` and `database` may not name it unless allowlisted. It does not check
-imports of any other module.
+imports of any other module. It also checks that `resources/js/pages/players/` imports nothing from a game's folder or
+routes.
+
+<a id="player-profile"></a>
+
+## Player profile
+
+The profile (`/dashboard` and `/players/{handle}`) counts the finished games of every game that the viewer may see. A
+hidden beta game is left out as if it did not exist, and a retired game leaves the profile.
+
+**Results.** The platform reads them from `game_seats`. A game writes them when a match finishes, and `recordResults()`
+fills in any that are missing:
+
+| Column        | Value                                                                                        |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| `placement`   | for every seat, bots too, from 1. 1 means won, and winners share it                          |
+| `finished_at` | when the match finished. A seat without it does not count                                     |
+| `left_early`  | true when a bot held the seat of the person at the end. It counts as played, never as a win |
+| `score`       | the points, or null for a game without points                                                |
+
+Anything else that a game wants to show lives in the game's own tables, found by `game_id`. Do not add columns for it to
+`game_seats`.
+
+A game has two ways to add its own part. Both are optional:
+
+1. **The manifest** also implements `App\Games\Contracts\ShowsProfileDetails`. `profileDetails()` gets the player's
+   finished seats of the game, oldest first, and returns what the page needs. The result goes to a public page: plain
+   arrays only (no closures, models or Inertia props), and never names of others, email addresses, game IDs or seat IDs.
+   When it throws, the profile is shown without it and offers to try again.
+2. **`resources/js/games/<slug>/profile.tsx`** has up to four named exports, typed by `GameParts` in
+   `resources/js/types/profile.ts`: `Mark` (on the game's lid), `Actions` (in the header, for the owner), `Showpiece`
+   (under the game's name) and `Details` (under the points). All but `Mark` are drawn only when the game gives details.
+
+The page finds that file by a glob, so no platform page imports it. Every visitor to a profile downloads every game's
+`profile.tsx`, and one that throws while it loads breaks the page for everyone. Split and isolate them before a second
+game ships one (see `resources/js/components/players/game-parts.ts`).
 
 <a id="changing-a-game"></a>
 
