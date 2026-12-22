@@ -252,3 +252,64 @@ it('gives an empty profile one way to play', () => {
     expect(other.split(`href="${home.url()}"`)).toHaveLength(2);
     expect(other).not.toMatch(/<h2|<dl/);
 });
+
+// Fails if the menu goes once a game is chosen, loses its mark, or "All games" keeps ?game.
+it('keeps the menu in the view of one of several games, with that game marked', () => {
+    page.url = '/players/anna?game=stub-game';
+
+    const html = markup({ ...oneGame, games: [stub, harbour] });
+    const current = html.match(/<a[^>]*aria-current="page"[^>]*>/g);
+
+    expect(html).toContain('Games: Stub Game');
+    expect(current).toHaveLength(1);
+    expect(current?.[0]).toContain('href="/players/anna?game=stub-game"');
+    expect(html).toMatch(
+        /<a[^>]*href="\/players\/anna"[^>]*><span[^>]*>All games</,
+    );
+});
+
+// Fails if the private notice or the visibility link reaches the wrong viewer or address.
+it('tells only the owner about the visibility of a profile', () => {
+    const notice = 'Only you see this page. The profile is private.';
+    const own = { ...common, isOwner: true, isPublic: false };
+
+    expect(markup(own)).toContain(notice);
+    expect(markup(own)).toMatch(/Private<\/a>/);
+    page.url = '/dashboard';
+    expect(markup(own)).not.toContain(notice);
+    page.url = '/players/anna';
+
+    const visitor = markup({ ...common, isPublic: false });
+
+    expect(visitor).not.toContain(notice);
+    expect(visitor).not.toContain('#public-profile');
+    expect(markup({ ...own, isPublic: true })).toMatch(/Public<\/a>/);
+});
+
+// Fails if the line about games left early goes, or speaks to the wrong viewer.
+it('tells that a game left early counts as played, by name to a visitor', () => {
+    const left: Partial<ProfileProps> = {
+        ...oneGame,
+        statistics: {
+            people: none,
+            bots: { games: 1, wins: 0, leftEarly: 1, streak: 0 },
+        },
+    };
+
+    expect(markup({ ...left, isOwner: true })).toContain(
+        '1 game you left counts as played, not as a win.',
+    );
+    expect(markup(left)).toContain(
+        '1 game anna left counts as played, not as a win.',
+    );
+});
+
+// Fails if a game without a score shows points as zeros or an empty chart.
+it('leaves out the points of a game that has no score', () => {
+    const html = markup({ ...oneGame, points: null });
+
+    expect(html).toContain('Win rate');
+    expect(html).not.toContain('Total points');
+    expect(html).not.toContain('Best score');
+    expect(html).not.toContain('Points over time');
+});
