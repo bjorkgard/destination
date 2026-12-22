@@ -41,11 +41,11 @@ final readonly class SummarizeGames
      */
     public function handle(User $player, ?User $viewer, mixed $slug = null): array
     {
-        $games = BoardGame::query()->visibleTo($viewer)->get(['key', 'slug', 'name']);
+        $games = BoardGame::query()->visibleTo($viewer)->get(['key', 'slug', 'name'])->keyBy('key');
         $seats = $this->finishedSeats($player, $games->pluck('key')->all());
         // From the newest seat, so that the game played latest comes first.
         $played = $seats->reverse()->groupBy('board_game_key')
-            ->map(fn (Collection $seats, int|string $key) => ['game' => $games->where('key', (string) $key)->firstOrFail(), 'seats' => $seats->reverse()->values()])
+            ->map(fn (Collection $gameSeats, int|string $key) => ['game' => $games[$key], 'seats' => $gameSeats->reverse()->values()])
             ->values();
         $shown = $played->count() === 1
             ? $played->first()

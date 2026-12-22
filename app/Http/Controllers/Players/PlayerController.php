@@ -6,6 +6,7 @@ use App\Actions\Players\SummarizeGames;
 use App\Games\Contracts\ShowsProfileDetails;
 use App\Games\GameRegistry;
 use App\Http\Controllers\Controller;
+use App\Models\BoardGame;
 use App\Models\GameSeat;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -57,22 +58,26 @@ class PlayerController extends Controller
             'selected' => $shown === null ? null : ['slug' => $shown['game']->slug, 'name' => $shown['game']->name],
             'statistics' => $summary['statistics'],
             'points' => $points,
-            ...($shown === null ? ['details' => null, 'detailsFailed' => false] : $this->details($registry, $shown['game']->key, $shown['seats'])),
+            ...$this->details($registry, $shown),
         ]);
     }
 
     /**
      * Get the statistics that the game itself gives. A game that fails to is reported and never takes the page down.
      *
-     * @param  Collection<int, GameSeat>  $seats
+     * @param  array{game: BoardGame, seats: Collection<int, GameSeat>}|null  $shown  Null when no game is shown.
      * @return array{details: array<string, mixed>|null, detailsFailed: bool}
      */
-    private function details(GameRegistry $registry, string $key, Collection $seats): array
+    private function details(GameRegistry $registry, ?array $shown): array
     {
-        try {
-            $manifest = $registry->forKey($key);
+        if ($shown === null) {
+            return ['details' => null, 'detailsFailed' => false];
+        }
 
-            return ['details' => $manifest instanceof ShowsProfileDetails ? $manifest->profileDetails($seats) : null, 'detailsFailed' => false];
+        try {
+            $manifest = $registry->forKey($shown['game']->key);
+
+            return ['details' => $manifest instanceof ShowsProfileDetails ? $manifest->profileDetails($shown['seats']) : null, 'detailsFailed' => false];
         } catch (Throwable $exception) {
             report($exception);
 

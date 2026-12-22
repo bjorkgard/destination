@@ -256,9 +256,13 @@ describe('statistics', function () {
         played($this->player, ['score' => null]);
         played($this->player, ['score' => -7]);
         played($this->player, ['score' => null], withPeople: true);
+        // More newer seats without a score than the points over time show.
+        foreach (range(1, 20) as $ignored) {
+            played($this->player, ['score' => null]);
+        }
 
         $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page
-            ->where('statistics.bots.games', 2)
+            ->where('statistics.bots.games', 22)
             ->where('points.bots.total', -7)
             ->where('points.bots.best', -7)
             ->has('points.bots.recent', 1)
@@ -275,6 +279,9 @@ describe('statistics', function () {
             ->where('points.bots.recent.0.date', '30 Dec 2025')
             ->where('points.bots.recent.1.date', '3 Jan')
             ->where('games.0.lastPlayed', '3 Jan'));
+
+        $this->player->forceFill(['locale' => 'sv'])->save();
+        $this->get(route('dashboard'))->assertInertia(fn ($page) => $page->where('points.bots.recent.0.date', '30 dec 2025'));
     });
 });
 
@@ -284,6 +291,7 @@ describe('several games', function () {
     });
 
     test('the common view counts every game together and lists each, latest played first', function () {
+        $this->travelTo('2026-06-15 12:00:00');
         played($this->player, ['placement' => 1], gameKey: PublicCounterGame::KEY);
         played($this->player, ['placement' => 2], withPeople: true);
         played($this->player, ['placement' => 1], gameKey: PublicCounterGame::KEY);
@@ -310,6 +318,16 @@ describe('several games', function () {
             'details' => null,
             'detailsFailed' => false,
         ]);
+    });
+
+    test('games are ordered by when they finished, not by when their seats were made', function () {
+        played($this->player, ['placement' => 1, 'finished_at' => now()->addHour()]);
+        played($this->player, ['placement' => 2], gameKey: PublicCounterGame::KEY);
+
+        $props = gameProps($this->player);
+
+        expect(array_column($props['games'], 'slug'))->toBe(['destination-goteborg', 'public-counter'])
+            ->and($props['statistics']['bots']['streak'])->toBe(1);
     });
 
     test('a chosen game counts its own seats only', function () {
@@ -379,8 +397,11 @@ describe('several games', function () {
 
     test('the latest flight is of the latest game in either split', function (bool $isLatestWithPeople) {
         // Each flight needs its claims in the event log.
-        foreach (['stenpiren-jarntorget' => ! $isLatestWithPeople, 'jarntorget-vasaplatsen' => $isLatestWithPeople] as $routeId => $withPeople) {
-            played($this->player, ['longest_route' => 2], $withPeople)->game->events()->create([
+        $earlier = played($this->player, ['longest_route' => 2], withPeople: ! $isLatestWithPeople);
+        $latest = played($this->player, ['longest_route' => 2], withPeople: $isLatestWithPeople);
+
+        foreach (['stenpiren-jarntorget' => $earlier, 'jarntorget-vasaplatsen' => $latest] as $routeId => $seat) {
+            $seat->game->events()->create([
                 'sequence' => 1, 'version' => 1, 'type' => 'route_claimed', 'public' => ['seat' => 0, 'routeId' => $routeId], 'private' => [],
             ]);
         }
@@ -432,7 +453,7 @@ describe('several games', function () {
 describe('a hidden beta game', function () {
     beforeEach(function () {
         registerGames(DestinationGoteborg::class, PublicCounterGame::class, CounterGame::class);
-        $this->player->forceFill(['profile_is_public' => true])->save();
+        $this->player->forceFill(['profile_is_public' => true, 'has_beta_access' => true])->save();
         $this->visitor = User::factory()->create();
         $this->tester = User::factory()->betaTester()->create();
     });
@@ -490,7 +511,7 @@ describe('pages and privacy', function () {
         $this->actingAs(User::factory()->withoutHandle()->create())->get(route('dashboard'))->assertRedirect(route('handle.create'));
     });
 
-    test('a public profile is shown to anyone, without real name, email, opponents or game ids, and kept from search engines', function (array $query, int $games) {
+    test('a public profile is shown to anyone, without real name, email, opponents or game ids, and kept from search engines', function (array $query, int $games, array $detailKeys) {
         registerGames(DestinationGoteborg::class, PublicCounterGame::class);
         $this->player->forceFill(['profile_is_public' => true])->save();
         $other = played($this->player, withPeople: true, gameKey: PublicCounterGame::KEY);
@@ -514,9 +535,14 @@ describe('pages and privacy', function () {
             ->not->toContain($other->game_id)
             ->not->toContain('"id":'.$seat->id.',')
             ->not->toContain('"id":'.$other->id.',');
+        $details = $response->inertiaProps('details') ?? [];
+        expect(array_keys($details))->toBe($detailKeys);
+        foreach (Arr::only($details, ['people', 'bots']) as $split) {
+            expect(array_keys($split))->toBe(['games', 'tripsCompleted', 'tripsMissed', 'longestRoute', 'favouriteType']);
+        }
     })->with([
-        'the common view' => [[], 2],
-        'one game' => [['game' => 'destination-goteborg'], 1],
+        'the common view' => [[], 2, []],
+        'one game' => [['game' => 'destination-goteborg'], 1, ['people', 'bots', 'claims', 'flight', 'map']],
     ]);
 
     test('a handle is found however it is written, with å ä ö percent-encoded', function () {
