@@ -1,7 +1,5 @@
 <?php
 
-use App\Games\Contracts\GameManifest;
-use App\Games\GameRegistry;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Symfony\Component\Finder\SplFileInfo;
@@ -58,13 +56,15 @@ it('allowlists only platform files that still import the module', function () {
     expect($stale)->toBe([]);
 });
 
-it('registers at most one game that is not beta', function () {
-    $public = array_map(
-        fn (GameManifest $manifest) => $manifest::class,
-        array_values(array_filter(app(GameRegistry::class)->manifests(), fn (GameManifest $manifest) => ! $manifest->isBeta())),
-    );
+it('lets the profile page reach a game only through the glob', function () {
+    $games = implode('|', array_map(basename(...), File::directories(resource_path('js/games'))));
 
-    expect(count($public))->toBeLessThanOrEqual(1, 'config/games.php registers more than one game that is not beta ('.implode(', ', $public)
-        .'). The player profile counts one game until stats count per game (T22), so a new game stays beta until then: let isBeta() return true. '
-        .'See docs/adding-a-game.md#what-works-today.');
+    $violations = collect(File::allFiles(resource_path('js/pages/players')))
+        ->flatMap(fn (SplFileInfo $file) => Str::of($file->getContents())
+            ->matchAll('#(?:\bfrom|\bimport\s*\(?)\s*[\'"]([^\'"]+)[\'"]#')
+            ->filter(fn (string $import) => Str::isMatch("#(^|/)(games/|routes/({$games})(/|$)|actions/App/Games/)#", $import))
+            ->map(fn (string $import) => "{$file->getFilename()} imports {$import}. Put it in the game's profile.tsx, which components/players/game-parts.ts finds."))
+        ->all();
+
+    expect($violations)->toBe([]);
 });

@@ -47,4 +47,3 @@ Turn timing (deadlines, bot turns, the jobs that run them) lives in the module. 
 ## Current exceptions
 
 - **Platform imports are allowlisted for now.** Some platform files still import Destination Göteborg (`app/Games/DestinationGoteborg/`, the reference module). `tests/Feature/Games/ModuleBoundaryTest.php` lists them, each with a one-line reason, and fails on any other platform file under `app`, `bootstrap`, `config`, `routes` or `database` that names `App\Games\DestinationGoteborg`. The allowlist is provisional: removing an entry is always allowed, and adding one needs a reason and reviewer acceptance.
-- **One game that is not beta until T22.** The player profile counts one game until T22 ([#23](https://github.com/bjorkgard/destination/issues/23), stats per game). Until it lands, the same test file fails when `config/games.php` registers more than one game that is not beta.
