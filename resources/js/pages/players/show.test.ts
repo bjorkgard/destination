@@ -42,7 +42,8 @@ vi.mock('@/components/players/game-parts', async () => {
             slug === 'stub-game'
                 ? {
                       Actions: () => element('p', null, 'Stub actions'),
-                      Details: () => element('p', null, 'Stub details'),
+                      Details: ({ isOwner }: { isOwner: boolean }) =>
+                          element('p', null, `Stub details, owner: ${isOwner}`),
                   }
                 : {},
     };
@@ -192,7 +193,7 @@ it('shows a single game at once, without a menu, and what the game itself gives'
     expect(html).toMatch(/<h2[^>]*>Stub Game<\/h2>/);
     expect(html).toContain('All games were against bots.');
     expect(html).toContain('Stub actions');
-    expect(html).toContain('Stub details');
+    expect(html).toContain('Stub details, owner: true');
     expect(html).toContain('Play more games to see a curve.');
     expect(html).not.toContain(`href="${home.url()}"`);
     expect(page.title).toBe('Stub Game - Your profile');
@@ -203,6 +204,7 @@ it('keeps the actions of a game from a visitor, who gets Play', () => {
 
     expect(html).toContain(`href="${home.url()}"`);
     expect(html).not.toContain('Stub actions');
+    expect(html).toContain('Stub details, owner: false');
 });
 
 it('offers another try, and Play, when the statistics of a game fail', () => {

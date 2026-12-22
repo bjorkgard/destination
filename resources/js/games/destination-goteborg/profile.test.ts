@@ -1,7 +1,8 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vite-plus/test';
-import { Actions, Details } from './profile';
+import { gameParts } from '@/components/players/game-parts';
+import { Actions, Details, Mark, Showpiece } from './profile';
 
 vi.mock('@inertiajs/react', async () => {
     const { createElement: element } = await import('react');
@@ -41,6 +42,15 @@ const props = {
 };
 
 const invitation = 'Create a room and play with friends';
+
+it('is found by the platform under its slug', () => {
+    expect(gameParts('destination-goteborg')).toMatchObject({
+        Mark,
+        Actions,
+        Showpiece,
+        Details,
+    });
+});
 
 it('offers a new game', () => {
     expect(renderToStaticMarkup(createElement(Actions))).toContain('New game');

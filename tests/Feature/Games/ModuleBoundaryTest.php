@@ -62,7 +62,7 @@ it('lets the profile page reach a game only through the glob', function () {
     $violations = collect(File::allFiles(resource_path('js/pages/players')))
         ->flatMap(fn (SplFileInfo $file) => Str::of($file->getContents())
             ->matchAll('#(?:\bfrom|\bimport\s*\(?)\s*[\'"]([^\'"]+)[\'"]#')
-            ->filter(fn (string $import) => Str::isMatch("#(^|/)(games/|routes/({$games})(/|$)|actions/App/Games/)#", $import))
+            ->filter(fn (string $import) => Str::isMatch("#(^|/)(games/|routes/({$games})(/|$)|actions/App(/Games|$))#", $import))
             ->map(fn (string $import) => "{$file->getFilename()} imports {$import}. Put it in the game's profile.tsx, which components/players/game-parts.ts finds."))
         ->all();
 
