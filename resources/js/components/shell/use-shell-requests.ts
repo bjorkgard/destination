@@ -95,9 +95,10 @@ export function createShellRequests(
                 return;
             }
 
-            // As before the bar: the kept pages belong to this player, and an open menu may have locked the pointer.
+            // The kept pages belong to this player, also those in the browser's history, and an open menu may have locked
+            // the pointer. The server marks its answer too, but that mark is lost if the answer is.
             cleanup();
-            router.flushAll();
+            router.clearHistory();
             router.post(logout.url(), {}, callbacks('logout'));
         },
         switchLanguage: (locale: Locale) => {
