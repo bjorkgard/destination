@@ -17,6 +17,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Application Version
+    |--------------------------------------------------------------------------
+    |
+    | The version of the application, read from the VERSION file. It is shown
+    | in the footer of the platform's pages.
+    |
+    */
+
+    'version' => trim((string) file_get_contents(base_path('VERSION'))),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |

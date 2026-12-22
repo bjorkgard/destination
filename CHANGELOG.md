@@ -2,6 +2,17 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.5.0] - 2026-12-22
+
+### Added
+
+- **You can see which version of Game Room you are using.** Look to the right in the footer, across from the legal links.
+
+### Changed
+
+- **The Users page looks like Settings.** Admins find the player list on the same paper sheet, under the same lamp.
+- **Credits, Terms and Privacy sit in the Game Room frame too.** You get the bar at the top, with the language switch and your player menu, and the footer that links the three pages together. The text lies on the same sheet as Settings, and a wide table scrolls inside itself.
+
 ## [0.5.4.0] - 2026-12-22
 
 ### Added

@@ -62,7 +62,6 @@ void createInertiaApp({
             // A game page, <slug>/pages/..., brings its own layout; resources/views/app.blade.php matches the same shape.
             case /^[a-z0-9-]+\/pages\//.test(name):
             case name.startsWith('players/'):
-            case name.startsWith('legal/'):
             case name.startsWith('dev/'):
                 return null;
             case name.startsWith('auth/'):

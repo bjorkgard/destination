@@ -18,6 +18,7 @@ const { page, calls, shell } = vi.hoisted(() => ({
         props: {
             name: 'Game Room',
             locale: 'en',
+            version: '1.2.3.4',
             auth: { user: null as unknown },
         },
     },
@@ -243,6 +244,7 @@ it('frames the page with a skip link, the main content and the legal links', () 
     expect(markup).toContain('<main id="main" tabindex="-1"');
     expect(markup).toContain('Content');
     expect(markup).toContain('aria-label="Menu for Anna"');
+    expect(markup).toContain('v1.2.3.4');
 
     for (const link of [privacy, terms, credits]) {
         expect(markup).toContain(`href="${link.url()}"`);

@@ -2,6 +2,12 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.1.5] - 2026-12-22
+
+### Changed
+
+- The test for what a player is sent knows the platform's new shared prop `version`. Nothing in the game has changed.
+
 ## [1.1.4] - 2026-12-21
 
 ### Fixed

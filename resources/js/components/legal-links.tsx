@@ -3,7 +3,7 @@ import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { credits, privacy, terms } from '@/routes/legal';
 
-/** The privacy notice, the terms and the credits, for the pages that have no menu. */
+/** The privacy notice, the terms and the credits, for the platform footer and the landing page. */
 export function LegalLinks({
     className,
     linkClassName,
