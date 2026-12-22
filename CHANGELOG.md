@@ -2,6 +2,22 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.4.0] - 2026-12-22
+
+### Added
+
+- **Admins can find any player and give them beta access.** The new page Users lists every account, newest first, with handle, email, games played, role and the day it was created. Search by handle or email, then tick or untick a player's beta access. The change is saved at once, and the row says so.
+- **A change that may not have been saved says so.** If the connection drops, the row says that the change may not have gone through and fetches the list again.
+- **Admins get an Admin row in the player menu.** Nobody else sees it, and nobody else can open the page.
+
+### Changed
+
+- **After you log out or delete your account, the browser's Back button cannot bring back an admin page.** Lists with players' emails are kept encrypted in the browser's history and become unreadable.
+
+### Fixed
+
+- **Dollar signs in a text show as they were typed.** Before, a few combinations of signs, such as `$&`, were replaced by other text.
+
 ## [0.5.3.0] - 2026-12-21
 
 ### Added
