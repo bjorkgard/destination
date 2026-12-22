@@ -137,7 +137,7 @@ export function PointsChart({ recent }: { recent: RecentGame[] }) {
             <p className="text-small">{summary}</p>
             <Collapsible open={isOpen} onOpenChange={setIsOpen}>
                 <CollapsibleTrigger asChild>
-                    <TactileButton variant="white" className="self-start">
+                    <TactileButton variant="white">
                         {isOpen ? t('Hide table') : t('Show table')}
                     </TactileButton>
                 </CollapsibleTrigger>

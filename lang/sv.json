@@ -499,6 +499,7 @@
     "Wins in a row": "Vinster i rad",
     ":count win|:count wins": ":count vinst|:count vinster",
     "Games: :game": "Spel: :game",
+    "Played games": "Spelade spel",
     "All games": "Alla spel",
     "Last played :date": "Senast spelat :date",
     "No games with people": "Inga partier med andra",

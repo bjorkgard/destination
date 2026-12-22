@@ -82,6 +82,7 @@ export function Details({ details, split, player, isOwner }: Props) {
     const hasTrips = tripsCompleted + tripsMissed > 0;
     const hasRecords = longestRoute > 0 || favouriteType !== null;
     const routes = claimedRoutes(details.claims, details.map);
+    const counts = routeCounts(routes, details.map);
 
     return (
         <>
@@ -147,13 +148,13 @@ export function Details({ details, split, player, isOwner }: Props) {
                             isOwner
                                 ? t(
                                       'You have claimed :claimed of :total routes.',
-                                      routeCounts(routes, details.map),
+                                      counts,
                                   )
                                 : t(
                                       ':name has claimed :claimed of :total routes.',
                                       {
                                           name: player.handle,
-                                          ...routeCounts(routes, details.map),
+                                          ...counts,
                                       },
                                   )
                         }

@@ -18,7 +18,7 @@ export function GamesTable({
     return (
         <section className="flex flex-col gap-2">
             <ViewHeading className="self-start">
-                {t('Games played')}
+                {t('Played games')}
             </ViewHeading>
             <table className="w-full text-body">
                 <thead className="text-small text-ink-soft">

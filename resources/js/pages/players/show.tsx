@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { Check, Globe, Lock } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { VisitErrorBanner } from '@/components/game/banner';
 import { PlayerAvatar } from '@/components/players/avatar';
 import { GameLid } from '@/components/players/game-lid';
 import { GameMenu } from '@/components/players/game-menu';
@@ -58,6 +59,7 @@ export default function Show({
     const isEmpty = games.length === 0;
     const isPreview = isOwner && !isPublic && !url.startsWith(dashboard.url());
     const splitPoints = points?.[split] ?? null;
+    const visibilitySetting = `${edit.url()}#public-profile`;
 
     useEffect(() => {
         if (lastShownSlug.current !== shownSlug) {
@@ -96,28 +98,26 @@ export default function Show({
                                 'Only you see this page. The profile is private.',
                             )}
                         </p>
-                        <TactileButton
-                            variant="white"
-                            href={`${edit.url()}#public-profile`}
-                        >
+                        <TactileButton variant="white" href={visibilitySetting}>
                             {t('Make public')}
                         </TactileButton>
                     </div>
                 )}
 
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                    <div className="flex min-w-0 items-center gap-4 max-sm:basis-full">
+                    <div className="flex min-w-0 flex-wrap items-center gap-4 max-sm:basis-full">
                         <PlayerAvatar
                             handle={player.handle}
                             className="size-16 bg-card-stock text-title text-key ring-1 ring-line sm:size-20"
                         />
-                        <SheetHeading className="mb-0 min-w-0 self-center text-title">
+                        {/* A name without room for 10rem beside the avatar goes below it. */}
+                        <SheetHeading className="mb-0 max-w-max min-w-0 flex-1 basis-40 self-center text-title">
                             {player.handle}
                         </SheetHeading>
                     </div>
                     {isOwner && (
                         <Link
-                            href={`${edit.url()}#public-profile`}
+                            href={visibilitySetting}
                             className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-sheet text-small text-ink-soft underline-offset-4 hover:underline focus-visible:focus-table"
                         >
                             {isPublic ? (
@@ -261,7 +261,7 @@ function SplitChoice({
                     onChange(next as Split);
                 }
             }}
-            className="w-full shadow-none! sm:w-fit"
+            className="w-full items-stretch shadow-none! sm:w-fit"
         >
             {splits.map((each) => (
                 <ToggleGroupItem
@@ -272,7 +272,8 @@ function SplitChoice({
                     {each === split && (
                         <Check className="max-[20rem]:hidden" aria-hidden />
                     )}
-                    {splitName(each)} · {statistics[each].games}
+                    {splitName(each)}
+                    {`\u00a0·\u00a0${statistics[each].games}`}
                 </ToggleGroupItem>
             ))}
         </ToggleGroup>
@@ -301,7 +302,7 @@ function KeyNumbers({
                         {signed(points.total)}
                     </KeyNumber>
                     <KeyNumber label={t('Best score')}>
-                        <span className="-my-1 inline-block rounded-box border border-key bg-brass px-2 py-1 text-key">
+                        <span className="-my-1 inline-block rounded-sheet border border-key bg-brass px-2 py-1 text-key">
                             {signed(points.best)}
                         </span>
                     </KeyNumber>
@@ -358,11 +359,20 @@ function LeftEarly({
 /** The game could not give its own statistics. The rest of the page stands. */
 function DetailsFailed() {
     const { url } = usePage();
-    const { visit, pending } = useVisit();
+    const { visit, pending, error } = useVisit();
 
     return (
         <div className="flex flex-col items-start gap-3">
             <p className="text-body">{t('Statistics could not be loaded')}</p>
+            {error !== null && (
+                <VisitErrorBanner
+                    error={error}
+                    texts={{
+                        offline: t('No connection. Try again.'),
+                        server: t('Something went wrong. Try again.'),
+                    }}
+                />
+            )}
             <TactileButton
                 variant="white"
                 isBusy={pending !== null}
