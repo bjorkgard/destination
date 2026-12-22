@@ -4,11 +4,14 @@ namespace App\Games\DestinationGoteborg;
 
 use App\Games\Contracts\GameManifest;
 use App\Games\Contracts\MatchRules;
+use App\Games\Contracts\ShowsProfileDetails;
+use App\Games\DestinationGoteborg\Actions\SummarizeProfile;
+use Illuminate\Support\Collection;
 
 /**
  * The manifest of Destination Göteborg, the reference implementation of a game module.
  */
-class DestinationGoteborg implements GameManifest
+class DestinationGoteborg implements GameManifest, ShowsProfileDetails
 {
     public function key(): string
     {
@@ -75,5 +78,10 @@ class DestinationGoteborg implements GameManifest
     public function rules(): MatchRules
     {
         return app(DestinationGoteborgRules::class);
+    }
+
+    public function profileDetails(Collection $seats): array
+    {
+        return app(SummarizeProfile::class)->handle($seats);
     }
 }
