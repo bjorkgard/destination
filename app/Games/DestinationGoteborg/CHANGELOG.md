@@ -2,6 +2,12 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.2.1] - 2026-12-22
+
+### Changed
+
+- After you delete a shared flight, you land on your profile at its new address, `/profile`. Nothing in the game has changed.
+
 ## [1.2.0] - 2026-12-22
 
 ### Added

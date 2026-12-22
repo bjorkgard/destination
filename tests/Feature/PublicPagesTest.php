@@ -59,6 +59,7 @@ it('lets search engines crawl the public pages only, and names no sitemap', func
         'Disallow: /games/',
         'Disallow: /settings',
         'Disallow: /dashboard',
+        'Disallow: /profile',
         'Disallow: /handle',
         'Disallow: /attach-games',
         'Disallow: /site-password',

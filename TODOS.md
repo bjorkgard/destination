@@ -159,7 +159,7 @@ Design record: `docs/designs/game-room-platform.md`.
 - [ ] **T19 Play as guest and post-login redirect** [#20](https://github.com/bjorkgard/destination/issues/20)
       Blocked by: T20.
     - **Play as guest** creates the guest identity (`IdentifyGuest` cookie) and opens the lobby. A guest picks a display name the first time they join a game, as today.
-    - Fortify `home` and every login, register and 2FA success path redirect to `/lobby`. `dashboard` redirects to `/lobby`.
+    - Fortify `home` and every login, register and 2FA success path redirect to `/lobby`. `/dashboard` (today a temporary redirect to `/profile`) redirects to `/lobby`.
     - Tests for both paths.
 - [ ] **T20 Lobby** [#21](https://github.com/bjorkgard/destination/issues/21)
       Blocked by: T07, T12, T16, T22.
@@ -174,7 +174,7 @@ Design record: `docs/designs/game-room-platform.md`.
       Blocked by: T08.
     - `SummarizeGames` groups by `board_game_key`, returns totals across games and per game.
     - Guest stats come from seats with the guest's `guest_hash`.
-    - Done, the profile part: the profile (`/players/{handle}` and `/dashboard`) counts every game, and a selector shows one game's own statistics.
+    - Done, the profile part: the profile (`/players/{handle}` and `/profile`) counts every game, and a selector shows one game's own statistics.
     - Done: `SummarizeGames` also takes a guest hash; the lobby (T20) will show the guest statistics.
     - Tests: two games' seats are not mixed; guest stats only show the guest's own seats.
 - [ ] **T23 Auth pages redesign** [#24](https://github.com/bjorkgard/destination/issues/24)

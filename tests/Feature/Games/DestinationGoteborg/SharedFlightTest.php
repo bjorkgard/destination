@@ -249,7 +249,7 @@ describe('deleting', function () {
         $flight = SharedFlight::query()->create(['game_seat_id' => finishedFlight($this->player)->id]);
 
         $this->actingAs($this->player)->get(route('destination-goteborg.flights.show', $flight->token))->assertInertia(fn ($page) => $page->where('isOwner', true));
-        $this->delete(route('destination-goteborg.flights.destroy', $flight->token))->assertRedirect(route('dashboard'));
+        $this->delete(route('destination-goteborg.flights.destroy', $flight->token))->assertRedirect(route('profile'));
 
         $this->get(route('destination-goteborg.flights.show', $flight->token))->assertNotFound();
     });
@@ -314,7 +314,7 @@ describe('the profile top', function () {
         $this->travel(1)->minutes();
         finishedFlight($this->player, []);
 
-        $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page
+        $this->actingAs($this->player)->get(route('profile'))->assertInertia(fn ($page) => $page
             ->where('details.flight.routes.0.id', 'jarntorget-vasaplatsen')
             ->where('details.flight.length', 2));
     });
@@ -322,6 +322,6 @@ describe('the profile top', function () {
     it('keeps the line map at the top without such a game', function () {
         finishedFlight($this->player, []);
 
-        $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page->where('details.bots.games', 1)->where('details.flight', null));
+        $this->actingAs($this->player)->get(route('profile'))->assertInertia(fn ($page) => $page->where('details.bots.games', 1)->where('details.flight', null));
     });
 });

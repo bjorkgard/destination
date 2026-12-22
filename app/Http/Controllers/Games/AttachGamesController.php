@@ -32,7 +32,7 @@ class AttachGamesController extends Controller
             ->sortByDesc('game.created_at');
 
         if ($seats->isEmpty()) {
-            return redirect()->intended(route('dashboard', absolute: false));
+            return redirect()->intended(route('profile', absolute: false));
         }
 
         return Inertia::render('auth/attach-games', [
@@ -65,6 +65,6 @@ class AttachGamesController extends Controller
             Inertia::flash('toast', ['type' => 'warning', 'message' => trans_choice('{1} One game could not be attached.|[2,*] :count games could not be attached.', $skipped)]);
         }
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        return redirect()->intended(route('profile', absolute: false));
     }
 }

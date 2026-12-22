@@ -96,6 +96,6 @@ class FlightController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Flight link deleted.')]);
 
-        return to_route('dashboard');
+        return to_route('profile');
     }
 }

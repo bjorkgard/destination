@@ -2,6 +2,13 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.6.2] - 2026-12-22
+
+### Changed
+
+- **Your own profile has a new address, `/profile`.** The old address, `/dashboard`, takes you there, also with a chosen game in the link.
+- **Nobody new can take the handle `profile`.** It would look like a page of the site.
+
 ## [0.5.6.1] - 2026-12-22
 
 ### Changed

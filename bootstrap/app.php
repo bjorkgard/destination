@@ -53,6 +53,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->append(SetReferrerPolicy::class);
 
+        // Laravel would look for a route named dashboard, and then send a signed-in player to the landing page.
+        $middleware->redirectUsersTo(fn () => config('fortify.home'));
+
         $middleware->web(append: [
             RequireSitePassword::class,
             HandleAppearance::class,

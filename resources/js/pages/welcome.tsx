@@ -8,7 +8,7 @@ import { useCity } from '@/hooks/use-city';
 import type { LightPhase } from '@/lib/city/sun';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { dashboard, login } from '@/routes';
+import { login, profile } from '@/routes';
 import { create } from '@/routes/destination-goteborg/play';
 import { howToPlay as guide } from '@/routes/destination-goteborg';
 
@@ -59,7 +59,7 @@ export default function Welcome({
                 {/* The top of the city is sky, bright by day, so the links carry their own backing like the corner's chips. */}
                 <LanguageSwitch className="bg-game-navy/70 text-white focus-visible:ring-white" />
                 <Link
-                    href={auth.user ? dashboard() : login()}
+                    href={auth.user ? profile() : login()}
                     className={cn(
                         'inline-flex min-h-11 items-center rounded-md bg-game-navy/70 px-2 text-sm font-medium text-white underline-offset-4 hover:underline',
                         whiteRing,

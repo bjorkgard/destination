@@ -1,5 +1,5 @@
 import { t } from '@/lib/i18n';
-import { dashboard, login, register } from '@/routes';
+import { login, profile, register } from '@/routes';
 import { index as adminUsers } from '@/routes/admin/users';
 import { edit } from '@/routes/profile';
 import type { User } from '@/types';
@@ -52,7 +52,7 @@ export function menuRows(user: User | null, links: PageLink[]): MenuRow[] {
             handle: shownName(user),
             className: '',
         },
-        link('profile', t('Your profile'), dashboard()),
+        link('profile', t('Your profile'), profile()),
         {
             ...link('settings', t('Settings'), edit()),
             match: 'prefix',

@@ -14,6 +14,7 @@ use App\Http\Middleware\EnsureChallengeMatchesPassword;
 use App\Http\Middleware\EnsureHasHandle;
 use App\Http\Middleware\IdentifyGuest;
 use App\Http\PublicPage;
+use Illuminate\Http\Request;
 use Illuminate\Routing\RedirectController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -39,8 +40,11 @@ Route::get('terms', [LegalController::class, 'terms'])->name('legal.terms');
 Route::get('credits', [LegalController::class, 'credits'])->name('legal.credits');
 
 Route::middleware(['auth', 'verified', EnsureHasHandle::class])->group(function () {
-    Route::get('dashboard', [PlayerController::class, 'own'])->name('dashboard');
+    Route::get('profile', [PlayerController::class, 'own'])->name('profile');
 });
+
+// The profile's former address. 302, as T19 will send it to the lobby and a browser keeps a 301.
+Route::get('dashboard', fn (Request $request) => to_route('profile', $request->query()));
 
 Route::get('players/{handle}', [PlayerController::class, 'show'])->middleware('throttle:public-pages')->name('players.show');
 

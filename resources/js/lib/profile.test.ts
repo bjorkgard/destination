@@ -119,8 +119,8 @@ describe('shownSplit', () => {
 
 describe('gameAddress', () => {
     it('stays on the address the reader is on, and changes only the game', () => {
-        expect(gameAddress('/dashboard', 'harbour-lights')).toBe(
-            '/dashboard?game=harbour-lights',
+        expect(gameAddress('/profile', 'harbour-lights')).toBe(
+            '/profile?game=harbour-lights',
         );
         expect(gameAddress('/players/%C3%A5sa?game=old', 'new')).toBe(
             '/players/%C3%A5sa?game=new',
