@@ -14,6 +14,7 @@ use App\Http\Middleware\EnsureChallengeMatchesPassword;
 use App\Http\Middleware\EnsureHasHandle;
 use App\Http\Middleware\IdentifyGuest;
 use App\Http\PublicPage;
+use Illuminate\Http\Request;
 use Illuminate\Routing\RedirectController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -43,7 +44,7 @@ Route::middleware(['auth', 'verified', EnsureHasHandle::class])->group(function 
 });
 
 // The profile's former address. 302, as T19 will send it to the lobby and a browser keeps a 301.
-Route::get('dashboard', '\\'.RedirectController::class)->defaults('destination', '/profile')->defaults('status', 302);
+Route::get('dashboard', fn (Request $request) => to_route('profile', $request->query()));
 
 Route::get('players/{handle}', [PlayerController::class, 'show'])->middleware('throttle:public-pages')->name('players.show');
 
