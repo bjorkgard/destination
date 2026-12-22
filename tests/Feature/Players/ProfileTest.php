@@ -48,7 +48,7 @@ function registerGames(string ...$classes): void
  */
 function gameProps(User $viewer, array $query = [], ?User $player = null): array
 {
-    $address = $player === null ? route('dashboard', $query) : route('players.show', ['handle' => $player->handle, ...$query]);
+    $address = $player === null ? route('profile', $query) : route('players.show', ['handle' => $player->handle, ...$query]);
 
     return Arr::only(
         test()->actingAs($viewer)->get($address)->assertOk()->inertiaProps(),
@@ -96,7 +96,7 @@ dataset('unusable games', [
 
 describe('statistics', function () {
     test('a new player has no games in either split', function () {
-        $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page
+        $this->actingAs($this->player)->get(route('profile'))->assertInertia(fn ($page) => $page
             ->component('players/show')
             ->where('statistics.people.games', 0)
             ->where('statistics.bots.games', 0)
@@ -114,7 +114,7 @@ describe('statistics', function () {
         $unfinished = Game::factory()->withBots(BotLevel::Easy)->create(['status' => GameStatus::Playing]);
         $unfinished->seats[0]->update(['user_id' => $this->player->id]);
 
-        $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page
+        $this->actingAs($this->player)->get(route('profile'))->assertInertia(fn ($page) => $page
             ->where('statistics.bots.games', 2)
             ->where('statistics.bots.wins', 1)
             ->where('points.bots.total', 25)
@@ -149,7 +149,7 @@ describe('statistics', function () {
         // A person whose seat a bot held at the end is still the player, not another person.
         $botsOnly->update(['held_by_bot' => true]);
 
-        $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page
+        $this->actingAs($this->player)->get(route('profile'))->assertInertia(fn ($page) => $page
             ->where('statistics.people.games', 1)
             ->where('statistics.bots.games', 1));
     });
@@ -158,7 +158,7 @@ describe('statistics', function () {
         played($this->player, ['placement' => 1, 'left_early' => true]);
         played($this->player, ['placement' => 1]);
 
-        $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page
+        $this->actingAs($this->player)->get(route('profile'))->assertInertia(fn ($page) => $page
             ->where('statistics.bots.games', 2)
             ->where('statistics.bots.wins', 1)
             ->where('statistics.bots.leftEarly', 1)
@@ -171,7 +171,7 @@ describe('statistics', function () {
         $seat = played($this->player, ['placement' => 1]);
         $seat->game->seats[1]->update(['placement' => 1]);
 
-        $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page
+        $this->actingAs($this->player)->get(route('profile'))->assertInertia(fn ($page) => $page
             ->where('statistics.bots.wins', 1)
             ->where('statistics.bots.streak', 1));
     });
@@ -182,14 +182,14 @@ describe('statistics', function () {
         played($this->player, ['placement' => 1]);
         played($this->player, ['placement' => 1]);
 
-        $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page->where('statistics.bots.streak', 2));
+        $this->actingAs($this->player)->get(route('profile'))->assertInertia(fn ($page) => $page->where('statistics.bots.streak', 2));
     });
 
     test('a game left early breaks the streak', function () {
         played($this->player, ['placement' => 1]);
         played($this->player, ['placement' => 1, 'left_early' => true]);
 
-        $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page->where('statistics.bots.streak', 0));
+        $this->actingAs($this->player)->get(route('profile'))->assertInertia(fn ($page) => $page->where('statistics.bots.streak', 0));
     });
 
     test('people and bot games keep separate streaks', function () {
@@ -198,7 +198,7 @@ describe('statistics', function () {
         played($this->player, ['placement' => 1], withPeople: true);
         played($this->player, ['placement' => 1]);
 
-        $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page
+        $this->actingAs($this->player)->get(route('profile'))->assertInertia(fn ($page) => $page
             ->where('statistics.people.streak', 2)
             ->where('statistics.bots.streak', 1));
     });
@@ -208,7 +208,7 @@ describe('statistics', function () {
         played($this->player, ['cars_by_type' => ['3' => 2, 'bike' => 1]]);
         played($this->player, ['cars_by_type' => ['8' => 9]], withPeople: true);
 
-        $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page
+        $this->actingAs($this->player)->get(route('profile'))->assertInertia(fn ($page) => $page
             ->where('details.bots.favouriteType', ['type' => '3', 'cars' => 4])
             ->where('details.people.favouriteType', ['type' => '8', 'cars' => 9]));
     });
@@ -216,7 +216,7 @@ describe('statistics', function () {
     test('a player who paid with taxis only has no favourite vehicle', function () {
         played($this->player, ['cars_by_type' => ['taxi' => 6]]);
 
-        $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page->where('details.bots.favouriteType', null));
+        $this->actingAs($this->player)->get(route('profile'))->assertInertia(fn ($page) => $page->where('details.bots.favouriteType', null));
     });
 
     test('trips are summed and the longest route is the longest of any game in the split', function () {
@@ -224,7 +224,7 @@ describe('statistics', function () {
         played($this->player, ['trips_completed' => 1, 'trips_missed' => 2, 'longest_route' => 12], withPeople: true);
         played($this->player, ['trips_completed' => 0, 'trips_missed' => 0, 'longest_route' => 5]);
 
-        $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page
+        $this->actingAs($this->player)->get(route('profile'))->assertInertia(fn ($page) => $page
             ->where('details.bots.tripsCompleted', 3)
             ->where('details.bots.tripsMissed', 1)
             ->where('details.bots.longestRoute', 9)
@@ -236,7 +236,7 @@ describe('statistics', function () {
             played($this->player, ['score' => $score, 'finished_at' => now()->subDays(30 - $score)]);
         }
 
-        $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page
+        $this->actingAs($this->player)->get(route('profile'))->assertInertia(fn ($page) => $page
             ->has('points.bots.recent', 20)
             ->where('points.bots.recent.0', ['date' => now()->subDays(27)->format(now()->subDays(27)->isCurrentYear() ? 'j M' : 'j M Y'), 'score' => 3, 'placement' => 2, 'isWin' => false, 'leftEarly' => false])
             ->where('points.bots.recent.19.score', 22));
@@ -247,7 +247,7 @@ describe('statistics', function () {
         played($this->player, ['claimed_routes' => ['aspero-kopstadso']], withPeople: true);
         played($this->player, ['claimed_routes' => ['a-route-no-map-has']]);
 
-        $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page
+        $this->actingAs($this->player)->get(route('profile'))->assertInertia(fn ($page) => $page
             ->where('details.claims', ['aspero-kopstadso' => 2, 'aspero-saltholmen' => 1])
             ->has('details.map.stations')
             ->has('details.map.routes', 86));
@@ -262,7 +262,7 @@ describe('statistics', function () {
             played($this->player, ['score' => null]);
         }
 
-        $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page
+        $this->actingAs($this->player)->get(route('profile'))->assertInertia(fn ($page) => $page
             ->where('statistics.bots.games', 22)
             ->where('points.bots.total', -7)
             ->where('points.bots.best', -7)
@@ -276,13 +276,13 @@ describe('statistics', function () {
         played($this->player, ['finished_at' => '2025-12-30 12:00:00']);
         played($this->player, ['finished_at' => '2026-01-03 12:00:00']);
 
-        $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page
+        $this->actingAs($this->player)->get(route('profile'))->assertInertia(fn ($page) => $page
             ->where('points.bots.recent.0.date', '30 Dec 2025')
             ->where('points.bots.recent.1.date', '3 Jan')
             ->where('games.0.lastPlayed', '3 Jan'));
 
         $this->player->forceFill(['locale' => 'sv'])->save();
-        $this->get(route('dashboard'))->assertInertia(fn ($page) => $page->where('points.bots.recent.0.date', '30 dec 2025'));
+        $this->get(route('profile'))->assertInertia(fn ($page) => $page->where('points.bots.recent.0.date', '30 dec 2025'));
     });
 });
 
@@ -434,12 +434,12 @@ describe('several games', function () {
         $this->actingAs($this->player);
 
         DB::enableQueryLog();
-        $response = $this->get(route('dashboard', $query));
+        $response = $this->get(route('profile', $query));
         $seatQueries = collect(DB::getQueryLog())->filter(fn ($query) => str_contains($query['query'], 'game_seats'));
         // The fastest of three, so that a busy machine does not fail a fast page.
         $milliseconds = min(array_map(function () use ($query) {
             $started = hrtime(true);
-            $this->get(route('dashboard', $query));
+            $this->get(route('profile', $query));
 
             return (hrtime(true) - $started) / 1e6;
         }, range(1, 3)));
@@ -559,11 +559,11 @@ describe('guest statistics', function () {
 
 describe('pages and privacy', function () {
     test('guests are sent to log in for the own profile', function () {
-        $this->get(route('dashboard'))->assertRedirect(route('login'));
+        $this->get(route('profile'))->assertRedirect(route('login'));
     });
 
-    test('the owner sees their own profile at the dashboard', function () {
-        $this->actingAs($this->player)->get(route('dashboard'))->assertOk()->assertInertia(fn ($page) => $page
+    test('the owner sees their own profile at /profile', function () {
+        $this->actingAs($this->player)->get(route('profile'))->assertOk()->assertInertia(fn ($page) => $page
             ->component('players/show')
             ->where('player', ['handle' => 'Åsa', 'avatar' => $this->player->avatar->value])
             ->where('isOwner', true)
@@ -571,7 +571,7 @@ describe('pages and privacy', function () {
     });
 
     test('an account without a handle chooses one before its profile', function () {
-        $this->actingAs(User::factory()->withoutHandle()->create())->get(route('dashboard'))->assertRedirect(route('handle.create'));
+        $this->actingAs(User::factory()->withoutHandle()->create())->get(route('profile'))->assertRedirect(route('handle.create'));
     });
 
     test('a public profile is shown to anyone, without real name, email, opponents or game ids, and kept from search engines', function (array $query, int $games, array $detailKeys) {

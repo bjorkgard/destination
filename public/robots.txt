@@ -5,6 +5,7 @@ Allow: /games/destination-goteborg/flights/
 Disallow: /games/
 Disallow: /settings
 Disallow: /dashboard
+Disallow: /profile
 Disallow: /handle
 Disallow: /attach-games
 Disallow: /site-password

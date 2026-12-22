@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
-import { dashboard, login, register } from '@/routes';
+import { login, profile, register } from '@/routes';
 import { edit } from '@/routes/profile';
 import type { User } from '@/types';
 import { menuRows } from './menu-rows';
@@ -84,7 +84,7 @@ it('links each row to its page', () => {
     const player = menuRows(anna, []);
     const guest = menuRows(null, []);
 
-    expect(target(player, 'profile')).toBe(dashboard.url());
+    expect(target(player, 'profile')).toBe(profile.url());
     expect(target(player, 'settings')).toBe(edit.url());
     expect(target(guest, 'register')).toBe(register.url());
     expect(target(guest, 'login')).toBe(login.url());

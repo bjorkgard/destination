@@ -44,5 +44,5 @@ it('ignores the query string and a trailing slash', () => {
 
 it('answers for the address it is given, as the page changes', () => {
     expect(isCurrent(settings, '/settings/profile')).toBe(true);
-    expect(isCurrent(settings, '/dashboard')).toBe(false);
+    expect(isCurrent(settings, '/profile')).toBe(false);
 });

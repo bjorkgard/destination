@@ -156,7 +156,7 @@ const oneGame: Partial<ProfileProps> = {
 };
 
 it('lists every game on the common view, each linked on the address in use', () => {
-    page.url = '/dashboard';
+    page.url = '/profile';
 
     const html = markup({ ...common, isOwner: true });
 
@@ -168,7 +168,7 @@ it('lists every game on the common view, each linked on the address in use', () 
     // Once in the menu and once in the table, and neither loses the place on the page.
     for (const slug of ['stub-game', 'harbour-lights']) {
         const links = html.match(
-            new RegExp(`<a[^>]*href="/dashboard\\?game=${slug}"[^>]*>`, 'g'),
+            new RegExp(`<a[^>]*href="/profile\\?game=${slug}"[^>]*>`, 'g'),
         );
 
         expect(links).toHaveLength(2);
@@ -275,7 +275,7 @@ it('tells only the owner about the visibility of a profile', () => {
 
     expect(markup(own)).toContain(notice);
     expect(markup(own)).toMatch(/Private<\/a>/);
-    page.url = '/dashboard';
+    page.url = '/profile';
     expect(markup(own)).not.toContain(notice);
     page.url = '/players/anna';
 

@@ -21,7 +21,7 @@ import { useVisit } from '@/hooks/use-visit';
 import { signed } from '@/lib/game';
 import { t, tc } from '@/lib/i18n';
 import { asksForOtherGame, shownSplit, winRate } from '@/lib/profile';
-import { dashboard, home } from '@/routes';
+import { home, profile } from '@/routes';
 import { edit } from '@/routes/profile';
 import type {
     Points,
@@ -57,7 +57,7 @@ export default function Show({
     const partProps =
         details === null ? null : { details, split, player, isOwner };
     const isEmpty = games.length === 0;
-    const isPreview = isOwner && !isPublic && !url.startsWith(dashboard.url());
+    const isPreview = isOwner && !isPublic && !url.startsWith(profile.url());
     const splitPoints = points?.[split] ?? null;
     const visibilitySetting = `${edit.url()}#public-profile`;
 

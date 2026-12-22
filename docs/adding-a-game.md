@@ -407,7 +407,7 @@ routes.
 
 ## Player profile
 
-The profile (`/dashboard` and `/players/{handle}`) counts the finished games of every game that the viewer may see. A
+The profile (`/profile` and `/players/{handle}`) counts the finished games of every game that the viewer may see. A
 hidden beta game is left out as if it did not exist, and a retired game leaves the profile.
 
 **Results.** The platform reads them from `game_seats`. A game writes them when a match finishes, and `recordResults()`

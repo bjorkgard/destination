@@ -154,4 +154,4 @@ it('never tells the browser about beta access', function (string $routeName) {
 
     $this->actingAs(User::factory()->betaTester()->create())->get(route($routeName))
         ->assertInertia(fn ($page) => $page->has('auth.user.email')->missing('auth.user.has_beta_access'));
-})->with(['dashboard', 'profile.edit']);
+})->with(['profile', 'profile.edit']);

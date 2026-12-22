@@ -46,7 +46,7 @@ test('new users can register', function () {
     $response = $this->post(route('register.store'), registration());
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect(route('profile', absolute: false));
     expect(User::query()->sole())
         ->handle->toBe('Pär-1')
         ->handle_key->toBe('pär-1')
@@ -124,7 +124,7 @@ test('a released handle is never free again', function () {
 test('a reserved handle is refused, also with hyphens', function (string $handle) {
     $this->post(route('register.store'), registration(['handle' => $handle]))
         ->assertSessionHasErrors(['handle' => 'That handle is taken. Choose another.']);
-})->with(['Admin', 'ad-min', 'support', 'moderator', 'bot', 'guest', 'gast', 'spelare', 'spel', 'rum', 'losenord', 'settings', 'profil', 'dashboard']);
+})->with(['Admin', 'ad-min', 'support', 'moderator', 'bot', 'guest', 'gast', 'spelare', 'spel', 'rum', 'losenord', 'settings', 'profil', 'dashboard', 'profile']);
 
 test('a handle goes through the display name filter', function (string $handle) {
     $this->post(route('register.store'), registration(['handle' => $handle]))

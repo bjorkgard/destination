@@ -27,7 +27,7 @@ return [
 
     'reserved_handles' => [
         'admin', 'support', 'moderator', 'bot', 'guest', 'gast', 'spelare', 'spel', 'rum', 'losenord', 'settings', 'profil',
-        'dashboard',
+        'dashboard', 'profile',
     ],
 
 ];
