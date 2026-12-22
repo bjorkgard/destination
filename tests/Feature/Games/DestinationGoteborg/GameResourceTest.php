@@ -283,7 +283,7 @@ it('sends no secret in a lobby, whoever asks', function () {
 
     foreach (['Anna', 'Bo', 'someone else'] as $guest) {
         $response = $this->actAsGuest($guest)->get(route('destination-goteborg.rooms.show', $room))->assertOk();
-        $sent = Arr::except($response->inertiaProps(), ['errors', 'name', 'auth', 'pageAppearance', 'locale', 'translations', 'sidebarOpen', 'seatLimits']);
+        $sent = Arr::except($response->inertiaProps(), ['errors', 'name', 'version', 'auth', 'pageAppearance', 'locale', 'translations', 'sidebarOpen', 'seatLimits']);
 
         expect($hashes)->toHaveCount(2)
             ->and(unlistedFields($sent, 'room'))->toBe([]);
