@@ -110,7 +110,8 @@ function replace(text: string, replacements: Replacements): string {
         .sort((a, b) => b.length - a.length)
         .reduce(
             (result, name) =>
-                result.replaceAll(`:${name}`, String(replacements[name])),
+                // A function, because a "$&" in a plain string would mean something.
+                result.replaceAll(`:${name}`, () => String(replacements[name])),
             text,
         );
 }
