@@ -434,7 +434,7 @@ A game has two ways to add its own part. Both are optional:
    (under the game's name) and `Details` (under the points). All but `Mark` are drawn only when the game gives details.
 
 The page finds that file by a glob, so no platform page imports it. Every visitor to a profile downloads every game's
-`profile.tsx`, and one that throws while it loads breaks the page for everyone. Split and isolate them before a second
+`profile.tsx`, and one that throws while it loads or renders breaks the page for everyone. Split and isolate them before a second
 game ships one (see `resources/js/components/players/game-parts.ts`).
 
 <a id="changing-a-game"></a>

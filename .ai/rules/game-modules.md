@@ -36,6 +36,10 @@ The manifest's `rules()` returns the game's `App\Games\Contracts\MatchRules`. Th
 
 Turn timing (deadlines, bot turns, the jobs that run them) lives in the module. Seats are platform: `App\Actions\Rooms\RemoveSeat` removes a lobby seat for any game and renumbers the rest 0..n-1. A game's Inertia pages are named `<slug>/pages/...` and live in `resources/js/games/<slug>/pages/`; no platform page may live under `resources/js/pages/*/pages/`. Deploy runs `php artisan games:sync` and `php artisan games:sync --check`, in the order that `docs/adding-a-game.md` gives. The minimal example is `tests/Fixtures/Games/CounterRules.php`.
 
+## Player profile
+
+The profile counts wins, games and points from `game_seats` for every game, and never names a game. A game that shows more implements `App\Games\Contracts\ShowsProfileDetails` on its manifest and draws it in `resources/js/games/<slug>/profile.tsx`. Both are optional. The page is public, so the details hold no names of others, email addresses, game IDs or seat IDs. See [Player profile](../../docs/adding-a-game.md#player-profile).
+
 ## Routes
 
 - `routesFile()` returns the absolute path of the module's routes file, or null when the game has no routes. `routes/web.php` calls `GameRegistry::registerRoutes()`, which loads it inside the `web` middleware group, behind the check that the visitor may see that game. A module adds no check of its own.

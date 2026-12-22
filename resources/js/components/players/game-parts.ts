@@ -1,6 +1,6 @@
 import type { GameParts } from '@/types/profile';
 
-// shortcut: every visitor to a profile downloads the part of every game, and one that throws while it loads breaks the page for everyone. Split and isolate them before a second game ships a profile.tsx.
+// shortcut: every visitor to a profile downloads the part of every game, and one that throws while it loads or renders breaks the page for everyone. Split and isolate them before a second game ships a profile.tsx.
 const parts = import.meta.glob<GameParts>('../../games/*/profile.tsx', {
     eager: true,
 });
