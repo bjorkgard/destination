@@ -6,15 +6,13 @@ import {
     PAGE_HEADING_ID,
     focusPageHeading,
 } from '@/components/rooms/page-heading';
-import { SHELL_COLUMN } from '@/components/shell/platform-bar';
-import { PaperPanel } from '@/components/table/paper-panel';
+import { SheetHeading, TableSheet } from '@/components/shell/table-sheet';
 import { TactileButton } from '@/components/table/tactile-button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useAnnouncements } from '@/hooks/use-announcements';
-import { useArrival } from '@/hooks/use-arrival';
 import {
     USERS_PAGE,
     betaAccess,
@@ -76,8 +74,6 @@ export default function Users({ users, pagination, search }: UsersProps) {
     const searchError = props.errors.search;
     const hasFailed =
         (error !== null && error.kind !== 'rejected') || refetch.error !== null;
-
-    useArrival(focusPageHeading);
 
     // Before the first press, so that the store can tell when the user has changed.
     useEffect(() => betaAccess.userSeen(adminId), [adminId]);
@@ -183,16 +179,10 @@ export default function Users({ users, pagination, search }: UsersProps) {
     }
 
     return (
-        <div className={cn(SHELL_COLUMN, 'py-6 sm:py-10')} {...focusFallback}>
+        <div className="flex grow flex-col" {...focusFallback}>
             <Head title={t('Users')} />
-            <PaperPanel className="flex flex-col gap-6 p-4 sm:p-6">
-                <h1
-                    id={PAGE_HEADING_ID}
-                    tabIndex={-1}
-                    className="self-start rounded-sheet text-title outline-none focus-visible:focus-table"
-                >
-                    {t('Users')}
-                </h1>
+            <TableSheet className="flex flex-col gap-6">
+                <SheetHeading>{t('Users')}</SheetHeading>
 
                 <div className="flex flex-col gap-2">
                     <form
@@ -292,7 +282,7 @@ export default function Users({ users, pagination, search }: UsersProps) {
                         </PageLink>
                     </nav>
                 )}
-            </PaperPanel>
+            </TableSheet>
 
             {/* Always here, or the first text would not be read. */}
             <div role="status" aria-atomic={false} className="sr-only">
