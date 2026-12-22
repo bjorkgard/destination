@@ -167,5 +167,6 @@ return [
         'avatar' => 'avatar',
         'code' => 'rumskod',
         'locale' => 'språk',
+        'search' => 'sökningen',
     ],
 ];

@@ -1,5 +1,6 @@
 import { t } from '@/lib/i18n';
 import { dashboard, login, register } from '@/routes';
+import { index as adminUsers } from '@/routes/admin/users';
 import { edit } from '@/routes/profile';
 import type { User } from '@/types';
 import type { PageLink } from './page-links';
@@ -56,11 +57,18 @@ export function menuRows(user: User | null, links: PageLink[]): MenuRow[] {
             ...link('settings', t('Settings'), edit()),
             match: 'prefix',
             // Current on every settings page: the section that holds the profile page.
-            currentOn: {
-                url: edit.url().replace(/\/[^/]+$/, ''),
-                method: 'get',
-            },
+            currentOn: sectionOf(edit.url()),
         },
+        ...(user.role === 'admin'
+            ? [
+                  {
+                      ...link('admin', t('Admin'), adminUsers()),
+                      match: 'prefix' as const,
+                      // Current on every path under /admin.
+                      currentOn: sectionOf(adminUsers.url()),
+                  },
+              ]
+            : []),
         ...links.map((page) => ({
             ...link(`page:${page.href.url}`, page.label, page.href),
             match: page.match ?? 'exact',
@@ -70,6 +78,11 @@ export function menuRows(user: User | null, links: PageLink[]): MenuRow[] {
         { id: 'separator', kind: 'separator', className: '' },
         { id: 'logout', kind: 'logout', className: '' },
     ];
+}
+
+/** The path above a page, which holds the pages of its section. */
+function sectionOf(url: string): PageLink['href'] {
+    return { url: url.replace(/\/[^/]+$/, ''), method: 'get' };
 }
 
 function link(
