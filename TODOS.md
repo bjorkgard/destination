@@ -170,12 +170,12 @@ Design record: `docs/designs/game-room-platform.md`.
       Blocked by: T08, T09.
     - Move today's landing content (3D city fly-over with light phases, `CityBackdrop`, stills mode) to `/games/destination-goteborg`.
     - Actions: play against bots, create a room, join with a code, how to play. Shows version and short description.
-- [ ] **T22 Per-game statistics** [#23](https://github.com/bjorkgard/destination/issues/23)
+- [x] **T22 Per-game statistics** [#23](https://github.com/bjorkgard/destination/issues/23)
       Blocked by: T08.
     - `SummarizeGames` groups by `board_game_key`, returns totals across games and per game.
     - Guest stats come from seats with the guest's `guest_hash`.
     - Done, the profile part: the profile (`/players/{handle}` and `/dashboard`) counts every game, and a selector shows one game's own statistics.
-    - Open: guest statistics.
+    - Done: `SummarizeGames` also takes a guest hash; the lobby (T20) will show the guest statistics.
     - Tests: two games' seats are not mixed; guest stats only show the guest's own seats.
 - [ ] **T23 Auth pages redesign** [#24](https://github.com/bjorkgard/destination/issues/24)
       Blocked by: T15.
