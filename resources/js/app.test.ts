@@ -20,10 +20,10 @@ vi.mock('@/hooks/use-appearance', () => ({
 }));
 vi.mock('@/hooks/use-arrival', () => ({ trackVisits: () => {} }));
 
-// The legal pages bring no frame of their own: the platform bar and footer come from here.
-it('frames the legal pages with the app layout, and leaves player pages bare', async () => {
+// These pages bring no frame of their own: the platform bar and footer come from here.
+it('frames the legal pages and the profile with the app layout', async () => {
     await import('./app');
 
     expect(app.layout?.('legal/show')).toBe(AppLayout);
-    expect(app.layout?.('players/show')).toBeNull();
+    expect(app.layout?.('players/show')).toBe(AppLayout);
 });

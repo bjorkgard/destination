@@ -30,8 +30,9 @@ const errors = () => ({
 
 /**
  * After a win, offers to make the profile public and share it. It says what becomes visible before anything changes.
+ * The slug and the text are those of ShareProfile.
  */
-export function MakePublic() {
+export function MakePublic({ slug, text }: { slug?: string; text?: string }) {
     const { auth } = usePage<{ auth: Auth | { user: null } }>().props;
     const [isOpen, setIsOpen] = useState(false);
     const { visit, pending, error, clearError } = useVisit();
@@ -90,7 +91,11 @@ export function MakePublic() {
                         <DialogDescription className="text-base text-game-navy">
                             {t('Share the link with anyone you like.')}
                         </DialogDescription>
-                        <ShareProfile handle={user.handle} />
+                        <ShareProfile
+                            handle={user.handle}
+                            slug={slug}
+                            text={text}
+                        />
                         <GameButton onClick={() => open(false)}>
                             {t('Done')}
                         </GameButton>

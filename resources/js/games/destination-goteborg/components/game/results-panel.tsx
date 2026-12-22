@@ -10,6 +10,7 @@ import {
 } from '@/components/game/controls';
 import { NewGameLink } from '@/games/destination-goteborg/components/game/players';
 import { YourFlight } from '@/games/destination-goteborg/components/game/your-flight';
+import { SLUG } from '@/games/destination-goteborg/lib/slug';
 import { MakePublic } from '@/components/players/make-public';
 import {
     Collapsible,
@@ -68,7 +69,9 @@ export function ResultsPanel({
                         />
                     ))}
             </ol>
-            {hasWon && <MakePublic />}
+            {hasWon && (
+                <MakePublic slug={SLUG} text={t('See my map of Göteborg.')} />
+            )}
             {game.isRoom ? (
                 <LinkButton href={create()}>{t('New game')}</LinkButton>
             ) : (

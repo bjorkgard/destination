@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GameButton } from '@/components/game/controls';
+import { TactileButton } from '@/components/table/tactile-button';
 import {
     Collapsible,
     CollapsibleContent,
@@ -41,7 +41,7 @@ export function PointsChart({ recent }: { recent: RecentGame[] }) {
 
     return (
         <>
-            <div className="flex gap-2 text-sm text-game-muted tabular-nums">
+            <div className="flex gap-2 text-small text-ink-soft tabular-nums">
                 <div
                     aria-hidden
                     className="flex flex-col justify-between py-1 text-end"
@@ -63,7 +63,7 @@ export function PointsChart({ recent }: { recent: RecentGame[] }) {
                                 y1={`${zero}%`}
                                 y2={`${zero}%`}
                                 strokeDasharray="4 4"
-                                className="stroke-game-control"
+                                className="stroke-line"
                             />
                         )}
                         {points.slice(1).map((point, index) => (
@@ -74,7 +74,7 @@ export function PointsChart({ recent }: { recent: RecentGame[] }) {
                                 x2={`${point.x}%`}
                                 y2={`${point.y}%`}
                                 strokeWidth={2}
-                                className="stroke-game-blue"
+                                className="stroke-link"
                             />
                         ))}
                         {points.map((point, index) => (
@@ -87,30 +87,25 @@ export function PointsChart({ recent }: { recent: RecentGame[] }) {
                                           r: 4,
                                           strokeWidth: 2,
                                           className:
-                                              'fill-white stroke-game-muted',
+                                              'fill-sheet stroke-ink-soft',
                                       }
                                     : point.isWin
                                       ? {
                                             r: 6,
                                             strokeWidth: 2,
                                             className:
-                                                'fill-game-blue stroke-game-success',
+                                                'fill-link stroke-success',
                                         }
-                                      : { r: 4, className: 'fill-game-blue' })}
+                                      : { r: 4, className: 'fill-link' })}
                             />
                         ))}
                     </svg>
                 </div>
             </div>
-            <ul aria-hidden className="flex flex-wrap gap-x-4 text-sm">
+            <ul aria-hidden className="flex flex-wrap gap-x-4 text-small">
                 <li className="flex items-center gap-2">
                     <svg viewBox="0 0 16 16" className="size-4">
-                        <circle
-                            cx={8}
-                            cy={8}
-                            r={4}
-                            className="fill-game-blue"
-                        />
+                        <circle cx={8} cy={8} r={4} className="fill-link" />
                     </svg>
                     {t('Points')}
                 </li>
@@ -121,7 +116,7 @@ export function PointsChart({ recent }: { recent: RecentGame[] }) {
                             cy={8}
                             r={6}
                             strokeWidth={2}
-                            className="fill-game-blue stroke-game-success"
+                            className="fill-link stroke-success"
                         />
                     </svg>
                     {t('Win')}
@@ -133,26 +128,26 @@ export function PointsChart({ recent }: { recent: RecentGame[] }) {
                             cy={8}
                             r={4}
                             strokeWidth={2}
-                            className="fill-white stroke-game-muted"
+                            className="fill-sheet stroke-ink-soft"
                         />
                     </svg>
                     {t('Left')}
                 </li>
             </ul>
-            <p className="text-sm">{summary}</p>
+            <p className="text-small">{summary}</p>
             <Collapsible open={isOpen} onOpenChange={setIsOpen}>
                 <CollapsibleTrigger asChild>
-                    <GameButton variant="ghost" className="-ms-2 px-2">
+                    <TactileButton variant="white" className="self-start">
                         {isOpen ? t('Hide table') : t('Show table')}
-                    </GameButton>
+                    </TactileButton>
                 </CollapsibleTrigger>
                 <CollapsibleContent className="pt-2">
-                    <table className="w-full text-sm tabular-nums">
+                    <table className="w-full text-small tabular-nums">
                         <caption className="sr-only">
                             {t('Points per game')}
                         </caption>
                         <thead>
-                            <tr className="text-start text-game-muted">
+                            <tr className="text-start text-ink-soft">
                                 <th className="py-1 text-start font-medium">
                                     {t('Date')}
                                 </th>
@@ -168,7 +163,7 @@ export function PointsChart({ recent }: { recent: RecentGame[] }) {
                             {recent.toReversed().map((game, index) => (
                                 <tr
                                     key={index}
-                                    className="border-t border-game-tint"
+                                    className="border-t border-line"
                                 >
                                     <td className="py-1">{game.date}</td>
                                     <td className="py-1">{placeLabel(game)}</td>

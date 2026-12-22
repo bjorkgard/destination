@@ -2,9 +2,9 @@ import { ShareLink } from '@/components/rooms/share-room';
 import { show } from '@/routes/players';
 import { t } from '@/lib/i18n';
 
-/** The address of a profile, with å, ä and ö percent-encoded. */
-export function profilePath(handle: string): string {
-    return show.url(encodeURIComponent(handle));
+/** The address of a profile, with å, ä and ö percent-encoded. With a slug it opens that game. */
+export function profilePath(handle: string, slug?: string): string {
+    return show.url(encodeURIComponent(handle), { query: { game: slug } });
 }
 
 /** What a public profile shows and what it never shows, before anything changes. */
@@ -17,9 +17,11 @@ export function VisibilityDetails() {
                 </p>
                 <ul className="list-disc ps-5">
                     <li>{t('your handle and avatar')}</li>
-                    <li>{t('your route map')}</li>
-                    <li>{t('games, wins, points and trips')}</li>
-                    <li>{t('your records and points per game')}</li>
+                    <li>
+                        {t('the games you have played, with wins and points')}
+                    </li>
+                    <li>{t("each game's own details, such as a route map")}</li>
+                    <li>{t('the games you play later, too')}</li>
                 </ul>
             </div>
             <div>
@@ -38,11 +40,15 @@ export function VisibilityDetails() {
     );
 }
 
-export function ShareProfile({ handle }: { handle: string }) {
-    return (
-        <ShareLink
-            path={profilePath(handle)}
-            text={t('See my map of Göteborg.')}
-        />
-    );
+/** Shares a profile. A game gives its slug, to open the profile on that game, and a text of its own. */
+export function ShareProfile({
+    handle,
+    slug,
+    text = t('See my game statistics.'),
+}: {
+    handle: string;
+    slug?: string;
+    text?: string;
+}) {
+    return <ShareLink path={profilePath(handle, slug)} text={text} />;
 }
