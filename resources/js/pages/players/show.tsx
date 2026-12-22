@@ -261,13 +261,13 @@ function SplitChoice({
                     onChange(next as Split);
                 }
             }}
-            className="w-full items-stretch shadow-none! sm:w-fit"
+            className="w-full items-stretch shadow-none! max-[20rem]:flex-col sm:w-fit"
         >
             {splits.map((each) => (
                 <ToggleGroupItem
                     key={each}
                     value={each}
-                    className="h-auto min-h-12 flex-1 border-line px-3 py-2 text-label whitespace-normal text-ink first:rounded-l-enamel last:rounded-r-enamel hover:text-ink data-[state=on]:bg-enamel-white data-[state=on]:text-key data-[state=on]:inset-ring-2 data-[state=on]:inset-ring-key sm:flex-none sm:px-4"
+                    className="h-auto min-h-12 flex-1 border-line px-3 py-2 text-label whitespace-normal text-ink first:rounded-l-enamel last:rounded-r-enamel hover:text-ink data-[state=on]:bg-enamel-white data-[state=on]:text-key data-[state=on]:inset-ring-2 data-[state=on]:inset-ring-key max-[20rem]:rounded-enamel! max-[20rem]:border-l! sm:flex-none sm:px-4"
                 >
                     {each === split && (
                         <Check className="max-[20rem]:hidden" aria-hidden />
