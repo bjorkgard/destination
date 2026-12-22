@@ -13,8 +13,6 @@ use Symfony\Component\Finder\SplFileInfo;
 const MODULE_IMPORT_ALLOWLIST = [
     'app/Policies/GamePolicy.php' => 'asks PlanFlight whether a finished match has a flight to share',
     'app/Enums/BotLevel.php' => 'maps each level to the bot class of the game',
-    'app/Actions/Players/SummarizeGames.php' => 'counts the vehicle types of claimed routes for the player profile, until per-game stats (T22)',
-    'app/Http/Controllers/Players/PlayerController.php' => 'draws the flights on the player profile with PlanFlight and GameMap, until per-game stats (T22)',
     'app/Jobs/LetBotAct.php' => 'legacy class names for queued jobs, removed next release',
     'app/Jobs/EndTurnAtDeadline.php' => 'legacy class names for queued jobs, removed next release',
     'app/Providers/AppServiceProvider.php' => 'binds the GameMap singleton',
