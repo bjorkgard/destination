@@ -2,6 +2,19 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.6.0] - 2026-12-22
+
+### Added
+
+- **Your profile counts every game you play.** With more than one game, you see your wins and win rate for all of them together, and a list with the numbers for each. Choose a game in the menu or in the list to see its own statistics. A link to a public profile can open on one game.
+- **Links to a profile from Destination Göteborg open on that game.**
+
+### Changed
+
+- **The profile lies on the same paper sheet as Settings.** It has the bar at the top and the footer too, for visitors as well.
+- **Players with a public profile: games you play later show on your profile too.** You can make the profile private in Settings.
+- **If a game's own statistics cannot be loaded, the rest of the profile still shows.** You get a button to try again.
+
 ## [0.5.5.0] - 2026-12-22
 
 ### Added
