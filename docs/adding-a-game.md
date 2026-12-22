@@ -399,8 +399,8 @@ Command names are app-wide and must be unique. A module whose code remains keeps
 is not in `config/games.php`.
 
 `tests/Feature/Games/ModuleBoundaryTest.php` checks only the `App\Games\DestinationGoteborg` namespace: platform files
-under `app`, `bootstrap`, `config`, `routes` and `database` may not name it unless allowlisted. It does not check
-imports of any other module. It also checks that `resources/js/pages/players/` imports nothing from a game's folder or
+under `app`, `bootstrap`, `config`, `routes` and `database` may not name it unless allowlisted. That check
+does not look for imports of any other module. The test also checks that `resources/js/pages/players/` imports nothing from a game's folder or
 routes.
 
 <a id="player-profile"></a>
@@ -421,7 +421,7 @@ fills in any that are missing:
 | `score`       | the points, or null for a game without points                                               |
 
 Anything else that a game wants to show lives in the game's own tables, found by `game_id`. Do not add columns for it to
-`game_seats`.
+`game_seats`. The trip, route and vehicle columns there belong to Destination Göteborg, and are older than this rule.
 
 A game has two ways to add its own part. Both are optional:
 
