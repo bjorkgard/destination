@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Players\ChangeHandle;
+use App\Actions\Players\SummarizeGames;
 use App\Enums\BotLevel;
 use App\Enums\GameStatus;
 use App\Games\Contracts\GameManifest;
@@ -496,6 +497,63 @@ describe('a hidden beta game', function () {
         expect(gameProps($this->visitor, player: $this->player))->toBe($empty)
             ->and(gameProps($this->visitor, ['game' => 'counter-game'], $this->player))->toBe($empty)
             ->and(gameProps($this->tester, player: $this->player)['selected']['slug'])->toBe('counter-game');
+    });
+});
+
+describe('guest statistics', function () {
+    beforeEach(function () {
+        registerGames(DestinationGoteborg::class, PublicCounterGame::class, CounterGame::class);
+        $this->hash = hash('sha256', 'guest');
+        $this->guest = ['user_id' => null, 'guest_hash' => $this->hash];
+    });
+
+    test('only the seats of that guest count, not those of another guest, an account or a bot', function () {
+        $own = played($this->player, [...$this->guest, 'placement' => 1]);
+        played($this->player, ['user_id' => null, 'guest_hash' => hash('sha256', 'another guest'), 'placement' => 1]);
+        played($this->player, ['placement' => 1]);
+        $own->game->seats[1]->update(['score' => 99, 'placement' => 1, 'finished_at' => now()]);
+
+        $result = app(SummarizeGames::class)->handle($this->hash, null);
+
+        expect($result['summary']['statistics']['bots'])->toMatchArray(['games' => 1, 'wins' => 1])
+            ->and($result['summary']['statistics']['people']['games'])->toBe(0)
+            ->and($result['points']['bots']['total'])->toBe(40);
+    });
+
+    test('two board games count together and are listed apart, and a slug shows that game only', function () {
+        played($this->player, [...$this->guest, 'score' => 30]);
+        played($this->player, [...$this->guest, 'score' => 50], gameKey: PublicCounterGame::KEY);
+
+        $all = app(SummarizeGames::class)->handle($this->hash, null);
+        $one = app(SummarizeGames::class)->handle($this->hash, null, 'destination-goteborg');
+
+        expect($all['summary']['statistics']['bots']['games'])->toBe(2)
+            ->and(array_column($all['summary']['games'], 'bots'))->toBe([['games' => 1, 'wins' => 0], ['games' => 1, 'wins' => 0]])
+            ->and($all['shown'])->toBeNull()
+            ->and($one['summary']['statistics']['bots']['games'])->toBe(1)
+            ->and($one['points']['bots']['total'])->toBe(30);
+    });
+
+    test('a beta game is in no list or total', function () {
+        played($this->player, $this->guest);
+        played($this->player, $this->guest, gameKey: CounterGame::KEY);
+
+        $result = app(SummarizeGames::class)->handle($this->hash, null);
+
+        expect(array_column($result['summary']['games'], 'slug'))->toBe(['destination-goteborg'])
+            ->and($result['summary']['statistics']['bots']['games'])->toBe(1);
+    });
+
+    test('a hash with no seats gives the empty result', function () {
+        played($this->player);
+
+        $result = app(SummarizeGames::class)->handle($this->hash, null);
+
+        expect($result['summary']['games'])->toBe([])
+            ->and($result['summary']['statistics']['people']['games'])->toBe(0)
+            ->and($result['summary']['statistics']['bots']['games'])->toBe(0)
+            ->and($result['points'])->toBeNull()
+            ->and($result['shown'])->toBeNull();
     });
 });
 

@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.6.1] - 2026-12-22
+
+### Changed
+
+- **Game Room can count the games you finish without an account.** No page shows these numbers yet. They will appear in the lobby when it opens.
+
 ## [0.5.6.0] - 2026-12-22
 
 ### Added

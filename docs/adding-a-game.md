@@ -44,7 +44,7 @@ For the table, cards, pieces and buttons on that page, see "Building with the ta
 - An admin gives a user beta access, or takes it away, on `/admin/users`. The first admin is made on the server with
   `php artisan users:make-admin <email>`.
 - The player profile counts every game, and a game can add its own part. See [Player profile](#player-profile).
-- These are not in place yet: the catalog and lobby (T20) and guest statistics (T22).
+- These are not in place yet: the catalog and lobby (T20). No page shows a guest's statistics until the lobby does.
 - A module that is not registered fails `games:check-versions` with `[module.orphan]`, on purpose. So the registration
   line is part of the module from its first commit.
 

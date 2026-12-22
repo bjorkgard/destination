@@ -32,6 +32,7 @@ final readonly class SummarizeGames
      * One game is shown alone: the only one played, or else the played one with the slug asked for. Any other slug counts
      * as none, so that a hidden game never shows that it exists.
      *
+     * @param  User|string  $player  An account, or the guest hash of a guest, whose seats are kept until `game:clean` clears them.
      * @param  mixed  $slug  From the address, so it can be anything.
      * @return array{
      *     summary: array{games: list<PlayedGame>, statistics: array{people: Statistics, bots: Statistics}},
@@ -39,7 +40,7 @@ final readonly class SummarizeGames
      *     shown: array{game: BoardGame, seats: Collection<int, GameSeat>}|null,
      * }
      */
-    public function handle(User $player, ?User $viewer, mixed $slug = null): array
+    public function handle(User|string $player, ?User $viewer, mixed $slug = null): array
     {
         $games = BoardGame::query()->visibleTo($viewer)->get(['key', 'slug', 'name'])->keyBy('key');
         $seats = $this->finishedSeats($player, $games->pluck('key')->all());
@@ -70,7 +71,7 @@ final readonly class SummarizeGames
      * @param  array<int, string>  $keys
      * @return Collection<int, GameSeat> Oldest first, each with its `board_game_key` and `people`, the number of other people who sat in the game.
      */
-    private function finishedSeats(User $player, array $keys): Collection
+    private function finishedSeats(User|string $player, array $keys): Collection
     {
         // A join, not a subquery per seat, which MySQL may run as a scan of the whole table for every seat.
         return GameSeat::query()
@@ -86,7 +87,7 @@ final readonly class SummarizeGames
                 ->whereNull('others.bot_level'))
             ->join('games', 'games.id', '=', 'game_seats.game_id')
             ->whereIn('games.board_game_key', $keys)
-            ->where('game_seats.user_id', $player->id)
+            ->where($player instanceof User ? 'game_seats.user_id' : 'game_seats.guest_hash', $player instanceof User ? $player->id : $player)
             ->whereNotNull('game_seats.finished_at')
             ->groupBy('game_seats.id', 'games.board_game_key')
             ->orderBy('game_seats.finished_at')
