@@ -22,6 +22,10 @@ it('shows each page in Swedish and in English', function (string $route, string 
     'terms in English' => ['legal.terms', 'en', 'Terms', 'Swedish law'],
     'credits in Swedish' => ['legal.credits', 'sv', 'Källor', 'OpenStreetMap'],
     'credits in English' => ['legal.credits', 'en', 'Credits', 'OpenStreetMap'],
+    'credits of the landing picture in Swedish' => ['legal.credits', 'sv', 'Källor', 'Wood Table Worn'],
+    'credits of the landing picture in English' => ['legal.credits', 'en', 'Credits', 'Wood Table Worn'],
+    'credits of the card drawings in Swedish' => ['legal.credits', 'sv', 'Källor', 'OpenAI'],
+    'credits of the card drawings in English' => ['legal.credits', 'en', 'Credits', 'OpenAI'],
 ]);
 
 it('names the controller, the mail processor and every kind of data in the privacy notice', function (string $locale) {
