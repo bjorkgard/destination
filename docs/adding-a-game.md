@@ -413,12 +413,12 @@ hidden beta game is left out as if it did not exist, and a retired game leaves t
 **Results.** The platform reads them from `game_seats`. A game writes them when a match finishes, and `recordResults()`
 fills in any that are missing:
 
-| Column        | Value                                                                                        |
-| ------------- | -------------------------------------------------------------------------------------------- |
-| `placement`   | for every seat, bots too, from 1. 1 means won, and winners share it                          |
-| `finished_at` | when the match finished. A seat without it does not count                                     |
+| Column        | Value                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| `placement`   | for every seat, bots too, from 1. 1 means won, and winners share it                         |
+| `finished_at` | when the match finished. A seat without it does not count                                   |
 | `left_early`  | true when a bot held the seat of the person at the end. It counts as played, never as a win |
-| `score`       | the points, or null for a game without points                                                |
+| `score`       | the points, or null for a game without points                                               |
 
 Anything else that a game wants to show lives in the game's own tables, found by `game_id`. Do not add columns for it to
 `game_seats`.
