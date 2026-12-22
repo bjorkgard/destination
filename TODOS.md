@@ -57,7 +57,7 @@ Design record: `docs/designs/game-room-platform.md`.
     - Manifest: name "Destination Göteborg", short description (sv and en), version `1.0.0`, not beta, 1 to 5 human players.
     - Migration: `games.board_game_key` (string, indexed, default `destination-goteborg`) and `games.board_game_version` (nullable, set when a match starts).
     - The job classes `LetBotAct` and `EndTurnAtDeadline` keep their names this release, so jobs already in the queue keep working.
-    - Platform files that still import the module are listed in an allowlist test, each with a reason. A second test fails when more than one non-beta game is registered, until T09, T12 and T22 are done.
+    - Platform files that still import the module are listed in an allowlist test, each with a reason. A second test failed when more than one non-beta game was registered; it was removed when the player profile began to count each game (T22).
     - Keep game logic unchanged. Done when: the full test suite passes with only moved namespaces and paths, and a golden test shows that `php artisan game:simulate --seed=1 --games=8` and a per-step state trace are unchanged.
     - Deploy: run `config:cache`, `route:cache`, `migrate --force`, `games:sync`, then `queue:restart` (workers still hold the old class map); after deploy, check that `destination-goteborg` is the only active game.
 - [x] **T09 English, namespaced routes** [#10](https://github.com/bjorkgard/destination/issues/10)
@@ -174,7 +174,8 @@ Design record: `docs/designs/game-room-platform.md`.
       Blocked by: T08.
     - `SummarizeGames` groups by `board_game_key`, returns totals across games and per game.
     - Guest stats come from seats with the guest's `guest_hash`.
-    - The public profile page (`/players/{handle}`) shows per-game sections.
+    - Done, the profile part: the profile (`/players/{handle}` and `/dashboard`) counts every game, and a selector shows one game's own statistics.
+    - Open: guest statistics.
     - Tests: two games' seats are not mixed; guest stats only show the guest's own seats.
 - [ ] **T23 Auth pages redesign** [#24](https://github.com/bjorkgard/destination/issues/24)
       Blocked by: T15.

@@ -5,6 +5,7 @@ use App\Enums\GameStatus;
 use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Games\DestinationGoteborg\Map\GameMap;
 use App\Games\DestinationGoteborg\Scoring\LongestRoute;
+use App\Models\BoardGame;
 use App\Models\Game;
 use App\Models\GameSeat;
 use App\Models\SharedFlight;
@@ -302,6 +303,10 @@ describe('deleting', function () {
 });
 
 describe('the profile top', function () {
+    beforeEach(function () {
+        BoardGame::factory()->create(['key' => 'destination-goteborg', 'slug' => 'destination-goteborg']);
+    });
+
     it('shows the latest finished game with a longest route of 1 car or more', function () {
         finishedFlight($this->player, ['stenpiren-jarntorget']);
         $this->travel(1)->minutes();
@@ -310,13 +315,13 @@ describe('the profile top', function () {
         finishedFlight($this->player, []);
 
         $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page
-            ->where('flight.routes.0.id', 'jarntorget-vasaplatsen')
-            ->where('flight.length', 2));
+            ->where('details.flight.routes.0.id', 'jarntorget-vasaplatsen')
+            ->where('details.flight.length', 2));
     });
 
     it('keeps the line map at the top without such a game', function () {
         finishedFlight($this->player, []);
 
-        $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page->where('flight', null));
+        $this->actingAs($this->player)->get(route('dashboard'))->assertInertia(fn ($page) => $page->where('details.bots.games', 1)->where('details.flight', null));
     });
 });

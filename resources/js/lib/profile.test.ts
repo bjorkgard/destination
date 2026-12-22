@@ -1,29 +1,19 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { RecentGame, SplitStatistics } from '../types/profile';
 import {
+    asksForOtherGame,
     chartPoints,
     claimTier,
     claimedRoutes,
-    defaultSplit,
+    gameAddress,
     placeLabel,
+    shownSplit,
     tripShare,
     winRate,
 } from './profile';
 
 function split(games: number): SplitStatistics {
-    return {
-        games,
-        wins: 0,
-        leftEarly: 0,
-        totalPoints: 0,
-        bestScore: null,
-        tripsCompleted: 0,
-        tripsMissed: 0,
-        longestRoute: 0,
-        favouriteType: null,
-        streak: 0,
-        recent: [],
-    };
+    return { games, wins: 0, leftEarly: 0, streak: 0 };
 }
 
 function game(score: number, extra: Partial<RecentGame> = {}): RecentGame {
@@ -104,14 +94,53 @@ describe('claimTier', () => {
     });
 });
 
-describe('defaultSplit', () => {
-    it('shows games with people when there are any', () => {
-        expect(defaultSplit({ people: split(1), bots: split(30) })).toBe(
+describe('shownSplit', () => {
+    it('shows games with people first, when there are any', () => {
+        expect(shownSplit({ people: split(1), bots: split(30) }, null)).toBe(
             'people',
         );
-        expect(defaultSplit({ people: split(0), bots: split(30) })).toBe(
+        expect(shownSplit({ people: split(0), bots: split(30) }, null)).toBe(
             'bots',
         );
+    });
+
+    it('shows the choice, or the other split when the choice has no games', () => {
+        expect(shownSplit({ people: split(1), bots: split(30) }, 'bots')).toBe(
+            'bots',
+        );
+        expect(shownSplit({ people: split(1), bots: split(0) }, 'bots')).toBe(
+            'people',
+        );
+        expect(shownSplit({ people: split(0), bots: split(2) }, 'people')).toBe(
+            'bots',
+        );
+    });
+});
+
+describe('gameAddress', () => {
+    it('stays on the address the reader is on, and changes only the game', () => {
+        expect(gameAddress('/dashboard', 'harbour-lights')).toBe(
+            '/dashboard?game=harbour-lights',
+        );
+        expect(gameAddress('/players/%C3%A5sa?game=old', 'new')).toBe(
+            '/players/%C3%A5sa?game=new',
+        );
+        expect(gameAddress('/players/anna?game=old', null)).toBe(
+            '/players/anna',
+        );
+    });
+});
+
+describe('asksForOtherGame', () => {
+    it.each([
+        ['/players/anna', null, false],
+        ['/players/anna?game=', null, false],
+        ['/players/anna?game[]=harbour-lights', null, false],
+        ['/players/anna?game=harbour-lights', 'harbour-lights', false],
+        ['/players/anna?game=harbour-lights', null, true],
+        ['/players/anna?game=harbour-lights', 'four-suits', true],
+    ])('for %s with %s shown is %s', (url, slug, expected) => {
+        expect(asksForOtherGame(url, slug)).toBe(expected);
     });
 });
 
@@ -129,6 +158,10 @@ describe('placeLabel', () => {
         expect(placeLabel(game(10, { placement: 1, leftEarly: true }))).toBe(
             'Left',
         );
+    });
+
+    it('gives a dash for a game without places', () => {
+        expect(placeLabel(game(10, { placement: null }))).toBe('–');
     });
 });
 

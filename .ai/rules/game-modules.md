@@ -36,6 +36,10 @@ The manifest's `rules()` returns the game's `App\Games\Contracts\MatchRules`. Th
 
 Turn timing (deadlines, bot turns, the jobs that run them) lives in the module. Seats are platform: `App\Actions\Rooms\RemoveSeat` removes a lobby seat for any game and renumbers the rest 0..n-1. A game's Inertia pages are named `<slug>/pages/...` and live in `resources/js/games/<slug>/pages/`; no platform page may live under `resources/js/pages/*/pages/`. Deploy runs `php artisan games:sync` and `php artisan games:sync --check`, in the order that `docs/adding-a-game.md` gives. The minimal example is `tests/Fixtures/Games/CounterRules.php`.
 
+## Player profile
+
+The profile counts wins, games and points from `game_seats` for every game, and never names a game. A game that shows more implements `App\Games\Contracts\ShowsProfileDetails` on its manifest and draws it in `resources/js/games/<slug>/profile.tsx`. Both are optional. The page is public, so the details hold no names of others, email addresses, game IDs or seat IDs. See [Player profile](../../docs/adding-a-game.md#player-profile).
+
 ## Routes
 
 - `routesFile()` returns the absolute path of the module's routes file, or null when the game has no routes. `routes/web.php` calls `GameRegistry::registerRoutes()`, which loads it inside the `web` middleware group, behind the check that the visitor may see that game. A module adds no check of its own.
@@ -47,4 +51,3 @@ Turn timing (deadlines, bot turns, the jobs that run them) lives in the module. 
 ## Current exceptions
 
 - **Platform imports are allowlisted for now.** Some platform files still import Destination Göteborg (`app/Games/DestinationGoteborg/`, the reference module). `tests/Feature/Games/ModuleBoundaryTest.php` lists them, each with a one-line reason, and fails on any other platform file under `app`, `bootstrap`, `config`, `routes` or `database` that names `App\Games\DestinationGoteborg`. The allowlist is provisional: removing an entry is always allowed, and adding one needs a reason and reviewer acceptance.
-- **One game that is not beta until T22.** The player profile counts one game until T22 ([#23](https://github.com/bjorkgard/destination/issues/23), stats per game). Until it lands, the same test file fails when `config/games.php` registers more than one game that is not beta.

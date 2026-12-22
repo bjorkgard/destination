@@ -28,7 +28,7 @@ export function Banner({
         <div
             role={isAlert ? 'alert' : undefined}
             className={cn(
-                'flex min-h-11 items-center gap-3 px-4 text-sm max-[20rem]:flex-wrap',
+                'flex min-h-11 items-center gap-3 px-4 text-sm text-game-navy max-[20rem]:flex-wrap',
                 tone === 'danger'
                     ? 'bg-game-danger-tint'
                     : 'bg-game-warning-tint',

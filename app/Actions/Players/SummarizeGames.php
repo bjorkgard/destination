@@ -2,27 +2,22 @@
 
 namespace App\Actions\Players;
 
-use App\Games\DestinationGoteborg\DestinationGoteborg;
-use App\Games\DestinationGoteborg\VehicleType;
+use App\Models\BoardGame;
 use App\Models\GameSeat;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
 
 /**
- * @phpstan-type Split array{
- *     games: int,
- *     wins: int,
- *     leftEarly: int,
- *     totalPoints: int,
- *     bestScore: int|null,
- *     tripsCompleted: int,
- *     tripsMissed: int,
- *     longestRoute: int,
- *     favouriteType: array{type: string, cars: int}|null,
- *     streak: int,
- *     recent: list<array{date: string, score: int, placement: int, isWin: bool, leftEarly: bool}>,
+ * @phpstan-type Tally array{games: int, wins: int}
+ * @phpstan-type Statistics array{games: int, wins: int, leftEarly: int, streak: int}
+ * @phpstan-type Points array{
+ *     total: int,
+ *     best: int,
+ *     recent: list<array{date: string, score: int, placement: int|null, isWin: bool, leftEarly: bool}>,
  * }
+ * @phpstan-type PlayedGame array{slug: string, name: string, lastPlayed: string, people: Tally, bots: Tally}
  */
 final readonly class SummarizeGames
 {
@@ -30,89 +25,140 @@ final readonly class SummarizeGames
     public const int RECENT_GAMES = 20;
 
     /**
-     * Sum up the finished games of a player from the results of their seats, in one query. Only Destination Göteborg
-     * counts, until each game has its own statistics (T22). Games with another person who sat in them at the start count
-     * apart from games against bots only. A game left early counts as played, never as won.
+     * Sum up the finished games of a player that the viewer may see, from the results of their seats, in one query.
+     * Games with another person who sat in them at the start count apart from games against bots only. A game left early
+     * counts as played, never as won.
      *
-     * The claims count every route over all games, by route ID. The latest seat with a longest route of 1 car or more is
-     * the one whose flight the profile shows.
+     * One game is shown alone: the only one played, or else the played one with the slug asked for. Any other slug counts
+     * as none, so that a hidden game never shows that it exists.
      *
-     * @return array{statistics: array{people: Split, bots: Split}, claims: array<string, int>, latestRouteSeat: GameSeat|null}
+     * @param  mixed  $slug  From the address, so it can be anything.
+     * @return array{
+     *     summary: array{games: list<PlayedGame>, statistics: array{people: Statistics, bots: Statistics}},
+     *     points: array{people: Points|null, bots: Points|null}|null,
+     *     shown: array{game: BoardGame, seats: Collection<int, GameSeat>}|null,
+     * }
      */
-    public function handle(User $user): array
+    public function handle(User $player, ?User $viewer, mixed $slug = null): array
+    {
+        $games = BoardGame::query()->visibleTo($viewer)->get(['key', 'slug', 'name'])->keyBy('key');
+        $seats = $this->finishedSeats($player, $games->pluck('key')->all());
+        // From the newest seat, so that the game played latest comes first.
+        $played = $seats->reverse()->groupBy('board_game_key')
+            ->map(fn (Collection $gameSeats, int|string $key) => ['game' => $games[$key], 'seats' => $gameSeats->reverse()->values()])
+            ->values();
+        $shown = $played->count() === 1
+            ? $played->first()
+            : $played->first(fn (array $entry) => $entry['game']->slug === $slug);
+
+        return [
+            'summary' => [
+                'games' => array_values($played->map(fn (array $entry) => [
+                    'slug' => $entry['game']->slug,
+                    'name' => $entry['game']->name,
+                    'lastPlayed' => $this->date($entry['seats']->last()->finished_at),
+                    ...$this->perSplit($entry['seats'], $this->tally(...)),
+                ])->all()),
+                'statistics' => $this->perSplit($shown['seats'] ?? $seats, $this->statistics(...)),
+            ],
+            'points' => $shown === null ? null : $this->perSplit($shown['seats'], $this->points(...)),
+            'shown' => $shown,
+        ];
+    }
+
+    /**
+     * @param  array<int, string>  $keys
+     * @return Collection<int, GameSeat> Oldest first, each with its `board_game_key` and `people`, the number of other people who sat in the game.
+     */
+    private function finishedSeats(User $player, array $keys): Collection
     {
         // A join, not a subquery per seat, which MySQL may run as a scan of the whole table for every seat.
-        $seats = GameSeat::query()
+        return GameSeat::query()
             ->select(array_map(fn (string $column) => "game_seats.{$column}", [
                 'id', 'game_id', 'seat', 'score', 'placement', 'trips_completed', 'trips_missed', 'longest_route', 'cars_by_type', 'claimed_routes', 'left_early',
                 'finished_at',
             ]))
+            ->addSelect('games.board_game_key')
             ->selectRaw('count(others.id) as people')
             ->leftJoin('game_seats as others', fn (JoinClause $others) => $others
                 ->on('others.game_id', '=', 'game_seats.game_id')
                 ->on('others.id', '!=', 'game_seats.id')
                 ->whereNull('others.bot_level'))
             ->join('games', 'games.id', '=', 'game_seats.game_id')
-            ->where('games.board_game_key', app(DestinationGoteborg::class)->key())
-            ->where('game_seats.user_id', $user->id)
+            ->whereIn('games.board_game_key', $keys)
+            ->where('game_seats.user_id', $player->id)
             ->whereNotNull('game_seats.finished_at')
-            ->groupBy('game_seats.id')
+            ->groupBy('game_seats.id', 'games.board_game_key')
             ->orderBy('game_seats.finished_at')
             ->orderBy('game_seats.id')
-            ->get();
+            ->get()
+            ->toBase();
+    }
 
+    /**
+     * @template TSummary
+     *
+     * @param  Collection<int, GameSeat>  $seats
+     * @param  callable(Collection<int, GameSeat>): TSummary  $summarize
+     * @return array{people: TSummary, bots: TSummary}
+     */
+    private function perSplit(Collection $seats, callable $summarize): array
+    {
         [$withPeople, $againstBots] = $seats->partition(fn (GameSeat $seat) => $seat->getAttribute('people') > 0);
 
+        return ['people' => $summarize($withPeople), 'bots' => $summarize($againstBots)];
+    }
+
+    /**
+     * @param  Collection<int, GameSeat>  $seats
+     * @return Tally
+     */
+    private function tally(Collection $seats): array
+    {
+        return ['games' => $seats->count(), 'wins' => $seats->filter($this->isWin(...))->count()];
+    }
+
+    /**
+     * @param  Collection<int, GameSeat>  $seats  Oldest first.
+     * @return Statistics
+     */
+    private function statistics(Collection $seats): array
+    {
         return [
-            'statistics' => ['people' => $this->split($withPeople->values()), 'bots' => $this->split($againstBots->values())],
-            'claims' => $seats->flatMap(fn (GameSeat $seat) => $seat->claimed_routes ?? [])->countBy()->all(),
-            'latestRouteSeat' => $seats->last(fn (GameSeat $seat) => $seat->longest_route > 0),
+            ...$this->tally($seats),
+            'leftEarly' => $seats->where('left_early', true)->count(),
+            'streak' => $seats->reverse()->takeWhile($this->isWin(...))->count(),
         ];
     }
 
     /**
      * @param  Collection<int, GameSeat>  $seats  Oldest first.
-     * @return Split
+     * @return Points|null Null when no seat has a score.
      */
-    private function split(Collection $seats): array
+    private function points(Collection $seats): ?array
     {
-        $isWin = fn (GameSeat $seat) => $seat->placement === 1 && ! $seat->left_early;
-        $scores = $seats->map(fn (GameSeat $seat) => (int) $seat->score)->all();
-        $cars = [];
+        $scored = $seats->whereNotNull('score');
 
-        foreach ($seats as $seat) {
-            foreach ($seat->cars_by_type ?? [] as $type => $count) {
-                $cars[$type] = ($cars[$type] ?? 0) + $count;
-            }
-        }
-
-        // Route types only, so taxis are left out. A tie goes to the type that comes first.
-        $favourite = null;
-
-        foreach (VehicleType::routeTypes() as $type) {
-            if (($cars[$type->value] ?? 0) > ($favourite['cars'] ?? 0)) {
-                $favourite = ['type' => $type->value, 'cars' => $cars[$type->value]];
-            }
-        }
-
-        return [
-            'games' => $seats->count(),
-            'wins' => $seats->filter($isWin)->count(),
-            'leftEarly' => $seats->where('left_early', true)->count(),
-            'totalPoints' => array_sum($scores),
-            'bestScore' => $scores === [] ? null : max($scores),
-            'tripsCompleted' => (int) $seats->sum('trips_completed'),
-            'tripsMissed' => (int) $seats->sum('trips_missed'),
-            'longestRoute' => (int) $seats->max('longest_route'),
-            'favouriteType' => $favourite,
-            'streak' => $seats->reverse()->takeWhile($isWin)->count(),
-            'recent' => array_values($seats->slice(-self::RECENT_GAMES)->map(fn (GameSeat $seat) => [
-                'date' => $seat->finished_at->translatedFormat('j M'),
-                'score' => $seat->score,
+        return $scored->isEmpty() ? null : [
+            'total' => (int) $scored->sum('score'),
+            'best' => (int) $scored->max('score'),
+            'recent' => array_values($scored->slice(-self::RECENT_GAMES)->map(fn (GameSeat $seat) => [
+                'date' => $this->date($seat->finished_at),
+                'score' => (int) $seat->score,
                 'placement' => $seat->placement,
-                'isWin' => $isWin($seat),
+                'isWin' => $this->isWin($seat),
                 'leftEarly' => $seat->left_early,
             ])->all()),
         ];
+    }
+
+    private function isWin(GameSeat $seat): bool
+    {
+        return $seat->placement === 1 && ! $seat->left_early;
+    }
+
+    private function date(CarbonInterface $date): string
+    {
+        return $date->translatedFormat($date->isCurrentYear() ? 'j M' : 'j M Y');
     }
 }

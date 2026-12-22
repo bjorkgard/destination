@@ -43,10 +43,32 @@ export function claimTier(count: number): ClaimTier {
     return TIER_STARTS.filter((start) => count >= start).length as ClaimTier;
 }
 
-export function defaultSplit(
+/** The reader's choice when it has games, otherwise the split that has some. With people first until there is a choice. */
+export function shownSplit(
     statistics: Record<Split, SplitStatistics>,
+    choice: Split | null,
 ): Split {
+    if (choice !== null && statistics[choice].games > 0) {
+        return choice;
+    }
+
     return statistics.people.games > 0 ? 'people' : 'bots';
+}
+
+/** The profile at the same address, with one game or, for null, with all of them. */
+export function gameAddress(url: string, slug: string | null): string {
+    const { pathname } = new URL(url, 'http://localhost');
+
+    return slug === null
+        ? pathname
+        : `${pathname}?game=${encodeURIComponent(slug)}`;
+}
+
+/** Whether the address names a game that is not the one shown. An empty name or a list names none. */
+export function asksForOtherGame(url: string, shown: string | null): boolean {
+    const asked = new URL(url, 'http://localhost').searchParams.get('game');
+
+    return asked !== null && asked !== '' && asked !== shown;
 }
 
 /** Whole percent, or null without trips. */
@@ -57,7 +79,11 @@ export function tripShare(completed: number, missed: number): number | null {
 }
 
 export function placeLabel({ placement, leftEarly }: RecentGame): string {
-    return leftEarly ? t('Left') : ordinal(placement);
+    if (leftEarly) {
+        return t('Left');
+    }
+
+    return placement === null ? '–' : ordinal(placement);
 }
 
 /** The most claimed first, then by the names of the ends. */

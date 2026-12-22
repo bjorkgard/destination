@@ -9,7 +9,7 @@ import { TableSurface } from '@/components/table/table-surface';
 import { useArrival } from '@/hooks/use-arrival';
 import { cn } from '@/lib/utils';
 
-/** One sheet on the plain table, under the lamp: the layout of Settings, Admin and the legal pages. */
+/** One sheet on the plain table, under the lamp: the layout of Settings, Admin, the profile and the legal pages. */
 export function TableSheet({
     className,
     children,
@@ -32,14 +32,20 @@ export function TableSheet({
 }
 
 /** The heading on the sheet. Like PageHeading, it takes the focus after a visit. */
-export function SheetHeading({ children }: PropsWithChildren) {
+export function SheetHeading({
+    className,
+    children,
+}: PropsWithChildren<{ className?: string }>) {
     useArrival(focusPageHeading);
 
     return (
         <h1
             id={PAGE_HEADING_ID}
             tabIndex={-1}
-            className="mb-2 self-start rounded-sheet text-xl font-semibold tracking-tight wrap-anywhere outline-none focus-visible:focus-table"
+            className={cn(
+                'mb-2 self-start rounded-sheet text-xl font-semibold tracking-tight wrap-anywhere outline-none focus-visible:focus-table',
+                className,
+            )}
         >
             {children}
         </h1>

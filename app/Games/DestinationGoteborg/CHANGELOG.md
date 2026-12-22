@@ -2,6 +2,12 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.2.0] - 2026-12-22
+
+### Added
+
+- The player profile shows Destination Göteborg's own statistics: its mark, the latest flight or the line map, trips, records and routes, and a button for a new game.
+
 ## [1.1.5] - 2026-12-22
 
 ### Changed

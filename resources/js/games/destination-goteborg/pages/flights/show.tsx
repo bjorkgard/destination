@@ -8,6 +8,7 @@ import {
 } from '@/components/city/flight';
 import { LinkButton, focusRing } from '@/components/game/controls';
 import { DeleteFlight } from '@/games/destination-goteborg/components/game/your-flight';
+import { SLUG } from '@/games/destination-goteborg/lib/slug';
 import { PlayerAvatar } from '@/components/players/avatar';
 import { profilePath } from '@/components/players/visibility';
 import { PageHeading } from '@/components/rooms/page-heading';
@@ -99,7 +100,7 @@ export default function Show({
                     </LinkButton>
                     {isPublic && (
                         <Link
-                            href={profilePath(player.handle)}
+                            href={profilePath(player.handle, SLUG)}
                             className={cn(
                                 'inline-flex min-h-11 items-center rounded-md bg-game-navy/70 px-2 font-medium text-white underline-offset-4 hover:underline',
                                 focusRing,
