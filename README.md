@@ -61,7 +61,7 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 
 ## Under the hood
 
-[![Tests](../../actions/workflows/tests.yml/badge.svg)](../../actions/workflows/tests.yml)
+[![Tests](https://github.com/bjorkgard/destination/actions/workflows/tests.yml/badge.svg?branch=main)](../../actions/workflows/tests.yml)
 ![PHP 8.4.1 or later](https://img.shields.io/badge/PHP-8.4.1%2B-777bb4)
 ![Laravel 13](https://img.shields.io/badge/Laravel-13-ff2d20)
 ![React 19](https://img.shields.io/badge/React-19-087ea4)
