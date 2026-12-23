@@ -47,6 +47,12 @@ it('shows the landing preview in the evening and in the language of the address'
     'not a word' => ['?language[]=en', 'sv'],
 ]);
 
+it('builds without the routes that production does not have', function () {
+    foreach (glob(resource_path('js/pages/dev/*.tsx')) as $page) {
+        expect(file_get_contents($page))->not->toContain('@/routes/dev');
+    }
+});
+
 /** The still, its width and height, and the most bytes of its AVIF. A WebP may have 25% more. */
 dataset('landing stills', [
     'wide 1280' => ['wide', 1280, 720, 130_000],

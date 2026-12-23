@@ -9,7 +9,6 @@ import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { login, register } from '@/routes';
 import { create } from '@/routes/destination-goteborg/play';
-import { landing } from '@/routes/dev';
 import crops from '../../../art/landing/crops.json';
 
 /** The choices of the page and of its address, the first of each when the address has none. */
@@ -181,10 +180,9 @@ export default function Landing() {
                                     key={option}
                                     isPressed={option === chosen(name)}
                                     onClick={() =>
+                                        // Not the route function: production has none for this page, and still builds it.
                                         router.visit(
-                                            landing({
-                                                mergeQuery: { [name]: option },
-                                            }),
+                                            `?${new URLSearchParams({ ...Object.fromEntries(address), [name]: option })}`,
                                             {
                                                 preserveScroll: true,
                                                 preserveState: true,
