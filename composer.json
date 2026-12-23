@@ -4,8 +4,8 @@
     "type": "project",
     "description": "A web platform for playing board games together in a browser.",
     "keywords": [
-        "laravel",
-        "framework"
+        "board-game",
+        "multiplayer"
     ],
     "license": "proprietary",
     "require": {
