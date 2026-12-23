@@ -189,7 +189,7 @@ Design record: `docs/designs/game-room-platform.md`.
     - `SummarizeGames` groups by `board_game_key`, returns totals across games and per game.
     - Guest stats come from seats with the guest's `guest_hash`.
     - Done, the profile part: the profile (`/players/{handle}` and `/profile`) counts every game, and a selector shows one game's own statistics.
-    - Done: `SummarizeGames` also takes a guest hash; the lobby (T20) will show the guest statistics.
+    - Done: `SummarizeGames` also takes a guest hash; the lobby (T20) shows the guest statistics.
     - Tests: two games' seats are not mixed; guest stats only show the guest's own seats.
 - [ ] **T23 Auth pages redesign** [#24](https://github.com/bjorkgard/destination/issues/24)
       Blocked by: T15.
