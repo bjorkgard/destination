@@ -20,9 +20,9 @@ Where the city's model has no data, the terrain is filled in from the Copernicus
 
 The positions of trams and ferries come from regional public transport open data (CC0).
 
-## The picture on the front page
+## The picture of the game table
 
-The picture of the game table is our own 3D scene. This is what it is made of:
+The picture is our own 3D scene. This is what it is made of:
 
 - The wood is the texture [Wood Table Worn](https://polyhaven.com/a/wood_table_worn) by Dimitrios Savva and Rico Cilliers, from Poly Haven (CC0).
 - The drawings on the two cards were made with OpenAI's image generation. Under [OpenAI's terms](https://openai.com/policies/services-agreement/), we own the output.

@@ -1003,6 +1003,8 @@ def render(scene, path, width, height, samples):
     # So that a render that fails cannot pass on an old picture.
     path.unlink(missing_ok=True)
     bpy.ops.render.render(write_still=True)
+    if not path.is_file():
+        sys.exit(f"STOP: {path.name} was not rendered")
 
 
 def main():
