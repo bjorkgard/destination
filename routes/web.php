@@ -40,8 +40,8 @@ Route::middleware(['auth', 'verified', EnsureHasHandle::class])->group(function 
     Route::get('profile', [PlayerController::class, 'own'])->name('profile');
 });
 
-// The profile's former address. 302, as T19 will send it to the lobby and a browser keeps a 301.
-Route::get('dashboard', fn (Request $request) => to_route('profile', $request->query()));
+// The profile's former address, where logging in used to lead.
+Route::get('dashboard', '\\'.RedirectController::class)->defaults('destination', '/lobby')->defaults('status', 301);
 
 Route::get('players/{handle}', [PlayerController::class, 'show'])->middleware('throttle:public-pages')->name('players.show');
 

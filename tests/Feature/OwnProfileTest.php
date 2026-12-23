@@ -15,11 +15,10 @@ test('authenticated users can visit their own profile', function () {
     $response->assertOk();
 });
 
-test('the old dashboard address redirects to the profile for now, and keeps the chosen game', function () {
-    $this->get('/dashboard')->assertStatus(302)->assertRedirect(route('profile'));
-    $this->get('/dashboard?game=destination-goteborg')->assertRedirect(route('profile', ['game' => 'destination-goteborg']));
-});
+test('the old dashboard address redirects to the lobby for good, and drops the chosen game', function (string $address) {
+    $this->get($address)->assertMovedPermanently()->assertRedirect(route('lobby'));
+})->with(['/dashboard', '/dashboard?game=destination-goteborg']);
 
-test('a signed-in player who opens a page for guests is sent to their profile', function (string $routeName) {
-    $this->actingAs(User::factory()->create())->get(route($routeName))->assertRedirect(route('profile'));
+test('a signed-in player who opens a page for guests is sent to the lobby', function (string $routeName) {
+    $this->actingAs(User::factory()->create())->get(route($routeName))->assertRedirect(route('lobby'));
 })->with(['login', 'register']);

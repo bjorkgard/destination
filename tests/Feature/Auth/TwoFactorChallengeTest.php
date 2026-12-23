@@ -33,3 +33,13 @@ test('two factor challenge can be rendered', function () {
             ->component('auth/two-factor-challenge'),
         );
 });
+
+test('a recovery code logs the player in and leads to the lobby', function () {
+    $user = User::factory()->withTwoFactor()->create();
+    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('two-factor.login'));
+
+    $response = $this->post(route('two-factor.login.store'), ['recovery_code' => 'recovery-code-1']);
+
+    $response->assertRedirect(route('lobby'));
+    $this->assertAuthenticatedAs($user);
+});
