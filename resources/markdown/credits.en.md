@@ -29,3 +29,11 @@ The picture is our own 3D scene. This is what it is made of:
 - The game board is drawn from OpenStreetMap data, see Map above.
 
 Our own pictures may not be used without our permission. All rights reserved.
+
+## Wood, felt and paper
+
+Our three materials are made from these textures:
+
+- Wood: [Wood Table Worn](https://polyhaven.com/a/wood_table_worn) by Dimitrios Savva and Rico Cilliers, from Poly Haven (CC0).
+- Felt: [Caban](https://polyhaven.com/a/caban) by colormass and Rico Cilliers, from Poly Haven (CC0).
+- Paper: [Paper 001](https://ambientcg.com/a/Paper001) from ambientCG (CC0).
