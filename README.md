@@ -53,15 +53,15 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 
 ### What is coming
 
-- [A front page built on the table at the top of this page](../../issues/19)
-- [An illustrated board map of Göteborg](../../issues/29)
-- [Placed pieces in 3D, one for every step of a route](../../issues/31)
-- [New watercolour cards for the trams, the ferry, the bike and the taxi](../../issues/32)
-- [The whole match on one table, instead of panels around a map](../../issues/34)
+- [A front page built on the table at the top of this page](https://github.com/bjorkgard/destination/issues/19)
+- [An illustrated board map of Göteborg](https://github.com/bjorkgard/destination/issues/29)
+- [Placed pieces in 3D, one for every step of a route](https://github.com/bjorkgard/destination/issues/31)
+- [New watercolour cards for the trams, the ferry, the bike and the taxi](https://github.com/bjorkgard/destination/issues/32)
+- [The whole match on one table, instead of panels around a map](https://github.com/bjorkgard/destination/issues/34)
 
 ## Under the hood
 
-[![Tests](https://github.com/bjorkgard/destination/actions/workflows/tests.yml/badge.svg?branch=main)](../../actions/workflows/tests.yml)
+[![Tests](https://github.com/bjorkgard/destination/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/bjorkgard/destination/actions/workflows/tests.yml)
 ![PHP 8.4.1 or later](https://img.shields.io/badge/PHP-8.4.1%2B-777bb4)
 ![Laravel 13](https://img.shields.io/badge/Laravel-13-ff2d20)
 ![React 19](https://img.shields.io/badge/React-19-087ea4)
