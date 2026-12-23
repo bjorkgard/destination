@@ -17,7 +17,7 @@ class CityPositionsController extends Controller
 {
     private const string TOKEN_URL = 'https://ext-api.vasttrafik.se/token';
 
-    /** Planera Resa v4: the trams and ferries in the box the landing camera sees, at most 200 (its limit). */
+    /** Planera Resa v4: the trams and ferries in the box the city camera sees, at most 200 (its limit). */
     private const string POSITIONS_URL = 'https://ext-api.vasttrafik.se/pr/v4/positions'
         .'?lowerLeftLat=57.67&lowerLeftLong=11.86&upperRightLat=57.73&upperRightLong=12.02'
         .'&transportModes=tram&transportModes=ferry&limit=200';
@@ -40,7 +40,7 @@ class CityPositionsController extends Controller
     private const int TIMEOUT_SECONDS = 5;
 
     /**
-     * Send the live trams and ferries of the city for the landing page, the same for everyone. Upstream is asked at most
+     * Send the live trams and ferries of the city for the pages that show it, the same for everyone. Upstream is asked at most
      * once every 10 s; when it fails the last good positions go out with their age, or none. Never a secret, never a 500.
      */
     public function show(): JsonResponse

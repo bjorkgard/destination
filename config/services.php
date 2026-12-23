@@ -35,7 +35,7 @@ return [
         ],
     ],
 
-    // Planera Resa v4 for the live trams and ferries on the landing page. Without all three the feature is off.
+    // Planera Resa v4 for the live trams and ferries on the pages that show the city. Without all three the feature is off.
     'vasttrafik' => [
         'client_id' => env('VT_CLIENT_ID'),
         'secret' => env('VT_SECRET'),

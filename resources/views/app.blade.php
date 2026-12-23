@@ -67,11 +67,11 @@
 
         @fonts
 
-        @if ($page['component'] === 'welcome')
-        {{-- The still of the city is the largest paint of the landing page, so it loads before the scripts. --}}
+        @isset($page['props']['lightPhase'])
+        {{-- lightPhase means that the page shows the still of the city. It is the largest paint there, so it loads before the scripts. --}}
         <link rel="preload" as="image" href="/city/{{ $page['props']['lightPhase'] }}-wide.avif" type="image/avif" media="(orientation: landscape)" fetchpriority="high">
         <link rel="preload" as="image" href="/city/{{ $page['props']['lightPhase'] }}-tall.avif" type="image/avif" media="(orientation: portrait)" fetchpriority="high">
-        @endif
+        @endisset
 
         @viteReactRefresh
         {{-- A game's pages are named <slug>/pages/...; resources/js/app.tsx resolves them and leaves out the platform layout by the same pattern. --}}

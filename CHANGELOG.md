@@ -2,6 +2,19 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.10.0] - 2026-12-23
+
+### Added
+
+- **Destination Göteborg has a front page of its own, at `/games/destination-goteborg`.** It lies over the city in 3D, in the light Göteborg has right now, with trams and ferries on the move. You need no account.
+- **Start from the front page in the way you like.** Play against bots, create a room, type the code of a friend's room, or read how to play first.
+- **Search engines can find the front page,** and a shared link to it shows a picture of the city and what the game is about.
+
+### Changed
+
+- **`/games/destination-goteborg` shows the front page.** Before, it led straight to the page where you start a match.
+- **Developers: `map:stills` takes its pictures from the new front page.** When it cannot use an address, it says what the address answered and what to do.
+
 ## [0.5.9.0] - 2026-12-23
 
 ### Added

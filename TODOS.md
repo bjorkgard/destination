@@ -167,6 +167,7 @@ Design record: `docs/designs/game-room-platform.md`.
     - Route `/`. Hero on the table stills, a three.js layer that loads after first paint (a wooden tram that moves, cards that lift, light that follows the cursor; still image under reduced motion).
     - Two clear entry points: **Play as guest** and **Log in** (plus a register link). Short sections: what Game Room is, the games (from the catalog, beta excluded), footer with legal links.
     - Responsive from 360 px. LCP under 2.5 s on a mid-range phone.
+    - From T21: `/` still shows the city, with the components that the game's front page uses too. T18 deletes `resources/js/pages/welcome.tsx`.
     - From T17: build the page from `/dev/landing`. Still to decide here: the words, what a returning guest sees, the moving layer and how speed is measured. The picture promises more than the game shows today. The address of a still needs a version when it is rendered again.
     - From T17: layers for the moving objects are not files. Render them from `resources/art/landing/scene.py` by hiding objects.
     - From T17: without JavaScript the page is blank unless the server renders it.
@@ -183,12 +184,13 @@ Design record: `docs/designs/game-room-platform.md`.
     - The Lobby link in the bar is one `pageLinks()` entry in `resources/js/components/shell/page-links.ts`.
     - Done, and also: matches that are not finished and rooms that wait, on each game's box. "Your turn" is not shown.
     - For T19: a guest without the `guest` cookie sees the lobby too, and the visit sets no cookie. `/lobby` has the middleware `EnsureHasHandle` and a limit of its own, `lobby`.
-    - For T21: a game opens at `<slug>.show`. `/games/destination-goteborg` is a 302 to the play page until T21 replaces it. The results screen has no "Back to lobby" link.
+    - For T21: a game opens at `<slug>.show`. The results screen has no "Back to lobby" link.
     - For a new game: a lid picture is four files in its module, added when it is released, see `docs/adding-a-game.md`. The preview with made-up games is `/dev/lobby` (local and testing only).
-- [ ] **T21 Destination Göteborg front page** [#22](https://github.com/bjorkgard/destination/issues/22)
+- [x] **T21 Destination Göteborg front page** [#22](https://github.com/bjorkgard/destination/issues/22)
       Blocked by: T08, T09.
     - Move today's landing content (3D city fly-over with light phases, `CityBackdrop`, stills mode) to `/games/destination-goteborg`.
     - Actions: play against bots, create a room, join with a code, how to play. Shows version and short description.
+    - Done: `/games/destination-goteborg` is the front page, with the city, the four actions, the version and the description (game 1.4.0). A room code is entered on the page itself.
 - [x] **T22 Per-game statistics** [#23](https://github.com/bjorkgard/destination/issues/23)
       Blocked by: T08.
     - `SummarizeGames` groups by `board_game_key`, returns totals across games and per game.

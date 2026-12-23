@@ -8,7 +8,6 @@ use App\Games\GameRegistry;
 use App\Http\Middleware\IdentifyGuest;
 use App\Models\BoardGame;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Lang;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -40,7 +39,7 @@ class LobbyController extends Controller
             'games' => $games->map(fn (BoardGame $game) => [
                 'slug' => $game->slug,
                 'name' => $game->name,
-                'description' => $this->description($game),
+                'description' => $registry->description($game->key, $game->description),
                 'version' => $game->version,
                 'isBeta' => $game->is_beta,
                 'lastPlayed' => $lastPlayed[$game->slug] ?? null,
@@ -71,15 +70,5 @@ class LobbyController extends Controller
                 'bots' => $game['bots'],
             ], $played),
         ];
-    }
-
-    /**
-     * Get the text of lang/<locale>/games.php in the visitor's own language, or else the English sentence.
-     */
-    private function description(BoardGame $game): string
-    {
-        $key = "games.{$game->key}";
-
-        return Lang::has($key, fallback: false) ? Lang::string($key) : $game->description;
     }
 }

@@ -7,9 +7,11 @@ use App\Games\DestinationGoteborg\Actions\DrawFlightPreview;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
@@ -17,7 +19,7 @@ use Throwable;
     {--url= : The address the app answers on, by default APP_URL}
     {--chrome=/Applications/Google Chrome.app/Contents/MacOS/Google Chrome : The Chrome or Chromium binary}
     {--preview : Render only the city at dusk seen straight down, which the flight previews are drawn on}')]
-#[Description('Render the stills of the landing page from the real 3D city, in every light and both crops, or the base of the flight previews')]
+#[Description('Render the stills of Destination Göteborg\'s front page from the real 3D city, in every light and both crops, or the base of the flight previews')]
 class RenderCityStills extends Command
 {
     /** Width, height and the most bytes each file may take: a wide crop for desktops and a tall one for phones. */
@@ -63,8 +65,13 @@ class RenderCityStills extends Command
         $box = $this->option('preview') ? $this->previewBox() : null;
 
         foreach ($box === null ? LightPhase::cases() : [LightPhase::Dusk] as $phase) {
-            if (! $this->servesStill($phase, $box)) {
-                $this->components->error("{$this->stillUrl($phase, $box)} is not the signed still page. Does --url answer with this app and its APP_KEY?");
+            $answer = $this->askForStill($phase, $box);
+
+            if (! $this->isStill($answer, $phase)) {
+                // Without the query: the signature opens the bare scene to anyone who reads the message.
+                $address = Str::before($this->stillUrl($phase, $box), '?');
+                $status = $answer->status().($answer->redirect() ? ' (a redirect)' : '');
+                $this->components->error("{$address} answered {$status}, not the signed still page. Nothing was written. Pass --url with the address of this app, which must have the same APP_KEY.");
 
                 return self::FAILURE;
             }
@@ -235,7 +242,7 @@ class RenderCityStills extends Command
 
         $deadline = time() + self::TIMEOUT;
 
-        // Only the signed still page marks itself with data-still; the landing page runs a city too.
+        // Only the signed still page marks itself with data-still; the front page runs a city without it.
         while (($drawn = $this->evaluate('document.querySelector(\'[data-city="running"]\')?.dataset.still ?? (document.querySelector(\'[data-city="running"]\') ? "" : null)', $session)) === null) {
             if (time() > $deadline) {
                 throw new RuntimeException("The {$phase->value} city was not drawn within ".self::TIMEOUT.' s.');
@@ -321,18 +328,25 @@ class RenderCityStills extends Command
      */
     private function stillUrl(LightPhase $phase, ?array $box = null): string
     {
-        return URL::signedRoute('home', ['still' => $phase->value, ...($box === null ? [] : ['top' => implode(',', $box)])]);
+        return URL::signedRoute('destination-goteborg.show', ['still' => $phase->value, ...($box === null ? [] : ['top' => implode(',', $box)])]);
     }
 
     /**
-     * Whether the address serves the still page for a light: the signature holds there, so the page gets its still.
+     * What the address answers itself: a redirect, such as to the site password, is not followed.
      *
      * @param  array{west: float, south: float, east: float, north: float}|null  $box
      */
-    private function servesStill(LightPhase $phase, ?array $box = null): bool
+    private function askForStill(LightPhase $phase, ?array $box = null): Response
     {
-        $html = Http::timeout(30)->get($this->stillUrl($phase, $box))->body();
-        preg_match('/<script data-page="app" type="application\/json">(.*?)<\/script>/s', $html, $page);
+        return Http::timeout(30)->withoutRedirecting()->get($this->stillUrl($phase, $box));
+    }
+
+    /**
+     * Whether the answer is the still page for a light: the signature holds there, so the page gets its still.
+     */
+    private function isStill(Response $answer, LightPhase $phase): bool
+    {
+        preg_match('/<script data-page="app" type="application\/json">(.*?)<\/script>/s', $answer->body(), $page);
 
         return (json_decode($page[1] ?? 'null', true)['props']['still'] ?? null) === $phase->value;
     }

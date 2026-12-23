@@ -22,13 +22,10 @@ use Illuminate\Routing\RedirectController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-// The still of the city shows the light Göteborg has now. A signed ?still= is map:stills asking for the bare scene, and
-// a signed ?top=west,south,east,north for it seen straight down on that box.
+// The still of the city shows the light Göteborg has now.
 // A closure action, not Route::inertia with closure props: route:cache cannot export closures in route defaults.
 Route::get('/', fn () => Inertia::render('welcome', [
     'lightPhase' => LightPhase::at(now())->value,
-    'still' => request()->hasValidSignature() ? LightPhase::tryFrom((string) request('still'))?->value : null,
-    'top' => request()->hasValidSignature() && request()->filled('top') ? array_map(floatval(...), explode(',', (string) request('top'))) : null,
 ])->withViewData(['og' => PublicPage::og(__('Göteborg is your board'))]))->name('home');
 
 Route::get('city/positions', [CityPositionsController::class, 'show'])->name('city.positions');
