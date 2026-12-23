@@ -103,6 +103,16 @@ class AppServiceProvider extends ServiceProvider
         // Pages anyone can open without a game: profiles, shared flights and the guide.
         RateLimiter::for('public-pages', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
 
+        // The own limit comes with an account or a guest cookie. Without either, visitors share only that of the address.
+        RateLimiter::for('lobby', function (Request $request) {
+            $visitor = $request->user()->id ?? IdentifyGuest::hashOfCookie($request);
+
+            return [
+                Limit::perMinute(600)->by($request->ip()),
+                ...($visitor === null ? [] : [Limit::perMinute(60)->by($visitor)]),
+            ];
+        });
+
         RateLimiter::for('game-state', fn (Request $request) => [
             Limit::perMinute(180)->by(IdentifyGuest::hash($request)),
             Limit::perMinute(1800)->by($request->ip()),

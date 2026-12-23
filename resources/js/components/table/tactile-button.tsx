@@ -96,6 +96,21 @@ export function TactileButton({
     );
 }
 
+/** The plate alone, for an object that is itself pressed. Its link or button carries the name. */
+export function DrawnPlate({
+    variant,
+    children,
+}: {
+    variant: 'blue' | 'white';
+    children: ReactNode;
+}) {
+    return (
+        <span aria-hidden className={plateClass(variant, 'resting', undefined)}>
+            <Label>{children}</Label>
+        </span>
+    );
+}
+
 /** Also keeps a form from being sent. */
 function ignorePress(event: MouseEvent) {
     event.preventDefault();

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\CityPositionsController;
 use App\Http\Controllers\Games\AttachGamesController;
 use App\Http\Controllers\LegalController;
+use App\Http\Controllers\LobbyController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Players\PlayerController;
 use App\Http\Controllers\SitePasswordController;
@@ -41,6 +42,8 @@ Route::get('privacy', [LegalController::class, 'privacy'])->name('legal.privacy'
 Route::get('terms', [LegalController::class, 'terms'])->name('legal.terms');
 Route::get('credits', [LegalController::class, 'credits'])->name('legal.credits');
 
+Route::get('lobby', LobbyController::class)->middleware([EnsureHasHandle::class, 'throttle:lobby'])->name('lobby');
+
 Route::middleware(['auth', 'verified', EnsureHasHandle::class])->group(function () {
     Route::get('profile', [PlayerController::class, 'own'])->name('profile');
 });
@@ -68,9 +71,10 @@ Route::get('integritet', '\\'.RedirectController::class)->defaults('destination'
 Route::get('villkor', '\\'.RedirectController::class)->defaults('destination', '/terms')->defaults('status', 301);
 Route::get('kallor', '\\'.RedirectController::class)->defaults('destination', '/credits')->defaults('status', 301);
 
-// The previews of the table and its parts, and of the landing page's picture, for those who build them. No page links to them.
+// The previews of the table and its parts, of the lobby and of the landing page's picture, for those who build them. No page links to them.
 if (app()->environment('local', 'testing')) {
     Route::get('dev/table', fn () => Inertia::render('dev/table'))->name('dev.table');
+    Route::get('dev/lobby', fn () => Inertia::render('dev/lobby'))->name('dev.lobby');
     // Evening, as the landing page is. A language in the address goes before the visitor's own, so what the middleware shared is shared again in it.
     Route::get('dev/landing', function (Request $request) {
         if (in_array($request->query('language'), HandleLocale::LOCALES, true)) {

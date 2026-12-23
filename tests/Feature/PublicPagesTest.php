@@ -57,6 +57,7 @@ it('lets search engines crawl the public pages only, and names no sitemap', func
         'Allow: /games/destination-goteborg/how-to-play',
         'Allow: /games/destination-goteborg/flights/',
         'Disallow: /games/',
+        'Disallow: /lobby',
         'Disallow: /settings',
         'Disallow: /dashboard',
         'Disallow: /profile',

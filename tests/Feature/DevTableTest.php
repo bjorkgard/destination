@@ -8,7 +8,7 @@ afterEach(function () {
     Request::setTrustedHosts([]);
 });
 
-it('shows the table preview only where the site is developed or tested', function (string $environment, int $status) {
+it('shows a preview only where the site is developed or tested', function (string $environment, int $status) {
     // The routes are chosen when the application starts, as on the server.
     $_SERVER['APP_ENV'] = $environment;
     $this->refreshApplication();
@@ -18,6 +18,7 @@ it('shows the table preview only where the site is developed or tested', functio
     // The landing page shows that the site itself answers there.
     $this->get("{$site}/")->assertOk();
     $this->get("{$site}/dev/table")->assertStatus($status);
+    $this->get("{$site}/dev/lobby")->assertStatus($status);
 })->with([
     'testing' => ['testing', 200],
     'local' => ['local', 200],

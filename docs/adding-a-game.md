@@ -18,6 +18,7 @@ how to change and release a game. The rules behind it are in `.ai/rules/game-mod
 9. Write the tests: a guest and a user without beta access get 404, and a user with beta access gets the front page.
 10. Commit everything, then run `games:sync`, `games:sync --check`, `games:check-versions` and the tests.
 11. Run `npm run dev` and open the front page, `/games/<slug>`.
+12. [See it in the lobby](#see-it-in-the-lobby).
 
 For the table, cards, pieces and buttons on that page, see "Building with the table primitives" in `.ai/rules/design-quality.md` and the preview at `/dev/table`.
 
@@ -44,7 +45,8 @@ For the table, cards, pieces and buttons on that page, see "Building with the ta
 - An admin gives a user beta access, or takes it away, on `/admin/users`. The first admin is made on the server with
   `php artisan users:make-admin <email>`.
 - The player profile counts every game, and a game can add its own part. See [Player profile](#player-profile).
-- These are not in place yet: the catalog and lobby (T20). No page shows a guest's statistics until the lobby does.
+- The lobby, `/lobby`, lists every game that the visitor may see. It takes the name, the description, the version and the
+  beta mark from your manifest, so there is no page to change. See [See it in the lobby](#see-it-in-the-lobby).
 - A module that is not registered fails `games:check-versions` with `[module.orphan]`, on purpose. So the registration
   line is part of the module from its first commit.
 
@@ -302,6 +304,28 @@ line like `[<field>.<rule>] <class>: ... Fix: ...` and `No changes written.`, an
 `php artisan games:sync --check` writes nothing. It exits 1 and names every difference between the manifests and the active
 rows, or prints what `games:sync` would reject. It also runs every hour and logs an error when it fails.
 
+Run `games:sync` after every pull too. The lobby shows the name, the version and the beta mark of the row, so without it
+your database keeps the old ones, and a new game is not there.
+
+<a id="see-it-in-the-lobby"></a>
+
+## See it in the lobby
+
+1. Run `php artisan games:sync`.
+2. Register an account, and make it an admin: `php artisan users:make-admin <email>`.
+3. Open `/admin/users` and give your account beta access. A beta game is not in the lobby without it.
+4. Open `/lobby`. The game's box leads to its front page.
+
+**My game is not in the lobby**
+
+| Cause                              | How you see it                                                   | What to do                                                         |
+| ---------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------ |
+| It is not synced                   | `php artisan games:sync --check` names it                        | Run `php artisan games:sync`                                       |
+| It is beta, and you have no access | Another user with beta access sees it                            | Log in, and turn on beta access for your account on `/admin/users` |
+| Its manifest cannot be read        | The log has a warning with the class, such as `[manifest.error]` | Fix what the warning says                                          |
+
+A box that says "Cannot be opened right now" has no front page. The log says why, with `[routes.show]`.
+
 <a id="deploy"></a>
 
 ## Deploy
@@ -408,8 +432,8 @@ is not in `config/games.php`.
 
 `tests/Feature/Games/ModuleBoundaryTest.php` checks only the `App\Games\DestinationGoteborg` namespace: platform files
 under `app`, `bootstrap`, `config`, `routes` and `database` may not name it unless allowlisted. That check
-does not look for imports of any other module. The test also checks that `resources/js/pages/players/` imports nothing from a game's folder or
-routes.
+does not look for imports of any other module. The test also checks that `resources/js/pages/players/` and the lobby import nothing from a
+game's folder or routes.
 
 <a id="player-profile"></a>
 

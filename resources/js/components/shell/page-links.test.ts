@@ -13,8 +13,10 @@ const settings: PageLink = {
     match: 'prefix',
 };
 
-it('has no page links until the lobby exists', () => {
-    expect(pageLinks()).toEqual([]);
+it('leads to the lobby', () => {
+    expect(pageLinks()).toMatchObject([
+        { label: 'Lobby', href: { url: '/lobby' } },
+    ]);
 });
 
 it('marks a link current on its exact path by default', () => {

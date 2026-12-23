@@ -1,8 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
 import { GameLid } from '@/components/players/game-lid';
 import { ViewHeading } from '@/components/players/view-heading';
-import { t, tc } from '@/lib/i18n';
-import { gameAddress, winRate } from '@/lib/profile';
+import { t } from '@/lib/i18n';
+import { gameAddress, splitLine, winRate } from '@/lib/profile';
 import type { PlayedGame, Split } from '@/types/profile';
 
 const figureClass = 'py-3 pe-4 text-start tabular-nums max-sm:hidden';
@@ -50,11 +50,7 @@ export function GamesTable({
 function GameRow({ game, split }: { game: PlayedGame; split: Split }) {
     const { url } = usePage();
     const { games, wins } = game[split];
-    const rate = winRate({ games, wins });
-    const noGames =
-        split === 'people'
-            ? t('No games with people')
-            : t('No games against bots');
+    const line = splitLine({ games, wins }, split);
 
     return (
         <tr className="relative border-t border-line last:border-b hover:bg-sheet-soft">
@@ -72,13 +68,7 @@ function GameRow({ game, split }: { game: PlayedGame; split: Split }) {
                             {game.name}
                         </Link>
                         <span className="text-small tabular-nums sm:hidden">
-                            {games === 0
-                                ? noGames
-                                : [
-                                      tc(':count game|:count games', games),
-                                      tc(':count win|:count wins', wins),
-                                      rate,
-                                  ].join(', ')}
+                            {line}
                         </span>
                         <span className="text-small text-ink-soft">
                             {t('Last played :date', { date: game.lastPlayed })}
@@ -91,13 +81,13 @@ function GameRow({ game, split }: { game: PlayedGame; split: Split }) {
                     colSpan={3}
                     className="py-3 text-start text-small text-ink-soft max-sm:hidden"
                 >
-                    {noGames}
+                    {line}
                 </td>
             ) : (
                 <>
                     <td className={figureClass}>{games}</td>
                     <td className={figureClass}>{wins}</td>
-                    <td className={figureClass}>{rate}</td>
+                    <td className={figureClass}>{winRate({ games, wins })}</td>
                 </>
             )}
         </tr>

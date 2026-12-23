@@ -3,6 +3,7 @@ Allow: /
 Allow: /games/destination-goteborg/how-to-play
 Allow: /games/destination-goteborg/flights/
 Disallow: /games/
+Disallow: /lobby
 Disallow: /settings
 Disallow: /dashboard
 Disallow: /profile
