@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import AppLogoIcon from '@/components/app-logo-icon';
 import { LanguageSwitch } from '@/components/language-switch';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -14,7 +15,7 @@ import { ShellRequestsProvider, useShellRequests } from './use-shell-requests';
 export const SHELL_COLUMN = 'mx-auto w-full max-w-[69rem] px-6 sm:px-10';
 
 /**
- * The Game Room bar on the room: the wordmark, the page links, the language and the player's menu. What it holds shares
+ * The Game Room bar on the room: the logo, the page links, the language and the player's menu. What it holds shares
  * the bar's requests, so the frame passes the page in. A preview sends nothing.
  */
 export function PlatformBar({
@@ -46,14 +47,18 @@ function Bar({ user, links }: { user: User | null; links: PageLink[] }) {
             <div
                 className={cn(
                     SHELL_COLUMN,
-                    'flex min-h-14 flex-wrap items-center gap-x-4 sm:min-h-16',
+                    'flex min-h-14 flex-wrap items-center gap-x-2 sm:min-h-16 sm:gap-x-4',
                 )}
             >
                 {/* With large text the controls drop to their own line, and the wordmark breaks only between words. */}
                 <Link
                     href={home()}
-                    className="rounded-sheet py-2 text-heading text-ink focus-visible:focus-table"
+                    className="flex items-center gap-2 rounded-sheet py-2 text-heading text-ink focus-visible:focus-table"
                 >
+                    <AppLogoIcon
+                        aria-hidden="true"
+                        className="size-7 shrink-0"
+                    />
                     {props.name}
                 </Link>
                 <div className="ms-auto flex flex-wrap items-center justify-end gap-2 self-stretch">

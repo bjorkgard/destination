@@ -1,15 +1,15 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/react-starter-kit",
+    "name": "bjorkgard/game-room",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "A web platform for playing board games together in a browser.",
     "keywords": [
-        "laravel",
-        "framework"
+        "board-game",
+        "multiplayer"
     ],
-    "license": "MIT",
+    "license": "proprietary",
     "require": {
-        "php": "^8.3",
+        "php": "^8.4.1",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/chisel": "^0.1.0",
         "laravel/fortify": "^1.45.0",
@@ -51,7 +51,7 @@
             "@composer hooks",
             "composer install",
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
-            "@php artisan key:generate",
+            "@php artisan app:fill-blank-keys",
             "@php artisan migrate --force",
             "@php artisan games:sync",
             "npm install",

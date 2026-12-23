@@ -101,14 +101,19 @@ function tagBefore(markup: string, name: string, text: string): string {
     return markup.slice(start, markup.indexOf('>', start) + 1);
 }
 
-it('shows the name as a text wordmark that leads home, without a picture', () => {
-    const markup = bar({ user: anna, links: [] });
-    const logo = markup.match(
-        new RegExp(`<a[^>]*href="${home.url()}"[^>]*>(.*?)</a>`),
-    );
+it('leads home from one link with the logo, which is named by the wordmark alone', () => {
+    const links = [
+        ...bar({ user: anna, links: [] }).matchAll(
+            new RegExp(`<a[^>]*href="${home.url()}"[^>]*>.*?</a>`, 'g'),
+        ),
+    ].map(([link]) => link);
 
-    expect(logo?.[1]).toBe('Game Room');
-    expect(logo?.[0]).not.toContain('<svg');
+    expect(links).toHaveLength(1);
+    expect(links[0].match(/<svg[^>]*>/g)).toEqual([
+        expect.stringContaining('aria-hidden="true"'),
+    ]);
+    expect(links[0]).not.toContain('aria-label');
+    expect(links[0].replace(/<[^>]*>/g, '')).toBe('Game Room');
 });
 
 it('gives a guest language, Log in and the guest menu from 640 px, and only the menu below', () => {

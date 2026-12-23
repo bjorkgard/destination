@@ -2,6 +2,19 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.9.0] - 2026-12-23
+
+### Added
+
+- **Game Room has a logo: a hanging lamp whose light forms a pawn.** You see it in the bar at the top, when you log in and in the browser tab. It is also the icon when you save the site to the home screen of your phone.
+- **The project has a README.** It shows the game in pictures and takes a developer from a fresh clone to a running match in four commands.
+
+### Changed
+
+- **The parts of the bar sit a little closer together on phones,** to make room for the logo.
+- **Developers: `composer setup` fills in missing keys and keeps the ones you have.** Before this, nobody could register in a fresh clone. New clones write mail to the log and send nothing.
+- **Developers: the project no longer names the MIT licence in `composer.json`.** All rights are reserved, as the README says.
+
 ## [0.5.8.0] - 2026-12-23
 
 ### Added

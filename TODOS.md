@@ -143,6 +143,11 @@ Design record: `docs/designs/game-room-platform.md`.
       Blocked by: T15.
     - Replace the starter-kit sidebar/header layouts with a Game Room shell: logo, lobby link, user menu (settings, admin for admins, log out), language switch, guest state ("Playing as guest", sign-up prompt).
     - Used by lobby, settings and admin.
+- [x] **T41 README, logo and icons** [#77](https://github.com/bjorkgard/destination/issues/77)
+    - The logo is a hanging lamp whose light forms a pawn. Its drawings and export script are in `resources/art/logo/`, and its rules are under "Logo" in `docs/design/design-language.md`.
+    - The bar, log in, the browser tab and the phone icons use it. `tests/Feature/IconsTest.php` checks the files.
+    - `README.md` shows the game first, then how to run it. The setup was followed in a fresh clone, and `composer setup` now fills blank keys and keeps those that are set.
+    - When the look of the match changes (T28, T30, T31, T33), take new pictures for `docs/images/`.
 
 ## Phase 3: Landing, lobby and auth
 
