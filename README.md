@@ -17,13 +17,13 @@ _Artwork of the look being built. The game as it plays today is in the next pict
 
 You are dealt three trips, such as Köpstadsö to Sahlgrenska for 16 points. Keep at least two. Nobody else sees them until the match is over.
 
-Then you take turns. Draw cards, claim a route with them, or draw more trips. A route you claim is yours for the rest of the match, and the others have to find another way.
+Then you take turns. On yours, you do one thing: draw cards, claim a route with the cards you hold, or draw more trips. A route you claim is yours for the rest of the match, and the others have to find another way.
 
 Finish a trip and you score its points. Miss it and you lose just as many. Everyone starts with 45 cars to lay on the board. When somebody has fewer than three left, each player gets one last turn. The longest unbroken line earns ten extra points.
 
 <img src="docs/images/match.webp" alt="A match in progress. A dark map of Göteborg is crossed by coloured routes with tram numbers. A thick white line runs from the island Köpstadsö through the harbour to the city centre. Four players and their points are listed on the right, and the player's hand of cards lies along the bottom." width="100%">
 
-_Your turn, 75 seconds left. The white line is yours, from the islands to the middle of town._
+_Your turn. The white line is yours, from the islands to the middle of town. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)._
 
 ### The city is the board
 
@@ -33,9 +33,9 @@ The board has 34 stations, 86 routes and 38 trips. The stations are real places,
 
 When the match ends, the camera takes off and follows your longest line over Göteborg at dusk. The hills, the water and the buildings come from open data, and so do the tracks that the trams follow.
 
-<img src="docs/images/flight.webp" alt="Göteborg in 3D at dusk, seen from the air. A glowing turquoise ferry line passes under the suspension bridge Älvsborgsbron and on towards a harbour district with lit windows." width="100%">
+<img src="docs/images/flight.webp" alt="Göteborg in 3D at dusk, seen from the air. A glowing turquoise line passes under the suspension bridge Älvsborgsbron and on towards a harbour district with lit windows." width="100%">
 
-_The flight, following a claimed ferry line under Älvsborgsbron. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)._
+_The flight, following a claimed line under Älvsborgsbron. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)._
 
 ## A room for more games
 
@@ -137,7 +137,7 @@ grep -oE 'http[^] )"]*/email/verify/[^] )"]*' \
   grep -v 'amp;' | tail -1
 ```
 
-To find it by hand, go to the last `text/plain` part of the file and copy the whole address after "Verify Email Address:". The link in the HTML part does not work when copied.
+To find it by hand, go to the last `text/plain` part of the file and copy the whole address after "Verify Email Address:", or "Bekräfta e-postadressen:" if the site was in Swedish. The link in the HTML part does not work when copied.
 
 **Bots.** In a match on your own, bots answer at once. In a room they need `composer dev` running, since a queue plays their turns.
 
@@ -149,13 +149,13 @@ To find it by hand, go to the last `text/plain` part of the file and copy the wh
 
 ### If something goes wrong
 
-| What you see                             | What to do                                                                                                        |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Composer or npm complains about versions | Compare `php -v` and `node -v` with the list above.                                                               |
-| Port 8000 is taken                       | The server moves to the next free port and prints it. To choose one, set `SERVER_PORT` and the port in `APP_URL`. |
-| Port 8080 is taken                       | Set `REVERB_PORT` in `.env` to a free port and start `composer dev` again.                                        |
-| "Vite manifest not found"                | Run `npm run build`, or keep `composer dev` running.                                                              |
-| Bots in a room stand still               | Start `composer dev`. It runs the queue that plays them.                                                          |
+| What you see                             | What to do                                                                                                                          |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Composer or npm complains about versions | Compare `php -v` and `node -v` with the list above.                                                                                 |
+| Port 8000 is taken                       | Set `SERVER_PORT` and the port in `APP_URL` to a free port in `.env`, start `composer dev` again and open the address in `APP_URL`. |
+| Port 8080 is taken                       | Set `REVERB_PORT` in `.env` to a free port and start `composer dev` again.                                                          |
+| "Vite manifest not found"                | Run `npm run build`, or keep `composer dev` running.                                                                                |
+| Bots in a room stand still               | Start `composer dev`. It runs the queue that plays them.                                                                            |
 
 ## Documentation
 
