@@ -361,7 +361,7 @@ manifest that cannot be read hides its game from everyone.
   for news every few seconds.
 - **Files.** Never write a public file, such as a preview picture, for a beta game: the web server gives it to anyone. Ask
   `GameRegistry::isVisibleTo($key, null)` first, as `DrawFlightPreview` does.
-- **Release.** Let `isBeta()` return false, with a version bump, and add the [lid picture](#lid-picture). A released game does not go back to beta.
+- **Release.** Let `isBeta()` return false, with a version bump, add the [lid picture](#lid-picture), and present the game in `README.md`. Before the release, the README does not mention it. A released game does not go back to beta.
 
 The goal is no access and no announcement, not a secret source. The built JavaScript and the `t()` texts of your pages are
 public, so someone who reads them can learn that the game exists.
