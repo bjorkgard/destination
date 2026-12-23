@@ -40,6 +40,16 @@ it('finds a game by key while other manifests are broken, and logs each broken o
     }
 });
 
+it('logs a broken manifest once in a request, however often the games are asked for', function () {
+    Log::spy();
+    config(['games.manifests' => ['Tests\Fixtures\Games\MissingGame', UnbuildableGame::class, KeylessGame::class]]);
+
+    app(GameRegistry::class)->visibleKeys(null);
+    (new GameRegistry(app()))->visibleKeys(null);
+
+    Log::shouldHaveReceived('warning')->times(3);
+});
+
 it('names the key and the fix when no game has the key', function () {
     expect(fn () => app(GameRegistry::class)->forKey('gone-game'))->toThrow(function (UnknownGame $exception) {
         expect($exception->key)->toBe('gone-game')

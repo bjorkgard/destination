@@ -1,6 +1,8 @@
 @php
     $appearance ??= 'system';
     $pageAppearance = $page['props']['pageAppearance'] ?? null;
+    $isLanding = $page['component'] === 'landing';
+    request()->attributes->set('holdsScripts', $isLanding);
 @endphp
 <!DOCTYPE html>
 {{-- Evening or day is decided here, in the script below and in resources/js/hooks/use-appearance.tsx, by the same rule. --}}
@@ -73,6 +75,45 @@
         <link rel="preload" as="image" href="/city/{{ $page['props']['lightPhase'] }}-tall.avif" type="image/avif" media="(orientation: portrait)" fetchpriority="high">
         @endisset
 
+        @if ($isLanding)
+        {{-- The picture of the first screen gets the line to itself: the scripts start when it has loaded or failed, or after two seconds. AppServiceProvider holds them back. They also wait for the end of the HTML, as every module does. --}}
+        <script>
+            (function() {
+                const waiting = new AbortController();
+
+                function start() {
+                    waiting.abort();
+
+                    if (document.readyState === 'loading') {
+                        document.addEventListener('DOMContentLoaded', start, { once: true });
+
+                        return;
+                    }
+
+                    document.querySelectorAll('script[data-held]').forEach(function(held) {
+                        const script = document.createElement('script');
+
+                        script.type = 'module';
+                        script.async = false;
+                        script.src = held.src;
+                        held.replaceWith(script);
+                    });
+                }
+
+                function startAfterPicture(event) {
+                    if (event.target instanceof HTMLImageElement) {
+                        start();
+                    }
+                }
+
+                // These events do not bubble, so they are caught on their way down.
+                document.addEventListener('load', startAfterPicture, { capture: true, signal: waiting.signal });
+                document.addEventListener('error', startAfterPicture, { capture: true, signal: waiting.signal });
+                setTimeout(start, 2000);
+            })();
+        </script>
+        @endif
+
         @viteReactRefresh
         {{-- A game's pages are named <slug>/pages/...; resources/js/app.tsx resolves them and leaves out the platform layout by the same pattern. --}}
         @vite(['resources/css/app.css', 'resources/js/app.tsx', preg_match('#^[a-z0-9-]+/pages/#', $page['component']) ? "resources/js/games/{$page['component']}.tsx" : "resources/js/pages/{$page['component']}.tsx"])
@@ -81,6 +122,12 @@
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
+        {{-- A page that the server rendered, as the dev server does, holds its first screen already. --}}
+        @if ($isLanding && app(\Inertia\Ssr\SsrState::class)->dispatch() === null)
+        <script data-page="app" type="application/json">{!! json_encode($page, JSON_HEX_TAG) !!}</script>
+        <div id="app">@include('landing')</div>
+        @else
         <x-inertia::app />
+        @endif
     </body>
 </html>

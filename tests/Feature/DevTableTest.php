@@ -15,8 +15,8 @@ it('shows a preview only where the site is developed or tested', function (strin
     $this->withoutVite();
     $site = 'https://'.parse_url(config('app.url'), PHP_URL_HOST);
 
-    // The landing page shows that the site itself answers there.
-    $this->get("{$site}/")->assertOk();
+    // A page without the database, which is empty now, shows that the site itself answers there.
+    $this->get("{$site}/privacy")->assertOk();
     $this->get("{$site}/dev/table")->assertStatus($status);
     $this->get("{$site}/dev/lobby")->assertStatus($status);
 })->with([

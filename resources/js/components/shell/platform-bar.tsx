@@ -43,6 +43,7 @@ function Bar({ user, links }: { user: User | null; links: PageLink[] }) {
     const isBusy = (requests?.pending ?? null) !== null;
 
     return (
+        // resources/views/landing.blade.php keeps the room of this bar with an unseen copy of its words. Change it with this.
         <header className="bg-room text-ink">
             <div
                 className={cn(

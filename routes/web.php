@@ -1,11 +1,11 @@
 <?php
 
-use App\Enums\LightPhase;
 use App\Games\GameRegistry;
 use App\Http\Controllers\Admin\BetaAccessController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\CityPositionsController;
 use App\Http\Controllers\Games\AttachGamesController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\LobbyController;
 use App\Http\Controllers\LocaleController;
@@ -16,17 +16,12 @@ use App\Http\Middleware\EnsureHasHandle;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HandleLocale;
 use App\Http\Middleware\IdentifyGuest;
-use App\Http\PublicPage;
 use Illuminate\Http\Request;
 use Illuminate\Routing\RedirectController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-// The still of the city shows the light Göteborg has now.
-// A closure action, not Route::inertia with closure props: route:cache cannot export closures in route defaults.
-Route::get('/', fn () => Inertia::render('welcome', [
-    'lightPhase' => LightPhase::at(now())->value,
-])->withViewData(['og' => PublicPage::og(__('Göteborg is your board'))]))->name('home');
+Route::get('/', LandingController::class)->name('home');
 
 Route::get('city/positions', [CityPositionsController::class, 'show'])->name('city.positions');
 

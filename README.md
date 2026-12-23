@@ -43,7 +43,7 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 
 ### What you can do today
 
-- Start from the game's own front page, over Göteborg in 3D, or go straight to a friend's room with its code.
+- Play as a guest from the first page, which leads to the game's own front page, over Göteborg in 3D. There you can also go straight to a friend's room with its code.
 - Learn by playing: a short guided match against two bots.
 - Play one to four bots, easy or normal, without an account.
 - Open a room, share the link, and play with up to five in all. The host can give free seats to bots, and a bot plays your turn if your time runs out.
@@ -54,7 +54,7 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 
 ### What is coming
 
-- [A front page built on the table at the top of this page](https://github.com/bjorkgard/destination/issues/19)
+- [Trams and cards that move on the first page when you touch them](https://github.com/bjorkgard/destination/issues/19)
 - [An illustrated board map of Göteborg](https://github.com/bjorkgard/destination/issues/29)
 - [Placed pieces in 3D, one for every step of a route](https://github.com/bjorkgard/destination/issues/31)
 - [New watercolour cards for the trams, the ferry, the bike and the taxi](https://github.com/bjorkgard/destination/issues/32)
@@ -144,7 +144,7 @@ To find it by hand, go to the last `text/plain` part of the file and copy the wh
 
 **Git hooks.** `composer setup` turns on hooks that stop commits on `main` and pushes to it. `git config --unset core.hooksPath` turns them off, and `composer hooks` turns them on again.
 
-**The flight needs map tiles.** They are not in the repository. Without them you get your line on a flat map instead, and both `/` and the game's front page, `/games/destination-goteborg`, show a still picture of the city. The board looks the same either way. The commands `map:terrain` and `map:vector` in the [command reference](docs/adding-a-game.md#command-reference) build the tiles and tell you which tools are missing, and `php artisan storage:link` makes them public. They also need a web server that answers range requests, such as Nginx. The one in `composer dev` does not.
+**The flight needs map tiles.** They are not in the repository. Without them you get your line on a flat map instead, and the game's front page, `/games/destination-goteborg`, shows a still picture of the city. The board looks the same either way. The commands `map:terrain` and `map:vector` in the [command reference](docs/adding-a-game.md#command-reference) build the tiles and tell you which tools are missing, and `php artisan storage:link` makes them public. They also need a web server that answers range requests, such as Nginx. The one in `composer dev` does not.
 
 **Settings.** The rest are explained in [.env.example](.env.example).
 

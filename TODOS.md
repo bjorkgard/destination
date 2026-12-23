@@ -164,17 +164,21 @@ Design record: `docs/designs/game-room-platform.md`.
     - Paper on `PaperPanel` is a separate decision.
 - [ ] **T18 Landing page** [#19](https://github.com/bjorkgard/destination/issues/19)
       Blocked by: T15, T17, T21.
-    - Route `/`. Hero on the table stills, a three.js layer that loads after first paint (a wooden tram that moves, cards that lift, light that follows the cursor; still image under reduced motion).
-    - Two clear entry points: **Play as guest** and **Log in** (plus a register link). Short sections: what Game Room is, the games (from the catalog, beta excluded), footer with legal links.
-    - Responsive from 360 px. LCP under 2.5 s on a mid-range phone.
-    - From T21: `/` still shows the city, with the components that the game's front page uses too. T18 deletes `resources/js/pages/welcome.tsx`.
-    - From T17: build the page from `/dev/landing`. Still to decide here: the words, what a returning guest sees, the moving layer and how speed is measured. The picture promises more than the game shows today. The address of a still needs a version when it is rendered again.
-    - From T17: layers for the moving objects are not files. Render them from `resources/art/landing/scene.py` by hiding objects.
-    - From T17: without JavaScript the page is blank unless the server renders it.
-    - From T17: with the long labels at 360 x 640, "Log in" ends 9 px below the window.
+    - Done, the still page: `/` with the hero, **Play as guest**, **Log in**, the sign up line, what Game Room is and the public games. `welcome.tsx` is gone. The first screen is in the HTML (`resources/views/landing.blade.php`), and the scripts wait for the picture.
+    - Left, the moving layer, in its own pull request: the four green trams in front roll, the two cards lift, and the light leans towards the pointer. Try CSS on cutouts before three.js. Its rules:
+        - **Trial first:** one half-size background, one cutout and the leaning light over the still. Go on only when no edge, double shadow, colour step, loss of sharpness or second pool of light shows. Otherwise ask the owner.
+        - **Pictures:** for the wide and the tall still each, a background without the two cards and the four green trams, and one cutout of each of the six with its shadow, cropped, at the same scale. Same widths as the stills, AVIF with WebP as fallback, in `public/landing/layer/`, at most 400 KB for one visitor (an estimate until the trial). The band uses the wide ones. `scene.py` cannot leave out the green trams or write transparency today, and `encode.py` cannot keep it. `SOURCES.md` gets a row for the files, with the same map credit.
+        - **Movement:** a tram rolls a quarter of its own length forward with the time `move` when it is pressed, and back at the next press. A card rises 18 px (for a still drawn 1280 px wide, else to scale) with the time `lift` and goes back when the pointer leaves. The light is a soft one over the picture that shifts at most 4% of the table's width; no object or shadow moves with it, and it never reaches the text zones of `crops.json`.
+        - **Answers:** what can be pressed is at least 44 px. The empty part of the text column lets the pointer through. A lifted ferry card stays under the tram card, which answers where they overlap. On touch only the trams answer, and a press never stops scrolling.
+        - **Decoration:** hidden from screen readers and out of reach of the keyboard. No action depends on it.
+        - **Coming and going:** it loads after the first paint, and all its files are decoded before it replaces the still, at rest. A new window shape or a removal cuts straight to the still. One file that fails means no layer.
+        - **Not loaded** with reduced motion, data saving or forced colours, or when the browser has fallen back from the city; with three.js, not without WebGL either. `readGates` in `resources/js/lib/city/gates.ts` has these checks except forced colours, and `sceneAllowed` always asks for WebGL.
+        - **Slow devices:** it draws only while something moves, so `createFpsWatch` does not fit. Three movements in a row under 30 frames a second, not counting the first, remove it until the page is opened again. It reads the city's fallback mark and never writes it.
+    - Released together with T19.
+    - LCP under 2.5 s on a mid-range phone, measured with Lighthouse and `--throttling-method=devtools`. 2026-12-23, local production build, 0.93 s on a computer (median of five), and 2.05 s on a phone (six runs). A proxy in front must send `Content-Length` for the picture. Without it Chrome first counts the picture when React draws it, and reports 3.95 s.
 - [ ] **T19 Play as guest and post-login redirect** [#20](https://github.com/bjorkgard/destination/issues/20)
       Blocked by: T20.
-    - **Play as guest** creates the guest identity (`IdentifyGuest` cookie) and opens the lobby. A guest picks a display name the first time they join a game, as today.
+    - **Play as guest** creates the guest identity (`IdentifyGuest` cookie). With exactly one public game it opens that game's front page, otherwise the lobby. The button on `/` leads there already; **Continue as guest** and **Play as** a player always open the lobby. A guest picks a display name the first time they join a game, as today.
     - Fortify `home` and every login, register and 2FA success path redirect to `/lobby`. `/dashboard` (today a temporary redirect to `/profile`) redirects to `/lobby`.
     - Tests for both paths.
 - [x] **T20 Lobby** [#21](https://github.com/bjorkgard/destination/issues/21)
