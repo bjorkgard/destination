@@ -2,6 +2,13 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.7.0] - 2026-12-23
+
+### Added
+
+- **The Credits page says who made what in our new picture of the game table.** It names the wood texture and its makers, how the two cards were drawn and where the board's map comes from. The picture itself comes with the new landing page, which is not here yet.
+- **Developers can try the picture at `/dev/landing`.** The page shows it with the real bar, headings and buttons, in Swedish and English, on wide and tall screens. It does not exist in production.
+
 ## [0.5.6.2] - 2026-12-22
 
 ### Changed
