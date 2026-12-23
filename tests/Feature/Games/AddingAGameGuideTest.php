@@ -29,14 +29,14 @@ it('syncs the module at its first version', function () {
 });
 
 it('routes the module under games/<slug> with <slug>. names, in the web middleware group', function () {
-    $route = Route::getRoutes()->getByName('tic-tac-toe.play.show');
+    $route = Route::getRoutes()->getByName('tic-tac-toe.show');
 
-    expect($route?->uri())->toBe('games/tic-tac-toe/play')
+    expect($route?->uri())->toBe('games/tic-tac-toe')
         ->and($route?->gatherMiddleware())->toContain('web');
 });
 
-it('renders the first page by its <slug>/pages/... name to a user with beta access', function () {
-    $this->actingAs(User::factory()->betaTester()->create())->get('/games/tic-tac-toe/play')
+it('renders the front page by its <slug>/pages/... name to a user with beta access', function () {
+    $this->actingAs(User::factory()->betaTester()->create())->get('/games/tic-tac-toe')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('tic-tac-toe/pages/play'));
 });
@@ -46,9 +46,9 @@ it('is a beta game', function () {
 });
 
 it('answers a guest with 404', function () {
-    $this->get('/games/tic-tac-toe/play')->assertNotFound();
+    $this->get('/games/tic-tac-toe')->assertNotFound();
 });
 
 it('answers a user without beta access with 404', function () {
-    $this->actingAs(User::factory()->create())->get('/games/tic-tac-toe/play')->assertNotFound();
+    $this->actingAs(User::factory()->create())->get('/games/tic-tac-toe')->assertNotFound();
 });

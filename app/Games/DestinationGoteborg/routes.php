@@ -17,6 +17,10 @@ use Illuminate\Support\Facades\Route;
 
 // Loaded by GameRegistry::registerRoutes(), inside the web middleware group. Controller actions only, for route:cache.
 Route::prefix('games/destination-goteborg')->name('destination-goteborg.')->group(function () {
+    // T21 replaces this with the front page, so it is never 301: a browser keeps a 301.
+    Route::get('/', '\\'.RedirectController::class)->name('show')
+        ->defaults('destination', '/games/destination-goteborg/play')->defaults('status', 302);
+
     // It knows no guest and stores nothing.
     Route::get('how-to-play', [GuideController::class, 'show'])->middleware('throttle:public-pages')->name('how-to-play');
 

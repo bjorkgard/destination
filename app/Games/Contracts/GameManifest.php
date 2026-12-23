@@ -57,7 +57,7 @@ interface GameManifest
     public function versionedPaths(): array;
 
     /**
-     * The absolute path of the game's routes file, if it has one.
+     * The absolute path of the game's routes file. Null is for test fixtures only: a registered game has a front page.
      */
     public function routesFile(): ?string;
 

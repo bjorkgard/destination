@@ -4,8 +4,10 @@ namespace App\Games;
 
 use App\Games\Contracts\GameManifest;
 use App\Http\Middleware\EnsureGameIsVisible;
+use App\Models\BoardGame;
 use App\Models\User;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Routing\Exceptions\UrlGenerationException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Throwable;
@@ -101,7 +103,7 @@ class GameRegistry
             }
 
             if ($file !== null && ! is_file($file)) {
-                $this->warn($manifest::class, 'routes.missing', "routes \"{$file}\" is not a file", 'create the file or return null from routesFile()');
+                $this->warn($manifest::class, 'routes.missing', "routes \"{$file}\" is not a file", 'create the file');
 
                 continue;
             }
@@ -169,6 +171,91 @@ class GameRegistry
         }
 
         throw new UnknownGame($key);
+    }
+
+    /**
+     * Get the address of the game's front page: the GET route `<slug>.show` at `games/<slug>`. Null, and a warning, when
+     * the game has none.
+     */
+    public function frontPage(BoardGame $game): ?string
+    {
+        return $this->address($game, 'show', [], "no GET route \"{$game->slug}.show\" without parameters");
+    }
+
+    /**
+     * Get the address of a match or a room: the GET route `<slug>.<name>` under `games/<slug>/`, such as `matches.show`,
+     * with the value as its one required parameter. Null, and a warning, when the game has none.
+     */
+    public function pageFor(BoardGame $game, string $name, string $value): ?string
+    {
+        return $this->address($game, $name, [$value], "no GET route \"{$game->slug}.{$name}\" under \"games/{$game->slug}/\" with exactly one parameter");
+    }
+
+    /**
+     * Get the address of the game's route when it has this many required parameters. The URI is checked too, because a
+     * platform route can have the same name.
+     *
+     * @param  list<string>  $parameters
+     */
+    private function address(BoardGame $game, string $name, array $parameters, string $problem): ?string
+    {
+        $class = $this->classOf($game->key);
+
+        if ($class === null) {
+            self::warnOnce($game->key, "routes.{$name}", 'no manifest that can be read has this key', 'register it in config/games.php and make every manifest method return its value');
+
+            return null;
+        }
+
+        $route = Route::getRoutes()->getByName("{$game->slug}.{$name}");
+        $frontUri = "games/{$game->slug}";
+
+        $answersGet = $route !== null && in_array('GET', $route->methods(), true);
+        $isOfGame = $route !== null && ($parameters === [] ? $route->uri() === $frontUri : str_starts_with($route->uri(), "{$frontUri}/"));
+        $required = $route === null ? [] : array_diff($route->parameterNames(), array_keys($route->getOptionalParameterNames()));
+
+        if (! $answersGet || ! $isOfGame || count($required) !== count($parameters)) {
+            self::warnOnce($class, "routes.{$name}", $problem, "add it to the game's routes file, see docs/adding-a-game.md");
+
+            return null;
+        }
+
+        try {
+            return route("{$game->slug}.{$name}", $parameters);
+        } catch (UrlGenerationException) {
+            self::warnOnce($class, "routes.{$name}", "GET route \"{$game->slug}.{$name}\" gives no address for the value", 'give it one parameter and no optional one, and a value that is not empty, see docs/adding-a-game.md');
+
+            return null;
+        }
+    }
+
+    /**
+     * Get the class of the manifest with the key. It logs nothing about other games, unlike forKey(): it is asked for
+     * every address on a page. What a manifest throws is left out on purpose, because readableManifests() logs it.
+     */
+    private function classOf(string $key): ?string
+    {
+        foreach ($this->classes() as $class) {
+            try {
+                $manifest = $this->container->make($class);
+
+                if ($manifest instanceof GameManifest && $manifest->key() === $key) {
+                    return $class;
+                }
+            } catch (Throwable) {
+                continue;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Log an address that cannot be given, once in a request. Static, so that once() remembers it across instances.
+     */
+    private static function warnOnce(string $subject, string $code, string $problem, string $fix): void
+    {
+        once(fn () => Log::warning("[{$code}] {$subject}: {$problem}. Fix: {$fix}", ['class' => $subject]));
     }
 
     /**

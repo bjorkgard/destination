@@ -18,6 +18,10 @@ it('sends an old match address to its new one for good', function () {
     $this->get("/spel/{$id}")->assertStatus(301)->assertRedirect("/games/destination-goteborg/matches/{$id}");
 });
 
+it('sends the front page to the play page for now', function () {
+    $this->get('/games/destination-goteborg')->assertStatus(302)->assertRedirect(route('destination-goteborg.play.create'));
+});
+
 it('lands an old room link on the room', function () {
     $room = $this->createRoom();
 

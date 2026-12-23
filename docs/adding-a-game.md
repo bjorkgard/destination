@@ -1,6 +1,6 @@
 # Adding a game
 
-This guide takes a new game from an empty folder to a synced, routed module with its first page. It also covers
+This guide takes a new game from an empty folder to a synced, routed module with its front page. It also covers
 how to change and release a game. The rules behind it are in `.ai/rules/game-modules.md` and `.ai/rules/avatars.md`.
 
 ## Checklist
@@ -14,10 +14,10 @@ how to change and release a game. The rules behind it are in `.ai/rules/game-mod
 5. Write `app/Games/<Folder>/CHANGELOG.md` with `## [1.0.0]` and notes.
 6. Add the Swedish description to `lang/sv/games.php`, by game key.
 7. Register the manifest in `config/games.php`.
-8. Write the routes file, the controller and the first page.
-9. Write the tests: a guest and a user without beta access get 404, and a user with beta access gets the page.
+8. Write the routes file, the controller and the front page, `<slug>.show` at `/games/<slug>`.
+9. Write the tests: a guest and a user without beta access get 404, and a user with beta access gets the front page.
 10. Commit everything, then run `games:sync`, `games:sync --check`, `games:check-versions` and the tests.
-11. Run `npm run dev` and open the first page.
+11. Run `npm run dev` and open the front page, `/games/<slug>`.
 
 For the table, cards, pieces and buttons on that page, see "Building with the table primitives" in `.ai/rules/design-quality.md` and the preview at `/dev/table`.
 
@@ -166,7 +166,7 @@ All notable changes to Tic-Tac-Toe are listed here. Versions use SemVer `X.Y.Z` 
 
 ### Added
 
-- The play page.
+- The front page.
 ```
 
 **`lang/sv/games.php`**, the Swedish description, by game key:
@@ -175,9 +175,11 @@ All notable changes to Tic-Tac-Toe are listed here. Versions use SemVer `X.Y.Z` 
 'tic-tac-toe' => 'Få tre i rad före din vän.',
 ```
 
-**`config/games.php`**, the registration line:
+**`config/games.php`**, the `use` line at the top of the file and the registration line:
 
 ```php
+use App\Games\TicTacToe\TicTacToe;
+
 'manifests' => [
     DestinationGoteborg::class,
     TicTacToe::class,
@@ -185,7 +187,8 @@ All notable changes to Tic-Tac-Toe are listed here. Versions use SemVer `X.Y.Z` 
 ```
 
 **`app/Games/TicTacToe/routes.php`**. It owns the `games/<slug>` prefix and the `<slug>.` name prefix, and uses
-controller-array actions only, so `route:cache` works:
+controller-array actions only, so `route:cache` works. Every registered game has a front page, `<slug>.show` at
+`games/<slug>`:
 
 ```php
 <?php
@@ -195,7 +198,7 @@ use Illuminate\Support\Facades\Route;
 
 // Loaded by GameRegistry::registerRoutes(), inside the web middleware group. Controller actions only, for route:cache.
 Route::prefix('games/tic-tac-toe')->name('tic-tac-toe.')->group(function () {
-    Route::get('play', [PlayController::class, 'show'])->name('play.show');
+    Route::get('/', [PlayController::class, 'show'])->name('show');
 });
 ```
 
@@ -213,7 +216,7 @@ use Inertia\Response;
 class PlayController extends Controller
 {
     /**
-     * Show the first page of the game.
+     * Show the front page of the game.
      */
     public function show(): Response
     {
@@ -222,7 +225,7 @@ class PlayController extends Controller
 }
 ```
 
-**`resources/js/games/tic-tac-toe/pages/play.tsx`**, the first page. It gets no platform layout, so it offers its own
+**`resources/js/games/tic-tac-toe/pages/play.tsx`**, the front page. It gets no platform layout, so it offers its own
 way back:
 
 ```tsx
@@ -253,15 +256,15 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('answers a guest with 404', function () {
-    $this->get(route('tic-tac-toe.play.show'))->assertNotFound();
+    $this->get(route('tic-tac-toe.show'))->assertNotFound();
 });
 
 it('answers a user without beta access with 404', function () {
-    $this->actingAs(User::factory()->create())->get(route('tic-tac-toe.play.show'))->assertNotFound();
+    $this->actingAs(User::factory()->create())->get(route('tic-tac-toe.show'))->assertNotFound();
 });
 
-it('shows the play page to a user with beta access', function () {
-    $this->actingAs(User::factory()->betaTester()->create())->get(route('tic-tac-toe.play.show'))
+it('shows the front page to a user with beta access', function () {
+    $this->actingAs(User::factory()->betaTester()->create())->get(route('tic-tac-toe.show'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('tic-tac-toe/pages/play'));
 });
@@ -353,13 +356,18 @@ public, so someone who reads them can learn that the game exists.
   actions close at once.
 - A manifest that cannot be read logs a warning each time a game address, broadcast or channel asks for it.
 
-## First page
+## Front page
 
+- The game opens at its front page. The address is fixed: GET `/games/<slug>`, named `<slug>.show`, without
+  parameters. `tests/Feature/Games/GameRegistryTest.php` fails for a registered game that has none.
+- A match and a room have fixed names too, each a GET route under `/games/<slug>/` with exactly one parameter:
+  `<slug>.matches.show`, for example `/games/tic-tac-toe/matches/{game}`, and `<slug>.rooms.show`, for example
+  `/games/tic-tac-toe/rooms/{room:code}`. Leave out the one your game does not have.
 - A game's pages are named `<slug>/pages/...` and live in `resources/js/games/<slug>/pages/`. Rule 1 of
   `.ai/rules/game-modules.md` reserves that form for games; no platform page may use it.
 - Game pages get no platform layout (`resources/js/app.tsx`). They own the full screen and must offer a way back. A
   page may set its own `layout` to opt in to one.
-- Prove the page by running `npm run dev` and opening `/games/<slug>/...`, here `/games/tic-tac-toe/play`. The
+- Prove the page by running `npm run dev` and opening `/games/<slug>`, here `/games/tic-tac-toe`. The
   fixture test proves the routing and the page name only, not that the page renders.
 
 ## Avatars
