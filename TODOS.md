@@ -146,11 +146,11 @@ Design record: `docs/designs/game-room-platform.md`.
 
 ## Phase 3: Landing, lobby and auth
 
-- [ ] **T17 Landing page art** [#18](https://github.com/bjorkgard/destination/issues/18)
+- [x] **T17 Landing page art** [#18](https://github.com/bjorkgard/destination/issues/18)
       Blocked by: T14.
     - Photoreal stills of a wooden game table in warm light with Destination Göteborg's own objects: a tram card, a ferry card, a ticket, a piece of route board and a painted wooden tram. Stills in wide and tall crops, AVIF and WebP, 2 sizes each.
     - Done, the stills: `public/landing/`, with the scene script, its sources and the two card drawings in `resources/art/landing/`. The preview is `/dev/landing` (local and testing only).
-    - Remaining: three seamless material tiles for the whole platform, wood, felt and paper (section 2 of `docs/design/design-language.md`), in a pull request of their own.
+    - Done, the tiles: wood, felt and paper for the whole platform in `public/materials/`, with their script and sources in `resources/art/materials/`. Section 2 of `docs/design/design-language.md` says how to lay them. No component uses them yet.
     - Original art only. Record its source and licence in the credits page.
 - [ ] **T18 Landing page** [#19](https://github.com/bjorkgard/destination/issues/19)
       Blocked by: T15, T17, T21.

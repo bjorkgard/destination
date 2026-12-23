@@ -24,6 +24,10 @@ it('shows each page in Swedish and in English', function (string $route, string 
     'credits in English' => ['legal.credits', 'en', 'Credits', 'OpenStreetMap'],
     'credits of the landing picture in Swedish' => ['legal.credits', 'sv', 'Källor', 'Wood Table Worn'],
     'credits of the landing picture in English' => ['legal.credits', 'en', 'Credits', 'Wood Table Worn'],
+    'credits of the felt in Swedish' => ['legal.credits', 'sv', 'Källor', 'Caban'],
+    'credits of the felt in English' => ['legal.credits', 'en', 'Credits', 'Caban'],
+    'credits of the paper in Swedish' => ['legal.credits', 'sv', 'Källor', 'Paper 001'],
+    'credits of the paper in English' => ['legal.credits', 'en', 'Credits', 'Paper 001'],
     'credits of the card drawings in Swedish' => ['legal.credits', 'sv', 'Källor', 'OpenAI'],
     'credits of the card drawings in English' => ['legal.credits', 'en', 'Credits', 'OpenAI'],
 ]);
