@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, expect, it, vi } from 'vite-plus/test';
 import { register } from '@/routes';
+import { notice } from '@/routes/verification';
 import type {
     LobbyGame,
     LobbyProps,
@@ -14,7 +15,14 @@ import Lobby from './lobby';
 const { page } = vi.hoisted(() => ({
     page: {
         url: '/lobby',
-        props: { auth: { user: null as { handle: string } | null } },
+        props: {
+            auth: {
+                user: null as {
+                    handle: string;
+                    email_verified_at: string | null;
+                } | null,
+            },
+        },
     },
 }));
 
@@ -102,6 +110,11 @@ const room: OpenMatch = {
     changedAt: 5,
 };
 
+const anna = {
+    handle: 'Anna',
+    email_verified_at: '2026-12-01T12:00:00.000000Z',
+};
+
 const none = { games: 0, wins: 0 };
 
 const oneSplit: LobbyStatistics = {
@@ -135,6 +148,7 @@ const bothSplits: LobbyStatistics = {
 };
 
 const prompt = 'Create an account to keep your stats';
+const verify = 'Verify your email address';
 const kept = 'Each finished game is kept here for 90 days.';
 
 function markup(props: Partial<LobbyProps> = {}): string {
@@ -158,7 +172,7 @@ function boxes(html: string): string[] {
 it('greets a player by handle, and asks a guest to choose a game', () => {
     expect(markup()).toMatch(/<h1[^>]*>Choose a game<\/h1>/);
 
-    page.props.auth.user = { handle: 'Anna' };
+    page.props.auth.user = anna;
 
     expect(markup()).toMatch(/<h1[^>]*>Hi Anna<\/h1>/);
 });
@@ -351,7 +365,7 @@ it('still opens the matches of a game without a front page', () => {
 });
 
 it('gives a player with finished games the statistics, and one without no sheet', () => {
-    page.props.auth.user = { handle: 'Anna' };
+    page.props.auth.user = anna;
 
     const withGames = markup({ statistics: oneSplit });
 
@@ -376,6 +390,31 @@ it('gives a guest with finished games the statistics and the prompt, and one wit
         expect(html).toMatch(
             new RegExp(`<a href="${register.url()}"[^>]*>${prompt}</a>`),
         );
+    }
+});
+
+it('asks a player with an unconfirmed email to confirm it, also without statistics or games', () => {
+    page.props.auth.user = { ...anna, email_verified_at: null };
+
+    for (const html of [
+        markup(),
+        markup({ statistics: oneSplit }),
+        markup({ games: [] }),
+    ]) {
+        expect(html).toMatch(
+            new RegExp(`<a href="${notice.url()}"[^>]*>${verify}</a>`),
+        );
+        expect(html).not.toContain(prompt);
+    }
+});
+
+it('never asks a guest or a player with a confirmed email to confirm it', () => {
+    for (const user of [null, anna]) {
+        page.props.auth.user = user;
+
+        expect(markup()).not.toContain(verify);
+        expect(markup({ statistics: oneSplit })).not.toContain(verify);
+        expect(markup({ games: [] })).not.toContain(verify);
     }
 });
 
@@ -411,7 +450,7 @@ it('says that there are no games, to a guest and a player, before the rest of th
     expect(guest.indexOf(text)).toBeGreaterThan(-1);
     expect(guest.indexOf(prompt)).toBeGreaterThan(guest.indexOf(text));
 
-    page.props.auth.user = { handle: 'Anna' };
+    page.props.auth.user = anna;
 
     const player = markup({ games: [] });
 

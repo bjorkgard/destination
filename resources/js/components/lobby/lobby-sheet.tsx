@@ -5,20 +5,24 @@ import TextLink from '@/components/text-link';
 import { t } from '@/lib/i18n';
 import { shownSplit, splitLine, winRate } from '@/lib/profile';
 import { register } from '@/routes';
+import { notice } from '@/routes/verification';
 import type { LobbyStatistics } from '@/types/lobby';
 import type { Split } from '@/types/profile';
 
-/** The one sheet of the lobby. Nothing for a player without finished matches, unless there are no games to show. */
+/** The one sheet of the lobby. Nothing for a player with a confirmed email and no finished matches, unless there are no games to show. */
 export function LobbySheet({
     isGuest,
+    isUnverified,
     hasGames,
     statistics,
 }: {
     isGuest: boolean;
+    /** A player who has not confirmed their email. Signing up leads here, and the profile needs a confirmed one. */
+    isUnverified: boolean;
     hasGames: boolean;
     statistics: LobbyStatistics | null;
 }) {
-    if (hasGames && !isGuest && statistics === null) {
+    if (hasGames && !isGuest && !isUnverified && statistics === null) {
         return null;
     }
 
@@ -30,6 +34,14 @@ export function LobbySheet({
                 </p>
             )}
             {statistics !== null && <Statistics statistics={statistics} />}
+            {isUnverified && (
+                <TextLink
+                    href={notice()}
+                    className="inline-flex min-h-11 items-center self-start text-body"
+                >
+                    {t('Verify your email address')}
+                </TextLink>
+            )}
             {isGuest && (
                 <div>
                     {statistics !== null && (
