@@ -124,7 +124,7 @@ composer setup
 composer dev
 ```
 
-Open <http://localhost:8000>, press **Play**, then **Start game**. You are in a match against two bots, without an account. The site speaks Swedish unless your browser asks for English; the switch is at the top of the page.
+Open <http://localhost:8000>, press **Play as guest**, then **Play against bots**, then **Start game**. You are in a match against two bots, without an account. The site speaks Swedish unless your browser asks for English; the switch is at the top of the page.
 
 Stop everything with Ctrl+C and start again with `composer dev`. After you pull new code, run `composer setup` again. It keeps your `.env`.
 
