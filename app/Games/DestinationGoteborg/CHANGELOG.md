@@ -12,6 +12,12 @@ All notable changes to Destination Göteborg are listed here. Versions use SemVe
 
 - `/games/destination-goteborg` shows the front page instead of leading to the play page.
 
+## [1.3.1] - 2026-12-23
+
+### Fixed
+
+- The page for a room code that no room has, and the page after too many wrong codes, are now in your language. Before this they were always in English.
+
 ## [1.3.0] - 2026-12-23
 
 ### Added

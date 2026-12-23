@@ -3,9 +3,19 @@
 use App\Enums\GameStatus;
 use App\Games\DestinationGoteborg\MatchState;
 use App\Games\DestinationGoteborg\Rules;
+use App\Http\Middleware\HandleLocale;
 use App\Models\Game;
 use App\Models\User;
 use Illuminate\Testing\TestResponse;
+
+dataset('visitor languages', [
+    'Swedish by browser' => ['sv', null, null, 'sv'],
+    'English by browser' => ['en', null, null, 'en'],
+    'Swedish by cookie' => ['en', 'sv', null, 'sv'],
+    'English by cookie' => ['sv', 'en', null, 'en'],
+    'Swedish by account' => ['en', 'en', 'sv', 'sv'],
+    'English by account' => ['sv', 'sv', 'en', 'en'],
+]);
 
 /**
  * @return list<array<string, mixed>> Who sits where in a room, as stored.
@@ -13,6 +23,29 @@ use Illuminate\Testing\TestResponse;
 function seatsOf(Game $room): array
 {
     return $room->seats()->get(['seat', 'name', 'is_host'])->map->only(['seat', 'name', 'is_host'])->all();
+}
+
+/**
+ * Visit a wrong code as someone with these languages, while the app still has the other language.
+ */
+function visitWrongCode(string $browser, ?string $cookie, ?string $account, string $locale): TestResponse
+{
+    if ($account !== null) {
+        test()->actingAs(User::factory()->create(['locale' => $account]));
+    }
+
+    app()->setLocale($locale === 'sv' ? 'en' : 'sv');
+
+    return test()->withHeader('Accept-Language', $browser)
+        ->withCookies($cookie === null ? [] : [HandleLocale::COOKIE => $cookie])
+        ->get('/games/destination-goteborg/rooms/WRONG2');
+}
+
+function assertRoomLanguage(TestResponse $response, string $locale): void
+{
+    $response->assertSee('<html lang="'.$locale.'"', false);
+    expect($response->inertiaProps('locale'))->toBe($locale)
+        ->and($response->inertiaProps('translations.locale'))->toBe($locale);
 }
 
 function assertRoomStatus(TestResponse $response, string $status): void
@@ -171,6 +204,13 @@ it('returns 404 and says that no room has the code', function (string $method, s
     'leaving' => ['DELETE', 'ABC234/seats/1'],
     'starting' => ['POST', 'ABC234/start'],
 ]);
+
+it('says that no room has the code in the language of the visitor', function (string $browser, ?string $cookie, ?string $account, string $locale) {
+    $response = visitWrongCode($browser, $cookie, $account, $locale)->assertNotFound();
+
+    assertRoomStatus($response, 'unknown');
+    assertRoomLanguage($response, $locale);
+})->with('visitor languages');
 
 it('returns 403 when anyone but the host adds a bot, removes others or starts', function (string $guest) {
     $room = $this->createRoom(['Anna', 'Bo'], ['easy']);
@@ -418,6 +458,19 @@ describe('limits', function () {
         $this->getJson('/games/destination-goteborg/rooms/WRONG2')->assertTooManyRequests()->assertJsonMissingPath('component');
         $this->post(route('destination-goteborg.rooms.seats.store', 'WRONG2'), ['name' => 'Bo'])->assertTooManyRequests();
     });
+
+    it('answers a limited visit to a room in the language of the visitor', function (string $browser, ?string $cookie, ?string $account, string $locale) {
+        $this->freezeTime();
+
+        foreach (range(1, 10) as $ignored) {
+            $this->get('/games/destination-goteborg/rooms/WRONG2')->assertNotFound();
+        }
+
+        $response = visitWrongCode($browser, $cookie, $account, $locale)->assertTooManyRequests();
+
+        assertRoomStatus($response, 'limited');
+        assertRoomLanguage($response, $locale);
+    })->with('visitor languages');
 
     it('returns 429 after 50 wrong codes in a minute from one network', function () {
         $this->freezeTime();
