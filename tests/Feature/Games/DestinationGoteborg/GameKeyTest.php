@@ -52,6 +52,14 @@ it('shows a room of another game exactly like a wrong code', function () {
         ->and(json_encode($other->inertiaProps()))->not->toContain($room->id)->not->toContain('board_game_key');
 });
 
+it('answers a room of another game in the language of the visitor, like a wrong code', function () {
+    $room = otherGameMatch('counter-game', GameStatus::Lobby, $this->guestHash('Anna'));
+
+    $this->withHeader('Accept-Language', 'sv')->get("/games/destination-goteborg/rooms/{$room->code}")
+        ->assertNotFound()
+        ->assertSee('<html lang="sv"', false);
+});
+
 it('answers 404 on its match routes for a match of any other game, even to a seat in it', function (string $method, string $path) {
     foreach (['configurable-game', 'counter-game', 'gone-game'] as $key) {
         $game = otherGameMatch($key, GameStatus::Playing, $this->guestHash('Anna'));

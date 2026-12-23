@@ -11,6 +11,7 @@ use App\Games\DestinationGoteborg\Rules;
 use App\Http\Contracts\AnswersLimitedVisits;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\HandleLocale;
 use App\Http\Middleware\IdentifyGuest;
 use App\Models\Game;
 use Illuminate\Http\RedirectResponse;
@@ -84,10 +85,13 @@ class RoomController extends Controller implements AnswersLimitedVisits
     }
 
     /**
-     * The room page for a code without a room to show. It runs before the Inertia middleware, so it passes through that itself.
+     * The room page for a code without a room to show. It runs before the middleware for the
+     * language and for Inertia, so it does the work of both itself.
      */
     private static function closed(Request $request, string $status, int $httpStatus): HttpResponse
     {
+        app()->setLocale(HandleLocale::resolve($request));
+
         return app(HandleInertiaRequests::class)->handle($request, fn () => Inertia::render('destination-goteborg/pages/rooms/show', [
             'code' => $request->route('room'),
             'status' => $status,
