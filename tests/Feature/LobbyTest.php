@@ -308,14 +308,16 @@ it('leaves out a match that the visitor left', function (?string $handle) {
     $this->get(route('lobby'))->assertInertia(fn ($page) => $page->where('games.0.openMatches', []));
 })->with(['a guest' => [null], 'a player' => ['Åsa']]);
 
-it('goes by the seat of the account where the browser has a guest seat in the same match', function (bool $hasLeft, int $rows) {
-    $seat = openMatch($this->player);
-    $seat->update(['left_at' => $hasLeft ? now() : null]);
-    $seat->game->seats[1]->update(['bot_level' => null, 'guest_hash' => hash('sha256', lobbyToken('me'))]);
+it('goes by the seat of the account where the browser has a guest seat in the same match', function (bool $isFirst, bool $hasLeft, int $rows) {
+    $seats = openMatch($this->player)->game->seats;
+    // The order of the seats must not decide.
+    [$own, $guest] = $isFirst ? [$seats[0], $seats[1]] : [$seats[1], $seats[0]];
+    $guest->update(['user_id' => null, 'bot_level' => null, 'guest_hash' => hash('sha256', lobbyToken('me'))]);
+    $own->update(['user_id' => $this->player->id, 'bot_level' => null, 'left_at' => $hasLeft ? now() : null]);
     $this->withCookie(IdentifyGuest::COOKIE, lobbyToken('me'));
 
     $this->actingAs($this->player)->get(route('lobby'))->assertInertia(fn ($page) => $page->has('games.0.openMatches', $rows));
-})->with(['sits' => [false, 1], 'left' => [true, 0]]);
+})->with(['account first' => [true], 'guest first' => [false]])->with(['sits' => [false, 1], 'left' => [true, 0]]);
 
 it('shows a player the guest seats of this browser, but not those that the account declined', function () {
     $offered = openMatch('me');
