@@ -8,7 +8,8 @@ wide.png is 2560 x 1440 and tall.png 1080 x 1920, both sRGB. It writes the eight
 public/landing/<prefix>-<wide-1280|wide-2560|tall-720|tall-1080>.<avif|webp>, each at the highest
 quality that fits its limit. Every file is then decoded again and its text area is measured. Nothing
 is moved there unless all eight pass. They are then moved one by one, so a run broken off at that
-point leaves old and new files mixed, and a new run repairs it.
+point leaves old and new files mixed, and a new run repairs it. With the prefix table, the files of the
+page, it ends by writing their version to stills.json, which every address of a still carries.
 """
 
 import re
@@ -16,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 from collections import Counter
+from hashlib import sha256
 from json import loads
 from math import ceil
 from pathlib import Path
@@ -131,6 +133,14 @@ def check_source(path, size):
         sys.exit(f"STOP: {path} has a colour profile. Save it as plain sRGB.")
 
 
+def write_version():
+    """A short hash of the files in the order of their names. Only the version is replaced, the rest is written by hand."""
+    files = sorted(OUTPUT.glob("table-*"))
+    version = sha256(b"".join(file.read_bytes() for file in files)).hexdigest()[:8]
+    stills = HERE / "stills.json"
+    stills.write_text(re.sub(r'(?<="version": ")[0-9a-f]*', version, stills.read_text(), count=1))
+
+
 def main():
     if len(sys.argv) != 3 or not re.fullmatch(r"(?!-)[a-z0-9-]+(?<!-)", sys.argv[2]):
         sys.exit("Usage: encode.py <folder with wide.png and tall.png> <prefix of a-z, 0-9 and -, not - first or last>")
@@ -169,6 +179,8 @@ def main():
         # One by one: a run broken off here leaves a mix, which a new run repairs.
         for target, _, _ in rows:
             move(target, OUTPUT / target.name)
+        if prefix == "table":
+            write_version()
 
 
 if __name__ == "__main__":

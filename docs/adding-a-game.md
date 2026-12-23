@@ -381,7 +381,8 @@ public, so someone who reads them can learn that the game exists.
 - Beta access is one switch per user, for all beta games.
 - A tester who loses access or leaves a match gets version numbers on an open connection until it closes. Pages and
   actions close at once.
-- A manifest that cannot be read logs a warning each time a game address, broadcast or channel asks for it.
+- A manifest that cannot be read logs a warning when a game address, broadcast or channel asks for it, once in a request
+  for the same problem.
 
 <a id="front-page"></a>
 
@@ -405,7 +406,8 @@ public, so someone who reads them can learn that the game exists.
 Destination Göteborg's page is the one to copy from:
 [`FrontPageController.php`](../app/Games/DestinationGoteborg/Http/Controllers/FrontPageController.php) and
 [`front.tsx`](../resources/js/games/destination-goteborg/pages/front.tsx). The city, the light phases and `map:stills`
-are Destination Göteborg's own. So is the picture in `PublicPage::og()`: a second game adds an argument for its own.
+are Destination Göteborg's own. So is the default picture of `PublicPage::og()`: a second game passes its own as the third
+argument.
 
 <a id="before-release"></a>
 

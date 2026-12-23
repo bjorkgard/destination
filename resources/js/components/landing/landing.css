@@ -1,0 +1,139 @@
+/*
+ * The hero of the landing page, for the page, its preview and the first screen that the server writes. Unlayered, so that
+ * it goes before the utilities. The places in the stills come from crops.json, in the style of the hero, as
+ * --<still>-<zone>-<edge>. stills.json repeats the media conditions, and in its sizes the widths, for the picture, and
+ * stills.test.ts compares them. The heights of the bar are those of PlatformBar.
+ */
+.landing-hero {
+    --bar: 3.5rem;
+    /* The band leaves 12rem for the text. All objects of the still show in it, and it is never too low to fill its width. */
+    --objects: calc(
+        (var(--wide-objects-bottom) - var(--wide-objects-top)) * 56.25vw
+    );
+    --full-band: calc(
+        (var(--wide-objects-bottom) - var(--wide-objects-top)) /
+            (var(--wide-objects-right) - var(--wide-objects-left)) * 56.25vw
+    );
+    --height: clamp(
+        max(var(--objects), min(var(--full-band), 210px)),
+        100svh - var(--bar) - 12rem,
+        var(--full-band)
+    );
+    --still: calc(
+        var(--height) * 16 / 9 /
+            (var(--wide-objects-bottom) - var(--wide-objects-top))
+    );
+}
+
+.landing-art {
+    height: var(--height);
+}
+
+.landing-still {
+    width: var(--still);
+    aspect-ratio: 16 / 9;
+    left: max(
+        100% - var(--still),
+        50% - var(--still) *
+            (var(--wide-objects-left) + var(--wide-objects-right)) / 2
+    );
+    top: calc(
+        50% - var(--still) * 9 / 16 *
+            (var(--wide-objects-top) + var(--wide-objects-bottom)) / 2
+    );
+}
+
+/* Only the preview shows them: where the objects of the still lie, and where its text may. */
+.landing-objects {
+    inset: calc(var(--wide-objects-top) * 100%)
+        calc((1 - var(--wide-objects-right)) * 100%)
+        calc((1 - var(--wide-objects-bottom)) * 100%)
+        calc(var(--wide-objects-left) * 100%);
+}
+
+.landing-text {
+    inset: calc(var(--wide-text-top) * 100%)
+        calc((1 - var(--wide-text-right)) * 100%)
+        calc((1 - var(--wide-text-bottom)) * 100%)
+        calc(var(--wide-text-left) * 100%);
+}
+
+@media (min-width: 40rem) {
+    .landing-hero {
+        --bar: 4rem;
+    }
+}
+
+@media (min-aspect-ratio: 7/10) and (min-width: 40em) and (min-height: 22em) {
+    .landing-hero {
+        --height: clamp(37.5vw, 100svh - var(--bar), 66.7vw);
+        --still: max(100vw, var(--height) * 16 / 9);
+        min-height: var(--height);
+        align-items: center;
+    }
+
+    .landing-art {
+        position: absolute;
+        inset: 0;
+        height: auto;
+    }
+
+    .landing-still {
+        left: 0;
+        top: min(0px, 50% - var(--still) * 9 / 32);
+    }
+
+    /* From the edge of the bar's column to the end of the text's zone, less a focus ring. */
+    .landing-words {
+        max-width: calc(
+            var(--still) * var(--wide-text-right) -
+                max(0px, (100vw - 69rem) / 2) - 3rem
+        );
+    }
+
+    /* The words fit whole here, also with large text, so none is divided. */
+    .landing-words h1 {
+        hyphens: manual;
+    }
+}
+
+/* Where both match, tall wins. */
+@media (max-aspect-ratio: 7/10) and (min-width: 22em) and (min-height: 35em) {
+    .landing-hero {
+        --height: max(100svh - var(--bar), 133vw);
+        --still: max(100vw, var(--height) * 9 / 16);
+        min-height: var(--height);
+        align-items: flex-end;
+        padding-top: calc(var(--still) * 16 / 9 * var(--tall-text-top));
+    }
+
+    .landing-art {
+        position: absolute;
+        inset: 0;
+        height: auto;
+    }
+
+    .landing-still {
+        aspect-ratio: 9 / 16;
+        left: calc(50% - var(--still) / 2);
+        top: 0;
+    }
+
+    .landing-words {
+        max-width: none;
+    }
+
+    .landing-objects {
+        inset: calc(var(--tall-objects-top) * 100%)
+            calc((1 - var(--tall-objects-right)) * 100%)
+            calc((1 - var(--tall-objects-bottom)) * 100%)
+            calc(var(--tall-objects-left) * 100%);
+    }
+
+    .landing-text {
+        inset: calc(var(--tall-text-top) * 100%)
+            calc((1 - var(--tall-text-right)) * 100%)
+            calc((1 - var(--tall-text-bottom)) * 100%)
+            calc(var(--tall-text-left) * 100%);
+    }
+}

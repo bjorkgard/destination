@@ -1,0 +1,29 @@
+{
+    "version": "d1a53595",
+    "sources": [
+        {
+            "media": "(max-aspect-ratio: 7/10) and (min-width: 22em) and (min-height: 35em) and (max-width: 39.99em)",
+            "still": "tall",
+            "widths": [720],
+            "sizes": "max(100vw, max(100svh - 3.5rem, 133vw) * 9 / 16)"
+        },
+        {
+            "media": "(max-aspect-ratio: 7/10) and (min-width: 22em) and (min-height: 35em)",
+            "still": "tall",
+            "widths": [720, 1080],
+            "sizes": "max(100vw, max(100svh - 4rem, 133vw) * 9 / 16)"
+        },
+        {
+            "media": "(min-aspect-ratio: 7/10) and (min-width: 40em) and (min-height: 22em)",
+            "still": "wide",
+            "widths": [1280, 2560],
+            "sizes": "max(100vw, clamp(37.5vw, 100svh - 4rem, 66.7vw) * 16 / 9)"
+        },
+        {
+            "media": null,
+            "still": "wide",
+            "widths": [1280, 2560],
+            "sizes": "(min-width: 40rem) calc(clamp(max(calc((0.825 - 0.175) * 56.25vw), min(calc((0.825 - 0.175) / (0.83 - 0.47) * 56.25vw), 210px)), 100svh - 4rem - 12rem, calc((0.825 - 0.175) / (0.83 - 0.47) * 56.25vw)) * 16 / 9 / (0.825 - 0.175)), calc(clamp(max(calc((0.825 - 0.175) * 56.25vw), min(calc((0.825 - 0.175) / (0.83 - 0.47) * 56.25vw), 210px)), 100svh - 3.5rem - 12rem, calc((0.825 - 0.175) / (0.83 - 0.47) * 56.25vw)) * 16 / 9 / (0.825 - 0.175))"
+        }
+    ]
+}

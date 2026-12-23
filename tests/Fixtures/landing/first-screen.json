@@ -1,0 +1,33 @@
+{
+    "new": {
+        "handle": null,
+        "isReturningGuest": false,
+        "playAddress": "/games/destination-goteborg",
+        "actions": [
+            {
+                "text": "Play as guest",
+                "address": "/games/destination-goteborg"
+            },
+            { "text": "Log in", "address": "/login" },
+            { "text": "Sign up", "address": "/register" }
+        ]
+    },
+    "returning": {
+        "handle": null,
+        "isReturningGuest": true,
+        "playAddress": "/lobby",
+        "actions": [
+            { "text": "Continue as guest", "address": "/lobby" },
+            { "text": "Log in", "address": "/login" },
+            { "text": "Sign up", "address": "/register" }
+        ]
+    },
+    "signed in": {
+        "handle": "Kungsportsavenyn2026",
+        "isReturningGuest": false,
+        "playAddress": "/lobby",
+        "actions": [
+            { "text": "Play as Kungsportsavenyn2026", "address": "/lobby" }
+        ]
+    }
+}

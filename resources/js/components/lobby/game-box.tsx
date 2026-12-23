@@ -1,4 +1,10 @@
 import { Link } from '@inertiajs/react';
+import {
+    BOX,
+    BOX_LIFT,
+    BOX_LINK,
+    BOX_STOCK,
+} from '@/components/lobby/box-classes';
 import { lidFiles } from '@/components/lobby/lid-files';
 import { DrawnPlate } from '@/components/table/tactile-button';
 import { t } from '@/lib/i18n';
@@ -25,20 +31,8 @@ export function GameBox({ game, isLit }: { game: LobbyGame; isLit: boolean }) {
                 isLit ? 'max-w-md' : 'max-w-72 sm:grow sm:basis-60',
             )}
         >
-            <div
-                className={cn(
-                    'relative isolate rounded-box text-key',
-                    // One shadow for each height, faded into each other.
-                    'before:pointer-events-none before:absolute before:inset-0 before:rounded-box before:shadow-raised',
-                    canOpen && [
-                        'transition-transform duration-(--time-lift) ease-out group-hover/box:-translate-y-2 group-has-[a:focus-visible]/box:-translate-y-2',
-                        'before:transition-opacity before:duration-(--time-lift) group-hover/box:before:opacity-0 group-has-[a:focus-visible]/box:before:opacity-0',
-                        'after:pointer-events-none after:absolute after:inset-0 after:rounded-box after:opacity-0 after:shadow-held after:transition-opacity after:duration-(--time-lift) group-hover/box:after:opacity-100 group-has-[a:focus-visible]/box:after:opacity-100',
-                    ],
-                )}
-            >
-                {/* Not positioned, so that the link covers the sides of the box too. */}
-                <div className="rounded-box border-t border-r-6 border-b-6 border-l border-t-white border-r-key/25 border-b-key/35 border-l-white bg-card-stock">
+            <div className={cn(BOX, canOpen && BOX_LIFT)}>
+                <div className={BOX_STOCK}>
                     <div className="grid grid-cols-1 border-b border-key/15">
                         {/* Keeps the lid square, and grows with the name. On a low screen the lit one leaves room for its plate. */}
                         <div
@@ -63,8 +57,7 @@ export function GameBox({ game, isLit }: { game: LobbyGame; isLit: boolean }) {
                                         aria-label={t('Play :game', {
                                             game: game.name,
                                         })}
-                                        // Down to where the box stood, so that the pointer does not lose it.
-                                        className="outline-none after:absolute after:inset-0 after:z-1 after:rounded-box group-hover/box:after:-bottom-2 focus-visible:after:bottom-0 focus-visible:after:focus-table"
+                                        className={BOX_LINK}
                                     >
                                         {game.name}
                                     </Link>

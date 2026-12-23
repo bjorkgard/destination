@@ -316,9 +316,9 @@ Landing, wide                              Landing, phone
 | Game Room              SV  Log in|       | Game Room   SV |
 |                      ,-----.     |       |    ,------.    |
 |                    /  lamp   \   |       |   / table  \   |
-| Lay the table     |  cards    |  |       |   \ still  /   |
-| for a game        |  ticket   |  |       | Lay the table  |
-|                    \ pieces  /   |       | for a game     |
+| Play board        |  cards    |  |       |   \ still  /   |
+| games online      |  ticket   |  |       | Play board     |
+|                    \ pieces  /   |       | games online   |
 | [Play as guest]     `-----'      |       | [Play as guest]|
 | [Log in]                         |       | [Log in]       |
 +----------------------------------+       +----------------+
@@ -365,6 +365,7 @@ In a game, phone on its side
     - `(max-aspect-ratio: 7/10) and (min-width: 22em) and (min-height: 35em)`: the tall still, with the text over its lower part.
     - Otherwise `(min-aspect-ratio: 7/10) and (min-width: 40em) and (min-height: 22em)`: the wide still, with the text on its left.
     - Everything else: the wide still as a band on top, with the text on the flat table below it.
+    - The tall still in a window narrower than 40em is only given 720 px wide, also on a sharp screen, because it loads faster.
 - Lower than 560 px, 560 to 1023 px wide: the phone on its side, as above. Narrower and lower, such as 360 x 540 with a keyboard open: the upright phone layout, and the page scrolls.
 - What gives way first when room runs out: empty space, then artwork, then soft text, then card size. Never the main action, a seat, the time or the size of a target.
 - Buttons, tabs and fields grow with their text. Swedish labels are long; nothing is cut with dots except a player's name.
@@ -410,7 +411,7 @@ Things on the table have weight. They are quick to answer and slow to settle.
 - **Input comes first.** A player can act at once. Motion never delays a legal move; a new action finishes the old animation immediately.
 - Several events at once play in order, 60 ms apart, in at most 1200 ms in all. After that, jump to the final state.
 - Animate `transform` and `opacity` only. Never animate a blurred shadow; fade between two.
-- Nothing moves by itself, except the landing page once when it opens: the lamp comes on over the table and settles. After that the landing page answers the visitor: a wooden tram moves when it is pressed, a card lifts under the pointer, and the lamp leans at most 4% towards the pointer. Moving scenery (the 3D city) has a visible pause button.
+- Nothing moves by itself. On the landing page the lamp is on from the start, and the table is a still. Planned (T18): it answers the visitor. A wooden tram moves when it is pressed, a card lifts under the pointer, and the lamp leans at most 4% towards the pointer. Moving scenery (the 3D city) has a visible pause button.
 - One `moment` at a time.
 
 **A showpiece** is a film the player chooses to watch, like the end-of-game flight. It starts from a button, or by itself only after the game is over and with the result already on screen. It can always be skipped and paused, it never holds back a result or another player, and with reduced motion it is replaced by a still picture with the same content.
@@ -757,14 +758,14 @@ The existing `components/ui` components keep working because their variables poi
 - `resources/views/app.blade.php` paints the page background before the CSS loads. Its two colours must be `room`.
 - **Pages that are always evening.** Today three places decide the appearance: the class from the server, the script in `app.blade.php`, and `initializeTheme()`, which runs on every load and again when the system changes. All three, and visits inside the app, must ask one shared answer: the page's own appearance if it has one, otherwise the player's choice. It also sets `color-scheme`. The choice is stored twice, in a cookie and in the browser, and the cookie can expire alone. The browser's copy wins, and the script in `app.blade.php` reads it before the first paint. The page's own appearance is never saved as the player's choice. The landing page and Destination Göteborg's front page force evening; log in, register and password pages use evening unless the player chose Light. A nested `.dark` wrapper does not work, because the theme colours are resolved at the root. Test: a stored Light on the landing page, a system change while there, back and forward, and landing to log in to settings.
 - **The `.game` scope** in `app.css` holds today's look, and must look the same after T15. It takes three things from the page today, so T15 sets them on `.game` itself: `font-family: 'Instrument Sans'` (the property; setting only `--font-sans` changes nothing, because children inherit the ready family from `body`), `--radius-lg/md/sm` at 10, 8 and 6 px, and today's focus ring. Menus and dialogs that open outside `.game` get the new look early, which is fine. Check with pictures before and after of the game, room, profile, shared flight and landing page.
-- Much more than the game screen uses `.game`: the landing page, room and join pages, creating a game, Destination Göteborg's map and flight picture on the profile, shared flights, the site password page and some dialogs. Each task that redesigns a page takes `.game` off it. The scope and Instrument Sans go when a search finds no use left, normally in T33. Until then the game board needs that font, because its station names and badges were placed by hand around it. Both fonts load in the meantime, a temporary exception to the limit in section 14. Instrument Sans gets `preload: false`, so that it does not compete with the landing page's picture.
+- Much more than the game screen uses `.game`: room and join pages, creating a game, Destination Göteborg's map and flight picture on the profile, shared flights, the site password page and some dialogs. Each task that redesigns a page takes `.game` off it. The scope and Instrument Sans go when a search finds no use left, normally in T33. Until then the game board needs that font, because its station names and badges were placed by hand around it. Both fonts load in the meantime, a temporary exception to the limit in section 14. Instrument Sans gets `preload: false`, so that it does not compete with the landing page's picture.
 - Today only `.game` switches motion off for `prefers-reduced-motion`, by removing every animation and transition. T15 makes a rule for the whole platform that removes movement but keeps the short fade and the busy sign of section 8. `.game` keeps its own rule while it exists.
 - `components/ui/card.tsx` is a sheet in this language, not a card. The T15 `PlayingCard` is the object a player picks up. Never use one for the other.
 - Between T15 and T24 the pages not yet redesigned get the new colours and font on the old layouts. That is expected and must stay usable.
 
 ## 14. Speed
 
-- The first paint uses flat colours and text only. Textures, stills and 3D arrive after it and never move the layout.
+- The first paint uses flat colours and text only. Textures, stills and 3D arrive after it and never move the layout. On the landing page the still is in the HTML and loads before the scripts, which wait for it at most two seconds.
 - Textures on one page: at most 100 KB. The font: at most 4 files, Latin subset, `font-display: swap`.
 - T15 adds a contrast test that reads the colours from `app.css` and from each game's CSS file, and checks every pair in section 4. It checks four situations one by one, each built in the order of section 3: no lamp, the lit centre, the shaded edge, and the lamp down. It never mixes light and shade from different places into one colour, because that hides failures. It fails when a token is missing. It is a **Pest** test: `composer ci:check` also runs the JavaScript tests, but the contrast test stays in Pest, where it runs with the rest of the PHP suite.
 - A game screen is accepted when it passes the squint test with the most players the game allows, a full hand and something picked, at 360 x 640, 390 x 844, a phone on its side and 1440 x 900, in day and evening, and when a whole turn has been played with the keyboard.

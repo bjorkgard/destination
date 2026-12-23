@@ -11,6 +11,7 @@ use Illuminate\Routing\Exceptions\UrlGenerationException;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use stdClass;
 use Throwable;
 use UnexpectedValueException;
 
@@ -63,20 +64,20 @@ class GameRegistry
             try {
                 // Inside the try: autoloading a manifest file with a syntax error throws, and must not fail the boot.
                 if (! class_exists($class)) {
-                    $this->warn($class, 'class.missing', "class \"{$class}\" does not exist", 'check the class name in config/games.php');
+                    self::warn($class, 'class.missing', "class \"{$class}\" does not exist", 'check the class name in config/games.php');
 
                     continue;
                 }
 
                 $manifest = $this->container->make($class);
             } catch (Throwable $exception) {
-                $this->warn($class, 'class.unresolvable', "class \"{$class}\" cannot be built by the container", 'give the manifest a constructor without required values', $exception);
+                self::warn($class, 'class.unresolvable', "class \"{$class}\" cannot be built by the container", 'give the manifest a constructor without required values', $exception);
 
                 continue;
             }
 
             if (! $manifest instanceof GameManifest) {
-                $this->warn($class, 'class.contract', "class \"{$class}\" does not implement ".GameManifest::class, 'implement the contract');
+                self::warn($class, 'class.contract', "class \"{$class}\" does not implement ".GameManifest::class, 'implement the contract');
 
                 continue;
             }
@@ -98,13 +99,13 @@ class GameRegistry
                 $key = $manifest->key();
                 $file = $manifest->routesFile();
             } catch (Throwable $exception) {
-                $this->warn($manifest::class, 'manifest.error', $exception::class.' while reading the key or the routes file', 'make every manifest method return its value', $exception);
+                self::warn($manifest::class, 'manifest.error', $exception::class.' while reading the key or the routes file', 'make every manifest method return its value', $exception);
 
                 continue;
             }
 
             if ($file !== null && ! is_file($file)) {
-                $this->warn($manifest::class, 'routes.missing', "routes \"{$file}\" is not a file", 'create the file');
+                self::warn($manifest::class, 'routes.missing', "routes \"{$file}\" is not a file", 'create the file');
 
                 continue;
             }
@@ -141,7 +142,7 @@ class GameRegistry
                 $key = $manifest->key();
                 $isVisible[$key] = (! $manifest->isBeta() || $user?->has_beta_access === true) && ($isVisible[$key] ?? true);
             } catch (Throwable $exception) {
-                $this->warn($manifest::class, 'manifest.error', $exception::class.' while reading the key or the beta flag', 'make every manifest method return its value', $exception);
+                self::warn($manifest::class, 'manifest.error', $exception::class.' while reading the key or the beta flag', 'make every manifest method return its value', $exception);
 
                 if ($key !== null) {
                     $isVisible[$key] = false;
@@ -167,7 +168,7 @@ class GameRegistry
                     return $manifest;
                 }
             } catch (Throwable $exception) {
-                $this->warn($manifest::class, 'manifest.error', $exception::class.' while reading the key', 'make every manifest method return its value', $exception);
+                self::warn($manifest::class, 'manifest.error', $exception::class.' while reading the key', 'make every manifest method return its value', $exception);
             }
         }
 
@@ -271,10 +272,20 @@ class GameRegistry
     }
 
     /**
-     * Log a manifest that cannot be read, in the form of games:sync: `[<code>] <class>: <problem>. Fix: <change>.`
+     * Log a manifest that cannot be read, once in a request, in the form of games:sync:
+     * `[<code>] <class>: <problem>. Fix: <change>.`
      */
-    private function warn(string $class, string $code, string $problem, string $fix, ?Throwable $exception = null): void
+    private static function warn(string $class, string $code, string $problem, string $fix, ?Throwable $exception = null): void
     {
+        // Not once() on the log itself, as above: each read throws a new exception, which would make it another call.
+        $logged = once(fn (): stdClass => new stdClass);
+        $key = "{$class} {$code} {$problem}";
+
+        if (isset($logged->{$key})) {
+            return;
+        }
+
+        $logged->{$key} = true;
         Log::warning("[{$code}] {$class}: {$problem}. Fix: {$fix}. games:sync rejects this deploy.", array_filter(['class' => $class, 'exception' => $exception]));
     }
 }

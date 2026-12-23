@@ -17,8 +17,8 @@ it('shows the landing preview only where the site is developed or tested', funct
     $this->withoutVite();
     $site = 'https://'.parse_url(config('app.url'), PHP_URL_HOST);
 
-    // The landing page shows that the site itself answers there.
-    $this->get("{$site}/")->assertOk();
+    // A page without data, since the database went with the application, shows that the site itself answers there.
+    $this->get("{$site}/privacy")->assertOk();
     $this->get("{$site}/dev/landing")->assertStatus($isShown ? 200 : 404);
     expect(Route::has('dev.landing'))->toBe($isShown);
 })->with([
@@ -74,6 +74,14 @@ it('has the eight landing pictures and nothing else', function () {
         'table-wide-1280.avif', 'table-wide-1280.webp',
         'table-wide-2560.avif', 'table-wide-2560.webp',
     ]);
+});
+
+it('gives the landing pictures an address that changes with them', function () {
+    $files = glob(public_path('landing/table-*'));
+
+    // resources/art/landing/encode.py writes it.
+    expect(json_decode(file_get_contents(resource_path('art/landing/stills.json')), true)['version'])
+        ->toBe(substr(hash('sha256', implode('', array_map(file_get_contents(...), $files))), 0, 8));
 });
 
 it('keeps each landing picture at its size and within its bytes', function (string $still, int $width, int $height, int $limit) {

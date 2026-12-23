@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,6 +38,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureGates();
         $this->configureRateLimiting();
+        $this->configureScripts();
         $this->configureDevCommands();
     }
 
@@ -117,6 +119,18 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(180)->by(IdentifyGuest::hash($request)),
             Limit::perMinute(1800)->by($request->ip()),
         ]);
+    }
+
+    /**
+     * Hold back the scripts on a page that lets its picture go first. app.blade.php decides which page that is, and starts
+     * them. Without a preload tag Laravel leaves the script out of the Link header too.
+     */
+    private function configureScripts(): void
+    {
+        $isHeld = fn (): bool => request()->attributes->getBoolean('holdsScripts');
+
+        Vite::useScriptTagAttributes(fn (): array => $isHeld() ? ['type' => 'text/plain', 'data-held' => true] : []);
+        Vite::usePreloadTagAttributes(fn (?string $src, string $url): array|false => $isHeld() && str_ends_with($url, '.js') ? false : []);
     }
 
     /**

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\HandleLocale;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 
 beforeEach(function () {
@@ -14,11 +15,31 @@ it('opens the landing page to everyone and to search engines while the password 
         ->assertOk()
         ->assertHeaderMissing('X-Robots-Tag')
         ->assertDontSee('<meta name="robots"', false)
-        ->assertSee('<meta name="description" content="Claim tram and ferry routes across the city. Play friends or bots, right in your browser.">', false)
-        ->assertSee('<meta property="og:title" content="Göteborg is your board - '.config('app.name').'">', false);
+        ->assertSee('<meta name="description" content="Play board games in your browser, with friends or against bots. No account needed.">', false)
+        ->assertSee('<meta property="og:title" content="Play board games online - '.config('app.name').'">', false);
 });
 
-it('describes each public page in its language, with the still of the city at dusk', function (string $route, string $locale, string $title, string $description) {
+it('describes the landing page in its language, with its own still', function (string $locale, string $title, string $description) {
+    $version = File::json(resource_path('art/landing/stills.json'))['version'];
+
+    $this->withCookie(HandleLocale::COOKIE, $locale)
+        ->get(route('home'))
+        ->assertOk()
+        ->assertSeeInOrder([
+            '<meta property="og:title" content="'.$title.' - '.config('app.name').'">',
+            '<meta property="og:image" content="'.url('/landing/table-wide-1280.webp')."?v={$version}\">",
+            '<meta property="og:image:width" content="1280">',
+            '<meta property="og:image:height" content="720">',
+            '<meta name="description" content="'.$description.'">',
+            '<meta property="og:description" content="'.$description.'">',
+            '<meta property="og:url" content="'.route('home').'">',
+        ], false);
+})->with([
+    'Swedish' => ['sv', 'Spela brädspel online', 'Spela brädspel i webbläsaren, med vänner eller mot datorn. Inget konto behövs.'],
+    'English' => ['en', 'Play board games online', 'Play board games in your browser, with friends or against bots. No account needed.'],
+]);
+
+it('describes every other public page in its language, with the still of the city at dusk', function (string $route, string $locale, string $title, string $description) {
     $this->withCookie(HandleLocale::COOKIE, $locale)
         ->get(route($route))
         ->assertOk()
@@ -38,8 +59,6 @@ it('describes each public page in its language, with the still of the city at du
     $english = 'Claim tram and ferry routes across the city. Play friends or bots, right in your browser.';
 
     return [
-        'landing page in Swedish' => ['home', 'sv', 'Göteborg är ditt spelbräde', $swedish],
-        'landing page in English' => ['home', 'en', 'Göteborg is your board', $english],
         'front page of the game in Swedish' => ['destination-goteborg.show', 'sv', 'Destination Göteborg', 'Ta spårvagns- och färjelinjer över Göteborg och knyt ihop stationerna på dina resor.'],
         'front page of the game in English' => ['destination-goteborg.show', 'en', 'Destination Göteborg', 'Claim tram and ferry lines across Göteborg and link the stations on your trips.'],
         'guide in Swedish' => ['destination-goteborg.how-to-play', 'sv', 'Så spelar du', $swedish],

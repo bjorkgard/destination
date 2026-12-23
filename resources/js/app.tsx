@@ -57,7 +57,6 @@ void createInertiaApp({
         ),
     layout: (name) => {
         switch (true) {
-            case name === 'welcome':
             case name === 'site-password':
             // A game page, <slug>/pages/..., brings its own layout; resources/views/app.blade.php matches the same shape.
             case /^[a-z0-9-]+\/pages\//.test(name):
