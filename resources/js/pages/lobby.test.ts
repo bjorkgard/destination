@@ -3,7 +3,12 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, expect, it, vi } from 'vite-plus/test';
 import { register } from '@/routes';
-import type { LobbyGame, LobbyProps, LobbyStatistics } from '@/types/lobby';
+import type {
+    LobbyGame,
+    LobbyProps,
+    LobbyStatistics,
+    OpenMatch,
+} from '@/types/lobby';
 import Lobby from './lobby';
 
 const { page } = vi.hoisted(() => ({
@@ -60,6 +65,7 @@ const harbour: LobbyGame = {
     isBeta: false,
     lastPlayed: '3 Dec',
     address: '/games/harbour-lights',
+    openMatches: [],
 };
 
 const archipelago: LobbyGame = {
@@ -70,6 +76,23 @@ const archipelago: LobbyGame = {
     isBeta: true,
     lastPlayed: null,
     address: '/games/archipelago',
+    openMatches: [],
+};
+
+const running: OpenMatch = {
+    address: '/games/harbour-lights/matches/1',
+    roomCode: null,
+    withPeople: false,
+    changed: '2 hours ago',
+    changedAt: 4,
+};
+
+const room: OpenMatch = {
+    address: '/games/harbour-lights/rooms/ABC234',
+    roomCode: 'ABC234',
+    withPeople: true,
+    changed: '1 minute ago',
+    changedAt: 5,
 };
 
 const none = { games: 0, wins: 0 };
@@ -118,7 +141,11 @@ function markup(props: Partial<LobbyProps> = {}): string {
 }
 
 function boxes(html: string): string[] {
-    return html.match(/<li data-lamp.*?(?=<li data-lamp|<\/ul>)/gs) ?? [];
+    // An open match ends with </a></li>, so its list does not end the box.
+    return (
+        html.match(/<li data-lamp.*?<\/div><\/li>(?=<li data-lamp|<\/ul>)/gs) ??
+        []
+    );
 }
 
 it('greets a player by handle, and asks a guest to choose a game', () => {
@@ -182,6 +209,104 @@ it('says that a game without an address cannot be opened, without a link or a pl
     expect(box).toContain('Cannot be opened right now');
     expect(box).toMatch(/<h2[^>]*>Harbour Lights<\/h2>/);
     expect(box).not.toMatch(/<a |bg-enamel|-translate-y/);
+});
+
+it('gives each open match a link of its own, named after what it says and the game', () => {
+    const [box] = boxes(
+        markup({
+            games: [
+                {
+                    ...harbour,
+                    openMatches: [
+                        running,
+                        {
+                            ...running,
+                            address: '/games/harbour-lights/matches/2',
+                            withPeople: true,
+                        },
+                        room,
+                    ],
+                },
+            ],
+        }),
+    );
+
+    expect(box).toContain(
+        'href="/games/harbour-lights/matches/1" aria-label="Continue, Harbour Lights, Against bots, 2 hours ago"',
+    );
+    expect(box).toContain(
+        'href="/games/harbour-lights/matches/2" aria-label="Continue, Harbour Lights, With people, 2 hours ago"',
+    );
+    expect(box).toContain(
+        'href="/games/harbour-lights/rooms/ABC234" aria-label="Back to room ABC234, Harbour Lights"',
+    );
+    // No link stands inside another.
+    expect(box).not.toMatch(/<a (?:(?!<\/a>).)*<a /s);
+    expect(box).not.toContain('<details');
+});
+
+it('lays the links of the open matches above the link over the box', () => {
+    const [box] = boxes(
+        markup({ games: [{ ...harbour, openMatches: [running, room] }] }),
+    );
+    const cover = Number(/ after:z-(\d+) /.exec(box)?.[1]);
+    const rows = [...box.matchAll(/<li><a [^>]*class="([^"]*)"/g)].map(
+        ([, classes]) => Number(/(?:^| )z-(\d+)(?: |$)/.exec(classes)?.[1]),
+    );
+
+    expect(rows).toHaveLength(2);
+    expect(rows.every((row) => row > cover)).toBe(true);
+});
+
+it('gives the blue plate to the first open match of the lit box only', () => {
+    const [lit, other] = boxes(
+        markup({
+            games: [
+                { ...archipelago, openMatches: [{ ...room, changedAt: 9 }] },
+                { ...harbour, openMatches: [running, room] },
+            ],
+        }),
+    );
+
+    expect(lit.match(/bg-enamel /g)).toHaveLength(1);
+    expect(lit).toMatch(/bg-enamel (?:(?!<\/a>).)*Continue/s);
+    expect(lit.match(/bg-enamel-white/g)).toHaveLength(2);
+    expect(other).not.toContain('bg-enamel ');
+});
+
+it('shows three open matches, and the rest on request', () => {
+    const html = markup({
+        games: [
+            {
+                ...harbour,
+                openMatches: [
+                    ...[1, 2, 3].map((id) => ({
+                        ...running,
+                        address: `/matches/${id}`,
+                    })),
+                    room,
+                ],
+            },
+        ],
+    });
+    const [visible, rest] = boxes(html)[0].split('<details');
+
+    expect(visible.match(/href="\/matches/g)).toHaveLength(3);
+    expect(rest).toMatch(/<summary[^>]*>.*Show more/);
+    expect(rest).toContain(room.address);
+    expect(html.match(/bg-enamel /g)).toHaveLength(1);
+});
+
+it('still opens the matches of a game without a front page', () => {
+    const [box] = boxes(
+        markup({
+            games: [{ ...harbour, address: null, openMatches: [running] }],
+        }),
+    );
+
+    expect(box).toContain(`href="${running.address}"`);
+    expect(box).toContain('Cannot be opened right now');
+    expect(box.match(/<a /g)).toHaveLength(1);
 });
 
 it('gives a player with finished games the statistics, and one without no sheet', () => {

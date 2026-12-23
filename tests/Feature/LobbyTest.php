@@ -12,6 +12,7 @@ use App\Models\GameSeat;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Tests\Fixtures\Games\CounterGame;
 use Tests\Fixtures\Games\PublicCounterGame;
@@ -71,6 +72,22 @@ function finishedMatch(User|string $player, string $finishedAt, int $placement =
     return $game->seats[0];
 }
 
+/**
+ * A running match against a bot, or else what the columns of the game say, with a seat of an account or of the guest
+ * with that name.
+ *
+ * @param  array<string, mixed>  $columns
+ */
+function openMatch(User|string $player, array $columns = []): GameSeat
+{
+    $game = Game::factory()->withBots(BotLevel::Easy)->create(['status' => GameStatus::Playing, ...$columns]);
+    $game->seats[0]->update($player instanceof User
+        ? ['user_id' => $player->id]
+        : ['guest_hash' => hash('sha256', lobbyToken($player))]);
+
+    return $game->seats[0];
+}
+
 it('shows a guest the games, and leaves the browser without a cookie', function () {
     $this->get(route('lobby'))
         ->assertOk()
@@ -85,6 +102,7 @@ it('shows a guest the games, and leaves the browser without a cookie', function 
                 'isBeta' => false,
                 'lastPlayed' => null,
                 'address' => url('games/destination-goteborg'),
+                'openMatches' => [],
             ]])
             ->where('statistics', null));
 });
@@ -112,6 +130,8 @@ it('says nothing about a hidden beta game to a visitor without access, also one 
     lobbyGames(DestinationGoteborg::class, CounterGame::class);
     $visitor = $handle === null ? 'me' : $this->player;
     finishedMatch($visitor, '2026-12-01 12:00:00', gameKey: CounterGame::KEY);
+    $running = openMatch($visitor, ['board_game_key' => CounterGame::KEY]);
+    openMatch($visitor, ['board_game_key' => CounterGame::KEY, 'status' => GameStatus::Lobby, 'code' => 'HDN234']);
 
     $response = $visitor instanceof User
         ? $this->actingAs($visitor)->get(route('lobby'))
@@ -121,7 +141,9 @@ it('says nothing about a hidden beta game to a visitor without access, also one 
         ->assertDontSee('counter-game')
         ->assertDontSee('Counter Game')
         ->assertDontSee('Count together')
-        ->assertInertia(fn ($page) => $page->has('games', 1)->where('statistics', null));
+        ->assertDontSee($running->game_id)
+        ->assertDontSee('HDN234')
+        ->assertInertia(fn ($page) => $page->has('games', 1)->where('games.0.openMatches', [])->where('statistics', null));
 })->with(['a guest' => [null], 'a player' => ['Åsa']]);
 
 it('shows a beta game to a user with beta access', function () {
@@ -218,6 +240,126 @@ it('keeps the results of a guest who registers', function () {
     $this->get(route('lobby'))->assertInertia(fn ($page) => $page->where('statistics.bots', ['games' => 1, 'wins' => 1]));
 });
 
+it('shows what is not finished, running matches first and the latest changed first, and only what the page needs', function () {
+    $room = openMatch($this->player, ['status' => GameStatus::Lobby, 'code' => 'ABC234', 'updated_at' => now()->subMinute()]);
+    $older = openMatch($this->player, ['updated_at' => now()->subDays(3)]);
+    $newer = openMatch($this->player, ['updated_at' => now()->subHours(2)]);
+    $newer->game->seats[1]->update(['bot_level' => null, 'name' => 'Opponent Olle']);
+    openMatch($this->player, ['status' => GameStatus::Finished]);
+
+    $this->actingAs($this->player)->get(route('lobby'))->assertOk()
+        ->assertDontSee('Opponent Olle')
+        ->assertInertia(fn ($page) => $page->where('games.0.openMatches', [
+            [
+                'address' => route('destination-goteborg.matches.show', $newer->game_id), 'roomCode' => null, 'withPeople' => true,
+                'changed' => '2 hours ago', 'changedAt' => now()->subHours(2)->getTimestamp(),
+            ],
+            [
+                'address' => route('destination-goteborg.matches.show', $older->game_id), 'roomCode' => null, 'withPeople' => false,
+                'changed' => '3 days ago', 'changedAt' => now()->subDays(3)->getTimestamp(),
+            ],
+            [
+                'address' => route('destination-goteborg.rooms.show', 'ABC234'), 'roomCode' => 'ABC234', 'withPeople' => false,
+                'changed' => '1 minute ago', 'changedAt' => $room->game->updated_at->getTimestamp(),
+            ],
+        ]));
+});
+
+it('says in the language of the visitor how long ago a match changed', function () {
+    openMatch('me', ['updated_at' => now()->subHours(2)]);
+
+    $this->withCookies([HandleLocale::COOKIE => 'sv', IdentifyGuest::COOKIE => lobbyToken('me')])->get(route('lobby'))
+        ->assertInertia(fn ($page) => $page->where('games.0.openMatches.0.changed', 'för 2 timmar sedan'));
+});
+
+it('opens every link it shows', function (?string $handle) {
+    $visitor = $handle === null ? 'me' : $this->player;
+    openMatch($visitor);
+    openMatch($visitor, ['status' => GameStatus::Lobby, 'code' => 'ABC234']);
+    $visitor instanceof User ? $this->actingAs($visitor) : $this->withCookie(IdentifyGuest::COOKIE, lobbyToken($visitor));
+
+    $rows = $this->get(route('lobby'))->inertiaProps('games.0.openMatches');
+
+    expect($rows)->toHaveCount(2);
+    $this->get($rows[0]['address'])->assertOk()->assertInertia(fn ($page) => $page->component('destination-goteborg/pages/games/show'));
+    $this->get($rows[1]['address'])->assertOk()->assertInertia(fn ($page) => $page->where('status', 'lobby'));
+})->with(['a guest' => [null], 'a player' => ['Åsa']]);
+
+it('leads on to the match when the room has started meanwhile', function () {
+    $room = openMatch($this->player, ['status' => GameStatus::Lobby, 'code' => 'ABC234']);
+    $address = $this->actingAs($this->player)->get(route('lobby'))->inertiaProps('games.0.openMatches.0.address');
+    $room->game->update(['status' => GameStatus::Playing]);
+
+    $this->followingRedirects()->get($address)->assertOk()
+        ->assertInertia(fn ($page) => $page->component('destination-goteborg/pages/games/show'));
+});
+
+it('shows a room for as long as people can join it', function (int $minutes, int $rows) {
+    openMatch($this->player, ['status' => GameStatus::Lobby, 'code' => 'ABC234', 'updated_at' => now()->subMinutes($minutes)]);
+
+    $this->actingAs($this->player)->get(route('lobby'))->assertInertia(fn ($page) => $page->has('games.0.openMatches', $rows));
+})->with(['1 h 59 min' => [119, 1], '2 h 1 min' => [121, 0]]);
+
+it('leaves out a match that the visitor left', function (?string $handle) {
+    $visitor = $handle === null ? 'me' : $this->player;
+    openMatch($visitor)->update(['left_at' => now()]);
+    $visitor instanceof User ? $this->actingAs($visitor) : $this->withCookie(IdentifyGuest::COOKIE, lobbyToken($visitor));
+
+    $this->get(route('lobby'))->assertInertia(fn ($page) => $page->where('games.0.openMatches', []));
+})->with(['a guest' => [null], 'a player' => ['Åsa']]);
+
+it('goes by the seat of the account where the browser has a guest seat in the same match', function (bool $hasLeft, int $rows) {
+    $seat = openMatch($this->player);
+    $seat->update(['left_at' => $hasLeft ? now() : null]);
+    $seat->game->seats[1]->update(['bot_level' => null, 'guest_hash' => hash('sha256', lobbyToken('me'))]);
+    $this->withCookie(IdentifyGuest::COOKIE, lobbyToken('me'));
+
+    $this->actingAs($this->player)->get(route('lobby'))->assertInertia(fn ($page) => $page->has('games.0.openMatches', $rows));
+})->with(['sits' => [false, 1], 'left' => [true, 0]]);
+
+it('shows a player the guest seats of this browser, but not those that the account declined', function () {
+    $offered = openMatch('me');
+    $declined = openMatch('me');
+    $this->player->declinedGuestSeats()->attach($declined);
+    $this->actingAs($this->player)->withCookie(IdentifyGuest::COOKIE, lobbyToken('me'));
+
+    $this->get(route('lobby'))->assertInertia(fn ($page) => $page
+        ->has('games.0.openMatches', 1)
+        ->where('games.0.openMatches.0.address', route('destination-goteborg.matches.show', $offered->game_id)));
+});
+
+it('shows no match of anyone else, nor of a bot', function (?string $cookie) {
+    openMatch('another');
+    openMatch(User::factory()->create());
+
+    if ($cookie !== null) {
+        $this->withCookie(IdentifyGuest::COOKIE, $cookie);
+    }
+
+    $this->get(route('lobby'))->assertInertia(fn ($page) => $page->where('games.0.openMatches', []));
+    $this->actingAs($this->player)->get(route('lobby'))->assertInertia(fn ($page) => $page->where('games.0.openMatches', []));
+})->with(['no cookie' => [null], 'an empty one' => [''], 'a malformed one' => ['not-a-token'], 'another browser' => [fn () => lobbyToken('me')]]);
+
+it('shows the ten latest of eleven matches in a game', function () {
+    $matches = collect(range(1, 11))->map(fn (int $hours) => openMatch($this->player, ['updated_at' => now()->subHours($hours)]));
+
+    $this->actingAs($this->player)->get(route('lobby'))->assertInertia(fn ($page) => $page
+        ->where('games.0.openMatches', fn ($rows) => $rows->pluck('address')->all() === $matches->take(10)
+            ->map(fn (GameSeat $seat) => route('destination-goteborg.matches.show', $seat->game_id))->all()));
+});
+
+it('leaves out matches without an address before it counts ten, also in a game without a front page', function () {
+    lobbyGames(PublicCounterGame::class);
+    Route::get('games/public-counter/rooms/{room}', fn () => 'room')->name('public-counter.rooms.show');
+    Route::getRoutes()->refreshNameLookups();
+    collect(range(1, 10))->each(fn () => openMatch($this->player, ['board_game_key' => PublicCounterGame::KEY]));
+    openMatch($this->player, ['board_game_key' => PublicCounterGame::KEY, 'status' => GameStatus::Lobby, 'code' => 'ABC234']);
+
+    $this->actingAs($this->player)->get(route('lobby'))->assertOk()->assertInertia(fn ($page) => $page
+        ->where('games', fn ($games) => $games->firstWhere('slug', 'public-counter')['address'] === null
+            && array_column($games->firstWhere('slug', 'public-counter')['openMatches'], 'roomCode') === ['ABC234']));
+});
+
 it('stays open when the limit of the public pages is used up', function () {
     foreach (range(1, 60) as $visit) {
         $this->get(route('players.show', 'nobody'));
@@ -262,7 +404,7 @@ it('limits guests without a cookie by their address only', function () {
     $this->get(route('lobby'))->assertTooManyRequests();
 });
 
-it('takes one query on the seats and stays fast with 1,000 finished matches', function (array $gameKeys) {
+it('takes two queries on the seats and stays fast with 1,000 finished matches', function (array $gameKeys) {
     lobbyGames(DestinationGoteborg::class, PublicCounterGame::class);
     $rows = collect(range(1, 1000))->map(fn (int $index) => ['id' => (string) Str::uuid(), 'index' => $index]);
     DB::table('games')->insert($rows->map(fn ($row) => [
@@ -292,7 +434,7 @@ it('takes one query on the seats and stays fast with 1,000 finished matches', fu
         ->where('statistics.people.games', 500)
         ->where('statistics.bots.games', 500)
         ->has('statistics.played', count($gameKeys)));
-    expect($seatQueries)->toHaveCount(1)
+    expect($seatQueries)->toHaveCount(2)
         ->and($milliseconds)->toBeLessThan(300);
 })->with([
     'one played game' => [['destination-goteborg']],

@@ -2,14 +2,19 @@ import { Link } from '@inertiajs/react';
 import { DrawnPlate } from '@/components/table/tactile-button';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import type { LobbyGame } from '@/types/lobby';
+import type { LobbyGame, OpenMatch } from '@/types/lobby';
+
+/** How many open matches show before the visitor asks for the rest. */
+const VISIBLE_MATCHES = 3;
 
 /**
- * A game's box on the table, a lid with its name above a label. One link covers all of it. The item stays where it is,
- * for the lamp and the pointer, and the box in it rises.
+ * A game's box on the table, a lid with its name above a label. One link covers all of it. The links of the open
+ * matches lie above it. The item stays where it is, for the lamp and the pointer, and the box in it rises.
  */
 export function GameBox({ game, isLit }: { game: LobbyGame; isLit: boolean }) {
     const canOpen = game.address !== null;
+    const visible = game.openMatches.slice(0, VISIBLE_MATCHES);
+    const rest = game.openMatches.slice(VISIBLE_MATCHES);
 
     return (
         <li
@@ -66,8 +71,38 @@ export function GameBox({ game, isLit }: { game: LobbyGame; isLit: boolean }) {
                     </div>
                     <div className="flex flex-col items-start gap-4 p-4">
                         <p className="text-body">{game.description}</p>
+                        {visible.length > 0 && (
+                            <div className="flex w-full flex-col gap-2 [--focus-gap:var(--color-card-stock)]">
+                                <MatchList
+                                    game={game}
+                                    matches={visible}
+                                    blueMatch={isLit ? visible[0] : null}
+                                />
+                                {rest.length > 0 && (
+                                    <details>
+                                        <summary className="relative z-2 w-fit cursor-pointer rounded-enamel py-3 text-label outline-none focus-visible:focus-table">
+                                            {t('Show more')}
+                                            <span className="sr-only">
+                                                , {game.name}
+                                            </span>
+                                        </summary>
+                                        <MatchList
+                                            game={game}
+                                            matches={rest}
+                                            blueMatch={null}
+                                        />
+                                    </details>
+                                )}
+                            </div>
+                        )}
                         {canOpen ? (
-                            <DrawnPlate variant={isLit ? 'blue' : 'white'}>
+                            <DrawnPlate
+                                variant={
+                                    isLit && visible.length === 0
+                                        ? 'blue'
+                                        : 'white'
+                                }
+                            >
                                 {t('Play')}
                             </DrawnPlate>
                         ) : (
@@ -96,5 +131,72 @@ export function GameBox({ game, isLit }: { game: LobbyGame; isLit: boolean }) {
                 </div>
             </div>
         </li>
+    );
+}
+
+function MatchList({
+    game,
+    matches,
+    blueMatch,
+}: {
+    game: LobbyGame;
+    matches: OpenMatch[];
+    /** Null when the blue plate is elsewhere. */
+    blueMatch: OpenMatch | null;
+}) {
+    return (
+        <ul className="flex flex-col gap-2">
+            {matches.map((match) => (
+                <li key={match.address}>
+                    <MatchLink
+                        game={game}
+                        match={match}
+                        variant={match === blueMatch ? 'blue' : 'white'}
+                    />
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+/** The way back into a match or a room: a plate, and for a match who plays and how long ago it changed. */
+function MatchLink({
+    game,
+    match,
+    variant,
+}: {
+    game: LobbyGame;
+    match: OpenMatch;
+    variant: 'blue' | 'white';
+}) {
+    const plate =
+        match.roomCode === null
+            ? t('Continue')
+            : t('Back to room :code', { code: match.roomCode });
+    const details =
+        match.roomCode === null
+            ? [
+                  match.withPeople ? t('With people') : t('Against bots'),
+                  match.changed,
+              ]
+            : [];
+
+    return (
+        <Link
+            href={match.address}
+            aria-label={[plate, game.name, ...details].join(', ')}
+            className="relative z-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-enamel outline-none focus-visible:focus-table"
+        >
+            <DrawnPlate variant={variant}>{plate}</DrawnPlate>
+            {details.length > 0 && (
+                <span className="min-w-0 grow basis-24 text-small">
+                    {details.map((detail) => (
+                        <span key={detail} className="block">
+                            {detail}
+                        </span>
+                    ))}
+                </span>
+            )}
+        </Link>
     );
 }

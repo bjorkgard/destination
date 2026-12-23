@@ -3,7 +3,7 @@ import Lobby from '@/pages/lobby';
 import { lobby } from '@/routes';
 import type { LobbyProps } from '@/types/lobby';
 
-/** Three games that do not exist. The one played latest is the last by name, and one has no address. */
+/** Three games that do not exist. The one with open matches is the last by name, and one has no address. */
 const PREVIEW: LobbyProps = {
     games: [
         {
@@ -15,6 +15,7 @@ const PREVIEW: LobbyProps = {
             isBeta: true,
             lastPlayed: '3 Dec 2025',
             address: lobby.url(),
+            openMatches: [],
         },
         {
             slug: 'market-hall',
@@ -24,6 +25,7 @@ const PREVIEW: LobbyProps = {
             isBeta: false,
             lastPlayed: null,
             address: null,
+            openMatches: [],
         },
         {
             slug: 'winter-harbour',
@@ -33,6 +35,36 @@ const PREVIEW: LobbyProps = {
             isBeta: false,
             lastPlayed: '18 Dec',
             address: lobby.url(),
+            openMatches: [
+                {
+                    address: `${lobby.url()}#1`,
+                    roomCode: null,
+                    withPeople: true,
+                    changed: '25 minutes ago',
+                    changedAt: 4,
+                },
+                {
+                    address: `${lobby.url()}#2`,
+                    roomCode: null,
+                    withPeople: false,
+                    changed: '3 hours ago',
+                    changedAt: 3,
+                },
+                {
+                    address: `${lobby.url()}#3`,
+                    roomCode: null,
+                    withPeople: false,
+                    changed: '6 days ago',
+                    changedAt: 2,
+                },
+                {
+                    address: `${lobby.url()}#4`,
+                    roomCode: 'K7M2P8',
+                    withPeople: true,
+                    changed: '1 minute ago',
+                    changedAt: 5,
+                },
+            ],
         },
     ],
     statistics: {

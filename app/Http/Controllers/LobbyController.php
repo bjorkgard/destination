@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Players\OpenMatches;
 use App\Actions\Players\SummarizeGames;
 use App\Games\GameRegistry;
 use App\Http\Middleware\IdentifyGuest;
@@ -19,20 +20,24 @@ use Inertia\Response;
 class LobbyController extends Controller
 {
     /**
-     * Show the games that the visitor may see, with their own results: those of the account, or else of this browser. It
-     * only reads the guest cookie, so a visit makes nobody a guest and keeps nobody one for longer.
+     * Show the games that the visitor may see, with the matches they have not finished and their own results: those of
+     * the account, or else of this browser. It only reads the guest cookie, so a visit makes nobody a guest and keeps
+     * nobody one for longer.
      */
-    public function __invoke(Request $request, SummarizeGames $summarizeGames, GameRegistry $registry): Response
+    public function __invoke(Request $request, SummarizeGames $summarizeGames, OpenMatches $openMatches, GameRegistry $registry): Response
     {
         $viewer = $request->user();
-        $player = $viewer ?? IdentifyGuest::hashOfCookie($request);
+        $guestHash = IdentifyGuest::hashOfCookie($request);
+        $player = $viewer ?? $guestHash;
         // shortcut: it loads every finished seat of the player, tested with 1,000. Sum them in SQL when the speed test in
         // LobbyTest gets near its limit.
         $summary = $player === null ? null : $summarizeGames->handle($player, $viewer)['summary'];
         $lastPlayed = array_column($summary['games'] ?? [], 'lastPlayed', 'slug');
+        $games = BoardGame::query()->visibleTo($viewer)->orderBy('id')->get();
+        $matches = $openMatches->handle($games, $viewer, $guestHash);
 
         return Inertia::render('lobby', [
-            'games' => BoardGame::query()->visibleTo($viewer)->orderBy('id')->get()->map(fn (BoardGame $game) => [
+            'games' => $games->map(fn (BoardGame $game) => [
                 'slug' => $game->slug,
                 'name' => $game->name,
                 'description' => $this->description($game),
@@ -40,6 +45,7 @@ class LobbyController extends Controller
                 'isBeta' => $game->is_beta,
                 'lastPlayed' => $lastPlayed[$game->slug] ?? null,
                 'address' => $registry->frontPage($game),
+                'openMatches' => $matches[$game->slug],
             ]),
             'statistics' => $summary === null ? null : $this->statistics($summary),
         ]);

@@ -387,6 +387,9 @@ public, so someone who reads them can learn that the game exists.
 - A match and a room have fixed names too, each a GET route under `/games/<slug>/` with exactly one parameter:
   `<slug>.matches.show`, for example `/games/tic-tac-toe/matches/{game}`, and `<slug>.rooms.show`, for example
   `/games/tic-tac-toe/rooms/{room:code}`. Leave out the one your game does not have.
+- The lobby links to `matches.show` for a match that the visitor has not finished, and to `rooms.show` for a room that has
+  not started. Without the route it leaves that row out, and the log says why, with `[routes.matches.show]` or
+  `[routes.rooms.show]`.
 - A game's pages are named `<slug>/pages/...` and live in `resources/js/games/<slug>/pages/`. Rule 1 of
   `.ai/rules/game-modules.md` reserves that form for games; no platform page may use it.
 - Game pages get no platform layout (`resources/js/app.tsx`). They own the full screen and must offer a way back. A

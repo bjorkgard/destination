@@ -686,5 +686,7 @@
     "Cannot be opened right now": "Kan inte öppnas just nu",
     "Your statistics": "Din statistik",
     "Each finished game is kept here for 90 days.": "Varje avslutat parti sparas här i 90 dagar.",
-    "There are no games to play right now.": "Det finns inga spel att spela just nu."
+    "There are no games to play right now.": "Det finns inga spel att spela just nu.",
+    "Back to room :code": "Tillbaka till rum :code",
+    "Show more": "Visa fler"
 }
