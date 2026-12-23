@@ -55,11 +55,11 @@ Brass is rare. There is one brass turn marker for each player the table is waiti
 ### Textures
 
 - Wood, felt and paper textures are **rendered or photographed seamless tiles**, never CSS gradients or SVG noise. We tried generated grain; it looked cheap and hurt the text on it.
-- Every surface has a flat colour that is complete on its own. The texture is laid over it, so a slow or failed download changes the feel and not the layout or contrast.
+- Every surface has a flat colour that is complete on its own. The texture is laid over it, so a slow or failed download changes the feel and not the layout or contrast. In forced colours, or when the player asks for more contrast, there is no tile.
 - One tile per material, in `public/materials/`: `wood`, `felt` and `paper`, 1024 px, at most 33 KB as AVIF and as the WebP fallback. Wood is laid at 768 CSS px, felt and paper at 512. No texture on a sheet behind form fields.
 - A tile is true greyscale, opaque and without a seam, and is laid over the flat colour with `background-blend-mode`: `soft-light` for wood and felt, `hard-light` for paper. Text keeps its contrast on these greys, from 0 to 255: wood 109 to 198, felt 0 to 133, paper 107 to 141. The script and the test measure the contrast itself, not the greys. By evening the paper grain is faint, and that is accepted.
 - Text on a tile keeps its contrast (section 14) by day and evening: without a lamp, in the lit centre, in the shaded edge and with the lamp down. The worst single pixel counts, not an average. A tile that fails gets less contrast. The limit does not move.
-- Original or licensed for commercial use, listed on the credits page. `resources/art/materials/make.py` makes the tiles, and `SOURCES.md` beside it names the scans. No component uses them yet.
+- Original or licensed for commercial use, listed on the credits page. `resources/art/materials/make.py` makes the tiles, and `SOURCES.md` beside it names the scans. `TableSurface` lays the wood and felt tiles. No component uses the paper tile yet.
 
 ## 3. Light
 

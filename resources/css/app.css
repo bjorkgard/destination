@@ -291,6 +291,29 @@
     --lamp-felt-shade: rgb(4 9 14 / 0.55);
 }
 
+/* Relative paths, so that the tiles get a versioned name and also load from the dev server of Vite. */
+@utility tile-wood {
+    @media not ((forced-colors: active) or (prefers-contrast: more)) {
+        background-image: image-set(
+            url('../../public/materials/wood.avif') type('image/avif'),
+            url('../../public/materials/wood.webp') type('image/webp')
+        );
+        background-size: 768px;
+        background-blend-mode: soft-light;
+    }
+}
+
+@utility tile-felt {
+    @media not ((forced-colors: active) or (prefers-contrast: more)) {
+        background-image: image-set(
+            url('../../public/materials/felt.avif') type('image/avif'),
+            url('../../public/materials/felt.webp') type('image/webp')
+        );
+        background-size: 512px;
+        background-blend-mode: soft-light;
+    }
+}
+
 /* One ring for every surface: a gap, white, then key, so that one of the two is always seen. A surface that is not the room sets --focus-gap to its own colour. In forced colours the transparent outline becomes the one of the system. */
 @utility focus-table {
     --tw-ring-shadow:
