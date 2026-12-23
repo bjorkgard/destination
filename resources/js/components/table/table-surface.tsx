@@ -16,13 +16,13 @@ import { LampLight, LampShade, useLamp } from './lamp';
 import type { Lamp, LampPlace } from './lamp';
 
 const MATERIALS = {
-    wood: 'bg-table text-ink [--focus-gap:var(--color-table)]',
-    felt: 'rounded-felt bg-felt text-on-felt [--focus-gap:var(--color-felt)]',
+    wood: 'tile-wood bg-table text-ink [--focus-gap:var(--color-table)]',
+    felt: 'tile-felt rounded-felt bg-felt text-on-felt [--focus-gap:var(--color-felt)]',
     plain: 'bg-table text-ink [--focus-gap:var(--color-table)]',
 };
 
 export type TableSurfaceProps = ComponentProps<'div'> & {
-    /** Wood is the ground, and felt is where play happens. Plain is the wood without its texture, for the pages on a TableSheet; the two look the same until the textures arrive (T17). */
+    /** Wood is the ground, and felt is where play happens. Plain is the wood without its texture, for the pages on a TableSheet. */
     material?: keyof typeof MATERIALS;
     /** Where the lamp stands, from lampTarget() or written by the page. Null is no lamp. Only the outermost surface takes it. */
     lamp?: LampAim | null;

@@ -150,8 +150,13 @@ Design record: `docs/designs/game-room-platform.md`.
       Blocked by: T14.
     - Photoreal stills of a wooden game table in warm light with Destination Göteborg's own objects: a tram card, a ferry card, a ticket, a piece of route board and a painted wooden tram. Stills in wide and tall crops, AVIF and WebP, 2 sizes each.
     - Done, the stills: `public/landing/`, with the scene script, its sources and the two card drawings in `resources/art/landing/`. The preview is `/dev/landing` (local and testing only).
-    - Done, the tiles: wood, felt and paper for the whole platform in `public/materials/`, with their script and sources in `resources/art/materials/`. Section 2 of `docs/design/design-language.md` says how to lay them. No component uses them yet.
+    - Done, the tiles: wood, felt and paper for the whole platform in `public/materials/`, with their script and sources in `resources/art/materials/`. Section 2 of `docs/design/design-language.md` says how to lay them. T40 lays wood and felt.
     - Original art only. Record its source and licence in the credits page.
+- [x] **T40 Lay the wood and felt tiles on `TableSurface`** [#73](https://github.com/bjorkgard/destination/issues/73)
+      Blocked by: T17.
+    - The wood and felt tiles from T17 lie over the flat colours, which stay complete if a tile fails to load. The `plain` material gets no tile, and neither do sheets.
+    - No tile in forced colours or with `prefers-contrast: more`.
+    - Paper on `PaperPanel` is a separate decision.
 - [ ] **T18 Landing page** [#19](https://github.com/bjorkgard/destination/issues/19)
       Blocked by: T15, T17, T21.
     - Route `/`. Hero on the table stills, a three.js layer that loads after first paint (a wooden tram that moves, cards that lift, light that follows the cursor; still image under reduced motion).
