@@ -4,6 +4,7 @@ Allow: /games/destination-goteborg$
 Allow: /games/destination-goteborg/how-to-play
 Allow: /games/destination-goteborg/flights/
 Disallow: /games/
+Disallow: /play-as-guest
 Disallow: /lobby
 Disallow: /settings
 Disallow: /dashboard

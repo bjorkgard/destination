@@ -93,7 +93,7 @@ it('shows a new visitor the public games, and leaves the browser without a cooki
                 'address' => url('games/destination-goteborg'),
             ]])
             ->where('isReturningGuest', false)
-            ->where('playAddress', url('games/destination-goteborg'))
+            ->where('playAddress', route('play-as-guest'))
             ->where('pageAppearance', 'dark')
             ->missing('lightPhase'));
 });
@@ -116,7 +116,7 @@ it('knows a browser that has played as a guest, without saying its hash', functi
 it('takes a cookie that is not a token for a new visitor', function () {
     $this->withCookie(IdentifyGuest::COOKIE, 'not-a-token')->get(route('home'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('isReturningGuest', false)->where('playAddress', url('games/destination-goteborg')));
+        ->assertInertia(fn (Assert $page) => $page->where('isReturningGuest', false)->where('playAddress', route('play-as-guest')));
 });
 
 it('sends a signed-in player to the lobby, also in a browser that has played as a guest', function (bool $hasCookie) {
@@ -131,12 +131,12 @@ it('sends a signed-in player to the lobby, also in a browser that has played as 
         ->assertInertia(fn (Assert $page) => $page->where('isReturningGuest', false)->where('playAddress', route('lobby')));
 })->with(['without a cookie' => [false], 'with a cookie' => [true]]);
 
-it('sends a new visitor to the lobby when there is not exactly one game to play', function (Closure $arrange, int $count) {
+it('gives a new visitor the same way in, however many games there are', function (Closure $arrange, int $count) {
     $arrange();
 
     $this->get(route('home'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->has('games', $count)->where('playAddress', route('lobby')));
+        ->assertInertia(fn (Assert $page) => $page->has('games', $count)->where('playAddress', route('play-as-guest')));
 })->with([
     'none' => [fn () => landingGames(), 0],
     'two' => [fn () => secondLandingGame(), 2],

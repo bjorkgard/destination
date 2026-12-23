@@ -2,11 +2,11 @@
     "new": {
         "handle": null,
         "isReturningGuest": false,
-        "playAddress": "/games/destination-goteborg",
+        "playAddress": "/play-as-guest",
         "actions": [
             {
                 "text": "Play as guest",
-                "address": "/games/destination-goteborg"
+                "address": "/play-as-guest"
             },
             { "text": "Log in", "address": "/login" },
             { "text": "Sign up", "address": "/register" }

@@ -29,13 +29,11 @@ class LandingController extends Controller
             ])
             ->whereNotNull('address')
             ->values();
-        // With one game there is nothing to choose in the lobby, and a new visitor has no matches waiting there.
-        $isSentToGame = $request->user() === null && ! $isReturningGuest && $games->count() === 1;
 
         return Inertia::render('landing', [
             'games' => $games,
             'isReturningGuest' => $isReturningGuest,
-            'playAddress' => $isSentToGame ? $games->sole()['address'] : route('lobby'),
+            'playAddress' => $request->user() === null && ! $isReturningGuest ? route('play-as-guest') : route('lobby'),
         ])->withViewData(['og' => PublicPage::og(
             __('Play board games online'),
             __('Play board games in your browser, with friends or against bots. No account needed.'),
