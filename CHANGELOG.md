@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.7.1] - 2026-12-23
+
+### Added
+
+- **The Credits page names the textures behind our wood, felt and paper.** The three materials are made for the tables and sheets of the whole platform. No page shows them yet.
+
 ## [0.5.7.0] - 2026-12-23
 
 ### Added
