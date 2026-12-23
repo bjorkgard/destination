@@ -49,7 +49,7 @@
                     <h1 class="{{ $classes['heading'] }}">{{ __('Play board games online') }}</h1>
                     <noscript>
                         {{-- The ways in lead to pages that are blank without scripts. --}}
-                        <style>.landing-way { display: none !important }</style>
+                        <style>.landing-way { display: none }</style>
                         <div class="{{ $classes['needsScripts'] }}">
                             <p>{{ __('Board games in your browser. Play against bots, or send a link to your friends and play together. You can play as a guest, without an account.') }}</p>
                             <p>{{ __('Game Room needs JavaScript to play. Turn it on and reload the page.') }}</p>

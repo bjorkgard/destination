@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Testing\TestResponse;
+use Inertia\Ssr\Gateway;
+use Inertia\Ssr\Response;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Fixtures\Games\BrokenGame;
 use Tests\Fixtures\Games\ConfigurableGame;
@@ -184,9 +186,20 @@ it('writes the ways in for each kind of visitor, as the page itself does', funct
 
     $response = $this->withHeader('Accept-Language', 'en')->get(route('home'))->assertOk();
 
-    expect(waysIn($response))->toBe($actions)
+    // The page finds the link that had the focus by its address, character by character (hero.tsx).
+    expect(array_map(fn (Element $link) => $link->getAttribute('href'), inFirstScreen($response, 'a')))
+        ->toBe([$response->inertiaProps('playAddress'), ...($handle === null ? ['/login', '/register'] : [])])
+        ->and(waysIn($response))->toBe($actions)
         ->and(array_map(fn (Element $heading) => $heading->textContent, inFirstScreen($response, 'h1')))->toBe(['Play board games online']);
 })->with(['new', 'returning', 'signed in']);
+
+it('leaves a page that the server rendered as it is', function () {
+    $this->mock(Gateway::class)->shouldReceive('dispatch')->andReturn(new Response('', '<div id="app"><p>Rendered by the server</p></div>'));
+
+    $response = $this->get(route('home'))->assertOk()->assertSee('Rendered by the server')->assertDontSee('<noscript', false);
+
+    expect(inFirstScreen($response, '.landing-hero'))->toBe([]);
+});
 
 it('writes the first screen in Swedish', function () {
     $response = $this->withHeader('Accept-Language', 'sv')->withCookie(IdentifyGuest::COOKIE, landingToken())->get(route('home'));
@@ -276,7 +289,7 @@ it('says without scripts what Game Room is and that it needs them', function (st
 
     expect($text)->toContain($about, $needs)
         ->and(inFirstScreen($response, 'noscript a'))->toBe([])
-        ->and(inFirstScreen($response, 'noscript style')[0]->textContent)->toBe('.landing-way { display: none !important }')
+        ->and(inFirstScreen($response, 'noscript style')[0]->textContent)->toBe('.landing-way { display: none }')
         ->and(inFirstScreen($response, 'a'))->not->toBe([])
         ->and(inFirstScreen($response, 'a:not(.landing-way, .landing-way *)'))->toBe([]);
 })->with([
