@@ -628,4 +628,4 @@ are.
 | `map:vector`           | platform             | the vector tiles of Göteborg                                                         | `php artisan map:vector --build=20261216`             |
 | `game:simulate`        | Destination Göteborg | bot-only games and the balance table                                                 | `php artisan game:simulate --games=1000 --seed=1`     |
 | `map:routes`           | Destination Göteborg | the route geometry of the Göteborg map                                               | `php artisan map:routes --fresh`                      |
-| `map:stills`           | Destination Göteborg | stills from its front page and flight-preview base                                   | `php artisan map:stills --preview`                    |
+| `map:stills`           | Destination Göteborg | the stills of its front page, and the flight-preview base                            | `php artisan map:stills --preview`                    |
