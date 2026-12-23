@@ -8,6 +8,7 @@ use App\Models\BoardGame;
 use App\Models\User;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Routing\Exceptions\UrlGenerationException;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Throwable;
@@ -171,6 +172,17 @@ class GameRegistry
         }
 
         throw new UnknownGame($key);
+    }
+
+    /**
+     * Get the description of the game with the key from lang/<locale>/games.php in the visitor's own language, or else
+     * the English sentence.
+     */
+    public function description(string $key, string $english): string
+    {
+        $line = "games.{$key}";
+
+        return Lang::has($line, fallback: false) ? Lang::string($line) : $english;
     }
 
     /**

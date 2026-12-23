@@ -17,32 +17,9 @@ const whiteRing = cn(
     'focus-visible:ring-white focus-visible:ring-offset-game-navy',
 );
 
-export default function Welcome({
-    lightPhase,
-    still,
-    top,
-}: {
-    lightPhase: LightPhase;
-    /** Only on an address map:stills signed: the bare scene, frozen in that light. */
-    still: LightPhase | null;
-    /** Only with a still: west, south, east, north of the box map:stills --preview looks straight down on. */
-    top: [number, number, number, number] | null;
-}) {
+export default function Welcome({ lightPhase }: { lightPhase: LightPhase }) {
     const { auth } = usePage().props;
-    const city = useCity(still ?? undefined, top ?? undefined);
-
-    if (still !== null) {
-        return (
-            <main className="game" data-city={city.state} data-still={still}>
-                <CityBackdrop
-                    phase={still}
-                    state={city.state}
-                    container={city.container}
-                    isRender
-                />
-            </main>
-        );
-    }
+    const city = useCity();
 
     return (
         <main

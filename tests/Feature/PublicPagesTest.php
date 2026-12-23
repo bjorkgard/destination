@@ -40,6 +40,8 @@ it('describes each public page in its language, with the still of the city at du
     return [
         'landing page in Swedish' => ['home', 'sv', 'Göteborg är ditt spelbräde', $swedish],
         'landing page in English' => ['home', 'en', 'Göteborg is your board', $english],
+        'front page of the game in Swedish' => ['destination-goteborg.show', 'sv', 'Destination Göteborg', 'Ta spårvagns- och färjelinjer över Göteborg och knyt ihop stationerna på dina resor.'],
+        'front page of the game in English' => ['destination-goteborg.show', 'en', 'Destination Göteborg', 'Claim tram and ferry lines across Göteborg and link the stations on your trips.'],
         'guide in Swedish' => ['destination-goteborg.how-to-play', 'sv', 'Så spelar du', $swedish],
         'guide in English' => ['destination-goteborg.how-to-play', 'en', 'How to play', $english],
         'privacy notice' => ['legal.privacy', 'en', 'Privacy notice', $english],
@@ -54,6 +56,7 @@ it('lets search engines crawl the public pages only, and names no sitemap', func
     expect($lines)->toBe([
         'User-agent: *',
         'Allow: /',
+        'Allow: /games/destination-goteborg$',
         'Allow: /games/destination-goteborg/how-to-play',
         'Allow: /games/destination-goteborg/flights/',
         'Disallow: /games/',
@@ -88,7 +91,10 @@ it('names only addresses that exist in robots.txt', function () {
         ->filter(fn (string $line) => preg_match('/^(Allow|Disallow): \/./', $line))
         ->map(fn (string $line) => explode(': ', $line, 2)[1]);
 
-    $unrouted = $paths->reject(fn (string $path) => $uris->contains(fn (string $uri) => str_starts_with($uri, $path)))->values()->all();
+    // A path that ends with $ is that address alone.
+    $unrouted = $paths->reject(fn (string $path) => $uris->contains(
+        fn (string $uri) => str_ends_with($path, '$') ? "{$uri}$" === $path : str_starts_with($uri, $path),
+    ))->values()->all();
 
     expect($unrouted)->toBe([], 'robots.txt paths with no route: '.implode(', ', $unrouted));
 });

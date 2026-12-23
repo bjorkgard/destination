@@ -13,7 +13,7 @@ import { t } from '@/lib/i18n';
 const OFFER_HEADING_ID = 'guide-offer-heading';
 
 /** The guide, with the way back to this page. */
-function useGuideHref() {
+export function useGuideHref() {
     return show({ query: { from: usePage().url } });
 }
 

@@ -2,6 +2,16 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.4.0] - 2026-12-23
+
+### Added
+
+- Destination Göteborg has a front page of its own, over the city in 3D as it looks at this hour. From it you play against bots, create a room, find a friend's room with its code, or read how to play. You need no account.
+
+### Changed
+
+- `/games/destination-goteborg` shows the front page instead of leading to the play page.
+
 ## [1.3.0] - 2026-12-23
 
 ### Added

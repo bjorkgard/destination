@@ -14,12 +14,14 @@ how to change and release a game. The rules behind it are in `.ai/rules/game-mod
 5. Write `app/Games/<Folder>/CHANGELOG.md` with `## [1.0.0]` and notes.
 6. Add the Swedish description to `lang/sv/games.php`, by game key.
 7. Register the manifest in `config/games.php`.
-8. Write the routes file, the controller and the front page, `<slug>.show` at `/games/<slug>`.
+8. Write the routes file, the controller and the [front page](#front-page), `<slug>.show` at `/games/<slug>`. The
+   quickstart's page is enough to route and sync.
 9. Write the tests: a guest and a user without beta access get 404, and a user with beta access gets the front page.
 10. Commit everything, then run `games:sync`, `games:sync --check`, `games:check-versions` and the tests.
 11. Run `npm run dev` and open the front page, `/games/<slug>`.
 12. [See it in the lobby](#see-it-in-the-lobby).
-13. When you release it, add the [lid picture](#lid-picture).
+13. When you release it, go through the list [Before release](#before-release) and add the
+    [lid picture](#lid-picture).
 
 For the table, cards, pieces and buttons on that page, see "Building with the table primitives" in `.ai/rules/design-quality.md` and the preview at `/dev/table`.
 
@@ -229,7 +231,7 @@ class PlayController extends Controller
 ```
 
 **`resources/js/games/tic-tac-toe/pages/play.tsx`**, the front page. It gets no platform layout, so it offers its own
-way back:
+way back. This page is enough to route and sync; see [Front page](#front-page) for what it needs before release:
 
 ```tsx
 import { Head, Link } from '@inertiajs/react';
@@ -381,6 +383,8 @@ public, so someone who reads them can learn that the game exists.
   actions close at once.
 - A manifest that cannot be read logs a warning each time a game address, broadcast or channel asks for it.
 
+<a id="front-page"></a>
+
 ## Front page
 
 - The game opens at its front page. The address is fixed: GET `/games/<slug>`, named `<slug>.show`, without
@@ -397,6 +401,27 @@ public, so someone who reads them can learn that the game exists.
   page may set its own `layout` to opt in to one.
 - Prove the page by running `npm run dev` and opening `/games/<slug>`, here `/games/tic-tac-toe`. The
   fixture test proves the routing and the page name only, not that the page renders.
+
+Destination Göteborg's page is the one to copy from:
+[`FrontPageController.php`](../app/Games/DestinationGoteborg/Http/Controllers/FrontPageController.php) and
+[`front.tsx`](../resources/js/games/destination-goteborg/pages/front.tsx). The city, the light phases and `map:stills`
+are Destination Göteborg's own. So is the picture in `PublicPage::og()`: a second game adds an argument for its own.
+
+<a id="before-release"></a>
+
+### Before release
+
+The front page has:
+
+- the game's name as its `h1`;
+- the description and the version;
+- the main action, the way to start;
+- a guide to how to play;
+- a way back to the platform;
+- Open Graph data;
+- no guest cookie;
+- its line in `public/robots.txt`, `Allow: /games/<slug>$`. Add it only in the pull request that releases the game,
+  never while it is beta, because the file is public. `tests/Feature/PublicPagesTest.php` lists the exact lines.
 
 <a id="lid-picture"></a>
 
@@ -603,4 +628,4 @@ are.
 | `map:vector`           | platform             | the vector tiles of Göteborg                                                         | `php artisan map:vector --build=20261216`             |
 | `game:simulate`        | Destination Göteborg | bot-only games and the balance table                                                 | `php artisan game:simulate --games=1000 --seed=1`     |
 | `map:routes`           | Destination Göteborg | the route geometry of the Göteborg map                                               | `php artisan map:routes --fresh`                      |
-| `map:stills`           | Destination Göteborg | the landing-page stills and the flight-preview base                                  | `php artisan map:stills --preview`                    |
+| `map:stills`           | Destination Göteborg | stills from its front page and flight-preview base                                   | `php artisan map:stills --preview`                    |

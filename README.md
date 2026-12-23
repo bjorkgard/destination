@@ -43,6 +43,7 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 
 ### What you can do today
 
+- Start from the game's own front page, over Göteborg in 3D, or go straight to a friend's room with its code.
 - Learn by playing: a short guided match against two bots.
 - Play one to four bots, easy or normal, without an account.
 - Open a room, share the link, and play with up to five in all. The host can give free seats to bots, and a bot plays your turn if your time runs out.
@@ -143,7 +144,7 @@ To find it by hand, go to the last `text/plain` part of the file and copy the wh
 
 **Git hooks.** `composer setup` turns on hooks that stop commits on `main` and pushes to it. `git config --unset core.hooksPath` turns them off, and `composer hooks` turns them on again.
 
-**The flight needs map tiles.** They are not in the repository. Without them you get your line on a flat map instead, and the front page shows a still picture of the city. The board looks the same either way. The commands `map:terrain` and `map:vector` in the [command reference](docs/adding-a-game.md#command-reference) build the tiles and tell you which tools are missing, and `php artisan storage:link` makes them public. They also need a web server that answers range requests, such as Nginx. The one in `composer dev` does not.
+**The flight needs map tiles.** They are not in the repository. Without them you get your line on a flat map instead, and both `/` and the game's front page, `/games/destination-goteborg`, show a still picture of the city. The board looks the same either way. The commands `map:terrain` and `map:vector` in the [command reference](docs/adding-a-game.md#command-reference) build the tiles and tell you which tools are missing, and `php artisan storage:link` makes them public. They also need a web server that answers range requests, such as Nginx. The one in `composer dev` does not.
 
 **Settings.** The rest are explained in [.env.example](.env.example).
 

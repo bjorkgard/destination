@@ -1,22 +1,57 @@
 <?php
 
 use App\Games\DestinationGoteborg\Console\RenderCityStills;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 
-it('stops before Chrome when the address does not serve the signed still page', function () {
-    // What a server with another APP_KEY answers: the plain landing page, with no still.
-    Http::fake(['*' => Http::response('<script data-page="app" type="application/json">{"component":"welcome","props":{"still":null}}</script>')]);
+/** The front page as a server answers it, with this still. */
+function frontPageWith(?string $still): string
+{
+    return '<script data-page="app" type="application/json">'.json_encode(['component' => 'destination-goteborg/pages/front', 'props' => ['still' => $still]]).'</script>';
+}
+
+it('stops before Chrome when the address does not serve the signed still page', function (int $status, string $answered) {
+    // 200 without a still is what a server with another APP_KEY answers: the plain front page.
+    Http::fake(['*' => Http::response(frontPageWith(null), $status, $status === 302 ? ['Location' => 'http://destination.test/site-password'] : [])]);
+
+    // Not $this->artisan(), which matches one text to each line.
+    $exitCode = Artisan::call('map:stills', ['--url' => 'http://destination.test', '--chrome' => '/nonexistent']);
+    $output = preg_replace('/\s+/', ' ', Artisan::output());
+
+    expect($exitCode)->toBe(1)
+        ->and($output)->toContain(
+            "http://destination.test/games/destination-goteborg answered {$answered}, not the signed still page.",
+            'Nothing was written.',
+            'Pass --url with the address of this app, which must have the same APP_KEY.',
+        )
+        ->not->toContain('signature')
+        ->not->toContain('No Chrome');
+    // One request: a redirect is not followed.
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($request) => parse_url($request->url(), PHP_URL_PATH) === '/games/destination-goteborg' && str_contains($request->url(), 'signature='));
+})->with([
+    'another APP_KEY' => [200, '200'],
+    'a hidden game' => [404, '404'],
+    'the site password' => [302, '302 (a redirect)'],
+]);
+
+it('goes on to Chrome when the address serves the signed still page in every light', function () {
+    Http::fake(function ($request) {
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+        return Http::response(frontPageWith($query['still']));
+    });
 
     $this->artisan('map:stills', ['--url' => 'http://destination.test', '--chrome' => '/nonexistent'])
-        ->expectsOutputToContain('not the signed still page')
+        ->expectsOutputToContain('No Chrome at /nonexistent. Pass --chrome.')
         ->assertFailed();
 
-    Http::assertSent(fn ($request) => str_contains($request->url(), 'signature='));
+    Http::assertSentCount(3);
 });
 
 it('asks for the dusk city straight down on a box around every route for the preview base', function () {
-    Http::fake(['*' => Http::response('<script data-page="app" type="application/json">{"component":"welcome","props":{"still":null}}</script>')]);
+    Http::fake(['*' => Http::response(frontPageWith(null))]);
 
     $this->artisan('map:stills', ['--url' => 'http://destination.test', '--chrome' => '/nonexistent', '--preview' => true])->assertFailed();
 
