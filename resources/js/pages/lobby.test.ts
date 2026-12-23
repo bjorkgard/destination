@@ -79,6 +79,13 @@ const archipelago: LobbyGame = {
     openMatches: [],
 };
 
+/** The one game here that has lid files. */
+const destination: LobbyGame = {
+    ...harbour,
+    slug: 'destination-goteborg',
+    name: 'Destination Göteborg',
+};
+
 const running: OpenMatch = {
     address: '/games/harbour-lights/matches/1',
     roomCode: null,
@@ -201,6 +208,40 @@ it('prints the description, the latest play, the version and Beta on the label',
     expect(played).not.toContain('Beta');
     expect(beta).not.toContain('Last played');
     expect(beta).toContain('Beta');
+});
+
+it('prints the lid picture of a game that has one, in AVIF and then WebP', () => {
+    const [box] = boxes(markup({ games: [destination] }));
+
+    expect(box).toMatch(
+        /<\/h2>.*<picture><source type="image\/avif" srcSet="[^"]*lid-448[^"]*\.avif[^"]* 448w, [^"]*lid-896[^"]*\.avif[^"]* 896w"[^>]*><img /s,
+    );
+    expect(box).toMatch(
+        /<img [^>]*srcSet="[^"]*lid-448[^"]*\.webp[^"]* 448w, [^"]*lid-896[^"]*\.webp[^"]* 896w"/,
+    );
+    expect(box).toMatch(/<img [^>]*alt=""/);
+});
+
+it('leaves the lid plain for a game without lid files', () => {
+    expect(markup({ games: [harbour] })).not.toMatch(/<picture|<img/);
+});
+
+it('leaves a side of the picture free, so that Chrome hides one that does not load', () => {
+    const [box] = boxes(markup({ games: [destination] }));
+
+    expect(box).toMatch(/<img [^>]*class="[^"]*\bh-full\b/);
+    expect(box).not.toMatch(/<img [^>]*class="[^"]*(?<![\w-])(?:size|w)-/);
+});
+
+it('loads the picture of the lit lid at once, and that of another when it is near', () => {
+    const [lit] = boxes(markup({ games: [destination] }));
+    const [, other] = boxes(
+        markup({ games: [destination, harbour], statistics: oneSplit }),
+    );
+
+    expect(lit).toContain('loading="eager"');
+    expect(other).toContain('data-lamp="destination-goteborg"');
+    expect(other).toContain('loading="lazy"');
 });
 
 it('says that a game without an address cannot be opened, without a link or a plate', () => {

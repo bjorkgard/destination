@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { lidFiles } from '@/components/lobby/lid-files';
 import { DrawnPlate } from '@/components/table/tactile-button';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -47,27 +48,30 @@ export function GameBox({ game, isLit }: { game: LobbyGame; isLit: boolean }) {
                                 isLit && 'max-h-[calc(100svh-22.5rem)]',
                             )}
                         />
-                        <h2
-                            className={cn(
-                                'col-start-1 row-start-1 p-4 wrap-anywhere',
-                                isLit ? 'text-title' : 'text-heading',
-                            )}
-                        >
-                            {game.address === null ? (
-                                game.name
-                            ) : (
-                                <Link
-                                    href={game.address}
-                                    aria-label={t('Play :game', {
-                                        game: game.name,
-                                    })}
-                                    // Down to where the box stood, so that the pointer does not lose it.
-                                    className="outline-none after:absolute after:inset-0 after:z-1 after:rounded-box group-hover/box:after:-bottom-2 focus-visible:after:bottom-0 focus-visible:after:focus-table"
-                                >
-                                    {game.name}
-                                </Link>
-                            )}
-                        </h2>
+                        <div className="col-start-1 row-start-1 flex flex-col">
+                            <h2
+                                className={cn(
+                                    'p-4 wrap-anywhere',
+                                    isLit ? 'text-title' : 'text-heading',
+                                )}
+                            >
+                                {game.address === null ? (
+                                    game.name
+                                ) : (
+                                    <Link
+                                        href={game.address}
+                                        aria-label={t('Play :game', {
+                                            game: game.name,
+                                        })}
+                                        // Down to where the box stood, so that the pointer does not lose it.
+                                        className="outline-none after:absolute after:inset-0 after:z-1 after:rounded-box group-hover/box:after:-bottom-2 focus-visible:after:bottom-0 focus-visible:after:focus-table"
+                                    >
+                                        {game.name}
+                                    </Link>
+                                )}
+                            </h2>
+                            <LidPicture slug={game.slug} isLit={isLit} />
+                        </div>
                     </div>
                     <div className="flex flex-col items-start gap-4 p-4">
                         <p className="text-body">{game.description}</p>
@@ -131,6 +135,38 @@ export function GameBox({ game, isLit }: { game: LobbyGame; isLit: boolean }) {
                 </div>
             </div>
         </li>
+    );
+}
+
+/** The drawing on the lid, whole, in the room that the name leaves. It takes no room of its own, so it never makes the lid higher. */
+function LidPicture({ slug, isLit }: { slug: string; isLit: boolean }) {
+    const files = lidFiles(slug);
+
+    if (files === null) {
+        return null;
+    }
+
+    // The room on the lid under a name of one line: 4rem less than the lid, whose height on a low screen is set above.
+    const sizes = isLit
+        ? 'min(24rem, 100vw - 7rem, 100svh - 26.5rem)'
+        : '14rem';
+
+    return (
+        <div className="relative grow">
+            <picture>
+                <source type="image/avif" srcSet={files.avif} sizes={sizes} />
+                <img
+                    // Before the address, or the browser starts to load at once.
+                    loading={isLit ? 'eager' : 'lazy'}
+                    sizes={sizes}
+                    srcSet={files.webp}
+                    src={files.fallback}
+                    alt=""
+                    // No width: with both sides set, Chrome shows a broken picture as a frame with an icon.
+                    className="absolute inset-x-0 bottom-0 mx-auto h-full max-w-full object-contain object-bottom"
+                />
+            </picture>
+        </div>
     );
 }
 

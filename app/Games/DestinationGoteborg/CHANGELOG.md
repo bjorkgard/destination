@@ -7,6 +7,7 @@ All notable changes to Destination Göteborg are listed here. Versions use SemVe
 ### Added
 
 - The game has an address of its own, `/games/destination-goteborg`. It leads to the play page until the game gets a front page.
+- The game's box in the lobby has a picture of a tram on its lid.
 
 ## [1.2.1] - 2026-12-22
 

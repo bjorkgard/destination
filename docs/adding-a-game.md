@@ -19,6 +19,7 @@ how to change and release a game. The rules behind it are in `.ai/rules/game-mod
 10. Commit everything, then run `games:sync`, `games:sync --check`, `games:check-versions` and the tests.
 11. Run `npm run dev` and open the front page, `/games/<slug>`.
 12. [See it in the lobby](#see-it-in-the-lobby).
+13. When you release it, add the [lid picture](#lid-picture).
 
 For the table, cards, pieces and buttons on that page, see "Building with the table primitives" in `.ai/rules/design-quality.md` and the preview at `/dev/table`.
 
@@ -360,7 +361,7 @@ manifest that cannot be read hides its game from everyone.
   for news every few seconds.
 - **Files.** Never write a public file, such as a preview picture, for a beta game: the web server gives it to anyone. Ask
   `GameRegistry::isVisibleTo($key, null)` first, as `DrawFlightPreview` does.
-- **Release.** Let `isBeta()` return false, with a version bump. A released game does not go back to beta.
+- **Release.** Let `isBeta()` return false, with a version bump, and add the [lid picture](#lid-picture). A released game does not go back to beta.
 
 The goal is no access and no announcement, not a secret source. The built JavaScript and the `t()` texts of your pages are
 public, so someone who reads them can learn that the game exists.
@@ -396,6 +397,30 @@ public, so someone who reads them can learn that the game exists.
   page may set its own `layout` to opt in to one.
 - Prove the page by running `npm run dev` and opening `/games/<slug>`, here `/games/tic-tac-toe`. The
   fixture test proves the routing and the page name only, not that the page renders.
+
+<a id="lid-picture"></a>
+
+## Lid picture
+
+The game's box in the lobby has a picture on its lid when `resources/js/games/<slug>/` has all four files. Without them
+the lid is plain, with the name. The lobby finds them by their names, so there is no page to change.
+
+| File           | Size         | At most       |
+| -------------- | ------------ | ------------- |
+| `lid-448.avif` | 448 x 448 px | 30,000 bytes  |
+| `lid-896.avif` | 896 x 896 px | 100,000 bytes |
+| `lid-448.webp` | 448 x 448 px | 37,500 bytes  |
+| `lid-896.webp` | 896 x 896 px | 125,000 bytes |
+
+- **The art** fades to card stock, `#fcfcfa`, at every edge, so that it looks printed on the lid. Crop it tight to the
+  subject. The lobby prints the name above it, so leave no room for the name and put no text in the picture.
+- **Not while the game is beta.** Built files are public, so the picture would announce the game. Add the files in the
+  pull request that releases it.
+- **How to make them:** the commands are in `resources/art/landing/SOURCES.md`, under "The lid picture of Destination
+  Göteborg". They remove EXIF and XMP. Take the highest quality within the limit, look at each file, and write down where
+  the art comes from.
+
+`tests/Feature/Games/LidPictureTest.php` checks the files, the sizes, the bytes and that no beta game has them.
 
 ## Avatars
 
