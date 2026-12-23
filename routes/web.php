@@ -9,6 +9,7 @@ use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\LobbyController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\PlayAsGuestController;
 use App\Http\Controllers\Players\PlayerController;
 use App\Http\Controllers\SitePasswordController;
 use App\Http\Middleware\EnsureChallengeMatchesPassword;
@@ -34,14 +35,15 @@ Route::get('privacy', [LegalController::class, 'privacy'])->name('legal.privacy'
 Route::get('terms', [LegalController::class, 'terms'])->name('legal.terms');
 Route::get('credits', [LegalController::class, 'credits'])->name('legal.credits');
 
+Route::get('play-as-guest', PlayAsGuestController::class)->middleware(IdentifyGuest::class)->name('play-as-guest');
 Route::get('lobby', LobbyController::class)->middleware([EnsureHasHandle::class, 'throttle:lobby'])->name('lobby');
 
 Route::middleware(['auth', 'verified', EnsureHasHandle::class])->group(function () {
     Route::get('profile', [PlayerController::class, 'own'])->name('profile');
 });
 
-// The profile's former address. 302, as T19 will send it to the lobby and a browser keeps a 301.
-Route::get('dashboard', fn (Request $request) => to_route('profile', $request->query()));
+// The profile's former address, where logging in used to lead.
+Route::get('dashboard', '\\'.RedirectController::class)->defaults('destination', '/lobby')->defaults('status', 301);
 
 Route::get('players/{handle}', [PlayerController::class, 'show'])->middleware('throttle:public-pages')->name('players.show');
 

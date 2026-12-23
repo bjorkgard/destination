@@ -442,3 +442,9 @@ it('takes two queries on the seats and stays fast with 1,000 finished matches', 
     'one played game' => [['destination-goteborg']],
     'two played games' => [['destination-goteborg', PublicCounterGame::KEY]],
 ]);
+
+it('tells the page whether the player has confirmed their email, which its line about it needs', function () {
+    $this->actingAs(User::factory()->unverified()->create())->get(route('lobby'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('auth.user.email_verified_at', null));
+});

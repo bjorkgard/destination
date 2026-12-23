@@ -62,9 +62,9 @@ it('offers the guest games of this browser after logging in, before the page tha
 });
 
 it('logs in as before when this browser has nothing to offer', function () {
-    logIn($this->player)->assertRedirect(route('profile'));
+    logIn($this->player)->assertRedirect(route('lobby'));
 
-    $this->get(route('attach-games.create'))->assertRedirect(route('profile'));
+    $this->get(route('attach-games.create'))->assertRedirect(route('lobby'));
 });
 
 it('lets a guest who finished a game register and keep it with its results', function () {
@@ -90,6 +90,14 @@ it('offers the games after the two-factor challenge', function () {
     logIn($user)->assertRedirect(route('two-factor.login'));
 
     $this->post(route('two-factor.login.store'), ['recovery_code' => 'recovery-code-1'])->assertRedirect(route('attach-games.create'));
+});
+
+it('goes on to the lobby after a passkey login when this browser has nothing to offer', function () {
+    $request = Request::create('/passkeys/login', 'POST', server: ['HTTP_ACCEPT' => 'application/json']);
+    $request->setLaravelSession(app('session.store'));
+    $request->setUserResolver(fn () => $this->player);
+
+    expect(app(PasskeyLoginResponse::class)->toResponse($request)->getData(true))->toBe(['redirect' => route('lobby')]);
 });
 
 it('offers the games after a passkey login', function () {
@@ -118,7 +126,7 @@ it('never offers lobby seats or a game where the account already sits', function
     $shared = guestGame(GameStatus::Playing);
     $shared->seats[1]->update(['bot_level' => null, 'user_id' => $this->player->id]);
 
-    logIn($this->player)->assertRedirect(route('profile'));
+    logIn($this->player)->assertRedirect(route('lobby'));
 });
 
 it('raises the version of an unfinished game and tells the room, so the others see the handle', function () {
@@ -203,7 +211,7 @@ it('does not offer declined games again until a new guest game appears, and then
     $this->post(route('attach-games.store'), ['listed' => [$unticked->id, $ticked->id], 'games' => [$ticked->id]]);
     $this->post(route('logout'));
 
-    logIn($this->player)->assertRedirect(route('profile'));
+    logIn($this->player)->assertRedirect(route('lobby'));
     $this->post(route('logout'));
 
     $new = guestGame(GameStatus::Playing);
@@ -215,10 +223,10 @@ it('does not offer declined games again until a new guest game appears, and then
 it('declines every game with None of these, for this account only', function () {
     $game = guestGame(GameStatus::Finished);
     logIn($this->player);
-    $this->post(route('attach-games.store'), ['listed' => [$game->id]])->assertRedirect(route('profile'));
+    $this->post(route('attach-games.store'), ['listed' => [$game->id]])->assertRedirect(route('lobby'));
     $this->post(route('logout'));
 
-    logIn($this->player)->assertRedirect(route('profile'));
+    logIn($this->player)->assertRedirect(route('lobby'));
     $this->post(route('logout'));
     logIn(User::factory()->create())->assertRedirect(route('attach-games.create'));
     expect($game->seats[0]->fresh()->guest_hash)->not->toBeNull();
@@ -246,7 +254,7 @@ it('does not fail when another request declined the same game meanwhile', functi
         }
     });
 
-    $this->post(route('attach-games.store'), ['listed' => [$game->id]])->assertSessionHasNoErrors()->assertRedirect(route('profile'));
+    $this->post(route('attach-games.store'), ['listed' => [$game->id]])->assertSessionHasNoErrors()->assertRedirect(route('lobby'));
 
     expect($racing)->toBeTrue()
         ->and($this->player->declinedGuestSeats()->count())->toBe(1);
@@ -262,7 +270,7 @@ it('skips a game that vanished or was refused meanwhile with a note', function (
 
     $this->post(route('attach-games.store'), ['listed' => [$deleted->id, $taken->id, $kept->id], 'games' => [$deleted->id, $taken->id, $kept->id, 'unknown']])
         ->assertSessionHasNoErrors()
-        ->assertRedirect(route('profile'))
+        ->assertRedirect(route('lobby'))
         ->assertInertiaFlash('toast', ['type' => 'warning', 'message' => '3 games could not be attached.']);
 
     expect($kept->seats[0]->fresh()->user_id)->toBe($this->player->id)

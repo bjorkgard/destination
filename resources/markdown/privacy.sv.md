@@ -1,4 +1,4 @@
-Senast ändrad 21 december 2026.
+Senast ändrad 23 december 2026.
 
 Game Room är en gratis spelplattform för hobbybruk. Här står vad vi sparar om dig, varför, hur länge och vad du kan göra åt det.
 
@@ -37,14 +37,14 @@ Stadsvyn visar spårvagnar och båtar där de är just nu. Positionerna kommer f
 
 Vi använder inga kakor för reklam eller statistik och inga kakor från tredje part.
 
-| Kaka                | Vad den gör                                              | Hur länge                                   |
-| ------------------- | -------------------------------------------------------- | ------------------------------------------- |
-| `game-room-session` | Håller din session                                       | 120 minuter                                 |
-| `XSRF-TOKEN`        | Skyddar formulär mot förfalskning                        | 120 minuter                                 |
-| `guest`             | Din gästnyckel                                           | 90 dagar från ditt senaste besök i ett spel |
-| `remember_web_…`    | Håller dig inloggad, bara om du kryssar i "Kom ihåg mig" | 400 dagar                                   |
-| `locale`            | Språket du väljer                                        | 5 år                                        |
-| `appearance`        | Utseendet du väljer                                      | 1 år                                        |
+| Kaka                | Vad den gör                                              | Hur länge                                                                    |
+| ------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `game-room-session` | Håller din session                                       | 120 minuter                                                                  |
+| `XSRF-TOKEN`        | Skyddar formulär mot förfalskning                        | 120 minuter                                                                  |
+| `guest`             | Din gästnyckel                                           | 90 dagar från att du senast tryckte på Spela som gäst eller besökte ett spel |
+| `remember_web_…`    | Håller dig inloggad, bara om du kryssar i "Kom ihåg mig" | 400 dagar                                                                    |
+| `locale`            | Språket du väljer                                        | 5 år                                                                         |
+| `appearance`        | Utseendet du väljer                                      | 1 år                                                                         |
 
 Din webbläsare sparar också några saker i sin egen lagring. Inget av det är personuppgifter, och det lämnar aldrig din enhet:
 

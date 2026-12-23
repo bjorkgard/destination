@@ -46,7 +46,7 @@ test('new users can register', function () {
     $response = $this->post(route('register.store'), registration());
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('profile', absolute: false));
+    $response->assertRedirect(route('lobby', absolute: false));
     expect(User::query()->sole())
         ->handle->toBe('Pär-1')
         ->handle_key->toBe('pär-1')

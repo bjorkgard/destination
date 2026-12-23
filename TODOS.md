@@ -176,11 +176,12 @@ Design record: `docs/designs/game-room-platform.md`.
         - **Slow devices:** it draws only while something moves, so `createFpsWatch` does not fit. Three movements in a row under 30 frames a second, not counting the first, remove it until the page is opened again. It reads the city's fallback mark and never writes it.
     - Released together with T19.
     - LCP under 2.5 s on a mid-range phone, measured with Lighthouse and `--throttling-method=devtools`. 2026-12-23, local production build, 0.93 s on a computer (median of five), and 2.05 s on a phone (six runs). A proxy in front must send `Content-Length` for the picture. Without it Chrome first counts the picture when React draws it, and reports 3.95 s.
-- [ ] **T19 Play as guest and post-login redirect** [#20](https://github.com/bjorkgard/destination/issues/20)
+- [x] **T19 Play as guest and post-login redirect** [#20](https://github.com/bjorkgard/destination/issues/20)
       Blocked by: T20.
-    - **Play as guest** creates the guest identity (`IdentifyGuest` cookie). With exactly one public game it opens that game's front page, otherwise the lobby. The button on `/` leads there already; **Continue as guest** and **Play as** a player always open the lobby. A guest picks a display name the first time they join a game, as today.
-    - Fortify `home` and every login, register and 2FA success path redirect to `/lobby`. `/dashboard` (today a temporary redirect to `/profile`) redirects to `/lobby`.
+    - **Play as guest** creates the guest identity (`IdentifyGuest` cookie). With exactly one public game it opens that game's front page, otherwise the lobby. **Continue as guest** and **Play as** a player always open the lobby. A guest picks a display name the first time they join a game, as today.
+    - Fortify `home` and every login, register and 2FA success path redirect to `/lobby`. `/dashboard` redirects to `/lobby`.
     - Tests for both paths.
+    - Done: the button leads to `/play-as-guest`, which sets the cookie and goes on. `/dashboard` is a 301 without its query. The lobby also has a line that asks a player with an unconfirmed email to confirm it.
 - [x] **T20 Lobby** [#21](https://github.com/bjorkgard/destination/issues/21)
       Blocked by: T07, T12, T16, T22.
     - `/lobby` for guests and users: the player's statistics (totals and per game), the list of games visible to them (name, short description, version, beta badge, last played), click opens the game's front page.

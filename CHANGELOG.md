@@ -2,6 +2,19 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.12.0] - 2026-12-23
+
+### Added
+
+- **Play as guest makes you a guest at once.** You still land on the game's own page while there is one game to play. The next time you open the start page, it lets you continue as a guest.
+- **The lobby reminds you to confirm your email.** A new player sees a link there until the address is confirmed.
+
+### Changed
+
+- **Logging in and signing up lead to the lobby,** where your games and unfinished matches are, instead of your profile. If you were on your way to another page, you still get there.
+- **The old address `/dashboard` leads to the lobby.**
+- **The privacy notice says when the guest cookie is set:** when you press Play as guest or visit a game.
+
 ## [0.5.11.0] - 2026-12-23
 
 ### Added

@@ -55,6 +55,7 @@ export default function Lobby({ games, statistics }: LobbyProps) {
                         )}
                         <LobbySheet
                             isGuest={user === null}
+                            isUnverified={user?.email_verified_at === null}
                             hasGames={boxes.length > 0}
                             statistics={statistics}
                         />
