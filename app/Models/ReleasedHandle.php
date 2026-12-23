@@ -33,7 +33,7 @@ class ReleasedHandle extends Model
         $secret = (string) config('players.handle_hash_key');
 
         if (trim($secret) === '') {
-            throw new RuntimeException('HANDLE_HASH_KEY is not set.');
+            throw new RuntimeException('HANDLE_HASH_KEY is not set. Restore the old key if the site ever had one. Otherwise make one with the command in .env.example. A new key frees released handles.');
         }
 
         return hash_hmac('sha256', Str::lower($handle), $secret);

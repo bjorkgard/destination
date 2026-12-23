@@ -6,7 +6,7 @@ Every input of the stills in `public/landing/`. `scene.py` stops when the SHA-25
 
 ## Our own pictures
 
-The stills in `public/landing/`, the card drawings in `cards/`, the lid picture of Destination Göteborg, the board print, the ticket and the 3D scene are ours. **All rights reserved.** The MIT licence that `composer.json` names does not cover them.
+The stills in `public/landing/`, the card drawings in `cards/`, the lid picture of Destination Göteborg, the board print, the ticket and the 3D scene are ours. **All rights reserved.**
 
 | Picture                                                      | May be published                                     | To a generator                |
 | ------------------------------------------------------------ | ---------------------------------------------------- | ----------------------------- |
