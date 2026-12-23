@@ -551,6 +551,22 @@ All art shares the lamp: lit from the top left, warm highlights, shadows with co
 - **One screen, one drawing style per kind of object.** Ground is photographed or rendered (wood, felt). Printed things are drawn: card art and box lids in ink and watercolour. Pieces, avatars and signs are flat shapes with one highlight. A photograph is never printed on a card, and a drawing never stands on the table as if it were an object. The photographic stills are used on the landing page only. A card in a still is a real printed card carrying our own drawn art, so picture and game show the same card.
 - **Icons:** the Lucide set already in use, 2 px line, in the text colour of what they stand on.
 
+### Logo
+
+A hanging lamp whose light forms a game pawn: the shade is the head, the light the body and the pool the foot. The drawings and the script that exports them are in `resources/art/logo/`.
+
+| Drawing    | Use                                                 | Smallest size |
+| ---------- | --------------------------------------------------- | ------------- |
+| Mark       | App icons and other places with room                | 48 px         |
+| Small mark | The bar (28 px), log in (36 px) and the browser tab | 16 px         |
+| Lockup     | Mark and name together, outside the app             | 48 px high    |
+
+- **Colours:** tile `#0f1b26`, shade `#fcfcfa`, light `#ffc478`, pool `#ffe3bd`. The same in day and evening. The name in the lockup is `#0f1b26` on light and `#fcfcfa` on dark.
+- **Clear space:** at least a quarter of the mark's width on every side.
+- **In the evening room** the tile has the colour of the room and disappears, so the lamp hangs in the bar itself. This is meant: no outline.
+- **The logo is not the lamp of the screen.** It never moves or lights up, and it does not count as the one lamp pool of section 3.
+- **Never** recolour, turn, stretch or cut it, take away the tile, or add brass, a gradient, a glow or a shadow. In the bar the name is text beside the mark, not the lockup.
+
 No sound for now. No design may depend on sound.
 
 ## 11. Mood per page

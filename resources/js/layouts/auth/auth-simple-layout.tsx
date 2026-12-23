@@ -17,11 +17,12 @@ export default function AuthSimpleLayout({
                     <div className="flex flex-col items-center gap-4">
                         <Link
                             href={home()}
-                            className="flex flex-col items-center gap-2 rounded-sm font-medium focus-visible:focus-table"
+                            className="rounded-sm p-1 focus-visible:focus-table"
                         >
-                            <div className="mb-1 flex h-9 w-9 items-center justify-center rounded-md">
-                                <AppLogoIcon className="size-9 fill-current text-[var(--foreground)] dark:text-white" />
-                            </div>
+                            <AppLogoIcon
+                                aria-hidden="true"
+                                className="size-9"
+                            />
                             <span className="sr-only">{title}</span>
                         </Link>
 
