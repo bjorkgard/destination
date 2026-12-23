@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.7.2] - 2026-12-23
+
+### Changed
+
+- **The game table now looks like wood, and the playmat like felt.** Developers can see both at `/dev/table`. No page for players uses these surfaces yet. With forced colours or more contrast, the surfaces stay plain.
+
 ## [0.5.7.1] - 2026-12-23
 
 ### Added
