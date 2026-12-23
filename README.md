@@ -11,7 +11,7 @@ Destination Göteborg is a board game for one to five people, played in the brow
 
 <img src="docs/images/table.webp" alt="A dark wooden table under warm light. Two illustrated cards, a yellow tram and a turquoise ferry, lie on a board map with a harbour, a suspension bridge and coloured routes. Four small green wooden trams stand in front." width="100%">
 
-_Artwork of the look being built. The game as it plays today is in the next picture._
+_Artwork of the look being built. The game as it plays today is in the next picture. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)._
 
 ## The game
 
@@ -46,6 +46,7 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 - Learn by playing: a short guided match against two bots.
 - Play one to four bots, easy or normal, without an account.
 - Open a room, share the link, and play with up to five in all. The host can give free seats to bots, and a bot plays your turn if your time runs out.
+- See your games and your statistics in the lobby, and go back to a match you have not finished.
 - Watch the flight after a match. With an account, you can share it as a link.
 - Create an account to keep your results. Your profile stays private until you choose to show it. You can log in with a passkey and turn on two-factor authentication.
 - Play in English or Swedish, on a computer or a phone.
