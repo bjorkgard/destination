@@ -2,6 +2,20 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.11.0] - 2026-12-23
+
+### Added
+
+- **Game Room has a start page.** It shows a game table with tram cards and small trams under a lamp, says what Game Room is, and lists the games you can play.
+- **Start as you like.** Play as a guest, log in or sign up. When you have played as a guest before, you continue where your matches are. When you are logged in, you go on under your own name.
+- **You see the picture and the buttons first,** before the rest of the page has loaded. Without JavaScript the page tells you what Game Room is and what it needs.
+- **A shared link to Game Room shows a picture of the table.**
+
+### Changed
+
+- **The city in 3D has left the start page.** You find it on the front page of Destination Göteborg.
+- **Developers: a game with a broken manifest logs its warning once per request.** Before, one page view could log the same warning several times.
+
 ## [0.5.10.0] - 2026-12-23
 
 ### Added
