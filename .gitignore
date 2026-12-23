@@ -4,8 +4,10 @@
 /public/build
 /public/fonts-manifest.dev.json
 /public/hot
+/public/landing/draft-*
 /public/maps
 /public/storage
+/resources/art/landing/work
 /storage/*.key
 /storage/pail
 /resources/js/actions

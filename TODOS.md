@@ -148,14 +148,19 @@ Design record: `docs/designs/game-room-platform.md`.
 
 - [ ] **T17 Landing page art** [#18](https://github.com/bjorkgard/destination/issues/18)
       Blocked by: T14.
-    - Photoreal stills of a wooden game table in warm light with Destination Göteborg's own objects: a tram card, a ferry card, a ticket, a piece of route board and one die. The two cards use the art from T31, so make those two first. Stills in wide and tall crops, AVIF and WebP, at least 2 sizes each, plus separate layers (cards, die) for the 3D layer if needed.
-    - Three seamless material tiles for the whole platform: wood, felt and paper (section 2 of `docs/design/design-language.md`).
+    - Photoreal stills of a wooden game table in warm light with Destination Göteborg's own objects: a tram card, a ferry card, a ticket, a piece of route board and a painted wooden tram. Stills in wide and tall crops, AVIF and WebP, 2 sizes each.
+    - Done, the stills: `public/landing/`, with the scene script, its sources and the two card drawings in `resources/art/landing/`. The preview is `/dev/landing` (local and testing only).
+    - Remaining: three seamless material tiles for the whole platform, wood, felt and paper (section 2 of `docs/design/design-language.md`), in a pull request of their own.
     - Original art only. Record its source and licence in the credits page.
 - [ ] **T18 Landing page** [#19](https://github.com/bjorkgard/destination/issues/19)
       Blocked by: T15, T17, T21.
-    - Route `/`. Hero on the table stills, a three.js layer that loads after first paint (dice that roll, cards that lift, light that follows the cursor; still image under reduced motion).
+    - Route `/`. Hero on the table stills, a three.js layer that loads after first paint (a wooden tram that moves, cards that lift, light that follows the cursor; still image under reduced motion).
     - Two clear entry points: **Play as guest** and **Log in** (plus a register link). Short sections: what Game Room is, the games (from the catalog, beta excluded), footer with legal links.
     - Responsive from 360 px. LCP under 2.5 s on a mid-range phone.
+    - From T17: build the page from `/dev/landing`. Still to decide here: the words, what a returning guest sees, the moving layer and how speed is measured. The picture promises more than the game shows today. The address of a still needs a version when it is rendered again.
+    - From T17: layers for the moving objects are not files. Render them from `resources/art/landing/scene.py` by hiding objects.
+    - From T17: without JavaScript the page is blank unless the server renders it.
+    - From T17: with the long labels at 360 x 640, "Log in" ends 9 px below the window.
 - [ ] **T19 Play as guest and post-login redirect** [#20](https://github.com/bjorkgard/destination/issues/20)
       Blocked by: T20.
     - **Play as guest** creates the guest identity (`IdentifyGuest` cookie) and opens the lobby. A guest picks a display name the first time they join a game, as today.
@@ -220,6 +225,7 @@ Design record: `docs/designs/game-room-platform.md`.
       Blocked by: T14.
     - 9 original high-resolution watercolour illustrations: 6 trams (lines 1, 2, 3, 4, 5, 8), ferry, bike, taxi. Style of the approved mockup cards (variant-A), with no Västtrafik logo, name or livery copied.
     - Delivered as AVIF/WebP in 2 sizes in the module's art folder; replaces the SVG `card-art` components, keeping the line number or symbol on every card.
+    - From T17: two cards exist, the line 1 tram and the ferry, in `resources/art/landing/cards/`. At 24 px high their fine lines blur, so compact cards need a simpler crop. Moving them into the game raises the game's version.
     - Record the source and licence in the credits page.
 - [ ] **T32 Cards on the table** [#33](https://github.com/bjorkgard/destination/issues/33)
       Blocked by: T27, T31.

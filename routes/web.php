@@ -12,6 +12,8 @@ use App\Http\Controllers\Players\PlayerController;
 use App\Http\Controllers\SitePasswordController;
 use App\Http\Middleware\EnsureChallengeMatchesPassword;
 use App\Http\Middleware\EnsureHasHandle;
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\HandleLocale;
 use App\Http\Middleware\IdentifyGuest;
 use App\Http\PublicPage;
 use Illuminate\Http\Request;
@@ -66,9 +68,18 @@ Route::get('integritet', '\\'.RedirectController::class)->defaults('destination'
 Route::get('villkor', '\\'.RedirectController::class)->defaults('destination', '/terms')->defaults('status', 301);
 Route::get('kallor', '\\'.RedirectController::class)->defaults('destination', '/credits')->defaults('status', 301);
 
-// The preview of the table and its parts, for those who build it. No page links to it.
+// The previews of the table and its parts, and of the landing page's picture, for those who build them. No page links to them.
 if (app()->environment('local', 'testing')) {
     Route::get('dev/table', fn () => Inertia::render('dev/table'))->name('dev.table');
+    // Evening, as the landing page is. A language in the address goes before the visitor's own, so what the middleware shared is shared again in it.
+    Route::get('dev/landing', function (Request $request) {
+        if (in_array($request->query('language'), HandleLocale::LOCALES, true)) {
+            app()->setLocale($request->query('language'));
+            Inertia::share(app(HandleInertiaRequests::class)->share($request));
+        }
+
+        return Inertia::render('dev/landing', ['pageAppearance' => 'dark']);
+    })->name('dev.landing');
 }
 
 // Each game's own routes, from its manifest.

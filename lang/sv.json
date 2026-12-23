@@ -675,5 +675,9 @@
     "Page :page of :last": "Sida :page av :last",
     "Previous": "Föregående",
     "Not changed. Try again.": "Inte ändrat. Försök igen.",
-    "Not known if changed.": "Oklart om det ändrades."
+    "Not known if changed.": "Oklart om det ändrades.",
+    "Lay the table for a game": "Duka upp för ett spel",
+    "Play board games online": "Spela brädspel online",
+    "Play as guest": "Spela som gäst",
+    "Play as :handle": "Spela som :handle"
 }
