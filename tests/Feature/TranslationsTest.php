@@ -27,7 +27,7 @@ const FRAMEWORK_KEYS = [
 const TRANSLATION_CALL = '/(?<![\w$.>:])(?<!function )(?:__|trans_choice|t|tc)\(\s*/';
 
 /**
- * Every file that can ask for a text.
+ * Every file that can ask for a text. The bytes of a picture can look like a call.
  *
  * @return list<SplFileInfo>
  */
@@ -35,7 +35,7 @@ function translatedFiles(): array
 {
     $files = [...File::allFiles(app_path()), ...File::allFiles(resource_path('views')), ...File::allFiles(resource_path('js'))];
 
-    return array_values(array_filter($files, fn (SplFileInfo $file) => ! preg_match('#^(actions|routes|wayfinder)/|\.test\.ts$#', str_replace(resource_path('js').'/', '', $file->getPathname()))));
+    return array_values(array_filter($files, fn (SplFileInfo $file) => ! preg_match('#^(actions|routes|wayfinder)/|\.(test\.ts|avif|webp)$#', str_replace(resource_path('js').'/', '', $file->getPathname()))));
 }
 
 /**

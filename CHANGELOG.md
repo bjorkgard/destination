@@ -2,6 +2,15 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.8.0] - 2026-12-23
+
+### Added
+
+- **The lobby is open at `/lobby`.** It shows the games you can play as boxes on a wooden table, with or without an account. Reach it from the bar at the top or from the player menu.
+- **Carry on where you stopped.** Each box lists your unfinished matches and the rooms you wait in, the latest first. One click takes you back.
+- **See your statistics beside the games.** They show matches, wins and win rate, for matches with others and against bots. Without an account they count the matches you finished in this browser during the last 90 days.
+- **Destination Göteborg has a tram on its lid and an address of its own, `/games/destination-goteborg`.** For now the address leads to the page where you start a match.
+
 ## [0.5.7.2] - 2026-12-23
 
 ### Changed

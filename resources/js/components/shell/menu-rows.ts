@@ -32,6 +32,11 @@ export function menuRows(user: User | null, links: PageLink[]): MenuRow[] {
         kind: 'language',
         className: PHONE_ONLY,
     };
+    const pages = links.map((page) => ({
+        ...link(`page:${page.href.url}`, page.label, page.href),
+        match: page.match ?? 'exact',
+        className: PHONE_ONLY,
+    }));
 
     if (user === null) {
         return [
@@ -41,6 +46,7 @@ export function menuRows(user: User | null, links: PageLink[]): MenuRow[] {
                 register(),
             ),
             link('login', t('Log in'), login()),
+            ...pages,
             language,
         ];
     }
@@ -69,11 +75,7 @@ export function menuRows(user: User | null, links: PageLink[]): MenuRow[] {
                   },
               ]
             : []),
-        ...links.map((page) => ({
-            ...link(`page:${page.href.url}`, page.label, page.href),
-            match: page.match ?? 'exact',
-            className: PHONE_ONLY,
-        })),
+        ...pages,
         language,
         { id: 'separator', kind: 'separator', className: '' },
         { id: 'logout', kind: 'logout', className: '' },

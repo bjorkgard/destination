@@ -22,7 +22,7 @@ interface GameManifest
 
     /**
      * One English sentence. Its Swedish text is in `lang/sv/games.php` under the game's key, never in `lang/sv.json`,
-     * which every visitor gets. Nothing shows a description yet; what does so falls back to this sentence.
+     * which every visitor gets. The lobby shows it, and falls back to this sentence.
      */
     public function description(): string;
 
@@ -57,7 +57,7 @@ interface GameManifest
     public function versionedPaths(): array;
 
     /**
-     * The absolute path of the game's routes file, if it has one.
+     * The absolute path of the game's routes file. Null is for test fixtures only: a registered game has a front page.
      */
     public function routesFile(): ?string;
 

@@ -1,7 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Check, Globe, Lock } from 'lucide-react';
+import { Globe, Lock } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
 import { VisitErrorBanner } from '@/components/game/banner';
 import { PlayerAvatar } from '@/components/players/avatar';
 import { GameLid } from '@/components/players/game-lid';
@@ -10,13 +9,13 @@ import { gameParts } from '@/components/players/game-parts';
 import { GamesTable } from '@/components/players/games-table';
 import { PointsChart } from '@/components/players/points-chart';
 import { ProfilePart } from '@/components/players/profile-part';
+import { KeyNumber, SplitChoice } from '@/components/players/split-numbers';
 import {
     ViewHeading,
     focusViewHeading,
 } from '@/components/players/view-heading';
 import { SheetHeading, TableSheet } from '@/components/shell/table-sheet';
 import { TactileButton } from '@/components/table/tactile-button';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useVisit } from '@/hooks/use-visit';
 import { signed } from '@/lib/game';
 import { t, tc } from '@/lib/i18n';
@@ -29,10 +28,6 @@ import type {
     Split,
     SplitStatistics,
 } from '@/types/profile';
-
-function splitName(split: Split): string {
-    return split === 'people' ? t('With people') : t('Against bots');
-}
 
 /** The owner's own profile, or the public profile of a player: all games together, or one of them. */
 export default function Show({
@@ -229,57 +224,6 @@ function Empty({ handle, isOwner }: { handle: string; isOwner: boolean }) {
     );
 }
 
-function SplitChoice({
-    statistics,
-    split,
-    onChange,
-}: {
-    statistics: Record<Split, SplitStatistics>;
-    split: Split;
-    onChange: (split: Split) => void;
-}) {
-    const splits = ['people', 'bots'] as const;
-
-    if (splits.some((each) => statistics[each].games === 0)) {
-        return (
-            <p className="text-body">
-                {split === 'bots'
-                    ? t('All games were against bots.')
-                    : t('All games were with people.')}
-            </p>
-        );
-    }
-
-    return (
-        <ToggleGroup
-            type="single"
-            variant="outline"
-            aria-label={t('Show statistics for')}
-            value={split}
-            onValueChange={(next) => {
-                if (next !== '') {
-                    onChange(next as Split);
-                }
-            }}
-            className="w-full items-stretch shadow-none! max-[20rem]:flex-col sm:w-fit"
-        >
-            {splits.map((each) => (
-                <ToggleGroupItem
-                    key={each}
-                    value={each}
-                    className="h-auto min-h-12 flex-1 border-line px-3 py-2 text-label whitespace-normal text-ink first:rounded-l-enamel last:rounded-r-enamel hover:text-ink data-[state=on]:bg-enamel-white data-[state=on]:text-key data-[state=on]:inset-ring-2 data-[state=on]:inset-ring-key max-[20rem]:rounded-enamel! max-[20rem]:border-l! sm:flex-none sm:px-4"
-                >
-                    {each === split && (
-                        <Check className="max-[20rem]:hidden" aria-hidden />
-                    )}
-                    {splitName(each)}
-                    {`\u00a0·\u00a0${statistics[each].games}`}
-                </ToggleGroupItem>
-            ))}
-        </ToggleGroup>
-    );
-}
-
 function KeyNumbers({
     statistics,
     points,
@@ -309,21 +253,6 @@ function KeyNumbers({
                 </>
             )}
         </dl>
-    );
-}
-
-function KeyNumber({
-    label,
-    children,
-}: {
-    label: string;
-    children: ReactNode;
-}) {
-    return (
-        <div className="flex flex-col-reverse justify-end gap-2">
-            <dt className="text-small text-ink-soft">{label}</dt>
-            <dd className="text-title tabular-nums">{children}</dd>
-        </div>
     );
 }
 

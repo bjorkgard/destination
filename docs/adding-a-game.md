@@ -1,6 +1,6 @@
 # Adding a game
 
-This guide takes a new game from an empty folder to a synced, routed module with its first page. It also covers
+This guide takes a new game from an empty folder to a synced, routed module with its front page. It also covers
 how to change and release a game. The rules behind it are in `.ai/rules/game-modules.md` and `.ai/rules/avatars.md`.
 
 ## Checklist
@@ -14,10 +14,12 @@ how to change and release a game. The rules behind it are in `.ai/rules/game-mod
 5. Write `app/Games/<Folder>/CHANGELOG.md` with `## [1.0.0]` and notes.
 6. Add the Swedish description to `lang/sv/games.php`, by game key.
 7. Register the manifest in `config/games.php`.
-8. Write the routes file, the controller and the first page.
-9. Write the tests: a guest and a user without beta access get 404, and a user with beta access gets the page.
+8. Write the routes file, the controller and the front page, `<slug>.show` at `/games/<slug>`.
+9. Write the tests: a guest and a user without beta access get 404, and a user with beta access gets the front page.
 10. Commit everything, then run `games:sync`, `games:sync --check`, `games:check-versions` and the tests.
-11. Run `npm run dev` and open the first page.
+11. Run `npm run dev` and open the front page, `/games/<slug>`.
+12. [See it in the lobby](#see-it-in-the-lobby).
+13. When you release it, add the [lid picture](#lid-picture).
 
 For the table, cards, pieces and buttons on that page, see "Building with the table primitives" in `.ai/rules/design-quality.md` and the preview at `/dev/table`.
 
@@ -44,7 +46,8 @@ For the table, cards, pieces and buttons on that page, see "Building with the ta
 - An admin gives a user beta access, or takes it away, on `/admin/users`. The first admin is made on the server with
   `php artisan users:make-admin <email>`.
 - The player profile counts every game, and a game can add its own part. See [Player profile](#player-profile).
-- These are not in place yet: the catalog and lobby (T20). No page shows a guest's statistics until the lobby does.
+- The lobby, `/lobby`, lists every game that the visitor may see. It takes the name, the description, the version and the
+  beta mark from your manifest, so there is no page to change. See [See it in the lobby](#see-it-in-the-lobby).
 - A module that is not registered fails `games:check-versions` with `[module.orphan]`, on purpose. So the registration
   line is part of the module from its first commit.
 
@@ -166,7 +169,7 @@ All notable changes to Tic-Tac-Toe are listed here. Versions use SemVer `X.Y.Z` 
 
 ### Added
 
-- The play page.
+- The front page.
 ```
 
 **`lang/sv/games.php`**, the Swedish description, by game key:
@@ -175,9 +178,11 @@ All notable changes to Tic-Tac-Toe are listed here. Versions use SemVer `X.Y.Z` 
 'tic-tac-toe' => 'Få tre i rad före din vän.',
 ```
 
-**`config/games.php`**, the registration line:
+**`config/games.php`**, the `use` line at the top of the file and the registration line:
 
 ```php
+use App\Games\TicTacToe\TicTacToe;
+
 'manifests' => [
     DestinationGoteborg::class,
     TicTacToe::class,
@@ -185,7 +190,8 @@ All notable changes to Tic-Tac-Toe are listed here. Versions use SemVer `X.Y.Z` 
 ```
 
 **`app/Games/TicTacToe/routes.php`**. It owns the `games/<slug>` prefix and the `<slug>.` name prefix, and uses
-controller-array actions only, so `route:cache` works:
+controller-array actions only, so `route:cache` works. Every registered game has a front page, `<slug>.show` at
+`games/<slug>`:
 
 ```php
 <?php
@@ -195,7 +201,7 @@ use Illuminate\Support\Facades\Route;
 
 // Loaded by GameRegistry::registerRoutes(), inside the web middleware group. Controller actions only, for route:cache.
 Route::prefix('games/tic-tac-toe')->name('tic-tac-toe.')->group(function () {
-    Route::get('play', [PlayController::class, 'show'])->name('play.show');
+    Route::get('/', [PlayController::class, 'show'])->name('show');
 });
 ```
 
@@ -213,7 +219,7 @@ use Inertia\Response;
 class PlayController extends Controller
 {
     /**
-     * Show the first page of the game.
+     * Show the front page of the game.
      */
     public function show(): Response
     {
@@ -222,7 +228,7 @@ class PlayController extends Controller
 }
 ```
 
-**`resources/js/games/tic-tac-toe/pages/play.tsx`**, the first page. It gets no platform layout, so it offers its own
+**`resources/js/games/tic-tac-toe/pages/play.tsx`**, the front page. It gets no platform layout, so it offers its own
 way back:
 
 ```tsx
@@ -253,15 +259,15 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('answers a guest with 404', function () {
-    $this->get(route('tic-tac-toe.play.show'))->assertNotFound();
+    $this->get(route('tic-tac-toe.show'))->assertNotFound();
 });
 
 it('answers a user without beta access with 404', function () {
-    $this->actingAs(User::factory()->create())->get(route('tic-tac-toe.play.show'))->assertNotFound();
+    $this->actingAs(User::factory()->create())->get(route('tic-tac-toe.show'))->assertNotFound();
 });
 
-it('shows the play page to a user with beta access', function () {
-    $this->actingAs(User::factory()->betaTester()->create())->get(route('tic-tac-toe.play.show'))
+it('shows the front page to a user with beta access', function () {
+    $this->actingAs(User::factory()->betaTester()->create())->get(route('tic-tac-toe.show'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('tic-tac-toe/pages/play'));
 });
@@ -299,6 +305,28 @@ line like `[<field>.<rule>] <class>: ... Fix: ...` and `No changes written.`, an
 `php artisan games:sync --check` writes nothing. It exits 1 and names every difference between the manifests and the active
 rows, or prints what `games:sync` would reject. It also runs every hour and logs an error when it fails.
 
+Run `games:sync` after every pull too. The lobby shows the name, the version and the beta mark of the row, so without it
+your database keeps the old ones, and a new game is not there.
+
+<a id="see-it-in-the-lobby"></a>
+
+## See it in the lobby
+
+1. Run `php artisan games:sync`.
+2. Register an account, and make it an admin: `php artisan users:make-admin <email>`.
+3. Open `/admin/users` and give your account beta access. A beta game is not in the lobby without it.
+4. Open `/lobby`. The game's box leads to its front page.
+
+**My game is not in the lobby**
+
+| Cause                              | How you see it                                                   | What to do                                                         |
+| ---------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------ |
+| It is not synced                   | `php artisan games:sync --check` names it                        | Run `php artisan games:sync`                                       |
+| It is beta, and you have no access | Another user with beta access sees it                            | Log in, and turn on beta access for your account on `/admin/users` |
+| Its manifest cannot be read        | The log has a warning with the class, such as `[manifest.error]` | Fix what the warning says                                          |
+
+A box that says "Cannot be opened right now" has no front page. The log says why, with `[routes.show]`.
+
 <a id="deploy"></a>
 
 ## Deploy
@@ -333,7 +361,7 @@ manifest that cannot be read hides its game from everyone.
   for news every few seconds.
 - **Files.** Never write a public file, such as a preview picture, for a beta game: the web server gives it to anyone. Ask
   `GameRegistry::isVisibleTo($key, null)` first, as `DrawFlightPreview` does.
-- **Release.** Let `isBeta()` return false, with a version bump. A released game does not go back to beta.
+- **Release.** Let `isBeta()` return false, with a version bump, and add the [lid picture](#lid-picture). A released game does not go back to beta.
 
 The goal is no access and no announcement, not a secret source. The built JavaScript and the `t()` texts of your pages are
 public, so someone who reads them can learn that the game exists.
@@ -353,14 +381,46 @@ public, so someone who reads them can learn that the game exists.
   actions close at once.
 - A manifest that cannot be read logs a warning each time a game address, broadcast or channel asks for it.
 
-## First page
+## Front page
 
+- The game opens at its front page. The address is fixed: GET `/games/<slug>`, named `<slug>.show`, without
+  parameters. `tests/Feature/Games/GameRegistryTest.php` fails for a registered game that has none.
+- A match and a room have fixed names too, each a GET route under `/games/<slug>/` with exactly one parameter:
+  `<slug>.matches.show`, for example `/games/tic-tac-toe/matches/{game}`, and `<slug>.rooms.show`, for example
+  `/games/tic-tac-toe/rooms/{room:code}`. Leave out the one your game does not have.
+- The lobby links to `matches.show` for a match that the visitor has not finished, and to `rooms.show` for a room that has
+  not started. Without the route it leaves that row out, and the log says why, with `[routes.matches.show]` or
+  `[routes.rooms.show]`.
 - A game's pages are named `<slug>/pages/...` and live in `resources/js/games/<slug>/pages/`. Rule 1 of
   `.ai/rules/game-modules.md` reserves that form for games; no platform page may use it.
 - Game pages get no platform layout (`resources/js/app.tsx`). They own the full screen and must offer a way back. A
   page may set its own `layout` to opt in to one.
-- Prove the page by running `npm run dev` and opening `/games/<slug>/...`, here `/games/tic-tac-toe/play`. The
+- Prove the page by running `npm run dev` and opening `/games/<slug>`, here `/games/tic-tac-toe`. The
   fixture test proves the routing and the page name only, not that the page renders.
+
+<a id="lid-picture"></a>
+
+## Lid picture
+
+The game's box in the lobby has a picture on its lid when `resources/js/games/<slug>/` has all four files. Without them
+the lid is plain, with the name. The lobby finds them by their names, so there is no page to change.
+
+| File           | Size         | At most       |
+| -------------- | ------------ | ------------- |
+| `lid-448.avif` | 448 x 448 px | 30,000 bytes  |
+| `lid-896.avif` | 896 x 896 px | 100,000 bytes |
+| `lid-448.webp` | 448 x 448 px | 37,500 bytes  |
+| `lid-896.webp` | 896 x 896 px | 125,000 bytes |
+
+- **The art** fades to card stock, `#fcfcfa`, at every edge, so that it looks printed on the lid. Crop it tight to the
+  subject. The lobby prints the name above it, so leave no room for the name and put no text in the picture.
+- **Not while the game is beta.** Built files are public, so the picture would announce the game. Add the files in the
+  pull request that releases it.
+- **How to make them:** the commands are in `resources/art/landing/SOURCES.md`, under "The lid picture of Destination
+  Göteborg". They remove EXIF and XMP. Take the highest quality within the limit, look at each file, and write down where
+  the art comes from.
+
+`tests/Feature/Games/LidPictureTest.php` checks the files, the sizes, the bytes and that no beta game has them.
 
 ## Avatars
 
@@ -400,8 +460,8 @@ is not in `config/games.php`.
 
 `tests/Feature/Games/ModuleBoundaryTest.php` checks only the `App\Games\DestinationGoteborg` namespace: platform files
 under `app`, `bootstrap`, `config`, `routes` and `database` may not name it unless allowlisted. That check
-does not look for imports of any other module. The test also checks that `resources/js/pages/players/` imports nothing from a game's folder or
-routes.
+does not look for imports of any other module. The test also checks that `resources/js/pages/players/` and the lobby import nothing from a
+game's folder or routes.
 
 <a id="player-profile"></a>
 

@@ -5,7 +5,7 @@ import type {
     Split,
     SplitStatistics,
 } from '@/types/profile';
-import { t } from './i18n';
+import { t, tc } from './i18n';
 
 /** The times a route was claimed from which each line on the map is thicker. */
 const TIER_STARTS = [1, 2, 4, 10];
@@ -38,6 +38,24 @@ export function winRate({
     });
 }
 
+/** The numbers of one split of a game on one line, or a sentence when it has none. */
+export function splitLine(
+    { games, wins }: Pick<SplitStatistics, 'games' | 'wins'>,
+    split: Split,
+): string {
+    if (games === 0) {
+        return split === 'people'
+            ? t('No games with people')
+            : t('No games against bots');
+    }
+
+    return [
+        tc(':count game|:count games', games),
+        tc(':count win|:count wins', wins),
+        winRate({ games, wins }),
+    ].join(', ');
+}
+
 /** 0 for a route never claimed, up to 4 for one claimed 10 times or more. */
 export function claimTier(count: number): ClaimTier {
     return TIER_STARTS.filter((start) => count >= start).length as ClaimTier;
@@ -45,7 +63,7 @@ export function claimTier(count: number): ClaimTier {
 
 /** The reader's choice when it has games, otherwise the split that has some. With people first until there is a choice. */
 export function shownSplit(
-    statistics: Record<Split, SplitStatistics>,
+    statistics: Record<Split, Pick<SplitStatistics, 'games'>>,
     choice: Split | null,
 ): Split {
     if (choice !== null && statistics[choice].games > 0) {

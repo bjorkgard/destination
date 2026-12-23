@@ -69,6 +69,19 @@ it('gives a guest a way to an account, to log in and the language', () => {
     ]);
 });
 
+it('gives a guest the page links below 640 px only, before the language', () => {
+    const rows = menuRows(null, [
+        { label: 'Lobby', href: { url: '/lobby', method: 'get' } },
+    ]);
+
+    expect(idsAndClasses(rows)).toEqual([
+        ['register', ''],
+        ['login', ''],
+        ['page:/lobby', 'sm:hidden'],
+        ['language', 'sm:hidden'],
+    ]);
+});
+
 it('names the player by their handle, or by their name before they chose one', () => {
     const [withHandle] = menuRows(anna, []);
     const [withoutHandle] = menuRows({ ...anna, handle: null }, []);

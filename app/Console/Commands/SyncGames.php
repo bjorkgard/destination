@@ -269,7 +269,7 @@ class SyncGames extends Command
         }
 
         if ($routesFile !== null && ! is_file($routesFile)) {
-            $this->reject($class, 'routes', 'missing', $routesFile, 'is not a file', 'create the file or return null from routesFile()');
+            $this->reject($class, 'routes', 'missing', $routesFile, 'is not a file', 'create the file');
         }
 
         return $values;

@@ -1,3 +1,5 @@
+import { t } from '@/lib/i18n';
+import { lobby } from '@/routes';
 import type { RouteDefinition } from '@/wayfinder';
 
 /** A page that the bar links to from 640 px, and the menu below it. */
@@ -8,14 +10,9 @@ export type PageLink = {
     match?: 'exact' | 'prefix';
 };
 
-/**
- * The pages of the platform, in the bar's order. A function, so the labels are translated when they are shown.
- *
- * @example
- * return [{ label: t('Lobby'), href: lobby() }];
- */
+/** The pages of the platform, in the bar's order. A function, so the labels are translated when they are shown. */
 export function pageLinks(): PageLink[] {
-    return [];
+    return [{ label: t('Lobby'), href: lobby() }];
 }
 
 /** Whether the link leads to the page at this address, from usePage().url. The query string and a trailing slash do not count. */

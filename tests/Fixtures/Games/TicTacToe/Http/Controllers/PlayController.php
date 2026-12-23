@@ -9,7 +9,7 @@ use Inertia\Response;
 class PlayController extends Controller
 {
     /**
-     * Show the first page of the game.
+     * Show the front page of the game.
      */
     public function show(): Response
     {

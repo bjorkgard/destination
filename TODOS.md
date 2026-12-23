@@ -171,11 +171,15 @@ Design record: `docs/designs/game-room-platform.md`.
     - **Play as guest** creates the guest identity (`IdentifyGuest` cookie) and opens the lobby. A guest picks a display name the first time they join a game, as today.
     - Fortify `home` and every login, register and 2FA success path redirect to `/lobby`. `/dashboard` (today a temporary redirect to `/profile`) redirects to `/lobby`.
     - Tests for both paths.
-- [ ] **T20 Lobby** [#21](https://github.com/bjorkgard/destination/issues/21)
+- [x] **T20 Lobby** [#21](https://github.com/bjorkgard/destination/issues/21)
       Blocked by: T07, T12, T16, T22.
     - `/lobby` for guests and users: the player's statistics (totals and per game), the list of games visible to them (name, short description, version, beta badge, last played), click opens the game's front page.
     - Settings link for signed-in users only. Guests see a "create an account to keep your stats" prompt.
     - The Lobby link in the bar is one `pageLinks()` entry in `resources/js/components/shell/page-links.ts`.
+    - Done, and also: matches that are not finished and rooms that wait, on each game's box. "Your turn" is not shown.
+    - For T19: a guest without the `guest` cookie sees the lobby too, and the visit sets no cookie. `/lobby` has the middleware `EnsureHasHandle` and a limit of its own, `lobby`.
+    - For T21: a game opens at `<slug>.show`. `/games/destination-goteborg` is a 302 to the play page until T21 replaces it. The results screen has no "Back to lobby" link.
+    - For a new game: a lid picture is four files in its module, added when it is released, see `docs/adding-a-game.md`. The preview with made-up games is `/dev/lobby` (local and testing only).
 - [ ] **T21 Destination Göteborg front page** [#22](https://github.com/bjorkgard/destination/issues/22)
       Blocked by: T08, T09.
     - Move today's landing content (3D city fly-over with light phases, `CityBackdrop`, stills mode) to `/games/destination-goteborg`.
@@ -185,7 +189,7 @@ Design record: `docs/designs/game-room-platform.md`.
     - `SummarizeGames` groups by `board_game_key`, returns totals across games and per game.
     - Guest stats come from seats with the guest's `guest_hash`.
     - Done, the profile part: the profile (`/players/{handle}` and `/profile`) counts every game, and a selector shows one game's own statistics.
-    - Done: `SummarizeGames` also takes a guest hash; the lobby (T20) will show the guest statistics.
+    - Done: `SummarizeGames` also takes a guest hash; the lobby (T20) shows the guest statistics.
     - Tests: two games' seats are not mixed; guest stats only show the guest's own seats.
 - [ ] **T23 Auth pages redesign** [#24](https://github.com/bjorkgard/destination/issues/24)
       Blocked by: T15.

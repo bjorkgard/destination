@@ -1,19 +1,20 @@
 # Sources of the landing page's picture
 
-Every input of the stills in `public/landing/`. `scene.py` stops when the SHA-256 of a file in `work/` or `cards/` differs. The credits page of the site carries the credits.
+Every input of the stills in `public/landing/`. `scene.py` stops when the SHA-256 of a file in `work/` or `cards/` differs. The credits page of the site carries the credits. The lid picture of Destination Göteborg in the lobby is made from one of these files, so it is listed here too.
 
 "To a generator" says whether we may give the input to an image generator. It is our own rule for this picture. Nothing in this list was given to one.
 
 ## Our own pictures
 
-The stills in `public/landing/`, the card drawings in `cards/`, the board print, the ticket and the 3D scene are ours. **All rights reserved.** The MIT licence that `composer.json` names does not cover them.
+The stills in `public/landing/`, the card drawings in `cards/`, the lid picture of Destination Göteborg, the board print, the ticket and the 3D scene are ours. **All rights reserved.** The MIT licence that `composer.json` names does not cover them.
 
-| Picture                                   | May be published                                     | To a generator                |
-| ----------------------------------------- | ---------------------------------------------------- | ----------------------------- |
-| Stills, `public/landing/table-*`          | Yes, by us                                           | No, they show map data        |
-| Card drawings, `cards/*.webp`             | Yes, by us                                           | Yes                           |
-| Board print, `work/board.png`, not in git | In the stills only, with the credit to OpenStreetMap | No, it is drawn from map data |
-| Ticket, `work/ticket.png`, not in git     | Yes, by us                                           | Yes                           |
+| Picture                                                      | May be published                                     | To a generator                |
+| ------------------------------------------------------------ | ---------------------------------------------------- | ----------------------------- |
+| Stills, `public/landing/table-*`                             | Yes, by us                                           | No, they show map data        |
+| Card drawings, `cards/*.webp`                                | Yes, by us                                           | Yes                           |
+| Lid picture, `resources/js/games/destination-goteborg/lid-*` | Yes, by us                                           | Yes                           |
+| Board print, `work/board.png`, not in git                    | In the stills only, with the credit to OpenStreetMap | No, it is drawn from map data |
+| Ticket, `work/ticket.png`, not in git                        | Yes, by us                                           | Yes                           |
 
 SHA-256:
 
@@ -85,6 +86,35 @@ Prompt for `cards/tram.webp`:
 Prompt for `cards/ferry.webp`:
 
 > Illustration for a printed board game card, portrait format. Precise thin ink drawing with delicate cross-hatching and layered watercolour glazes, like an engraved vintage transport print coloured by hand. One subject only, seen from the front at an angle, whole and uncut, filling about two thirds of the picture, placed slightly below the middle. Behind it only a loose pale watercolour wash that fades completely to warm off-white paper (#fbf9f4) well before all four edges; the top sixth of the picture is nearly empty paper. Light comes from the top left, warm highlights, shadows with colour in them, never pure black. Subject: a small double-ended harbour passenger ferry with a rounded bow, one row of large windows, a small wheelhouse in the middle and a short mast, moving through calm water with a small bow wave. An invented vessel, not a copy of a real one. Hull painted turquoise (#26bfd9), white upper parts, warm wooden details. No name on the hull, no flag. Absolutely no text, letters, numbers, logos, emblems, coats of arms, signs with writing, border, frame, people or signature anywhere.
+
+## The lid picture of Destination Göteborg
+
+`resources/js/games/destination-goteborg/lid-448` and `lid-896`, each as `.avif` and `.webp`, are the tram of `cards/tram.webp` without the empty paper above it. They are on the game's box in the lobby, not in the stills. The encoder options are those of `encode.py`. Each quality is the highest whose file is within the limit: one step more is over it. Each file was looked at.
+
+| File           | Quality | Bytes   | Limit   |
+| -------------- | ------- | ------- | ------- |
+| `lid-448.avif` | 66      | 28,716  | 30,000  |
+| `lid-896.avif` | 62      | 95,280  | 100,000 |
+| `lid-448.webp` | 82      | 36,960  | 37,500  |
+| `lid-896.webp` | 78      | 120,546 | 125,000 |
+
+From the root of the repository, with `magick`, `avifenc` and `cwebp` installed:
+
+```bash
+lid() { # width, AVIF quality, WebP quality
+    local png target
+    png="$(mktemp -d)/lid.png"
+    target="resources/js/games/destination-goteborg/lid-$1"
+    magick resources/art/landing/cards/tram.webp -crop 1440x1440+0+531 +repage -alpha off -strip \
+        -filter Lanczos -resize "$1x$1!" "$png"
+    avifenc -q "$2" -s 4 -d 10 -y 444 --cicp 1/13/6 --ignore-exif --ignore-xmp --ignore-profile "$png" "$target.avif"
+    cwebp -quiet -q "$3" -m 6 -sharp_yuv -metadata none "$png" -o "$target.webp"
+}
+lid 448 66 82
+lid 896 62 78
+```
+
+For another game, change the source, the crop and the target, and find the qualities again. Another version of an encoder can give other bytes.
 
 ## Reference only, not delivered
 

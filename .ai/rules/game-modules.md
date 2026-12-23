@@ -42,8 +42,9 @@ The profile counts wins, games and points from `game_seats` for every game, and 
 
 ## Routes
 
-- `routesFile()` returns the absolute path of the module's routes file, or null when the game has no routes. `routes/web.php` calls `GameRegistry::registerRoutes()`, which loads it inside the `web` middleware group, behind the check that the visitor may see that game. A module adds no check of its own.
+- `routesFile()` returns the absolute path of the module's routes file, and the file exists. Null is for test fixtures only. `routes/web.php` calls `GameRegistry::registerRoutes()`, which loads it inside the `web` middleware group, behind the check that the visitor may see that game. A module adds no check of its own.
 - The routes file owns the `games/<slug>` URI prefix and the `<slug>.` name prefix: `Route::prefix('games/<slug>')->name('<slug>.')->group(...)`.
+- Every registered game has a front page: GET `games/<slug>`, named `<slug>.show`, without parameters. A game with matches has `<slug>.matches.show`, and a game with rooms has `<slug>.rooms.show`: GET, under `games/<slug>/`, each with exactly one parameter. `GameRegistry::frontPage()` and `GameRegistry::pageFor()` make these addresses.
 - Controller-array actions only, so `route:cache` works.
 - A 301 redirect from an old address lives with the owner of its target: a redirect to a game page is in the game's routes file.
 - `games:sync` rejects a manifest whose routes file does not exist, so a game never loses its routes silently. Run it before `route:cache` on deploy.
