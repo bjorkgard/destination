@@ -45,6 +45,14 @@ it('gives a player their name, profile, settings, language and log out, in that 
     ]);
 });
 
+it('shows the avatar and the handle of the player in the first row', () => {
+    expect(menuRows({ ...anna, avatar: 'general/die' }, [])[0]).toMatchObject({
+        kind: 'header',
+        handle: 'Anna',
+        avatar: 'general/die',
+    });
+});
+
 it('puts the page links in the menu below 640 px only, before the language', () => {
     const rows = menuRows(anna, [
         { label: 'Lobby', href: { url: '/lobby', method: 'get' } },

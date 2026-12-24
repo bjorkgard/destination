@@ -1,8 +1,8 @@
 import type { ComponentProps } from 'react';
 import InputError from '@/components/input-error';
+import { PlayerAvatar } from '@/components/players/avatar';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { initialOf } from '@/lib/player';
 import { cn } from '@/lib/utils';
 import type { AvatarOption } from '@/types/player';
 import { t } from '@/lib/i18n';
@@ -10,27 +10,6 @@ import { t } from '@/lib/i18n';
 export function handleHelp(): string {
     return t(
         '3 to 20 letters a to z, å, ä, ö, digits or hyphens. Others see it in games instead of your name.',
-    );
-}
-
-/** The disc that shows a player. Until the avatars are drawn, it shows the first letter of the handle. */
-export function PlayerAvatar({
-    handle,
-    className,
-}: {
-    handle: string;
-    className?: string;
-}) {
-    return (
-        <span
-            aria-hidden
-            className={cn(
-                'flex size-10 shrink-0 items-center justify-center rounded-full bg-game-tint text-lg font-semibold text-game-navy',
-                className,
-            )}
-        >
-            {initialOf(handle)}
-        </span>
     );
 }
 
@@ -107,7 +86,11 @@ export function AvatarPicker({
                             tabIndex={tabIndex}
                             className="size-4 shrink-0 accent-game-blue focus-visible:outline-none"
                         />
-                        <PlayerAvatar handle={handle} />
+                        <PlayerAvatar
+                            handle={handle}
+                            avatar={avatar.value}
+                            className="size-10 text-lg"
+                        />
                         <span className="min-w-0 wrap-break-word">
                             {avatar.label}
                         </span>

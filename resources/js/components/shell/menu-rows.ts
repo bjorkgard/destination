@@ -10,7 +10,7 @@ const PHONE_ONLY = 'sm:hidden';
 
 /** One row of the player's menu. The breakpoint is a class, so no script measures the screen. */
 export type MenuRow = { id: string; className: string } & (
-    | { kind: 'header'; handle: string }
+    | { kind: 'header'; handle: string; avatar: string | null }
     | ({ kind: 'link' } & Required<PageLink> & {
               /** Where the prefix match starts, when it is not the link itself. */
               currentOn?: PageLink['href'];
@@ -56,6 +56,7 @@ export function menuRows(user: User | null, links: PageLink[]): MenuRow[] {
             id: 'player',
             kind: 'header',
             handle: shownName(user),
+            avatar: user.avatar,
             className: '',
         },
         link('profile', t('Your profile'), profile()),

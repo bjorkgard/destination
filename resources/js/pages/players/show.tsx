@@ -103,7 +103,8 @@ export default function Show({
                     <div className="flex min-w-0 flex-wrap items-center gap-4 max-sm:basis-full">
                         <PlayerAvatar
                             handle={player.handle}
-                            className="size-16 bg-card-stock text-title text-key ring-1 ring-line sm:size-20"
+                            avatar={player.avatar}
+                            className="size-16 text-title sm:size-20"
                         />
                         {/* A name without room for 10rem beside the avatar goes below it. */}
                         <SheetHeading className="mb-0 max-w-max min-w-0 flex-1 basis-40 self-center text-title">

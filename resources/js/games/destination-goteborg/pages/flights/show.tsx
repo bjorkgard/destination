@@ -76,6 +76,7 @@ export default function Show({
                     <div className="flex items-center gap-3">
                         <PlayerAvatar
                             handle={player.handle}
+                            avatar={player.avatar}
                             className="size-12 text-xl"
                         />
                         <PageHeading>{player.handle}</PageHeading>
