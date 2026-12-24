@@ -2,10 +2,6 @@
 
 use App\Models\User;
 
-/*
- * Inertia keeps "encrypt the history" between the requests of one test, so a test asks for one kind of page only.
- */
-
 beforeEach(function () {
     $this->withoutVite();
 });
@@ -17,16 +13,39 @@ it('encrypts the history of an admin page, and lets no cache store it', function
         ->and($response->headers->get('Cache-Control'))->toContain('no-store');
 });
 
-it('does not encrypt the history of a page outside the admin group', function () {
-    $response = $this->actingAs(User::factory()->admin()->create())->get(route('profile.edit'))->assertOk();
+it('encrypts the history of a page for a signed-in player, and lets no cache store it', function (string $routeName) {
+    $response = $this->actingAs(User::factory()->create())->get(route($routeName))->assertOk();
 
-    expect($response->inertiaPage())->not->toHaveKey('encryptHistory');
+    expect($response->inertiaPage())->toHaveKey('encryptHistory', true)
+        ->and($response->headers->get('Cache-Control'))->toContain('no-store');
+})->with(['profile.edit', 'profile', 'lobby', 'home']);
+
+it('leaves the history and the cache of a visitor as they are', function () {
+    $response = $this->get(route('home'))->assertOk();
+
+    expect($response->inertiaPage())->not->toHaveKey('encryptHistory')
+        ->and($response->headers->get('Cache-Control'))->not->toContain('no-store');
 });
 
-it('clears the history on the next page after log out, and only on that one', function () {
+it('encrypts the history of the limited room page for a signed-in player, and lets no cache store it', function () {
+    $this->freezeTime();
+    // The limit counts per guest cookie, which every browser has.
+    $this->actingAs(User::factory()->create())->withCookie('guest', hash('sha256', 'Anna'));
+
+    foreach (range(1, 10) as $ignored) {
+        $this->get(route('destination-goteborg.rooms.show', 'WRONG2'))->assertNotFound();
+    }
+
+    $response = $this->get(route('destination-goteborg.rooms.show', 'WRONG2'))->assertTooManyRequests();
+
+    expect($response->inertiaPage())->toHaveKey('encryptHistory', true)
+        ->and($response->headers->get('Cache-Control'))->toContain('no-store');
+});
+
+it('clears the history on the next page after log out, only on that one, and does not encrypt it', function () {
     $this->actingAs(User::factory()->create())->post(route('logout'))->assertRedirect(route('home'));
 
-    expect($this->get(route('home'))->inertiaPage())->toHaveKey('clearHistory', true)
+    expect($this->get(route('home'))->inertiaPage())->toHaveKey('clearHistory', true)->not->toHaveKey('encryptHistory')
         ->and($this->get(route('home'))->inertiaPage())->not->toHaveKey('clearHistory');
 });
 
