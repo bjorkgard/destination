@@ -245,7 +245,7 @@ function Pieces({
                 </div>
             </div>
             <div className={cn(boxClass, 'z-1')} style={boxStyle}>
-                {/* What answers is the object at rest, which stays while the piece moves, so that nothing flickers. */}
+                {/* What answers is the object at rest, which stays while the piece moves, so that nothing flickers. Without select-none, a selection of the words turns round over it. */}
                 {Object.entries(pieces).map(
                     ([name, { outline, roll }]) =>
                         outline &&
@@ -259,7 +259,7 @@ function Pieces({
                         ) : (
                             <div
                                 key={name}
-                                className="pointer-events-auto inset-0"
+                                className="pointer-events-auto inset-0 select-none"
                                 style={{
                                     clipPath: `polygon(${outline.map(([x, y]) => `${x}px ${y}px`).join(', ')})`,
                                 }}
