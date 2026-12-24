@@ -1,16 +1,22 @@
 import { expect, it, vi } from 'vite-plus/test';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
+import SettingsLayout from '@/layouts/settings/layout';
 
 const { app } = vi.hoisted(() => ({
-    app: { layout: null as null | ((name: string) => unknown) },
+    app: {
+        layout: null as null | ((name: string) => unknown),
+        defaults: undefined as unknown,
+    },
 }));
 
 vi.mock('@inertiajs/react', () => ({
     createInertiaApp: async (options: {
         layout: (name: string) => unknown;
+        defaults?: unknown;
     }) => {
         app.layout = options.layout;
+        app.defaults = options.defaults;
     },
     router: { on: () => () => {} },
 }));
@@ -36,4 +42,23 @@ it('frames the pages that let people in with the bar, around the sheet', async (
     await import('./app');
 
     expect(app.layout?.('auth/login')).toEqual([AppLayout, AuthLayout]);
+});
+
+it('frames the settings pages with the bar, around the table of topics', async () => {
+    await import('./app');
+
+    for (const name of ['profile', 'security', 'appearance']) {
+        expect(app.layout?.(`settings/${name}`)).toEqual([
+            AppLayout,
+            SettingsLayout,
+        ]);
+    }
+});
+
+it('says that something was saved for four seconds', async () => {
+    await import('./app');
+
+    expect(app.defaults).toEqual({
+        form: { recentlySuccessfulDuration: 4000 },
+    });
 });

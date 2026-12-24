@@ -95,6 +95,7 @@ test('a changed handle releases the old one for good', function () {
     $this->actingAs($user)
         ->patch(route('handle.update'), ['handle' => 'Nya'])
         ->assertSessionHasNoErrors()
+        ->assertInertiaFlashMissing('toast')
         ->assertRedirect(route('profile.edit'));
 
     expect($user->refresh())->handle->toBe('Nya')->handle_key->toBe('nya')->handle_changed_at->toEqual(now())

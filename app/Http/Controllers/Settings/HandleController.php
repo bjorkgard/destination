@@ -51,8 +51,6 @@ class HandleController extends Controller
     {
         $changeHandle->handle($request->user(), $request->validated('handle'));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Handle changed.')]);
-
         return to_route('profile.edit');
     }
 }

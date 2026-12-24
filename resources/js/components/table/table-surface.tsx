@@ -22,7 +22,7 @@ const MATERIALS = {
 };
 
 export type TableSurfaceProps = ComponentProps<'div'> & {
-    /** Wood is the ground, and felt is where play happens. Plain is the wood without its texture, for the pages on a TableSheet. */
+    /** Wood is the ground, and felt is where play happens. Plain is the wood without its texture, for Settings and the pages on a TableSheet. */
     material?: keyof typeof MATERIALS;
     /** Where the lamp stands, from lampTarget() or written by the page. Null is no lamp. Only the outermost surface takes it. */
     lamp?: LampAim | null;

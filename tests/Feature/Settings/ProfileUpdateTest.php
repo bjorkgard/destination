@@ -32,6 +32,7 @@ test('profile information can be updated', function () {
 
     $response
         ->assertSessionHasNoErrors()
+        ->assertInertiaFlashMissing('toast')
         ->assertRedirect(route('profile.edit'));
 
     $user->refresh();

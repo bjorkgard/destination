@@ -1,85 +1,147 @@
-import { Link } from '@inertiajs/react';
-import { Check } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
 import type { PropsWithChildren } from 'react';
-import Heading from '@/components/heading';
-import { TableSheet } from '@/components/shell/table-sheet';
+import { SHELL_COLUMN } from '@/components/shell/platform-bar';
+import { PaperPanel } from '@/components/table/paper-panel';
+import { TableSurface } from '@/components/table/table-surface';
+import { useArrival } from '@/hooks/use-arrival';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { t } from '@/lib/i18n';
 import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
-import type { NavItem } from '@/types';
-import { t } from '@/lib/i18n';
 
-const sidebarNavItems = (): NavItem[] => [
+/** The three pages: their row in the menu, their title, and the topic that the lamp starts on. */
+const settingsPages = () => [
     {
-        title: t('Profile'),
+        label: t('Profile'),
         href: edit(),
-        icon: null,
+        title: t('Profile settings'),
+        firstTopic: 'profile',
     },
     {
-        title: t('Security'),
+        label: t('Security'),
         href: editSecurity(),
-        icon: null,
+        title: t('Security settings'),
+        firstTopic: 'password',
     },
     {
-        title: t('Appearance and language'),
+        label: t('Appearance and language'),
         href: editAppearance(),
-        icon: null,
+        title: t('Appearance and language'),
+        firstTopic: 'appearance',
     },
 ];
 
-/** Settings lie on the plain table under the lamp, on one sheet until T24 gives each topic its own. */
+/** The topic that a focused element lies in. A focus elsewhere, also in a pop-up, leaves the lamp where it is. */
+export function litTopic(
+    focused: Element,
+    current: string | null,
+): string | null {
+    return focused.closest('[data-lamp]')?.getAttribute('data-lamp') ?? current;
+}
+
+/** Settings lie on the plain table, one sheet per topic. The lamp stands on the topic that has the focus. */
 export default function SettingsLayout({ children }: PropsWithChildren) {
+    const { component } = usePage();
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const [lit, setLit] = useState<string | null>(null);
+    const [shown, setShown] = useState(component);
+    const pages = settingsPages();
+    const here = pages.find(({ href }) => isCurrentOrParentUrl(href))!;
+
+    // This layout stays between two settings pages, and the topics of the last one are gone.
+    if (shown !== component) {
+        setShown(component);
+        setLit(null);
+    }
 
     return (
-        <TableSheet>
-            <Heading
-                title={t('Settings')}
-                description={t('Manage your profile and account settings')}
-            />
-
-            <div className="flex flex-col gap-6 lg:flex-row lg:gap-12">
-                <aside className="w-full max-w-xl lg:w-48 lg:shrink-0">
+        <TableSurface
+            material="plain"
+            lamp={{
+                target: lit ?? here.firstTopic,
+                pool: 'area',
+                isDown: false,
+            }}
+            onFocus={({ target }) =>
+                setLit((current) => litTopic(target, current))
+            }
+            className="grow"
+        >
+            <div
+                className={cn(
+                    SHELL_COLUMN,
+                    'flex flex-col gap-6 py-6 sm:gap-10 sm:py-10',
+                )}
+            >
+                <PageTitle key={component}>{here.title}</PageTitle>
+                <div className="flex flex-col gap-6 sm:gap-10 lg:flex-row lg:gap-16">
                     <nav
-                        className="flex flex-col gap-1"
                         aria-label={t('Settings')}
+                        className="lg:w-60 lg:shrink-0"
                     >
-                        {sidebarNavItems().map((item) => {
-                            const isHere = isCurrentOrParentUrl(item.href);
-
-                            return (
+                        <PaperPanel className="flex flex-wrap gap-2 p-2 lg:flex-col">
+                            {pages.map((item) => (
                                 <Link
                                     key={toUrl(item.href)}
                                     href={item.href}
-                                    aria-current={isHere ? 'page' : undefined}
+                                    aria-current={
+                                        item === here ? 'page' : undefined
+                                    }
                                     className={cn(
-                                        'flex min-h-11 items-center gap-2 rounded-sheet px-3 py-2 text-label text-ink hover:bg-sheet-soft focus-visible:focus-table-inset',
-                                        isHere && 'bg-sheet-soft',
+                                        'inline-flex min-h-11 items-center rounded-enamel border px-3 py-2 text-label focus-visible:focus-table',
+                                        item === here
+                                            ? 'border-key bg-enamel-white text-key'
+                                            : 'border-transparent text-ink underline-offset-4 hover:underline',
                                     )}
                                 >
-                                    <span className="min-w-0 grow">
-                                        {item.title}
-                                    </span>
-                                    {isHere && (
-                                        <Check
-                                            className="size-4 shrink-0"
-                                            aria-hidden
-                                        />
-                                    )}
+                                    {item.label}
                                 </Link>
-                            );
-                        })}
+                            ))}
+                        </PaperPanel>
                     </nav>
-                </aside>
-
-                <div className="min-w-0 flex-1 md:max-w-2xl">
-                    <section className="max-w-xl space-y-12">
+                    <div className="flex w-full max-w-[36rem] min-w-0 flex-col gap-6 sm:gap-10">
                         {children}
-                    </section>
+                    </div>
                 </div>
             </div>
-        </TableSheet>
+        </TableSurface>
+    );
+}
+
+/** The heading of the topic that the address names by its hash. */
+function namedHeading(): HTMLElement | null {
+    return (
+        document
+            .getElementById(window.location.hash.slice(1))
+            ?.querySelector<HTMLElement>('h2[tabindex]') ?? null
+    );
+}
+
+/**
+ * It takes the focus after a visit, unless the address names a topic: then that heading has it, and the lamp follows,
+ * also after a normal page load. Inertia scrolls to the topic, so no focus here may scroll.
+ */
+function PageTitle({ children }: { children: string }) {
+    const heading = useRef<HTMLHeadingElement>(null);
+
+    useEffect(() => namedHeading()?.focus({ preventScroll: true }), []);
+
+    useArrival(() => {
+        if (namedHeading() === null) {
+            heading.current?.focus({ preventScroll: true });
+        }
+    });
+
+    return (
+        <h1
+            ref={heading}
+            tabIndex={-1}
+            className="max-w-full self-start rounded-sheet text-title wrap-break-word hyphens-auto outline-none focus-visible:focus-table"
+        >
+            {children}
+        </h1>
     );
 }

@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react';
 
-/** What went well, above a form. Always in the page, so that a text that comes later is announced. */
+/** What went well, above a form or beside its button. Always in the page, so that a text that comes later is announced. */
 export function FormStatus({ children }: { children?: string | false }) {
     return (
         <p

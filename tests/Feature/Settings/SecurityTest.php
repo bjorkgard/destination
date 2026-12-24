@@ -63,8 +63,60 @@ test('security page renders without two factor when feature is disabled', functi
             ->where('passkeys', [])
             ->where('canManageTwoFactor', false)
             ->missing('twoFactorEnabled')
+            ->missing('hasUnfinishedTwoFactorSetup')
             ->missing('requiresConfirmation'),
         );
+});
+
+/**
+ * Loads the security page as if the load before it was some time ago, since Fortify cancels nothing within the same second.
+ *
+ * @param  array{twoFactorEnabled: bool, hasUnfinishedTwoFactorSetup: bool}  $expected
+ */
+function expectTwoFactorOnSecurityPage(array $expected): void
+{
+    if (session()->has('two_factor_confirming_at')) {
+        session()->put('two_factor_confirming_at', time() - 60);
+    }
+
+    test()->get(route('security.edit'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->whereAll($expected));
+}
+
+test('security page tells whether a two factor setup is unfinished', function () {
+    $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
+
+    $user = User::factory()->create();
+    $off = ['twoFactorEnabled' => false, 'hasUnfinishedTwoFactorSetup' => false];
+    $unfinished = ['twoFactorEnabled' => false, 'hasUnfinishedTwoFactorSetup' => true];
+
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
+    expectTwoFactorOnSecurityPage($off);
+
+    $this->post(route('two-factor.enable'))->assertSessionHasNoErrors();
+    expectTwoFactorOnSecurityPage($unfinished);
+
+    $secret = $user->refresh()->two_factor_secret;
+    $this->from(route('security.edit'))
+        ->post(route('two-factor.confirm'), ['code' => '000'])
+        ->assertRedirect(route('security.edit'))
+        ->assertSessionHasErrorsIn('confirmTwoFactorAuthentication', 'code');
+    expectTwoFactorOnSecurityPage($unfinished);
+    expect($user->refresh()->two_factor_secret)->toBe($secret);
+
+    // Any later load without a code cancels it.
+    expectTwoFactorOnSecurityPage($off);
+    expect($user->refresh()->two_factor_secret)->toBeNull();
+});
+
+test('security page has no unfinished setup when two factor is on', function () {
+    $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
+
+    $this->actingAs(User::factory()->withTwoFactor()->create())
+        ->withSession(['auth.password_confirmed_at' => time()]);
+
+    expectTwoFactorOnSecurityPage(['twoFactorEnabled' => true, 'hasUnfinishedTwoFactorSetup' => false]);
 });
 
 test('password can be updated', function () {
@@ -81,6 +133,7 @@ test('password can be updated', function () {
 
     $response
         ->assertSessionHasNoErrors()
+        ->assertInertiaFlashMissing('toast')
         ->assertRedirect(route('security.edit'));
 
     expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();

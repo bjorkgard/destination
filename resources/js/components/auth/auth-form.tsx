@@ -14,7 +14,6 @@ type FailureKind = VisitError['kind'];
 type AuthFormProps = Omit<
     ComponentProps<typeof Form<Record<string, unknown>>>,
     | 'children'
-    | 'onStart'
     | 'onError'
     | 'onHttpException'
     | 'onNetworkError'
@@ -29,7 +28,7 @@ type AuthFormProps = Omit<
 };
 
 /** Inertia's form, which says so on the page when a request fails, and moves the focus to the first wrong field. */
-export function AuthForm({ children, ...props }: AuthFormProps) {
+export function AuthForm({ children, onStart, ...props }: AuthFormProps) {
     const [failure, setFailure] = useState<FailureKind | null>(null);
     const [wrongFields, setWrongFields] = useState<string[]>([]);
     const element = useRef<HTMLFormElement>(null);
@@ -48,7 +47,10 @@ export function AuthForm({ children, ...props }: AuthFormProps) {
             onSubmitCapture={(event) => {
                 element.current = event.currentTarget;
             }}
-            onStart={() => setFailure(null)}
+            onStart={(visit) => {
+                setFailure(null);
+                onStart?.(visit);
+            }}
             onError={(errors) => setWrongFields(Object.keys(errors))}
             onHttpException={(response) => answerFailure(response, setFailure)}
             onNetworkError={() => {

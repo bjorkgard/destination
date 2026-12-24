@@ -5,6 +5,7 @@ import { expect, it, vi } from 'vite-plus/test';
 import { AuthForm, FormFailure, firstWrongField } from './auth-form';
 
 type Callbacks = {
+    onStart: (visit: object) => void;
     onHttpException: (response: {
         status: number;
         headers: Record<string, string>;
@@ -55,6 +56,18 @@ it('stops the pop-up of a failed request', () => {
 
     expect(onHttpException({ status: 500, headers: {} })).toBe(false);
     expect(onNetworkError()).toBe(false);
+});
+
+it('tells the page when the request starts', () => {
+    const onStart = vi.fn();
+    const visit = {};
+
+    renderToStaticMarkup(
+        createElement(AuthForm, { onStart, children: () => null }),
+    );
+    (form.props as Callbacks).onStart(visit);
+
+    expect(onStart).toHaveBeenCalledExactlyOnceWith(visit);
 });
 
 it('finds the first wrong field in the order of the form, not of the errors', () => {

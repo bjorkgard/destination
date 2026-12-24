@@ -9,7 +9,7 @@ import { TableSurface } from '@/components/table/table-surface';
 import { useArrival } from '@/hooks/use-arrival';
 import { cn } from '@/lib/utils';
 
-/** One sheet on the plain table, under the lamp: the layout of Settings, Admin, the profile and the legal pages. */
+/** One sheet on the plain table, under the lamp: the layout of Admin, the profile and the legal pages. */
 export function TableSheet({
     className,
     children,

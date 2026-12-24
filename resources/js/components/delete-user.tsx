@@ -1,123 +1,93 @@
-import { Form, router } from '@inertiajs/react';
-import { useRef } from 'react';
+import { router } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
+import { AuthForm, FormFailure } from '@/components/auth/auth-form';
 import PasswordInput from '@/components/password-input';
-import { Button } from '@/components/ui/button';
+import { SettingsTopic } from '@/components/settings-topic';
 import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
+    SheetDialog,
+    SheetDialogClose,
+    SheetDialogContent,
+    SheetDialogTrigger,
+} from '@/components/table/sheet-dialog';
+import { SheetField } from '@/components/table/sheet-field';
+import { TactileButton } from '@/components/table/tactile-button';
 import { t } from '@/lib/i18n';
 
 export default function DeleteUser() {
-    const passwordInput = useRef<HTMLInputElement>(null);
-
     return (
-        <div className="space-y-6">
-            <Heading
-                variant="small"
-                title={t('Delete account')}
-                description={t('Delete your account and all of its resources')}
-            />
-            <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
-                <div className="relative space-y-0.5 text-danger-text">
-                    <p className="font-medium">{t('Warning')}</p>
-                    <p className="text-sm">
-                        {t(
-                            'Please proceed with caution, this cannot be undone.',
-                        )}
-                    </p>
-                </div>
+        <SettingsTopic
+            name="delete-account"
+            title={t('Delete account')}
+            description={t('Delete your account and all of its resources')}
+        >
+            <p className="text-body">
+                {t('Please proceed with caution, this cannot be undone.')}
+            </p>
 
-                <Dialog>
-                    <DialogTrigger asChild>
-                        <Button
-                            variant="destructive"
-                            data-test="delete-user-button"
-                        >
-                            {t('Delete account')}
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogTitle>
-                            {t('Are you sure you want to delete your account?')}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {t(
-                                'Once your account is deleted, all of its resources and data will also be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.',
-                            )}
-                        </DialogDescription>
-
-                        <Form
-                            {...ProfileController.destroy.form()}
-                            options={{
-                                preserveScroll: true,
-                            }}
-                            onStart={() => router.clearHistory()}
-                            onError={() => passwordInput.current?.focus()}
-                            resetOnSuccess
-                            className="space-y-6"
-                        >
-                            {({ resetAndClearErrors, processing, errors }) => (
-                                <>
-                                    <div className="grid gap-2">
-                                        <Label
-                                            htmlFor="password"
-                                            className="sr-only"
-                                        >
-                                            {t('Password')}
-                                        </Label>
-
+            <SheetDialog>
+                <SheetDialogTrigger asChild>
+                    <TactileButton
+                        variant="red"
+                        className="self-start"
+                        data-test="delete-user-button"
+                    >
+                        {t('Delete account')}
+                    </TactileButton>
+                </SheetDialogTrigger>
+                <SheetDialogContent
+                    title={t('Are you sure you want to delete your account?')}
+                    description={t(
+                        'Once your account is deleted, all of its resources and data will also be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.',
+                    )}
+                    closesOnOutsidePress={false}
+                >
+                    <AuthForm
+                        {...ProfileController.destroy.form()}
+                        options={{
+                            preserveScroll: true,
+                        }}
+                        onStart={() => router.clearHistory()}
+                        resetOnSuccess
+                        className="flex flex-col gap-6"
+                    >
+                        {({ processing, errors, failure }) => (
+                            <>
+                                <SheetField
+                                    id="password"
+                                    label={t('Password')}
+                                    error={errors.password}
+                                >
+                                    {(control) => (
                                         <PasswordInput
-                                            id="password"
+                                            {...control}
                                             name="password"
-                                            ref={passwordInput}
-                                            placeholder={t('Password')}
                                             autoComplete="current-password"
                                         />
+                                    )}
+                                </SheetField>
 
-                                        <InputError message={errors.password} />
-                                    </div>
+                                <FormFailure kind={failure} />
 
-                                    <DialogFooter className="gap-2">
-                                        <DialogClose asChild>
-                                            <Button
-                                                variant="secondary"
-                                                onClick={() =>
-                                                    resetAndClearErrors()
-                                                }
-                                            >
-                                                {t('Cancel')}
-                                            </Button>
-                                        </DialogClose>
-
-                                        <Button
-                                            variant="destructive"
-                                            disabled={processing}
-                                            asChild
-                                        >
-                                            <button
-                                                type="submit"
-                                                data-test="confirm-delete-user-button"
-                                            >
-                                                {t('Delete account')}
-                                            </button>
-                                        </Button>
-                                    </DialogFooter>
-                                </>
-                            )}
-                        </Form>
-                    </DialogContent>
-                </Dialog>
-            </div>
-        </div>
+                                <div className="flex flex-wrap gap-3">
+                                    <SheetDialogClose asChild>
+                                        <TactileButton variant="white">
+                                            {t('Cancel')}
+                                        </TactileButton>
+                                    </SheetDialogClose>
+                                    <TactileButton
+                                        type="submit"
+                                        variant="red"
+                                        isBusy={processing}
+                                        data-test="confirm-delete-user-button"
+                                    >
+                                        {t('Delete account')}
+                                    </TactileButton>
+                                </div>
+                            </>
+                        )}
+                    </AuthForm>
+                </SheetDialogContent>
+            </SheetDialog>
+        </SettingsTopic>
     );
 }

@@ -1,243 +1,170 @@
-import { Form } from '@inertiajs/react';
-import { REGEXP_ONLY_DIGITS } from 'input-otp';
-import { Check, Copy, ScanLine } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import AlertError from '@/components/alert-error';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
+import { Check, Copy } from 'lucide-react';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { AuthForm, FormFailure } from '@/components/auth/auth-form';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import {
-    InputOTP,
-    InputOTPGroup,
-    InputOTPSlot,
-} from '@/components/ui/input-otp';
+    SheetDialog,
+    SheetDialogContent,
+} from '@/components/table/sheet-dialog';
+import { SheetField } from '@/components/table/sheet-field';
+import { TactileButton } from '@/components/table/tactile-button';
+import { TwoFactorCodeField } from '@/components/two-factor-code-field';
+import { TwoFactorLoadError } from '@/components/two-factor-load-error';
+import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
-import { useAppearance } from '@/hooks/use-appearance';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
 import { confirm } from '@/routes/two-factor';
 import { t } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 
-function GridScanIcon() {
-    return (
-        <div className="mb-3 rounded-full border border-border bg-card p-0.5 shadow-sm">
-            <div className="relative overflow-hidden rounded-full border border-border bg-muted p-2.5">
-                <div className="absolute inset-0 grid grid-cols-5 opacity-50">
-                    {Array.from({ length: 5 }, (_, i) => (
-                        <div
-                            key={`col-${i + 1}`}
-                            className="border-r border-border last:border-r-0"
-                        />
-                    ))}
-                </div>
-                <div className="absolute inset-0 grid grid-rows-5 opacity-50">
-                    {Array.from({ length: 5 }, (_, i) => (
-                        <div
-                            key={`row-${i + 1}`}
-                            className="border-b border-border last:border-b-0"
-                        />
-                    ))}
-                </div>
-                <ScanLine className="relative z-20 size-6 text-foreground" />
-            </div>
-        </div>
-    );
-}
-
-function TwoFactorSetupStep({
+function SetupStep({
     qrCodeSvg,
     manualSetupKey,
     buttonText,
     onNextStep,
-    errors,
+    autoFocus,
 }: {
     qrCodeSvg: string | null;
     manualSetupKey: string | null;
     buttonText: string;
     onNextStep: () => void;
-    errors: string[];
+    autoFocus: boolean;
 }) {
-    const { resolvedAppearance } = useAppearance();
-    const [copiedText, copy] = useClipboard();
-    const IconComponent = copiedText === manualSetupKey ? Check : Copy;
-
     return (
         <>
-            {errors?.length ? (
-                <AlertError errors={errors} />
+            {qrCodeSvg ? (
+                // Dark on white in the evening too, since some apps cannot read an inverted code.
+                <div
+                    role="img"
+                    aria-label={t('QR code for your authenticator app')}
+                    className={cn(QR_BOX, 'bg-white [&_svg]:size-full')}
+                    dangerouslySetInnerHTML={{ __html: qrCodeSvg }}
+                />
             ) : (
-                <>
-                    <div className="mx-auto flex max-w-md overflow-hidden">
-                        <div className="mx-auto aspect-square w-64 rounded-lg border border-border">
-                            <div className="z-10 flex h-full w-full items-center justify-center p-5">
-                                {qrCodeSvg ? (
-                                    <div
-                                        className="aspect-square w-full rounded-lg bg-white p-2 [&_svg]:size-full"
-                                        dangerouslySetInnerHTML={{
-                                            __html: qrCodeSvg,
-                                        }}
-                                        style={{
-                                            filter:
-                                                resolvedAppearance === 'dark'
-                                                    ? 'invert(1) brightness(1.5)'
-                                                    : undefined,
-                                        }}
-                                    />
-                                ) : (
-                                    <Spinner />
-                                )}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="flex w-full space-x-5">
-                        <Button className="w-full" onClick={onNextStep}>
-                            {buttonText}
-                        </Button>
-                    </div>
-
-                    <div className="relative flex w-full items-center justify-center">
-                        <div className="absolute inset-0 top-1/2 h-px w-full bg-border" />
-                        <span className="relative bg-card px-2 py-1">
-                            {t('or, enter the code manually')}
-                        </span>
-                    </div>
-
-                    <div className="flex w-full space-x-2">
-                        <div className="flex w-full items-stretch overflow-hidden rounded-xl border border-border">
-                            {!manualSetupKey ? (
-                                <div className="flex h-full w-full items-center justify-center bg-muted p-3">
-                                    <Spinner />
-                                </div>
-                            ) : (
-                                <>
-                                    <input
-                                        type="text"
-                                        readOnly
-                                        value={manualSetupKey}
-                                        className="h-full w-full bg-background p-3 text-foreground outline-none"
-                                    />
-                                    <button
-                                        onClick={() => copy(manualSetupKey)}
-                                        className="border-l border-border px-3 hover:bg-muted"
-                                    >
-                                        <IconComponent className="w-4" />
-                                    </button>
-                                </>
-                            )}
-                        </div>
-                    </div>
-                </>
+                <div className={cn(QR_BOX, 'grid place-items-center')}>
+                    <Spinner />
+                </div>
             )}
+
+            <TactileButton onClick={onNextStep} autoFocus={autoFocus}>
+                {buttonText}
+            </TactileButton>
+
+            <div className="flex items-center gap-3 text-center text-small text-ink-soft before:h-px before:grow before:bg-line after:h-px after:grow after:bg-line">
+                {t('or, enter the code manually')}
+            </div>
+
+            <SetupKey value={manualSetupKey} />
         </>
     );
 }
 
-function TwoFactorVerificationStep({
-    onClose,
+const QR_BOX =
+    'mx-auto aspect-square w-64 max-w-full rounded-field border border-line p-4';
+
+function SetupKey({ value }: { value: string | null }) {
+    const [copiedText, copy] = useClipboard();
+    const isCopied = value !== null && copiedText === value;
+    const IconComponent = isCopied ? Check : Copy;
+
+    return (
+        <SheetField id="setup-key" label={t('Setup key')}>
+            {({ className, ...control }) => (
+                <div className="flex gap-2">
+                    <Input
+                        {...control}
+                        readOnly
+                        value={value ?? ''}
+                        className={cn(className, 'min-w-0 font-mono')}
+                    />
+                    <TactileButton
+                        variant="white"
+                        isDisabled={value === null}
+                        aria-label={t('Copy the setup key')}
+                        className="px-3.5"
+                        onClick={() => {
+                            if (value !== null) {
+                                void copy(value);
+                            }
+                        }}
+                    >
+                        <IconComponent className="size-5" aria-hidden />
+                    </TactileButton>
+                    <span role="status" className="sr-only">
+                        {isCopied && t('Copied')}
+                    </span>
+                </div>
+            )}
+        </SheetField>
+    );
+}
+
+/** The code from the app proves that it was set up right. */
+export function CodeStep({
+    onDone,
     onBack,
 }: {
-    onClose: () => void;
+    onDone: () => void;
     onBack: () => void;
 }) {
     const [code, setCode] = useState<string>('');
-    const pinInputContainerRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        setTimeout(() => {
-            pinInputContainerRef.current?.querySelector('input')?.focus();
-        }, 0);
-    }, []);
 
     return (
-        <Form
+        <AuthForm
             {...confirm.form()}
-            onSuccess={() => onClose()}
+            // Fortify's name for it.
+            errorBag="confirmTwoFactorAuthentication"
+            options={{ preserveScroll: true }}
+            onSuccess={onDone}
             resetOnError
             resetOnSuccess
+            onReset={() => setCode('')}
+            className="flex flex-col gap-6"
         >
-            {({
-                processing,
-                errors,
-            }: {
-                processing: boolean;
-                errors?: { confirmTwoFactorAuthentication?: { code?: string } };
-            }) => (
+            {({ processing, errors, failure }) => (
                 <>
-                    <div
-                        ref={pinInputContainerRef}
-                        className="relative w-full space-y-3"
-                    >
-                        <div className="flex w-full flex-col items-center space-y-3 py-2">
-                            <InputOTP
-                                id="otp"
-                                name="code"
-                                maxLength={OTP_MAX_LENGTH}
-                                onChange={setCode}
-                                disabled={processing}
-                                pattern={REGEXP_ONLY_DIGITS}
-                                autoFocus
-                            >
-                                <InputOTPGroup>
-                                    {Array.from(
-                                        { length: OTP_MAX_LENGTH },
-                                        (_, index) => (
-                                            <InputOTPSlot
-                                                key={index}
-                                                index={index}
-                                            />
-                                        ),
-                                    )}
-                                </InputOTPGroup>
-                            </InputOTP>
-                            <InputError
-                                message={
-                                    errors?.confirmTwoFactorAuthentication?.code
-                                }
-                            />
-                        </div>
+                    <TwoFactorCodeField
+                        code={code}
+                        onChange={setCode}
+                        error={errors.code}
+                    />
 
-                        <div className="flex w-full space-x-5">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                className="flex-1"
-                                onClick={onBack}
-                                disabled={processing}
-                            >
-                                {t('Back')}
-                            </Button>
-                            <Button
-                                type="submit"
-                                className="flex-1"
-                                disabled={
-                                    processing || code.length < OTP_MAX_LENGTH
-                                }
-                            >
-                                {t('Confirm')}
-                            </Button>
-                        </div>
+                    <FormFailure kind={failure} />
+
+                    <div className="flex flex-wrap gap-3">
+                        <TactileButton
+                            variant="white"
+                            className="flex-1"
+                            onClick={onBack}
+                            isDisabled={processing}
+                        >
+                            {t('Back')}
+                        </TactileButton>
+                        <TactileButton
+                            type="submit"
+                            className="flex-1"
+                            // Fortify deletes the setup when it gets an empty code.
+                            isDisabled={code.length < OTP_MAX_LENGTH}
+                            isBusy={processing}
+                        >
+                            {t('Confirm')}
+                        </TactileButton>
                     </div>
                 </>
             )}
-        </Form>
+        </AuthForm>
     );
 }
 
 type Props = {
     isOpen: boolean;
     onClose: () => void;
+    /** The sheet is gone, and the focus has nowhere to go back to by itself. */
+    onClosed: () => void;
     requiresConfirmation: boolean;
     twoFactorEnabled: boolean;
     qrCodeSvg: string | null;
     manualSetupKey: string | null;
-    clearSetupData: () => void;
     fetchSetupData: () => Promise<void>;
     errors: string[];
 };
@@ -245,115 +172,93 @@ type Props = {
 export default function TwoFactorSetupModal({
     isOpen,
     onClose,
+    onClosed,
     requiresConfirmation,
     twoFactorEnabled,
     qrCodeSvg,
     manualSetupKey,
-    clearSetupData,
     fetchSetupData,
     errors,
 }: Props) {
     const [showVerificationStep, setShowVerificationStep] =
         useState<boolean>(false);
+    /** The pressed button went away, so what comes instead takes the focus. When it opens, the sheet gives the focus. */
+    const [hasGoneBack, setHasGoneBack] = useState<boolean>(false);
+    const needsSetupData = isOpen && !qrCodeSvg;
+    const fetchMissing = useEffectEvent(() => void fetchSetupData());
 
-    const modalConfig = useMemo<{
-        title: string;
-        description: string;
-        buttonText: string;
-    }>(() => {
-        if (twoFactorEnabled) {
-            return {
-                title: t('Two-factor authentication enabled'),
-                description: t(
+    useEffect(() => {
+        if (needsSetupData) {
+            fetchMissing();
+        }
+    }, [needsSetupData]);
+
+    const [title, description] = showVerificationStep
+        ? [
+              t('Verify authentication code'),
+              t('Enter the 6-digit code from your authenticator app'),
+          ]
+        : twoFactorEnabled
+          ? [
+                t('Two-factor authentication enabled'),
+                t(
                     'Two-factor authentication is now enabled. Scan the QR code or enter the setup key in your authenticator app.',
                 ),
-                buttonText: t('Close'),
-            };
-        }
-
-        if (showVerificationStep) {
-            return {
-                title: t('Verify authentication code'),
-                description: t(
-                    'Enter the 6-digit code from your authenticator app',
+            ]
+          : [
+                t('Enable two-factor authentication'),
+                t(
+                    'To finish enabling two-factor authentication, scan the QR code or enter the setup key in your authenticator app',
                 ),
-                buttonText: t('Continue'),
-            };
-        }
-
-        return {
-            title: t('Enable two-factor authentication'),
-            description: t(
-                'To finish enabling two-factor authentication, scan the QR code or enter the setup key in your authenticator app',
-            ),
-            buttonText: t('Continue'),
-        };
-    }, [twoFactorEnabled, showVerificationStep]);
-
-    const resetModalState = useCallback(() => {
-        if (twoFactorEnabled) {
-            clearSetupData();
-        }
-
-        setShowVerificationStep(false);
-    }, [clearSetupData, twoFactorEnabled]);
-
-    const handleClose = useCallback(() => {
-        resetModalState();
-        onClose();
-    }, [onClose, resetModalState]);
-
-    const handleModalNextStep = useCallback(() => {
-        if (requiresConfirmation) {
-            setShowVerificationStep(true);
-
-            return;
-        }
-
-        clearSetupData();
-        handleClose();
-    }, [requiresConfirmation, clearSetupData, handleClose]);
-
-    const fetchSetupDataRef = useRef(fetchSetupData);
-
-    useEffect(() => {
-        fetchSetupDataRef.current = fetchSetupData;
-    }, [fetchSetupData]);
-
-    useEffect(() => {
-        if (isOpen && !qrCodeSvg) {
-            void fetchSetupDataRef.current();
-        }
-    }, [isOpen, qrCodeSvg]);
+            ];
 
     return (
-        <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-            <DialogContent className="sm:max-w-md">
-                <DialogHeader className="flex items-center justify-center">
-                    <GridScanIcon />
-                    <DialogTitle>{modalConfig.title}</DialogTitle>
-                    <DialogDescription className="text-center">
-                        {modalConfig.description}
-                    </DialogDescription>
-                </DialogHeader>
-
-                <div className="flex flex-col items-center space-y-5">
-                    {showVerificationStep ? (
-                        <TwoFactorVerificationStep
-                            onClose={handleClose}
-                            onBack={() => setShowVerificationStep(false)}
-                        />
-                    ) : (
-                        <TwoFactorSetupStep
-                            qrCodeSvg={qrCodeSvg}
-                            manualSetupKey={manualSetupKey}
-                            buttonText={modalConfig.buttonText}
-                            onNextStep={handleModalNextStep}
-                            errors={errors}
-                        />
-                    )}
-                </div>
-            </DialogContent>
-        </Dialog>
+        <SheetDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+            <SheetDialogContent
+                title={title}
+                description={description}
+                closesOnOutsidePress={!showVerificationStep}
+                onCloseAutoFocus={(event) => {
+                    event.preventDefault();
+                    // Not before, or the first step is seen again while the sheet fades.
+                    setShowVerificationStep(false);
+                    setHasGoneBack(false);
+                    onClosed();
+                }}
+            >
+                {showVerificationStep ? (
+                    <CodeStep
+                        onDone={onClose}
+                        onBack={() => {
+                            setHasGoneBack(true);
+                            setShowVerificationStep(false);
+                        }}
+                    />
+                ) : errors.length > 0 ? (
+                    <TwoFactorLoadError
+                        errors={errors}
+                        onRetry={() => {
+                            setHasGoneBack(true);
+                            void fetchSetupData();
+                        }}
+                        autoFocus
+                    />
+                ) : (
+                    <SetupStep
+                        qrCodeSvg={qrCodeSvg}
+                        manualSetupKey={manualSetupKey}
+                        autoFocus={hasGoneBack}
+                        buttonText={
+                            twoFactorEnabled ? t('Close') : t('Continue')
+                        }
+                        onNextStep={() =>
+                            requiresConfirmation && !twoFactorEnabled
+                                ? setShowVerificationStep(true)
+                                : onClose()
+                        }
+                    />
+                )}
+            </SheetDialogContent>
+        </SheetDialog>
     );
 }

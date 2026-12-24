@@ -8,6 +8,8 @@ import {
 } from 'react';
 import { GameButton } from '@/components/game/controls';
 import { inputClass } from '@/components/rooms/text-field';
+import { SheetField } from '@/components/table/sheet-field';
+import { TactileButton } from '@/components/table/tactile-button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useClipboard } from '@/hooks/use-clipboard';
@@ -44,11 +46,14 @@ export function ShareLink({
     path,
     text,
     isStray = () => false,
+    isOnSheet = false,
 }: {
     path: string;
     text: string;
     /** Whether a press comes too soon after the page changed. */
     isStray?: () => boolean;
+    /** Drawn for a sheet on the table, not for a game. */
+    isOnSheet?: boolean;
 }) {
     const canShare = useSyncExternalStore(
         subscribeToNothing,
@@ -106,22 +111,48 @@ export function ShareLink({
               ? [Share2, t('Share link')]
               : [Copy, t('Copy link')];
 
+    const content = (
+        <>
+            <Icon className="size-5" aria-hidden />
+            {label}
+        </>
+    );
+
     return (
         <div className="flex flex-col gap-4">
-            <GameButton variant="outline" onClick={() => void share()}>
-                <Icon className="size-5" aria-hidden />
-                {label}
-            </GameButton>
-            {link !== null && <LinkField link={link} />}
+            {isOnSheet ? (
+                <TactileButton
+                    variant="white"
+                    className="max-w-full self-start hyphens-auto"
+                    onClick={() => void share()}
+                >
+                    {content}
+                </TactileButton>
+            ) : (
+                <GameButton variant="outline" onClick={() => void share()}>
+                    {content}
+                </GameButton>
+            )}
+            {link !== null && <LinkField link={link} isOnSheet={isOnSheet} />}
         </div>
     );
 }
 
-function LinkField({ link }: { link: string }) {
+function LinkField({ link, isOnSheet }: { link: string; isOnSheet: boolean }) {
     const id = useId();
     const input = useRef<HTMLInputElement>(null);
 
     useEffect(() => input.current?.select(), []);
+
+    if (isOnSheet) {
+        return (
+            <SheetField id={id} label={t('Copy this link')}>
+                {(control) => (
+                    <Input {...control} ref={input} readOnly value={link} />
+                )}
+            </SheetField>
+        );
+    }
 
     return (
         <div className="flex flex-col gap-2">

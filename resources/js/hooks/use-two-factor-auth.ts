@@ -7,7 +7,6 @@ export type UseTwoFactorAuthReturn = {
     qrCodeSvg: string | null;
     manualSetupKey: string | null;
     recoveryCodesList: string[];
-    hasSetupData: boolean;
     errors: string[];
     clearErrors: () => void;
     clearSetupData: () => void;
@@ -27,8 +26,6 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
     const [manualSetupKey, setManualSetupKey] = useState<string | null>(null);
     const [recoveryCodesList, setRecoveryCodesList] = useState<string[]>([]);
     const [errors, setErrors] = useState<string[]>([]);
-
-    const hasSetupData = qrCodeSvg !== null && manualSetupKey !== null;
 
     const clearErrors = useCallback((): void => {
         setErrors([]);
@@ -99,7 +96,6 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
         qrCodeSvg,
         manualSetupKey,
         recoveryCodesList,
-        hasSetupData,
         errors,
         clearErrors,
         clearSetupData,

@@ -209,9 +209,12 @@ Design record: `docs/designs/game-room-platform.md`.
     - Done: each page is one sheet on the wooden table in `resources/js/layouts/auth-layout.tsx`, inside the platform's frame. The site password page has the same sheet under a bar without links, and is evening unless the visitor chose Light.
     - Avatars are chosen on tiles, also on the profile settings page.
     - For T24: `SheetField` in `resources/js/components/table/sheet-field.tsx` is the field on a sheet, and `AuthForm` in `resources/js/components/auth/auth-form.tsx` says when a request fails and moves the focus to the first wrong field.
-- [ ] **T24 Settings pages redesign** [#25](https://github.com/bjorkgard/destination/issues/25)
+- [x] **T24 Settings pages redesign** [#25](https://github.com/bjorkgard/destination/issues/25)
       Blocked by: T16.
     - profile, security (password, 2FA, passkeys), appearance, inside the platform shell.
+    - Done: each topic is a sheet of its own on the plain table (`SettingsTopic`), and the lamp follows the keyboard focus between them (`resources/js/layouts/settings/layout.tsx`). "Saved." stands beside the button instead of in a corner message.
+    - Done, and also: removing a passkey can be tried again after a failure, the QR code is dark on white in the evening too, the setup key and its copy button have names, and what could not be loaded for two-factor has "Try again".
+    - For other pages: `SheetDialog` is the dialog and `SheetChoice` the choice between a few, both in `resources/js/components/table/`.
 - [ ] **T42 A landing page for each game, shown at random** [#84](https://github.com/bjorkgard/destination/issues/84)
       Blocked by: T18. Before a second game is released.
     - `/` has one version for each published game, and every page load shows one of them at random. Rule 7 in `.ai/rules/game-modules.md` says what a version must have. Destination Göteborg's (T17, T18) is the first.

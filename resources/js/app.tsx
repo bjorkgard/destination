@@ -70,6 +70,8 @@ void createInertiaApp({
                 return AppLayout;
         }
     },
+    // How long "Saved." stands beside the button.
+    defaults: { form: { recentlySuccessfulDuration: 4000 } },
     strictMode: true,
     withApp(app, { page }) {
         setLocaleFrom(page.props);

@@ -1,55 +1,45 @@
 import { KeyRound, Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { useRef } from 'react';
+import { destroy } from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyRegistrationController';
+import { AuthForm, FormFailure } from '@/components/auth/auth-form';
+import { focusTopic } from '@/components/settings-topic';
 import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
+    SheetDialog,
+    SheetDialogClose,
+    SheetDialogContent,
+    SheetDialogTrigger,
+} from '@/components/table/sheet-dialog';
+import { TactileButton } from '@/components/table/tactile-button';
 import type { Passkey } from '@/types/auth';
 import { t } from '@/lib/i18n';
 
-type Props = {
-    passkey: Passkey;
-    onDelete: (id: number, onError: () => void) => void;
-};
-
-export default function PasskeyItem({ passkey, onDelete }: Props) {
-    const [isDeleting, setIsDeleting] = useState(false);
-
-    const handleDelete = () => {
-        setIsDeleting(true);
-        onDelete(passkey.id, () => setIsDeleting(false));
-    };
+/** One row of the list on the passkeys topic. */
+export default function PasskeyItem({ passkey }: { passkey: Passkey }) {
+    const removeButton = useRef<HTMLButtonElement>(null);
 
     return (
-        <div className="flex items-center justify-between gap-2 border-b p-4 last:border-b-0">
+        <li className="flex items-center justify-between gap-2 py-3">
             <div className="flex min-w-0 items-center gap-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted">
-                    <KeyRound className="h-5 w-5 text-muted-foreground" />
-                </div>
-                <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                        <p className="min-w-0 font-medium tracking-tight wrap-anywhere">
+                <KeyRound
+                    className="size-5 shrink-0 text-ink-soft"
+                    aria-hidden
+                />
+                <div className="min-w-0">
+                    <div className="flex flex-wrap items-baseline gap-x-2">
+                        <p className="min-w-0 text-label wrap-anywhere">
                             {passkey.name}
                         </p>
                         {passkey.authenticator && (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase ring-1 ring-border ring-inset">
+                            <span className="text-small text-ink-soft">
                                 {passkey.authenticator}
                             </span>
                         )}
                     </div>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-small text-ink-soft">
                         {t('Added :time', { time: passkey.created_at_diff })}
                         {passkey.last_used_at_diff && (
                             <>
-                                <span className="mx-1 text-muted-foreground/50">
-                                    /
-                                </span>
+                                {' · '}
                                 {t('Last used :time', {
                                     time: passkey.last_used_at_diff,
                                 })}
@@ -59,47 +49,59 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
                 </div>
             </div>
 
-            <Dialog>
-                <DialogTrigger asChild>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-destructive-foreground hover:bg-destructive/10 hover:text-destructive-foreground"
+            <SheetDialog>
+                <SheetDialogTrigger asChild>
+                    <button
+                        ref={removeButton}
+                        type="button"
+                        aria-label={t('Remove :name', { name: passkey.name })}
+                        className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-sheet text-danger-text outline-none hover:bg-sheet-soft focus-visible:focus-table"
                     >
-                        <Trash2 className="h-4 w-4" />
-                        <span className="sr-only">{t('Remove')}</span>
-                    </Button>
-                </DialogTrigger>
-                <DialogContent>
-                    <DialogTitle>{t('Remove passkey')}</DialogTitle>
-                    <DialogDescription>
-                        {t(
-                            'Are you sure you want to remove the ":name" passkey? You will no longer be able to use it to sign in.',
-                            { name: passkey.name },
+                        <Trash2 className="size-5" aria-hidden />
+                    </button>
+                </SheetDialogTrigger>
+                <SheetDialogContent
+                    title={t('Remove passkey')}
+                    description={t(
+                        'Are you sure you want to remove the ":name" passkey? You will no longer be able to use it to sign in.',
+                        { name: passkey.name },
+                    )}
+                    onCloseAutoFocus={(event) => {
+                        // The row went away with the passkey.
+                        if (removeButton.current === null) {
+                            event.preventDefault();
+                            focusTopic('passkeys');
+                        }
+                    }}
+                >
+                    <AuthForm
+                        {...destroy.form(passkey.id)}
+                        options={{ preserveScroll: true }}
+                        className="flex flex-col gap-6"
+                    >
+                        {({ processing, failure }) => (
+                            <>
+                                <FormFailure kind={failure} />
+                                <div className="flex flex-wrap gap-3">
+                                    <SheetDialogClose asChild>
+                                        <TactileButton variant="white">
+                                            {t('Cancel')}
+                                        </TactileButton>
+                                    </SheetDialogClose>
+                                    <TactileButton
+                                        type="submit"
+                                        variant="red"
+                                        className="max-w-full hyphens-auto"
+                                        isBusy={processing}
+                                    >
+                                        {t('Remove passkey')}
+                                    </TactileButton>
+                                </div>
+                            </>
                         )}
-                    </DialogDescription>
-                    <DialogFooter className="gap-2">
-                        <DialogClose asChild>
-                            <Button
-                                variant="secondary"
-                                className="h-auto min-h-9 text-center whitespace-normal"
-                            >
-                                {t('Cancel')}
-                            </Button>
-                        </DialogClose>
-                        <Button
-                            variant="destructive"
-                            className="h-auto min-h-9 text-center whitespace-normal"
-                            onClick={handleDelete}
-                            disabled={isDeleting}
-                        >
-                            {isDeleting
-                                ? t('Removing...')
-                                : t('Remove passkey')}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        </div>
+                    </AuthForm>
+                </SheetDialogContent>
+            </SheetDialog>
+        </li>
     );
 }

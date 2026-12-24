@@ -16,7 +16,7 @@ test('a player changes the avatar', function () {
 
     $this->actingAs($user)->patch(route('avatar.update'), ['avatar' => 'destination-goteborg/crane'])
         ->assertSessionHasNoErrors()
-        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Avatar changed.'])
+        ->assertInertiaFlashMissing('toast')
         ->assertRedirect(route('profile.edit'));
 
     expect($user->refresh()->avatar)->toBe('destination-goteborg/crane');
