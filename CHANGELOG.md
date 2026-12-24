@@ -2,6 +2,23 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.17.0] - 2026-12-24
+
+### Changed
+
+- **The settings now look like the rest of Game Room.** Each topic is its own sheet of paper on the wooden table, and the lamp shines on the one you are working with. Fields and buttons are larger and easier to press on a phone.
+- **"Saved." now stands beside the button you pressed,** instead of in a message in the corner.
+- **Settings tell you why something could not be saved:** no connection, too many tries, a page that was open too long, or an error on our side. You land on the first field to correct.
+
+### Fixed
+
+- **A two-factor setup that was cancelled no longer offers "Continue setup".** The key it showed no longer worked. You now start again with a new one.
+- **A wrong two-factor code is cleared when you log in,** so you can type the next one at once.
+- **Try again when the QR code or the recovery codes could not be loaded.** Before this, there was only an error.
+- **The QR code is dark on white in the evening look too,** because some scanner apps may not read inverted colors.
+- **Removing a passkey can be tried again after a failure.** The button used to stay on "Removing..." until you loaded the page again.
+- **Screen readers now name the setup key and the button that copies it,** and say which appearance is chosen.
+
 ## [0.5.16.0] - 2026-12-24
 
 ### Changed
