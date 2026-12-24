@@ -119,12 +119,12 @@ Design record: `docs/designs/game-room-platform.md`.
     - A password change in settings ends the account's other sessions, keeps the current one and leaves passkeys alone.
     - A login waiting at the two-factor challenge is refused when the password has changed since the password step.
 
-- [ ] **T39 Clear a player's page data from browser history on log out** [#64](https://github.com/bjorkgard/destination/issues/64)
+- [x] **T39 Clear a player's page data from browser history on log out** [#64](https://github.com/bjorkgard/destination/issues/64)
     - After log out, Back must not show any page data of the player who logged out. Today Inertia keeps each page's props in history state, so `/settings/profile` can show the name and email again on a shared computer.
     - Encrypt history for pages behind log in and clear it on log out. Inertia v3 offers history encryption (globally in `config/inertia.php` or per response) and clearing; check the current documentation for the exact API first.
-    - Done in T13: the admin pages ask for encrypted history, and log out and account deletion clear it, in the browser and on the next page from the server. Left: encryption of the other pages behind log in.
+    - Done in T13: the admin pages ask for encrypted history, and log out and account deletion clear it, in the browser and on the next page from the server. Done in T39: `HandleInertiaRequests` encrypts the history of every page a signed-in player gets, public ones too, and sends it with `no-store`.
     - Encrypted history needs a secure context (HTTPS or localhost).
-    - Tests: authenticated responses ask for encrypted history, and the log out response clears it. Checked by hand: log in, open settings, log out, press Back; no name or email appears.
+    - Tests: authenticated responses ask for encrypted history, and the page after log out clears it. Checked by hand in Chromium: log in, open settings, log out, press Back; no name or email appears.
     - Found in the T16 plan review; kept out of T16 because it touches every page behind log in.
 
 ## Phase 2: Design language

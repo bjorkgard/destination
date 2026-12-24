@@ -2,6 +2,13 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.13.1] - 2026-12-24
+
+### Fixed
+
+- **Back no longer shows your pages after you log out.** On a shared computer, the browser could bring back pages with your name and email. Now it asks for the page again, and shows only what a visitor may see. Other tabs that are still open keep their pages until you close them.
+- **Developers: use `http://localhost:8000` or HTTPS when you are logged in.** The browser now encrypts a player's page history, which it cannot do on other plain HTTP addresses. Moving between pages stalls there.
+
 ## [0.5.13.0] - 2026-12-24
 
 ### Added

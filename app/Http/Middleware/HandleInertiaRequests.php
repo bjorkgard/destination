@@ -2,9 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use Closure;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\Response;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -16,6 +18,29 @@ class HandleInertiaRequests extends Middleware
      * @var string
      */
     protected $rootView = 'app';
+
+    /**
+     * Every page holds the player's name and email, so the browser keeps a signed-in player's pages encrypted in its
+     * history, and no cache keeps them at all.
+     *
+     * @param  Closure(Request): (Response)  $next
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        // Read first, so the answer to a log out still counts as the player's.
+        $isPlayer = $request->user() !== null;
+
+        // Set on every request, because Inertia keeps it until it is set again.
+        Inertia::encryptHistory($isPlayer);
+
+        $response = parent::handle($request, $next);
+
+        if ($isPlayer) {
+            $response->headers->addCacheControlDirective('no-store');
+        }
+
+        return $response;
+    }
 
     /**
      * Determines the current asset version.
