@@ -21,7 +21,7 @@ In [`docs/design/design-language.md`](../../docs/design/design-language.md): the
 
 ## Building with the table primitives
 
-The shared objects are in `resources/js/components/table/`: `TableSurface`, `PaperPanel`, `TactileButton`, `PlayingCard`, `Piece`, `Die`, `Token` and `ScoreTrack`. The tokens are in `resources/css/app.css`. New table and game pages use them, and `TactileButton` for buttons. Pages in `components/ui` keep `ui/button` until their own task (T16, T23, T24), and say so in one comment in the file.
+The shared objects are in `resources/js/components/table/`: `TableSurface`, `PaperPanel`, `TactileButton`, `PlayingCard`, `Piece`, `Die`, `Token` and `ScoreTrack`. The tokens are in `resources/css/app.css`. New table and game pages use them, and `TactileButton` for buttons. The platform pages for logging in and settings use `SheetField` from the same folder for fields, and settings also `SheetDialog` and `SheetChoice` for dialogs and choices. A page not yet redesigned keeps `ui/button` until its own task, and says so in one comment in the file.
 
 To see them on a page:
 
