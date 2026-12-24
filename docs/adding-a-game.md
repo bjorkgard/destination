@@ -21,7 +21,7 @@ how to change and release a game. The rules behind it are in `.ai/rules/game-mod
 11. Run `npm run dev` and open the front page, `/games/<slug>`.
 12. [See it in the lobby](#see-it-in-the-lobby).
 13. When you release it, go through the list [Before release](#before-release) and add the
-    [lid picture](#lid-picture).
+    [lid picture](#lid-picture) and the [landing page](#landing-page).
 
 For the table, cards, pieces and buttons on that page, see "Building with the table primitives" in `.ai/rules/design-quality.md` and the preview at `/dev/table`.
 
@@ -424,6 +424,21 @@ The front page has:
 - no guest cookie;
 - its line in `public/robots.txt`, `Allow: /games/<slug>$`. Add it only in the pull request that releases the game,
   never while it is beta, because the file is public. `tests/Feature/PublicPagesTest.php` lists the exact lines.
+
+<a id="landing-page"></a>
+
+## Landing page
+
+Every new game brings its own version of the start page, `/`: a table with the game's objects, some of which move when the
+visitor touches them. A visit shows one published game's version at random. Rule 7 in `.ai/rules/game-modules.md` says what
+it must have.
+
+- **Not while the game is beta.** The pictures are public, so they would announce the game. Add them in the pull request
+  that releases it.
+- **How the first one is made:** `resources/art/landing/` has the scene, the scripts and the sources, and
+  `resources/js/components/landing/` the page.
+- **Not built yet:** `/` has one fixed version today. The random choice
+  (T42 in `TODOS.md`) must be there before a second game is released.
 
 <a id="lid-picture"></a>
 

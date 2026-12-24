@@ -209,6 +209,15 @@ Design record: `docs/designs/game-room-platform.md`.
 - [ ] **T24 Settings pages redesign** [#25](https://github.com/bjorkgard/destination/issues/25)
       Blocked by: T16.
     - profile, security (password, 2FA, passkeys), appearance, inside the platform shell.
+- [ ] **T42 A landing page for each game, shown at random** [#84](https://github.com/bjorkgard/destination/issues/84)
+      Blocked by: T18. Before a second game is released.
+    - `/` has one version for each published game, and every page load shows one of them at random. Rule 7 in `.ai/rules/game-modules.md` says what a version must have. Destination Göteborg's (T17, T18) is the first.
+    - The server chooses, and the first screen in the HTML and the page itself show the same version. Only games that every visitor may see take part. With one such game the page is as today.
+    - What belongs to a scene comes from its game: the stills, the zones of `crops.json`, the pieces and the credits. The platform page names no game, and a game is added without changing it.
+    - The heading, the ways in, the list of games, the limits for bytes and speed, and the still for those who want no motion are the same for every version.
+    - A beta game has no public file and is never chosen.
+    - Decide: which picture a shared link to `/` shows, since a preview is fetched once and kept.
+    - Tests: only published games are chosen, each of them can be, the server and the page agree, and a beta game leaves no trace.
 
 ## Phase 4: Avatars
 
