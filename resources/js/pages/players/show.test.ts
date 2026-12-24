@@ -186,6 +186,12 @@ it('lists every game on the common view, each linked on the address in use', () 
     expect(page.title).toBe('Your profile');
 });
 
+it('shows the picture of the player beside the handle', () => {
+    expect(
+        markup({ player: { handle: 'anna', avatar: 'general/die' } }),
+    ).toMatch(/>A<span[^>]*\/die\.svg/);
+});
+
 it('shows a single game at once, without a menu, and what the game itself gives', () => {
     const html = markup({ ...oneGame, isOwner: true });
 

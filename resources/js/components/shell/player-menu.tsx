@@ -21,8 +21,7 @@ import type { PageLink } from './page-links';
 import { useShellRequests } from './use-shell-requests';
 import type { ShellRequests } from './use-shell-requests';
 
-/** Until the pictures are drawn (T26), the initial on card stock. */
-const AVATAR = 'size-8 bg-card-stock text-label text-key ring-1 ring-line';
+const AVATAR = 'size-8 text-label';
 
 /** The player's menu, or the guest's. A dropdown at every width, opened from the end of the bar. */
 export function PlayerMenu({
@@ -70,6 +69,7 @@ export function PlayerMenu({
                         <>
                             <PlayerAvatar
                                 handle={shownName(user)}
+                                avatar={user.avatar}
                                 className={AVATAR}
                             />
                             <span className="hidden max-w-48 truncate sm:inline">
@@ -108,7 +108,11 @@ function Row({
                 <DropdownMenuLabel
                     className={cn('flex items-center gap-3', row.className)}
                 >
-                    <PlayerAvatar handle={row.handle} className={AVATAR} />
+                    <PlayerAvatar
+                        handle={row.handle}
+                        avatar={row.avatar}
+                        className={AVATAR}
+                    />
                     <span className="min-w-0 truncate">{row.handle}</span>
                 </DropdownMenuLabel>
             );

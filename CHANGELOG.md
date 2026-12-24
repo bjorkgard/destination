@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.15.0] - 2026-12-24
+
+### Added
+
+- **Every avatar now has its picture.** All 14 are drawn as painted wooden pieces, from the meeple and the die to Eriksbergskranen. You see yours in the menu, on your profile and on a flight you share, and you see them all when you choose. Before this, the first letter of your handle stood in.
+
 ## [0.5.14.0] - 2026-12-24
 
 ### Added

@@ -51,7 +51,7 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 - See your games and your statistics in the lobby, and go back to a match you have not finished.
 - Watch the flight after a match. With an account, you can share it as a link.
 - Create an account to keep your results. Your profile stays private until you choose to show it. You can log in with a passkey and turn on two-factor authentication.
-- Pick an avatar for your account and change it in the settings. The avatars are not drawn yet, so the first letter of your handle stands in.
+- Pick one of 14 avatars for your account, such as a pawn, a crown or a herring gull, and change it in the settings.
 - Play in English or Swedish, on a computer or a phone.
 
 ### What is coming

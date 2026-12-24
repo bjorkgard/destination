@@ -2,6 +2,12 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.6.0] - 2026-12-24
+
+### Added
+
+- The herring gull and Eriksbergskranen have their pictures. You see them when you pick an avatar, in the menu, on profiles and on a shared flight. Before this the first letter of the handle stood in.
+
 ## [1.5.0] - 2026-12-24
 
 ### Added

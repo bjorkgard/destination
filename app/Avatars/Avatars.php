@@ -7,8 +7,8 @@ use App\Models\User;
 use Illuminate\Support\Facades\Lang;
 
 /**
- * The avatars a person may pick and see: the platform's own and those of the games they may see. Until they are drawn,
- * the first letter of the handle stands in.
+ * The avatars a person may pick and see: the platform's own and those of the games they may see. The page finds the
+ * picture of each by its key (avatar-art.ts). Without one, the first letter of the handle stands in.
  */
 class Avatars
 {

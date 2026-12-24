@@ -151,7 +151,18 @@ it('names the menu by the handle, and shows the initial on card stock without a 
 
     expect(markup).toContain('aria-label="Menu for Anna"');
     expect(markup).toMatch(
-        /<span aria-hidden="true" class="[^"]*\bsize-8\b[^"]*\bbg-card-stock\b[^"]*">A<\/span>/,
+        /<span aria-hidden="true" class="[^"]*\bbg-card-stock\b[^"]*\bsize-8\b[^"]*">A<\/span>/,
+    );
+});
+
+it('shows the picture of the player in the menu button', () => {
+    const markup = bar({
+        user: { ...anna, avatar: 'general/die' },
+        links: [],
+    });
+
+    expect(markup).toMatch(
+        /<button[^>]*aria-label="Menu for Anna"[^>]*><span[^>]*>A<span[^>]*\/die\.svg/,
     );
 });
 
