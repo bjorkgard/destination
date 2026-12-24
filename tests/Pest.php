@@ -1,7 +1,9 @@
 <?php
 
+use App\Games\DestinationGoteborg\DestinationGoteborg;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Games\DestinationGoteborg\PlaysGames;
+use Tests\Fixtures\Games\ConfigurableGame;
 use Tests\TestCase;
 
 /*
@@ -50,6 +52,15 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * Register a beta game with the avatar `configurable-game/token` beside Destination Göteborg.
+ */
+function registerBetaAvatar(): void
+{
+    app()->instance(ConfigurableGame::class, new ConfigurableGame(isBeta: true, avatars: ['configurable-game/token' => 'Token']));
+    config(['games.manifests' => [DestinationGoteborg::class, ConfigurableGame::class]]);
 }
 
 /*

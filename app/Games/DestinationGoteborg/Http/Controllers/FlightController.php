@@ -2,6 +2,7 @@
 
 namespace App\Games\DestinationGoteborg\Http\Controllers;
 
+use App\Avatars\Avatars;
 use App\Games\DestinationGoteborg\Actions\DrawFlightPreview;
 use App\Games\DestinationGoteborg\Actions\PlanFlight;
 use App\Games\DestinationGoteborg\Map\GameMap;
@@ -49,14 +50,14 @@ class FlightController extends Controller
     /**
      * Show a flight to anyone with the link: only the owner's handle, score and route, never the other players or the room.
      */
-    public function show(Request $request, SharedFlight $flight, PlanFlight $planFlight, GameMap $map): InertiaResponse
+    public function show(Request $request, SharedFlight $flight, PlanFlight $planFlight, GameMap $map, Avatars $avatars): InertiaResponse
     {
         $seat = $flight->seat;
         $player = User::query()->find($seat->user_id) ?? abort(404);
         $plan = $planFlight->handle($seat) ?? abort(404);
 
         return Inertia::render('destination-goteborg/pages/flights/show', [
-            'player' => ['handle' => $player->handle, 'avatar' => $player->avatar?->value],
+            'player' => ['handle' => $player->handle, 'avatar' => $avatars->shownTo($player->avatar, $request->user())],
             'token' => $flight->token,
             'isOwner' => $request->user()?->is($player) ?? false,
             'isPublic' => $player->profile_is_public,

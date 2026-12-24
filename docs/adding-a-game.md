@@ -12,7 +12,8 @@ how to change and release a game. The rules behind it are in `.ai/rules/game-mod
 3. Write the manifest, `app/Games/<Folder>/<Folder>.php`, with `isBeta()` true and version `1.0.0`.
 4. Write the match rules, `app/Games/<Folder>/<Folder>Rules.php`.
 5. Write `app/Games/<Folder>/CHANGELOG.md` with `## [1.0.0]` and notes.
-6. Add the Swedish description to `lang/sv/games.php`, by game key.
+6. Add the Swedish description to `lang/sv/games.php`, by game key, and the Swedish label of each [avatar](#avatars) to
+   `lang/sv/avatars.php`.
 7. Register the manifest in `config/games.php`.
 8. Write the routes file, the controller and the [front page](#front-page), `<slug>.show` at `/games/<slug>`. The
    quickstart's page is enough to route and sync.
@@ -468,9 +469,34 @@ the lid is plain, with the name. The lobby finds them by their names, so there i
 
 From `.ai/rules/avatars.md`:
 
-- A game contributes at most 2 avatars, declared in the manifest's `avatars()`.
-- Their keys are namespaced `<game-slug>/<name>` and permanent.
+- A game contributes at most 2 avatars, declared in the manifest's `avatars()`: the English label by key. None is fine.
+- Their keys are namespaced `<game-slug>/<name>`, in lowercase kebab-case, and permanent.
 - Their art lives in the game's module folder.
+
+```php
+public function avatars(): array
+{
+    return ['tic-tac-toe/red-cross' => 'Red cross'];
+}
+```
+
+The Swedish label goes in `lang/sv/avatars.php`, by the same key: `'tic-tac-toe/red-cross' => 'Rött kryss',`. It never goes
+in `lang/sv.json`, which every visitor gets. `tests/Feature/TranslationsTest.php` fails when a label is missing, left over
+or in the wrong file.
+
+`App\Avatars\Avatars` offers the avatars to everyone who may see the game, after the 12 general ones. A page that shows
+another player's avatar sends `shownTo($player->avatar, $request->user())`, never the stored key: the key names the game,
+so it would announce a beta game. When you retire an avatar, its players keep the key and are shown with their first letter.
+
+`games:sync` checks the avatars and writes nothing when one is wrong:
+
+| Code                 | Meaning                                                          | Fix                                           |
+| -------------------- | ---------------------------------------------------------------- | --------------------------------------------- |
+| `[avatars.max]`      | The manifest has more than 2 avatars.                            | Contribute at most 2.                         |
+| `[avatars.format]`   | A key is not `<own slug>/<name>` in kebab-case, or has no label. | Write `'<slug>/<name>' => '<English label>'`. |
+| `[avatars.empty]`    | A label is empty.                                                | Write the English label.                      |
+| `[avatars.encoding]` | A label is not valid UTF-8.                                      | Save the text as UTF-8.                       |
+| `[avatars.length]`   | A key is longer than 255 characters.                             | Shorten the key.                              |
 
 ## Match lifecycle
 

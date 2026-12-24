@@ -232,7 +232,7 @@ it('keeps the results of a guest who registers', function () {
 
     $this->post(route('register.store'), [
         'name' => 'Test User', 'email' => 'new@example.com', 'password' => 'password', 'password_confirmation' => 'password',
-        'handle' => 'Pär-1', 'avatar' => 'herring-gull',
+        'handle' => 'Pär-1', 'avatar' => 'general/meeple',
     ])->assertRedirect(route('attach-games.create'));
     $this->get(route('lobby'))->assertInertia(fn ($page) => $page->where('statistics', null));
     $this->post(route('attach-games.store'), ['games' => [$seat->game_id]])->assertSessionHasNoErrors();

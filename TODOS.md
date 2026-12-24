@@ -221,10 +221,10 @@ Design record: `docs/designs/game-room-platform.md`.
 
 ## Phase 4: Avatars
 
-- [ ] **T25 General avatar structure** [#26](https://github.com/bjorkgard/destination/issues/26)
+- [x] **T25 General avatar structure** [#26](https://github.com/bjorkgard/destination/issues/26)
       Blocked by: T07.
     - Avatar registry with namespaced keys (`general/<name>`, `<game-slug>/<name>`). The general set is defined in the platform. Games declare at most 2 avatars in their manifest (test enforces it).
-    - Migration: widen `users.avatar`; map today's 12 Göteborg avatars. The 2 kept for Destination Göteborg: `destination-goteborg/herring-gull` and `destination-goteborg/crane` (Eriksbergskranen). The other 10 map to null (the player's initial shows until they pick again).
+    - Migration: `users.avatar` already holds 255 characters, so it is not widened; map today's 12 Göteborg avatars. The 2 kept for Destination Göteborg: `destination-goteborg/herring-gull` and `destination-goteborg/crane` (Eriksbergskranen). The other 10 map to null (the player's initial shows until they pick again).
     - Choosers in choose-handle and settings list general avatars first, then game avatars visible to the user.
 - [ ] **T26 Avatar artwork** [#27](https://github.com/bjorkgard/destination/issues/27)
       Blocked by: T14, T25.

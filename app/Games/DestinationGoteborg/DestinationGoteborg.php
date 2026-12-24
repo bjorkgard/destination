@@ -35,7 +35,7 @@ class DestinationGoteborg implements GameManifest, ShowsProfileDetails
 
     public function version(): string
     {
-        return '1.4.0';
+        return '1.5.0';
     }
 
     public function isBeta(): bool
@@ -59,7 +59,10 @@ class DestinationGoteborg implements GameManifest, ShowsProfileDetails
 
     public function avatars(): array
     {
-        return [];
+        return [
+            'destination-goteborg/herring-gull' => 'Herring gull',
+            'destination-goteborg/crane' => 'Eriksbergskranen',
+        ];
     }
 
     /**

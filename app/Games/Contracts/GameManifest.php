@@ -41,9 +41,10 @@ interface GameManifest
     public function maxPlayers(): int;
 
     /**
-     * The avatars the game contributes, as namespaced keys like `<slug>/<name>`.
+     * The avatars the game contributes, at most 2: the English label by permanent key `<slug>/<name>`, in kebab-case. The
+     * Swedish label is in `lang/sv/avatars.php` under the same key, never in `lang/sv.json`, which every visitor gets.
      *
-     * @return list<string>
+     * @return array<string, string>
      */
     public function avatars(): array;
 

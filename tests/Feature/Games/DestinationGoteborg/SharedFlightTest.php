@@ -181,7 +181,7 @@ describe('the shared page', function () {
 
         $response = $this->get(route('destination-goteborg.flights.show', $flight->token))->assertOk()->assertInertia(fn ($page) => $page
             ->component('destination-goteborg/pages/flights/show')
-            ->where('player', ['handle' => 'Åsa', 'avatar' => $this->player->avatar?->value])
+            ->where('player', ['handle' => 'Åsa', 'avatar' => $this->player->avatar])
             ->where('score', 42)
             ->where('flight.length', 3)
             ->where('date', $seat->finished_at->translatedFormat('j F Y'))
@@ -191,6 +191,16 @@ describe('the shared page', function () {
 
         expect($response->getContent())->not->toContain('Opponent Olle')->not->toContain('FLYG')->not->toContain('Real Name')
             ->and($response->viewData('og'))->toBe(['title' => 'Åsa flew 3 cars through Göteborg', 'image' => url('/city/dusk-wide.webp'), 'width' => 1600, 'height' => 900]);
+    });
+
+    it('shows the avatar of a beta game only to those who may see the game', function () {
+        registerBetaAvatar();
+        $this->player->update(['avatar' => 'configurable-game/token']);
+        $address = route('destination-goteborg.flights.show', SharedFlight::query()->create(['game_seat_id' => finishedFlight($this->player)->id])->token);
+
+        $this->get($address)->assertOk()->assertDontSee('configurable-game')->assertInertia(fn ($page) => $page->where('player.avatar', null));
+        $this->actingAs(User::factory()->betaTester()->create())->get($address)
+            ->assertInertia(fn ($page) => $page->where('player.avatar', 'configurable-game/token'));
     });
 
     it('shows the picture of the route as its og:image, with its size', function () {

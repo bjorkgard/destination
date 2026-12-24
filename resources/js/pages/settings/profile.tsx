@@ -2,10 +2,15 @@ import { Form, Head, usePage } from '@inertiajs/react';
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import ProfileVisibilityController from '@/actions/App/Http/Controllers/Settings/ProfileVisibilityController';
+import AvatarController from '@/actions/App/Http/Controllers/Settings/AvatarController';
 import HandleController from '@/actions/App/Http/Controllers/Settings/HandleController';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
-import { HandleField, handleHelp } from '@/components/handle-fields';
+import {
+    AvatarPicker,
+    HandleField,
+    handleHelp,
+} from '@/components/handle-fields';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -19,6 +24,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { User } from '@/types';
+import type { AvatarOption } from '@/types/player';
 import { send } from '@/routes/verification';
 import { t } from '@/lib/i18n';
 
@@ -27,6 +33,7 @@ type Props = {
     status?: string;
     /** Null when the handle may change now. */
     handleChangeableOn: string | null;
+    avatars: AvatarOption[];
 };
 
 /** Settings need a login, so the user is always there; it is narrowed once, here. */
@@ -40,6 +47,7 @@ function ProfileSettings({
     mustVerifyEmail,
     status,
     handleChangeableOn,
+    avatars,
     user,
 }: Props & { user: User }) {
     const [email, setEmail] = useState(user.email);
@@ -226,6 +234,39 @@ function ProfileSettings({
                                     data-test="update-handle-button"
                                 >
                                     {t('Change handle')}
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+            </div>
+
+            <div className="space-y-6">
+                <Heading variant="small" title={t('Avatar')} />
+
+                <Form
+                    {...AvatarController.update.form()}
+                    options={{
+                        preserveScroll: true,
+                    }}
+                    className="space-y-6"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <AvatarPicker
+                                avatars={avatars}
+                                handle={user.handle ?? ''}
+                                defaultValue={user.avatar}
+                                error={errors.avatar}
+                                hideLegend
+                            />
+
+                            <div className="flex items-center gap-4">
+                                <Button
+                                    disabled={processing}
+                                    data-test="update-avatar-button"
+                                >
+                                    {t('Save')}
                                 </Button>
                             </div>
                         </>

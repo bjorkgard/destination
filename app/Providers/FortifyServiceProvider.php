@@ -4,7 +4,7 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
-use App\Enums\Avatar;
+use App\Avatars\Avatars;
 use App\Http\Middleware\EnsureChallengeMatchesPassword;
 use App\Http\Responses\ClearHistoryAfterLogout;
 use App\Http\Responses\ContinueAfterLogin;
@@ -95,7 +95,7 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::registerView(fn () => Inertia::render('auth/register', [
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
-            'avatars' => Avatar::options(),
+            'avatars' => app(Avatars::class)->options(null),
         ]));
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));

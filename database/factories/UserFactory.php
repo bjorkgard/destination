@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Enums\Avatar;
+use App\Avatars\Avatars;
 use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -36,7 +36,7 @@ class UserFactory extends Factory
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
             'handle' => fake()->unique()->regexify('[a-z]{3,8}-[0-9]{2}'),
-            'avatar' => fake()->randomElement(Avatar::cases()),
+            'avatar' => fake()->randomElement(array_keys(Avatars::GENERAL)),
         ];
     }
 

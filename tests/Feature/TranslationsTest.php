@@ -1,5 +1,6 @@
 <?php
 
+use App\Avatars\Avatars;
 use App\Games\Contracts\GameManifest;
 use App\Games\GameRegistry;
 use Illuminate\Support\Facades\File;
@@ -73,6 +74,16 @@ function gameDescriptions(): array
 }
 
 /**
+ * The English label of every avatar of the registered games, beta games included, by avatar key.
+ *
+ * @return array<string, string>
+ */
+function gameAvatars(): array
+{
+    return collect(app(GameRegistry::class)->manifests())->flatMap(fn (GameManifest $manifest) => $manifest->avatars())->all();
+}
+
+/**
  * @return array<string, string>
  */
 function swedish(): array
@@ -108,6 +119,21 @@ it('has a Swedish text for the description of every game, and of no other', func
 it('keeps every game description out of lang/sv.json, which every visitor gets', function () {
     expect(array_values(array_intersect(gameDescriptions(), array_keys(swedish()))))->toBe([], 'A page must not ask for these with t(). Give the game its own sentence.')
         ->and(array_values(array_intersect(require lang_path('sv/games.php'), swedish())))->toBe([]);
+});
+
+it('has a Swedish label for every avatar, and of no other', function () {
+    $labels = require lang_path('sv/avatars.php');
+    $avatars = Avatars::GENERAL + gameAvatars();
+
+    expect(array_keys(array_diff_key($avatars, array_filter($labels))))->toBe([], 'These avatars have no label in lang/sv/avatars.php.')
+        ->and(array_keys(array_diff_key($labels, $avatars)))->toBe([], 'No avatar has these keys of lang/sv/avatars.php.');
+});
+
+it('keeps the avatar labels of every game out of lang/sv.json, which every visitor gets', function () {
+    $labels = array_intersect_key(require lang_path('sv/avatars.php'), gameAvatars());
+
+    expect(array_values(array_intersect(gameAvatars(), array_keys(swedish()))))->toBe([], 'A page must not ask for these with t(). The server sends the labels of the avatars.')
+        ->and(array_values(array_intersect($labels, swedish())))->toBe([]);
 });
 
 it('keeps every placeholder and every form in Swedish', function () {

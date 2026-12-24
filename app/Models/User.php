@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\Avatar;
 use App\Enums\Role;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
@@ -35,7 +34,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $remember_token
  * @property string|null $handle As the player typed it. Setting it sets the key too. Null for an account from before handles.
  * @property string|null $handle_key The handle in lower case, which tells handles apart.
- * @property Avatar|null $avatar
+ * @property string|null $avatar A namespaced key. It can be retired or of a hidden game, so others get it through Avatars::shownTo().
  * @property bool $profile_is_public
  * @property CarbonImmutable|null $handle_changed_at When the handle was last changed. Null while it is the first one.
  * @property string|null $locale The language the player chose, "sv" or "en". Null until they choose.
@@ -116,7 +115,6 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'two_factor_confirmed_at' => 'datetime',
             'profile_is_public' => 'boolean',
             'handle_changed_at' => 'datetime',
-            'avatar' => Avatar::class,
             'role' => Role::class,
             'has_beta_access' => 'boolean',
         ];

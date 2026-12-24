@@ -26,7 +26,7 @@ class CreateNewUser implements CreatesNewUsers
             ...$this->profileRules(),
             'password' => $this->passwordRules(),
             'handle' => $this->handleRules(),
-            'avatar' => $this->avatarRules(),
+            'avatar' => $this->avatarRules(null),
         ], $this->handleMessages())->validate();
 
         try {
