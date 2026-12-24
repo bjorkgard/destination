@@ -104,13 +104,15 @@ it('draws only the still until the moving layer has loaded', () => {
     const html = markup();
 
     expect(html.match(/<img/g)).toHaveLength(1);
-    expect(html).toContain('</picture></div></div>');
     expect(html).not.toContain('/landing/layer/');
 });
 
-it('lets the pointer through the empty part of the column, and not through the words', () => {
-    expect(classes.column).toContain('pointer-events-none');
-    expect(classes.words).toContain('pointer-events-auto');
+// A selection may start beside the words, so the column must meet the pointer. The areas of the layer that answer are z-1.
+it('leaves the column to the pointer, and lays the words over what answers in the picture', () => {
+    expect(classes.column).not.toContain('pointer-events-none');
+    expect(classes.words.split(' ')).toEqual(
+        expect.arrayContaining(['relative', 'z-2']),
+    );
 });
 
 it('keeps the ways in when there is no picture', () => {

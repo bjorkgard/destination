@@ -5,6 +5,7 @@ import { SHELL_COLUMN } from '@/components/shell/platform-bar';
 import { TableSurface } from '@/components/table/table-surface';
 import { TactileButton } from '@/components/table/tactile-button';
 import { t } from '@/lib/i18n';
+import { onceLoadedAndIdle } from '@/lib/idle';
 import { cn } from '@/lib/utils';
 import { login, register } from '@/routes';
 import classes from './classes.json';
@@ -44,13 +45,7 @@ export function LandingHero({
             style={PLACES}
         >
             <Art picture={picture} hasZones={hasZones} />
-            {/* Its empty part lets the pointer through to the picture. */}
-            <div
-                className={cn(
-                    SHELL_COLUMN,
-                    'pointer-events-none relative pt-4 pb-6',
-                )}
-            >
+            <div className={cn(SHELL_COLUMN, 'relative pt-4 pb-6')}>
                 <Words {...visitor} />
             </div>
         </TableSurface>
@@ -124,7 +119,10 @@ function LayerWhenIdle({
     useEffect(() => {
         const image = still.current;
         let isActive = true;
-        let idle = 0;
+
+        if (image === null) {
+            return;
+        }
 
         const load = async () => {
             if (!layerAllowed(readLayerGates())) {
@@ -142,29 +140,15 @@ function LayerWhenIdle({
             }
         };
 
-        const whenIdle = () => {
-            // Safari has no requestIdleCallback.
-            idle =
-                typeof window.requestIdleCallback === 'function'
-                    ? window.requestIdleCallback(() => void load())
-                    : window.setTimeout(() => void load(), 1);
-        };
-
-        if (image?.complete && image.naturalWidth > 0) {
-            whenIdle();
-        } else {
-            image?.addEventListener('load', whenIdle, { once: true });
-        }
+        const cancelLoad = onceLoadedAndIdle(
+            image,
+            image.complete && image.naturalWidth > 0,
+            () => void load(),
+        );
 
         return () => {
             isActive = false;
-            image?.removeEventListener('load', whenIdle);
-
-            if (typeof window.cancelIdleCallback === 'function') {
-                window.cancelIdleCallback(idle);
-            }
-
-            window.clearTimeout(idle);
+            cancelLoad();
         };
     }, [still]);
 

@@ -24,6 +24,11 @@ export type LayerSize = {
     pieces: Record<string, Piece>;
 };
 
+// In pixels of the still that is 1280 wide. The other sizes take as much for the size of their objects.
+const CARD_RISE = 18;
+const LIGHT_REACH = 51;
+const LIGHT_RADII: Point = [430, 300];
+
 export const SIZES = layer.sizes as unknown as Record<string, LayerSize>;
 
 /** The size of the pieces that fit the still as it is drawn now, such as wide-1280. Null while none does, and for a WebP. */
@@ -76,7 +81,7 @@ function boundsOf(outline: Point[]) {
 }
 
 /** How large the objects are drawn, seen beside the still that is 1280 wide. */
-function shareOf(sizeName: string): number {
+function objectScaleOf(sizeName: string): number {
     const [own, first] = [sizeName, 'wide-1280'].map(
         (name) => boundsOf(SIZES[name].pieces['tram-card'].outline!).width,
     );
@@ -86,7 +91,7 @@ function shareOf(sizeName: string): number {
 
 /** How far a card rises. */
 export function riseOf(sizeName: string): number {
-    return Math.round(18 * shareOf(sizeName));
+    return Math.round(CARD_RISE * objectScaleOf(sizeName));
 }
 
 /** Where a tram answers: over all of it, and at least 44 px on the screen at the scale. */
@@ -111,8 +116,9 @@ export function lightOf(sizeName: string) {
     } = SIZES[sizeName];
     const isWide = sizeName.startsWith('wide');
     const left = isWide ? crops.wide.text[2] * width : 0;
-    const share = shareOf(sizeName);
-    const reach = Math.round(51 * share);
+    const objectScale = objectScaleOf(sizeName);
+    const reach = Math.round(LIGHT_REACH * objectScale);
+    const [across, down] = LIGHT_RADII.map((radius) => radius * objectScale);
     const warm = 'rgb(255 226 178 /';
 
     return {
@@ -120,7 +126,7 @@ export function lightOf(sizeName: string) {
         edges: [0, 0, isWide ? 0 : (1 - crops.tall.text[1]) * height, left],
         mask: `linear-gradient(to ${isWide ? 'right' : 'top'}, transparent, #000 40%)`,
         reach,
-        background: `radial-gradient(ellipse ${430 * share}px ${300 * share}px at ${x - left + reach}px ${y}px, ${warm} 0.34), ${warm} 0.25) 30%, ${warm} 0.09) 65%, transparent)`,
+        background: `radial-gradient(ellipse ${across}px ${down}px at ${x - left + reach}px ${y}px, ${warm} 0.34), ${warm} 0.25) 30%, ${warm} 0.09) 65%, transparent)`,
     };
 }
 

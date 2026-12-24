@@ -258,13 +258,20 @@ def make(size, most, zone, renders, places, folder):
 
     raw = [read(scaled(name)) for name in ("table", *PIECES)]
     masks = {name: read_mask(scaled(f"{name}-mask"), (height, width)) for name in PIECES if not name.endswith("-shadow")}
-    areas = [grow(masks[name] > 0, RIM) if name in CARDS else reach(target, before, masks[name.removesuffix("-shadow")], name in masks)
-             for name, before, target in zip(PIECES, raw, raw[1:])]
+    areas = []
+    for name, before, target in zip(PIECES, raw, raw[1:]):
+        if name in CARDS:
+            areas.append(grow(masks[name] > 0, RIM))
+        else:
+            # What is left is a card's shadow, which lies still, or a tram.
+            is_tram = not name.endswith("-shadow")
+            areas.append(reach(target, before, masks[name.removesuffix("-shadow")], rolls=is_tram))
     settled = settle(raw, areas)
     for name, target, render in zip(PIECES, settled, raw):
         # Nothing but noise may be settled.
         off = np.abs(target - render)
-        assert off.mean() <= MAX_MEAN and np.percentile(off, 99.9) <= MAX_HIGH, f"{title}: what {name} changes is not all in its piece"
+        if off.mean() > MAX_MEAN or np.percentile(off, 99.9) > MAX_HIGH:
+            sys.exit(f"STOP: {title}: what {name} changes is not all in its piece. Nothing was written.")
 
     def save(picture, name):
         Image.fromarray(picture.astype(np.uint8)).save(folder / name)
@@ -288,7 +295,8 @@ def make(size, most, zone, renders, places, folder):
         parts = areas_of(mask, target, before)
         changed = np.logical_or.reduce(list(parts.values()))
         # The measure must see a layer that is wrong: this piece left out.
-        assert np.percentile(np.abs(plain - target)[changed], 99.9) > MAX_HIGH, name
+        if np.percentile(np.abs(plain - target)[changed], 99.9) <= MAX_HIGH:
+            sys.exit(f"STOP: {title}: the measure does not see that {name} is left out. Nothing was written.")
         plain, coded = over(piece, place, plain), over(decoded(file, "RGBA"), place, coded)
         faults += compare(name, target, plain, coded, decoded(folder / "target.avif"), parts)
         pieces[name] = place | places["objects"].get(name, {})
@@ -310,7 +318,7 @@ def make(size, most, zone, renders, places, folder):
     return {"size": [width, height], "pool": places["pool"], "pieces": pieces}, [f"{title}: {fault}" for fault in faults]
 
 
-def write_places(sizes):
+def write_layer(sizes):
     """The version is made as in encode.py. A point stays on one line, as the repository formats it."""
     version = sha256(b"".join(file.read_bytes() for file in sorted(OUTPUT.glob("*.avif")))).hexdigest()[:8]
     text = json.dumps({"version": version, "sizes": sizes}, indent=4)
@@ -342,7 +350,7 @@ def main():
         for size, layer in sizes.items():
             for name in layer["pieces"]:
                 move(Path(temporary) / f"{size}-{name}.avif", OUTPUT / f"{size}-{name}.avif")
-    write_places(sizes)
+    write_layer(sizes)
 
 
 if __name__ == "__main__":

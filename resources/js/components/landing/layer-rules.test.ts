@@ -128,6 +128,17 @@ describe('the light', () => {
         expect(below).toBeCloseTo(0.43 * 1280);
     });
 
+    it.each([
+        ['wide-1280', 'right'],
+        ['wide-2560', 'right'],
+        ['tall-720', 'top'],
+        ['tall-1080', 'top'],
+    ])('is clear where it meets the text zone: %s', (sizeName, away) => {
+        expect(lightOf(sizeName).mask).toMatch(
+            new RegExp(`^linear-gradient\\(to ${away}, transparent, #000 `),
+        );
+    });
+
     it('leans at most 4% of the wide picture', () => {
         expect(lightOf('wide-1280').reach).toBe(51);
         expect(lightOf('wide-2560').reach).toBe(102);

@@ -128,7 +128,13 @@ export function MovingLayer({
 
     return (
         laid !== null &&
-        !isGone && <Pieces {...laid} onSlow={() => setIsGone(true)} />
+        !isGone && (
+            <Pieces
+                sizeName={laid.sizeName}
+                scale={laid.scale}
+                onSlow={() => setIsGone(true)}
+            />
+        )
     );
 }
 
@@ -157,7 +163,11 @@ function decodedFiles(sizeName: string): Promise<HTMLImageElement[]> {
     );
 }
 
-/** Drawn in pixels of the files and scaled as one, so that no piece is rounded differently from the others. */
+/**
+ * Drawn in pixels of the files and scaled as one, so that no piece is rounded differently from the others. The pieces let
+ * the pointer through, so that it meets the whole still. What answers lies in a box of its own over the column of the
+ * words (z-1) and under the words (z-2 in classes.json). Paper gets the still, which fits its width.
+ */
 function Pieces({
     sizeName,
     scale,
@@ -178,82 +188,90 @@ function Pieces({
     const move = (name: string, isMoved: boolean) =>
         setMoved((others) => ({ ...others, [name]: isMoved }));
 
+    const boxClass =
+        'pointer-events-none absolute top-0 left-0 origin-top-left *:absolute print:hidden';
+    const boxStyle = { width, height, transform: `scale(${scale.join(', ')})` };
+
     return (
-        <div
-            ref={box}
-            className="absolute top-0 left-0 isolate origin-top-left select-none *:absolute"
-            style={{ width, height, transform: `scale(${scale.join(', ')})` }}
-        >
-            {Object.entries(pieces).map(
-                ([name, { outline, roll, ...piece }]) => (
-                    <img
-                        key={name}
-                        alt=""
-                        src={fileAddress(sizeName, name)}
-                        decoding="sync"
-                        draggable={false}
-                        width={piece.width}
-                        height={piece.height}
-                        className={cn(
-                            'max-w-none',
-                            // The easing of CSS, which starts softer than the one of Tailwind.
-                            outline && 'transition-transform ease-[ease-out]',
-                            outline &&
-                                (roll
-                                    ? 'duration-(--time-move)'
-                                    : 'duration-(--time-lift)'),
-                        )}
-                        style={{
-                            left: piece.left,
-                            top: piece.top,
-                            transform: !moved[name]
-                                ? undefined
-                                : roll
-                                  ? `translate(${roll[0]}px, ${roll[1]}px)`
-                                  : `translateY(${-riseOf(sizeName)}px)`,
-                        }}
-                    />
-                ),
-            )}
+        <>
             <div
-                className="pointer-events-none overflow-hidden mix-blend-soft-light"
-                style={{
-                    inset: edges.map((edge) => `${edge}px`).join(' '),
-                    maskImage: mask,
-                }}
+                ref={box}
+                className={cn(boxClass, 'isolate select-none')}
+                style={boxStyle}
             >
-                <div
-                    ref={light}
-                    className="absolute inset-y-0 opacity-0 transition-[transform,opacity] duration-(--time-light) ease-[ease-out]"
-                    style={{ left: -reach, right: -reach, background }}
-                />
-            </div>
-            {/* What answers is the object at rest, which stays while the piece moves, so that nothing flickers. */}
-            {Object.entries(pieces).map(
-                ([name, { outline, roll }]) =>
-                    outline &&
-                    (roll ? (
-                        <div
+                {Object.entries(pieces).map(
+                    ([name, { outline, roll, ...piece }]) => (
+                        <img
                             key={name}
-                            className="cursor-pointer touch-manipulation [-webkit-tap-highlight-color:transparent]"
-                            style={tramArea(outline, scale)}
-                            onClick={() => move(name, !moved[name])}
-                        />
-                    ) : (
-                        <div
-                            key={name}
-                            className="inset-0"
+                            alt=""
+                            src={fileAddress(sizeName, name)}
+                            decoding="sync"
+                            width={piece.width}
+                            height={piece.height}
+                            className={cn(
+                                'max-w-none',
+                                // The easing of CSS, which starts softer than the one of Tailwind.
+                                outline && [
+                                    'transition-transform ease-[ease-out]',
+                                    roll
+                                        ? 'duration-(--time-move)'
+                                        : 'duration-(--time-lift)',
+                                ],
+                            )}
                             style={{
-                                clipPath: `polygon(${outline.map(([x, y]) => `${x}px ${y}px`).join(', ')})`,
+                                left: piece.left,
+                                top: piece.top,
+                                transform: !moved[name]
+                                    ? undefined
+                                    : roll
+                                      ? `translate(${roll[0]}px, ${roll[1]}px)`
+                                      : `translateY(${-riseOf(sizeName)}px)`,
                             }}
-                            onPointerEnter={({ pointerType }) =>
-                                move(name, pointerType !== 'touch')
-                            }
-                            onPointerLeave={() => move(name, false)}
                         />
-                    )),
-            )}
-        </div>
+                    ),
+                )}
+                <div
+                    className="overflow-hidden mix-blend-soft-light"
+                    style={{
+                        inset: edges.map((edge) => `${edge}px`).join(' '),
+                        maskImage: mask,
+                    }}
+                >
+                    <div
+                        ref={light}
+                        className="absolute inset-y-0 opacity-0 transition-[transform,opacity] duration-(--time-light) ease-[ease-out]"
+                        style={{ left: -reach, right: -reach, background }}
+                    />
+                </div>
+            </div>
+            <div className={cn(boxClass, 'z-1')} style={boxStyle}>
+                {/* What answers is the object at rest, which stays while the piece moves, so that nothing flickers. */}
+                {Object.entries(pieces).map(
+                    ([name, { outline, roll }]) =>
+                        outline &&
+                        (roll ? (
+                            <div
+                                key={name}
+                                className="pointer-events-auto cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent]"
+                                style={tramArea(outline, scale)}
+                                onClick={() => move(name, !moved[name])}
+                            />
+                        ) : (
+                            <div
+                                key={name}
+                                className="pointer-events-auto inset-0"
+                                style={{
+                                    clipPath: `polygon(${outline.map(([x, y]) => `${x}px ${y}px`).join(', ')})`,
+                                }}
+                                onPointerEnter={({ pointerType }) =>
+                                    move(name, pointerType !== 'touch')
+                                }
+                                onPointerLeave={() => move(name, false)}
+                            />
+                        )),
+                )}
+            </div>
+        </>
     );
 }
 
