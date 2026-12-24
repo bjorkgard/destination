@@ -25,6 +25,12 @@ Game Room hosts many board games. Adding a game must be a self-contained, repeat
 4. **Beta is enforced on the server.** A beta game is visible and playable only to signed-in users with beta access. Every route, query, broadcast channel, room join code and share link of a beta game checks this through the board-game policy and answers 404 to everyone else. Hiding it in the UI is not enough. Each game's tests cover a guest and a signed-in user without beta access. A game never writes a public file while it is beta, and a released game does not go back to beta. The only exceptions to the 404 are the accepted limits listed under "Beta access" in `docs/adding-a-game.md`, such as 405 for a wrong method. None gives access.
 5. **Games are stored by key.** A played match (`games` table) stores the `board_game_key` it belongs to. Stats are computed per game key. A game key never changes once synced. A rename needs its own migration of matches, stats and avatar references. A game slug never changes once synced.
 6. Follow `docs/adding-a-game.md` when adding or changing a game. Update that guide when the process changes.
+7. **Every new game brings its own landing page.** The start page `/` has one version for each published game, and a visit shows one of them at random.
+    - It has the same feel as the first one, Destination Göteborg's: a photoreal table in the evening under one lamp, with the game's own objects on it, never a general deck of cards. Some of them answer the visitor by touch or pointer, and the light leans. `docs/design/design-language.md` (sections 2 to 11 and 14) and T18 in `TODOS.md` hold the look, the movements and the limits.
+    - Only the scene differs. The heading, the ways in, the list of games, the accessibility and the speed limits are the same in every version, and each one is whole as a still picture.
+    - It is made before the game is released and goes public in the pull request that releases it. A beta game's version is never shown and none of its files are public, since they would announce the game.
+    - The server chooses, because the first screen is in the HTML, and only among games that every visitor may see.
+    - Today `/` has one fixed version. The random choice (T42 in `TODOS.md`) must be built before a second game is released.
 
 ## Match rules
 
