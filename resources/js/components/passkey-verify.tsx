@@ -2,10 +2,8 @@ import type { UrlMethodPair } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import { usePasskeyVerify } from '@laravel/passkeys/react';
 import { KeyRound } from 'lucide-react';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { Spinner } from '@/components/ui/spinner';
+import { SheetError } from '@/components/table/sheet-field';
+import { TactileButton } from '@/components/table/tactile-button';
 import { t } from '@/lib/i18n';
 import { profile } from '@/routes';
 
@@ -15,14 +13,12 @@ type Props = {
         submit: UrlMethodPair;
     };
     label?: string;
-    loadingLabel?: string;
     separator?: string;
 };
 
 export default function PasskeyVerify({
     routes,
     label,
-    loadingLabel,
     separator,
 }: Props = {}) {
     const { verify, isLoading, error, isSupported } = usePasskeyVerify({
@@ -43,33 +39,24 @@ export default function PasskeyVerify({
 
     return (
         <>
-            <div className="grid gap-2">
-                <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full"
+            <div className="flex flex-col gap-2">
+                <TactileButton
+                    variant="white"
+                    isBusy={isLoading}
                     onClick={verify}
-                    disabled={isLoading}
+                    className="px-2"
                 >
-                    {isLoading ? <Spinner /> : <KeyRound className="h-4 w-4" />}
-                    {isLoading
-                        ? (loadingLabel ?? t('Authenticating...'))
-                        : (label ?? t('Sign in with a passkey'))}
-                </Button>
-                {error && (
-                    <InputError message={error} className="text-center" />
-                )}
+                    {/* With large text the icon takes a line of its own, so that a long word still fits. */}
+                    <span className="flex flex-wrap items-center justify-center gap-x-2">
+                        <KeyRound aria-hidden="true" className="size-4" />
+                        <span>{label ?? t('Sign in with a passkey')}</span>
+                    </span>
+                </TactileButton>
+                {error && <SheetError role="alert">{error}</SheetError>}
             </div>
 
-            <div className="relative my-6">
-                <div className="absolute inset-0 flex items-center">
-                    <Separator className="w-full" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
-                        {separator ?? t('Or continue with email')}
-                    </span>
-                </div>
+            <div className="flex items-center gap-3 text-small text-ink-soft before:h-px before:grow before:bg-line after:h-px after:grow after:bg-line">
+                {separator ?? t('Or continue with email')}
             </div>
         </>
     );

@@ -1,65 +1,63 @@
-// Components
-import { Form, Head } from '@inertiajs/react';
-import InputError from '@/components/input-error';
+import { Head } from '@inertiajs/react';
+import { AuthForm, FormFailure } from '@/components/auth/auth-form';
+import { FormStatus } from '@/components/auth/form-status';
+import { SheetField } from '@/components/table/sheet-field';
+import { TactileButton } from '@/components/table/tactile-button';
 import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
+import { t } from '@/lib/i18n';
 import { login } from '@/routes';
 import { email } from '@/routes/password';
-import { t } from '@/lib/i18n';
 
 export default function ForgotPassword({ status }: { status?: string }) {
     return (
         <>
             <Head title={t('Forgot password')} />
 
-            {status && (
-                <div className="mb-4 text-center text-sm font-medium text-success">
-                    {status}
-                </div>
-            )}
+            <FormStatus>{status}</FormStatus>
 
-            <div className="space-y-6">
-                <Form {...email.form()}>
-                    {({ processing, errors }) => (
-                        <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">
-                                    {t('Email address')}
-                                </Label>
+            <AuthForm {...email.form()} className="flex flex-col gap-6">
+                {({ processing, errors, failure }) => (
+                    <>
+                        <SheetField
+                            id="email"
+                            label={t('Email address')}
+                            error={errors.email}
+                        >
+                            {(control) => (
                                 <Input
-                                    id="email"
+                                    {...control}
                                     type="email"
                                     name="email"
                                     autoComplete="off"
                                     autoFocus
                                     placeholder="email@example.com"
                                 />
+                            )}
+                        </SheetField>
 
-                                <InputError message={errors.email} />
-                            </div>
+                        <FormFailure kind={failure} />
 
-                            <div className="my-6 flex items-center justify-start">
-                                <Button
-                                    className="w-full"
-                                    disabled={processing}
-                                    data-test="email-password-reset-link-button"
-                                >
-                                    {processing && <Spinner />}
-                                    {t('Email password reset link')}
-                                </Button>
-                            </div>
-                        </>
-                    )}
-                </Form>
+                        <TactileButton
+                            type="submit"
+                            isBusy={processing}
+                            data-test="email-password-reset-link-button"
+                        >
+                            {t('Email password reset link')}
+                        </TactileButton>
+                    </>
+                )}
+            </AuthForm>
 
-                <div className="space-x-1 text-center text-sm text-muted-foreground">
-                    <span>{t('Or, return to')}</span>
-                    <TextLink href={login()}>{t('log in')}</TextLink>
-                </div>
-            </div>
+            <p className="text-body text-ink-soft">
+                {t('Or, return to')}{' '}
+                <TextLink
+                    href={login()}
+                    className="inline-flex min-h-11 items-center"
+                >
+                    {t('log in')}
+                </TextLink>
+            </p>
         </>
     );
 }

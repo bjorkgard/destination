@@ -69,10 +69,11 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             // The page's own appearance, which goes before the player's choice. By route name, because the page is not
-            // chosen yet when this is built. Pages that ask a visitor to log in follow a player who chose Light.
+            // chosen yet when this is built. Pages that ask a visitor to log in, or for the shared password, follow a
+            // player who chose Light.
             'pageAppearance' => fn (): ?string => match (true) {
                 $request->routeIs('home') => 'dark',
-                $request->routeIs('login', 'register', 'password.request', 'password.reset', 'password.confirm', 'two-factor.login') => 'dark-unless-light',
+                $request->routeIs('login', 'register', 'password.request', 'password.reset', 'password.confirm', 'two-factor.login', 'site-password.show') => 'dark-unless-light',
                 default => null,
             },
             'locale' => app()->getLocale(),

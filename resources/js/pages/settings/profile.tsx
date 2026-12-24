@@ -210,7 +210,6 @@ function ProfileSettings({
                     {({ processing, errors }) => (
                         <>
                             <HandleField
-                                className="mt-1 block w-full"
                                 defaultValue={user.handle ?? ''}
                                 required
                                 disabled={handleChangeableOn !== null}

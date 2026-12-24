@@ -16,18 +16,18 @@ export default function PasswordInput({
         <div className="relative">
             <Input
                 type={showPassword ? 'text' : 'password'}
-                className={cn('pr-10', className)}
+                // Last, so that the text never runs under the button.
+                className={cn(className, 'pr-12')}
                 ref={ref}
                 {...props}
             />
             <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute inset-y-0 right-0 flex items-center rounded-r-md px-3 text-muted-foreground hover:text-foreground focus-visible:focus-table focus-visible:ring-ring"
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:focus-table focus-visible:ring-ring"
                 aria-label={
                     showPassword ? t('Hide password') : t('Show password')
                 }
-                tabIndex={-1}
             >
                 {showPassword ? (
                     <EyeOff className="size-4" />

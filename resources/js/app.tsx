@@ -63,7 +63,7 @@ void createInertiaApp({
             case name.startsWith('dev/'):
                 return null;
             case name.startsWith('auth/'):
-                return AuthLayout;
+                return [AppLayout, AuthLayout];
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
             default:

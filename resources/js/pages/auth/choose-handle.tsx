@@ -1,13 +1,13 @@
-import { Form, Head, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import HandleController from '@/actions/App/Http/Controllers/Settings/HandleController';
+import { AuthForm, FormFailure } from '@/components/auth/auth-form';
 import { AvatarPicker, HandleField } from '@/components/handle-fields';
+import { TactileButton } from '@/components/table/tactile-button';
 import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { t } from '@/lib/i18n';
 import { logout } from '@/routes';
 import type { AvatarOption } from '@/types/player';
-import { t } from '@/lib/i18n';
 
 /** For an account from before handles, before it plays or opens settings. */
 export default function ChooseHandle({ avatars }: { avatars: AvatarOption[] }) {
@@ -16,12 +16,12 @@ export default function ChooseHandle({ avatars }: { avatars: AvatarOption[] }) {
     return (
         <>
             <Head title={t('Choose your handle')} />
-            <Form
+
+            <AuthForm
                 {...HandleController.store.form()}
-                disableWhileProcessing
                 className="flex flex-col gap-6"
             >
-                {({ processing, errors }) => (
+                {({ processing, errors, failure }) => (
                     <>
                         <HandleField
                             required
@@ -30,25 +30,29 @@ export default function ChooseHandle({ avatars }: { avatars: AvatarOption[] }) {
                             onChange={(event) => setHandle(event.target.value)}
                             error={errors.handle}
                         />
+
                         <AvatarPicker
                             avatars={avatars}
                             handle={handle}
                             error={errors.avatar}
                         />
-                        <Button type="submit" className="w-full">
-                            {processing && <Spinner />}
+
+                        <FormFailure kind={failure} />
+
+                        <TactileButton type="submit" isBusy={processing}>
                             {t('Save and continue')}
-                        </Button>
-                        <TextLink
-                            href={logout()}
-                            onStart={() => router.clearHistory()}
-                            className="mx-auto block text-sm"
-                        >
-                            {t('Log out')}
-                        </TextLink>
+                        </TactileButton>
                     </>
                 )}
-            </Form>
+            </AuthForm>
+
+            <TextLink
+                href={logout()}
+                onStart={() => router.clearHistory()}
+                className="inline-flex min-h-11 items-center self-start text-body"
+            >
+                {t('Log out')}
+            </TextLink>
         </>
     );
 }

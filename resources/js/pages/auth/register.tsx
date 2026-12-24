@@ -1,23 +1,25 @@
-import { Form, Head } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { useState } from 'react';
+import { AuthForm, FormFailure } from '@/components/auth/auth-form';
 import { AvatarPicker, HandleField } from '@/components/handle-fields';
-import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import { SheetField } from '@/components/table/sheet-field';
+import { TactileButton } from '@/components/table/tactile-button';
 import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
+import { t } from '@/lib/i18n';
 import { login } from '@/routes';
 import { privacy, terms } from '@/routes/legal';
 import { store } from '@/routes/register';
 import type { AvatarOption } from '@/types/player';
-import { t } from '@/lib/i18n';
 
 type Props = {
     passwordRules: string;
     avatars: AvatarOption[];
 };
+
+/** Padding on inline text gives a finger 44 px and leaves the lines and the spaces as they are. */
+const inlineLink = '-mx-1 px-1 py-3.5';
 
 export default function Register({ passwordRules, avatars }: Props) {
     const [handle, setHandle] = useState('');
@@ -25,133 +27,126 @@ export default function Register({ passwordRules, avatars }: Props) {
     return (
         <>
             <Head title={t('Register')} />
-            <Form
+
+            <AuthForm
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
-                disableWhileProcessing
                 className="flex flex-col gap-6"
             >
-                {({ processing, errors }) => (
+                {({ processing, errors, failure }) => (
                     <>
-                        <div className="grid gap-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">{t('Name')}</Label>
+                        <SheetField
+                            id="name"
+                            label={t('Name')}
+                            error={errors.name}
+                        >
+                            {(control) => (
                                 <Input
-                                    id="name"
+                                    {...control}
                                     type="text"
                                     required
                                     autoFocus
-                                    tabIndex={1}
                                     autoComplete="name"
                                     name="name"
                                     placeholder={t('Full name')}
                                 />
-                                <InputError
-                                    message={errors.name}
-                                    className="mt-2"
-                                />
-                            </div>
+                            )}
+                        </SheetField>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">
-                                    {t('Email address')}
-                                </Label>
+                        <SheetField
+                            id="email"
+                            label={t('Email address')}
+                            error={errors.email}
+                        >
+                            {(control) => (
                                 <Input
-                                    id="email"
+                                    {...control}
                                     type="email"
                                     required
-                                    tabIndex={2}
                                     autoComplete="email"
                                     name="email"
                                     placeholder="email@example.com"
                                 />
-                                <InputError message={errors.email} />
-                            </div>
+                            )}
+                        </SheetField>
 
-                            <HandleField
-                                required
-                                tabIndex={3}
-                                value={handle}
-                                onChange={(event) =>
-                                    setHandle(event.target.value)
-                                }
-                                error={errors.handle}
-                            />
+                        <HandleField
+                            required
+                            value={handle}
+                            onChange={(event) => setHandle(event.target.value)}
+                            error={errors.handle}
+                        />
 
-                            <AvatarPicker
-                                avatars={avatars}
-                                handle={handle}
-                                error={errors.avatar}
-                                tabIndex={4}
-                            />
+                        <AvatarPicker
+                            avatars={avatars}
+                            handle={handle}
+                            error={errors.avatar}
+                        />
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="password">
-                                    {t('Password')}
-                                </Label>
+                        <SheetField
+                            id="password"
+                            label={t('Password')}
+                            error={errors.password}
+                        >
+                            {(control) => (
                                 <PasswordInput
-                                    id="password"
+                                    {...control}
                                     required
-                                    tabIndex={5}
                                     autoComplete="new-password"
                                     name="password"
-                                    placeholder={t('Password')}
                                     passwordrules={passwordRules}
                                 />
-                                <InputError message={errors.password} />
-                            </div>
+                            )}
+                        </SheetField>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="password_confirmation">
-                                    {t('Confirm password')}
-                                </Label>
+                        <SheetField
+                            id="password_confirmation"
+                            label={t('Confirm password')}
+                            error={errors.password_confirmation}
+                        >
+                            {(control) => (
                                 <PasswordInput
-                                    id="password_confirmation"
+                                    {...control}
                                     required
-                                    tabIndex={6}
                                     autoComplete="new-password"
                                     name="password_confirmation"
-                                    placeholder={t('Confirm password')}
                                     passwordrules={passwordRules}
                                 />
-                                <InputError
-                                    message={errors.password_confirmation}
-                                />
-                            </div>
+                            )}
+                        </SheetField>
 
-                            <Button
-                                type="submit"
-                                className="mt-2 w-full"
-                                tabIndex={7}
-                                data-test="register-user-button"
-                            >
-                                {processing && <Spinner />}
-                                {t('Create account')}
-                            </Button>
+                        <FormFailure kind={failure} />
 
-                            <p className="text-center text-sm text-muted-foreground">
-                                {t(
-                                    'By creating an account, you accept the terms and the privacy notice.',
-                                )}{' '}
-                                <TextLink href={terms()} tabIndex={8}>
-                                    {t('Terms')}
-                                </TextLink>
-                                {' · '}
-                                <TextLink href={privacy()} tabIndex={9}>
-                                    {t('Privacy notice')}
-                                </TextLink>
-                            </p>
-                        </div>
+                        <TactileButton
+                            type="submit"
+                            isBusy={processing}
+                            data-test="register-user-button"
+                        >
+                            {t('Create account')}
+                        </TactileButton>
 
-                        <div className="text-center text-sm text-muted-foreground">
+                        <p className="text-small text-ink-soft">
+                            {t(
+                                'By creating an account, you accept the terms and the privacy notice.',
+                            )}{' '}
+                            <TextLink href={terms()} className={inlineLink}>
+                                {t('Terms')}
+                            </TextLink>
+                            {' · '}
+                            <TextLink href={privacy()} className={inlineLink}>
+                                {t('Privacy notice')}
+                            </TextLink>
+                        </p>
+
+                        <p className="text-body text-ink-soft">
                             {t('Already have an account?')}{' '}
-                            <TextLink href={login()} tabIndex={10}>
+                            <TextLink href={login()} className={inlineLink}>
                                 {t('Log in')}
                             </TextLink>
-                        </div>
+                        </p>
                     </>
                 )}
-            </Form>
+            </AuthForm>
         </>
     );
 }
