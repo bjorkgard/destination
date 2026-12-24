@@ -155,6 +155,30 @@ class GameRegistry
     }
 
     /**
+     * Get the avatars of every game that the user, or a guest, may see: the English label by avatar key. A game whose
+     * avatars cannot be read is logged and skipped.
+     *
+     * @return array<string, string>
+     */
+    public function avatars(?User $user): array
+    {
+        $visibleKeys = $this->visibleKeys($user);
+        $avatars = [];
+
+        foreach ($this->readableManifests() as $manifest) {
+            try {
+                if (in_array($manifest->key(), $visibleKeys, true)) {
+                    $avatars += $manifest->avatars();
+                }
+            } catch (Throwable $exception) {
+                self::warn($manifest::class, 'manifest.error', $exception::class.' while reading the key or the avatars', 'make every manifest method return its value', $exception);
+            }
+        }
+
+        return $avatars;
+    }
+
+    /**
      * Get the manifest of the game with the key. A manifest that cannot be built or keyed is logged and skipped, so one
      * broken game never hides another.
      *

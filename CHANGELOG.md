@@ -2,6 +2,17 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.14.0] - 2026-12-24
+
+### Added
+
+- **Change your avatar in settings.** Until now you chose one when you signed up and could not change it.
+- **Twelve new avatars that fit any board game,** such as a meeple, a die and a crown. They are shown as the first letter of your handle until they are drawn.
+
+### Changed
+
+- **Each game adds at most two avatars of its own.** Destination Göteborg keeps the herring gull and Eriksbergskranen. If you had one of the other ten, pick a new avatar in settings.
+
 ## [0.5.13.1] - 2026-12-24
 
 ### Fixed

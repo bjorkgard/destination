@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Actions\Players\ChangeHandle;
-use App\Enums\Avatar;
+use App\Avatars\Avatars;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\HandleStoreRequest;
 use App\Http\Requests\Settings\HandleUpdateRequest;
@@ -19,13 +19,13 @@ class HandleController extends Controller
     /**
      * Show the page where an account from before handles chooses one.
      */
-    public function create(Request $request): Response|RedirectResponse
+    public function create(Request $request, Avatars $avatars): Response|RedirectResponse
     {
         if ($request->user()->handle !== null) {
             return to_route('profile.edit');
         }
 
-        return Inertia::render('auth/choose-handle', ['avatars' => Avatar::options()]);
+        return Inertia::render('auth/choose-handle', ['avatars' => $avatars->options($request->user())]);
     }
 
     /**

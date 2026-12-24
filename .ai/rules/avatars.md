@@ -1,6 +1,6 @@
 # Avatars
 
-Globs: `app/Avatars/**`, `app/Enums/Avatar.php`, `resources/js/**/avatar*`, `public/avatars/**`, `app/Games/**`
+Globs: `app/Avatars/**`, `lang/sv/avatars.php`, `resources/js/**/avatar*`, `public/avatars/**`, `app/Games/**`
 
 ## Rules
 

@@ -18,7 +18,7 @@ class HandleStoreRequest extends FormRequest
     {
         return [
             'handle' => $this->handleRules(),
-            'avatar' => $this->avatarRules(),
+            'avatar' => $this->avatarRules($this->user()),
         ];
     }
 

@@ -71,16 +71,28 @@ export function AvatarPicker({
     handle,
     error,
     tabIndex,
+    defaultValue,
+    hideLegend = false,
 }: {
     avatars: AvatarOption[];
     handle: string;
     error: string | undefined;
     tabIndex?: number;
+    /** The current avatar. Nothing is selected when it is not among the avatars. */
+    defaultValue?: string | null;
+    /** For a page whose heading already says "Avatar". */
+    hideLegend?: boolean;
 }) {
     return (
         <fieldset className="grid gap-2">
-            <legend className="mb-2 text-sm font-medium">{t('Avatar')}</legend>
-            <div className="grid grid-cols-1 gap-2 min-[22rem]:grid-cols-2">
+            <legend
+                className={cn(
+                    hideLegend ? 'sr-only' : 'mb-2 text-sm font-medium',
+                )}
+            >
+                {t('Avatar')}
+            </legend>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13.5rem),1fr))] gap-2">
                 {avatars.map((avatar) => (
                     <label
                         key={avatar.value}
@@ -90,6 +102,7 @@ export function AvatarPicker({
                             type="radio"
                             name="avatar"
                             value={avatar.value}
+                            defaultChecked={avatar.value === defaultValue}
                             required
                             tabIndex={tabIndex}
                             className="size-4 shrink-0 accent-game-blue focus-visible:outline-none"

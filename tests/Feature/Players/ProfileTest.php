@@ -565,7 +565,7 @@ describe('pages and privacy', function () {
     test('the owner sees their own profile at /profile', function () {
         $this->actingAs($this->player)->get(route('profile'))->assertOk()->assertInertia(fn ($page) => $page
             ->component('players/show')
-            ->where('player', ['handle' => 'Åsa', 'avatar' => $this->player->avatar->value])
+            ->where('player', ['handle' => 'Åsa', 'avatar' => $this->player->avatar])
             ->where('isOwner', true)
             ->where('isPublic', false));
     });
@@ -607,6 +607,17 @@ describe('pages and privacy', function () {
         'the common view' => [[], 2, []],
         'one game' => [['game' => 'destination-goteborg'], 1, ['people', 'bots', 'claims', 'flight', 'map']],
     ]);
+
+    test('the avatar of a beta game is shown only to those who may see the game', function () {
+        registerBetaAvatar();
+        $this->player->forceFill(['profile_is_public' => true, 'avatar' => 'configurable-game/token'])->save();
+        $address = route('players.show', 'Åsa');
+
+        $this->get($address)->assertOk()->assertDontSee('configurable-game')->assertInertia(fn ($page) => $page->where('player.avatar', null));
+        $this->actingAs(User::factory()->create())->get($address)->assertInertia(fn ($page) => $page->where('player.avatar', null));
+        $this->actingAs(User::factory()->betaTester()->create())->get($address)
+            ->assertInertia(fn ($page) => $page->where('player.avatar', 'configurable-game/token'));
+    });
 
     test('a handle is found however it is written, with å ä ö percent-encoded', function () {
         $this->player->forceFill(['profile_is_public' => true])->save();

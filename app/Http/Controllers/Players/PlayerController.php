@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Players;
 
 use App\Actions\Players\SummarizeGames;
+use App\Avatars\Avatars;
 use App\Games\Contracts\ShowsProfileDetails;
 use App\Games\GameRegistry;
 use App\Http\Controllers\Controller;
@@ -22,22 +23,22 @@ class PlayerController extends Controller
     /**
      * Show the profile of the player who is logged in.
      */
-    public function own(Request $request, SummarizeGames $summarizeGames, GameRegistry $registry): Response
+    public function own(Request $request, SummarizeGames $summarizeGames, GameRegistry $registry, Avatars $avatars): Response
     {
-        return $this->profile($request, $request->user(), true, $summarizeGames, $registry);
+        return $this->profile($request, $request->user(), true, $summarizeGames, $registry, $avatars);
     }
 
     /**
      * Show a public profile, kept from search engines. A private one is not found, except by its owner.
      */
-    public function show(Request $request, string $handle, SummarizeGames $summarizeGames, GameRegistry $registry): SymfonyResponse
+    public function show(Request $request, string $handle, SummarizeGames $summarizeGames, GameRegistry $registry, Avatars $avatars): SymfonyResponse
     {
         $player = User::query()->where('handle_key', Str::lower($handle))->first();
         $isOwner = $player !== null && $request->user()?->is($player);
 
         abort_unless($player !== null && ($player->profile_is_public || $isOwner), 404);
 
-        $response = $this->profile($request, $player, $isOwner, $summarizeGames, $registry)->withViewData(['noindex' => true])->toResponse($request);
+        $response = $this->profile($request, $player, $isOwner, $summarizeGames, $registry, $avatars)->withViewData(['noindex' => true])->toResponse($request);
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
 
         return $response;
@@ -46,12 +47,12 @@ class PlayerController extends Controller
     /**
      * Only what the public page may show: never the real name, the email, opponents or game IDs.
      */
-    private function profile(Request $request, User $player, bool $isOwner, SummarizeGames $summarizeGames, GameRegistry $registry): Response
+    private function profile(Request $request, User $player, bool $isOwner, SummarizeGames $summarizeGames, GameRegistry $registry, Avatars $avatars): Response
     {
         ['summary' => $summary, 'points' => $points, 'shown' => $shown] = $summarizeGames->handle($player, $request->user(), $request->query('game'));
 
         return Inertia::render('players/show', [
-            'player' => ['handle' => $player->handle, 'avatar' => $player->avatar?->value],
+            'player' => ['handle' => $player->handle, 'avatar' => $avatars->shownTo($player->avatar, $request->user())],
             'isOwner' => $isOwner,
             'isPublic' => $player->profile_is_public,
             'games' => $summary['games'],

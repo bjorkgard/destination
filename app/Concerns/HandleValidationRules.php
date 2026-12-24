@@ -2,14 +2,13 @@
 
 namespace App\Concerns;
 
-use App\Enums\Avatar;
+use App\Avatars\Avatars;
 use App\Models\ReleasedHandle;
 use App\Models\User;
 use Closure;
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Enum;
+use Illuminate\Validation\Rules\In;
 use Illuminate\Validation\ValidationException;
 
 trait HandleValidationRules
@@ -28,11 +27,13 @@ trait HandleValidationRules
     }
 
     /**
-     * @return array<int, Enum|ValidationRule|string>
+     * Get the validation rules for an avatar that the user, or a guest, may pick.
+     *
+     * @return array<int, In|string>
      */
-    protected function avatarRules(): array
+    protected function avatarRules(?User $user): array
     {
-        return ['required', Rule::enum(Avatar::class)];
+        return ['required', Rule::in(array_column(app(Avatars::class)->options($user), 'value'))];
     }
 
     /**
@@ -46,8 +47,18 @@ trait HandleValidationRules
             'handle.required' => $format,
             'handle.string' => $format,
             'handle.regex' => $format,
+            ...$this->avatarMessages(),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function avatarMessages(): array
+    {
+        return [
             'avatar.required' => __('Choose an avatar.'),
-            'avatar.'.Enum::class => __('Choose an avatar.'),
+            'avatar.in' => __('Choose an avatar.'),
         ];
     }
 

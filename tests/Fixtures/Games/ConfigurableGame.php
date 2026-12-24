@@ -10,6 +10,9 @@ use App\Games\Contracts\MatchRules;
  */
 class ConfigurableGame implements GameManifest
 {
+    /**
+     * @param  array<string, string>  $avatars
+     */
     public function __construct(
         public string $key = 'configurable-game',
         public string $slug = 'configurable-game',
@@ -20,6 +23,7 @@ class ConfigurableGame implements GameManifest
         public int $minPlayers = 2,
         public int $maxPlayers = 4,
         public ?string $routesFile = null,
+        public array $avatars = [],
     ) {}
 
     public function key(): string
@@ -64,7 +68,7 @@ class ConfigurableGame implements GameManifest
 
     public function avatars(): array
     {
-        return [];
+        return $this->avatars;
     }
 
     public function versionedPaths(): array

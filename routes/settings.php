@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\AvatarController;
 use App\Http\Controllers\Settings\HandleController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\ProfileVisibilityController;
@@ -19,6 +20,7 @@ Route::middleware(['auth', EnsureHasHandle::class])->group(function () {
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::patch('settings/handle', [HandleController::class, 'update'])->name('handle.update');
+    Route::patch('settings/avatar', [AvatarController::class, 'update'])->name('avatar.update');
 });
 
 Route::middleware(['auth', 'verified', EnsureHasHandle::class])->group(function () {

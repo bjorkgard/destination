@@ -32,6 +32,11 @@ class SyncGames extends Command
     /** The slug of the platform's own avatars, `general/<name>`. */
     private const string RESERVED_SLUG = 'general';
 
+    private const int MAX_AVATARS = 2;
+
+    /** The column length of users.avatar. */
+    private const int MAX_AVATAR_KEY_LENGTH = 255;
+
     /** The column lengths of board_games. */
     private const array MAX_LENGTHS = ['key' => 64, 'slug' => 64, 'name' => 100, 'description' => 255, 'version' => 32];
 
@@ -219,6 +224,7 @@ class SyncGames extends Command
             ];
             $minPlayers = $manifest->minPlayers();
             $maxPlayers = $manifest->maxPlayers();
+            $avatars = $manifest->avatars();
             $routesFile = $manifest->routesFile();
         } catch (BindingResolutionException) {
             return $this->reject($class, 'class', 'unresolvable', $class, 'cannot be built by the container', 'give the manifest a constructor without required values');
@@ -266,6 +272,28 @@ class SyncGames extends Command
 
         if ($maxPlayers < $minPlayers) {
             $this->reject($class, 'maxPlayers', 'below_min', $maxPlayers, "is below minPlayers {$minPlayers}", 'make maxPlayers at least minPlayers');
+        }
+
+        if (count($avatars) > self::MAX_AVATARS) {
+            $this->reject($class, 'avatars', 'max', count($avatars), 'is more than '.self::MAX_AVATARS, 'contribute at most '.self::MAX_AVATARS.' avatars');
+        }
+
+        foreach ($avatars as $avatar => $label) {
+            if (! str_starts_with($avatar, "{$values['slug']}/") || ! preg_match(self::KEBAB_CASE_PATTERN, Str::after($avatar, '/'))) {
+                $this->reject($class, 'avatars', 'format', $avatar, "is not \"{$values['slug']}/<name>\" in lowercase kebab-case", "give each avatar a key like \"{$values['slug']}/red-token\" with its English label");
+            }
+
+            if (Str::trim($label) === '') {
+                $this->reject($class, 'avatars', 'empty', $label, "is an empty label for \"{$avatar}\"", "write the avatar's English label");
+            }
+
+            if (! mb_check_encoding($label, 'UTF-8')) {
+                $this->reject($class, 'avatars', 'encoding', $label, "is not a valid UTF-8 label for \"{$avatar}\"", 'save the text as UTF-8');
+            }
+
+            if (mb_strlen($avatar) > self::MAX_AVATAR_KEY_LENGTH) {
+                $this->reject($class, 'avatars', 'length', $avatar, 'is longer than '.self::MAX_AVATAR_KEY_LENGTH.' characters', 'shorten it to at most '.self::MAX_AVATAR_KEY_LENGTH.' characters');
+            }
         }
 
         if ($routesFile !== null && ! is_file($routesFile)) {

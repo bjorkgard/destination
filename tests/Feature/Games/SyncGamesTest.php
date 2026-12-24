@@ -247,7 +247,23 @@ it('rejects an invalid field', function (array $values, string $code) {
     'long version' => [['version' => str_repeat('1', 33)], 'version.length'],
     'no players' => [['minPlayers' => 0], 'minPlayers.min'],
     'fewer max than min players' => [['minPlayers' => 3, 'maxPlayers' => 2], 'maxPlayers.below_min'],
+    'more than 2 avatars' => [['avatars' => ['configurable-game/a' => 'A', 'configurable-game/b' => 'B', 'configurable-game/c' => 'C']], 'avatars.max'],
+    'an avatar of another game' => [['avatars' => ['other-game/token' => 'Token']], 'avatars.format'],
+    'an avatar without a namespace' => [['avatars' => ['token' => 'Token']], 'avatars.format'],
+    'an avatar key not kebab-case' => [['avatars' => ['configurable-game/Red_Token' => 'Token']], 'avatars.format'],
+    'a list of avatar keys' => [['avatars' => ['configurable-game/token']], 'avatars.format'],
+    'an empty avatar label' => [['avatars' => ['configurable-game/token' => ' ']], 'avatars.empty'],
+    'invalid UTF-8 avatar label' => [['avatars' => ['configurable-game/token' => "\xff"]], 'avatars.encoding'],
+    'long avatar key' => [['avatars' => ['configurable-game/'.str_repeat('a', 238) => 'Token']], 'avatars.length'],
 ]);
+
+it('accepts 2 avatars with the slug of the game and a label', function () {
+    registerManifests(configureManifest(['avatars' => ['configurable-game/token' => 'Token', 'configurable-game/red-token-2' => 'Red token']]));
+
+    $this->artisan('games:sync')->assertSuccessful();
+
+    $this->assertDatabaseHas('board_games', ['key' => 'configurable-game']);
+});
 
 it('accepts a name of 100 characters in any script', function () {
     registerManifests(configureManifest(['name' => str_repeat('ö', 100)]));

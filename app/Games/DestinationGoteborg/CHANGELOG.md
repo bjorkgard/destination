@@ -2,6 +2,12 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.5.0] - 2026-12-24
+
+### Added
+
+- The herring gull and Eriksbergskranen are now the game's own avatars. Every player can pick them, in every game.
+
 ## [1.4.0] - 2026-12-23
 
 ### Added

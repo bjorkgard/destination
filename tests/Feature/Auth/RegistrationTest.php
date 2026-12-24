@@ -21,7 +21,7 @@ function registration(array $overrides = []): array
         'password' => 'password',
         'password_confirmation' => 'password',
         'handle' => 'Pär-1',
-        'avatar' => 'herring-gull',
+        'avatar' => 'general/meeple',
         ...$overrides,
     ];
 }
@@ -30,7 +30,7 @@ test('registration screen can be rendered', function () {
     $response = $this->get(route('register'));
 
     $response->assertOk()
-        ->assertInertia(fn ($page) => $page->has('avatars', 12)->where('avatars.0', ['value' => 'herring-gull', 'label' => 'Herring gull']));
+        ->assertInertia(fn ($page) => $page->has('avatars', 14)->where('avatars.0', ['value' => 'general/meeple', 'label' => 'Meeple']));
 });
 
 test('registration says that creating an account accepts the terms and the privacy notice, and links to both', function () {
@@ -50,7 +50,7 @@ test('new users can register', function () {
     expect(User::query()->sole())
         ->handle->toBe('Pär-1')
         ->handle_key->toBe('pär-1')
-        ->avatar->value->toBe('herring-gull')
+        ->avatar->toBe('general/meeple')
         ->handle_changed_at->toBeNull();
 });
 
@@ -134,7 +134,15 @@ test('a handle goes through the display name filter', function (string $handle) 
 test('an avatar from the set is required', function (?string $avatar) {
     $this->post(route('register.store'), registration(['avatar' => $avatar]))
         ->assertSessionHasErrors(['avatar' => 'Choose an avatar.']);
-})->with(['missing' => null, 'unknown' => 'avatar-1']);
+})->with(['missing' => null, 'unknown' => 'avatar-1', 'from before the namespaces' => 'crab']);
+
+test('a guest is neither offered nor allowed the avatar of a beta game', function () {
+    registerBetaAvatar();
+
+    $this->get(route('register'))->assertInertia(fn ($page) => $page->has('avatars', 14));
+    $this->post(route('register.store'), registration(['avatar' => 'configurable-game/token']))
+        ->assertSessionHasErrors(['avatar' => 'Choose an avatar.']);
+});
 
 test('two people registering one handle at once get the taken message for the second, not an error', function () {
     User::creating(function () {

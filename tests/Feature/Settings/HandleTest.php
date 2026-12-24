@@ -23,20 +23,20 @@ test('the page to choose a handle offers the avatars', function () {
     $this->actingAs(User::factory()->withoutHandle()->create())
         ->get(route('handle.create'))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('auth/choose-handle')->has('avatars', 12));
+        ->assertInertia(fn ($page) => $page->component('auth/choose-handle')->has('avatars', 14));
 });
 
 test('a chosen handle leads on to the page that was asked for', function () {
     $user = User::factory()->withoutHandle()->create();
     $this->actingAs($user)->get(route('destination-goteborg.rooms.create'));
 
-    $this->post(route('handle.store'), ['handle' => 'Åsa', 'avatar' => 'harbour-seal'])
+    $this->post(route('handle.store'), ['handle' => 'Åsa', 'avatar' => 'general/pawn'])
         ->assertSessionHasNoErrors()
         ->assertRedirect(route('destination-goteborg.rooms.create'));
 
     expect($user->refresh())
         ->handle->toBe('Åsa')
-        ->avatar->value->toBe('harbour-seal')
+        ->avatar->toBe('general/pawn')
         ->handle_changed_at->toBeNull();
     $this->get(route('destination-goteborg.rooms.create'))->assertOk();
 });
@@ -49,11 +49,41 @@ test('the handle chosen first is checked as at registration', function () {
         ->assertSessionHasErrors(['handle' => 'That handle is taken. Choose another.', 'avatar' => 'Choose an avatar.']);
 });
 
+test('an avatar that the account may not pick is refused with a first handle', function (string $avatar) {
+    registerBetaAvatar();
+    $user = User::factory()->withoutHandle()->create();
+
+    $this->actingAs($user)->post(route('handle.store'), ['handle' => 'Berit', 'avatar' => $avatar])
+        ->assertSessionHasErrors(['avatar' => 'Choose an avatar.']);
+
+    expect($user->refresh())->handle->toBeNull()->avatar->toBeNull();
+})->with([
+    'from before the namespaces' => ['crab'],
+    'unknown' => ['general/unknown'],
+    'of a beta game' => ['configurable-game/token'],
+]);
+
+test('the page to choose a handle offers an account with beta access the avatar of a beta game', function () {
+    registerBetaAvatar();
+
+    $this->actingAs(User::factory()->withoutHandle()->betaTester()->create())->get(route('handle.create'))
+        ->assertInertia(fn ($page) => $page->has('avatars', 15)->where('avatars.14.value', 'configurable-game/token'));
+});
+
+test('an account with beta access may pick the avatar of a beta game with its first handle', function () {
+    registerBetaAvatar();
+    $user = User::factory()->withoutHandle()->betaTester()->create();
+
+    $this->actingAs($user)->post(route('handle.store'), ['handle' => 'Berit', 'avatar' => 'configurable-game/token'])->assertSessionHasNoErrors();
+
+    expect($user->refresh()->avatar)->toBe('configurable-game/token');
+});
+
 test('an account with a handle does not choose a first one again', function () {
     $user = User::factory()->create(['handle' => 'Åsa']);
 
     $this->actingAs($user)->get(route('handle.create'))->assertRedirect(route('profile.edit'));
-    $this->post(route('handle.store'), ['handle' => 'Berit', 'avatar' => 'crab'])->assertRedirect(route('profile.edit'));
+    $this->post(route('handle.store'), ['handle' => 'Berit', 'avatar' => 'general/die'])->assertRedirect(route('profile.edit'));
 
     expect($user->refresh()->handle)->toBe('Åsa');
 });
@@ -71,7 +101,7 @@ test('a changed handle releases the old one for good', function () {
         ->and(ReleasedHandle::query()->sole())->key->toBe(ReleasedHandle::keyFor('gamla'))->user_id->toBe($user->id);
 
     $this->actingAs(User::factory()->withoutHandle()->create())
-        ->post(route('handle.store'), ['handle' => 'GAMLA', 'avatar' => 'crab'])
+        ->post(route('handle.store'), ['handle' => 'GAMLA', 'avatar' => 'general/die'])
         ->assertSessionHasErrors(['handle' => 'That handle is taken. Choose another.']);
 });
 

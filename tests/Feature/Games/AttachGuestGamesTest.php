@@ -73,7 +73,7 @@ it('lets a guest who finished a game register and keep it with its results', fun
 
     $this->post(route('register.store'), [
         'name' => 'Test User', 'email' => 'new@example.com', 'password' => 'password', 'password_confirmation' => 'password',
-        'handle' => 'Pär-1', 'avatar' => 'herring-gull',
+        'handle' => 'Pär-1', 'avatar' => 'general/meeple',
     ])->assertRedirect(route('attach-games.create'));
     $this->post(route('attach-games.store'), ['games' => [$game->id]])->assertSessionHasNoErrors();
 
@@ -116,7 +116,7 @@ it('lets an account without a handle choose one first, and then offers the games
     logIn($user)->assertRedirect(route('attach-games.create'));
 
     $this->get(route('attach-games.create'))->assertRedirect(route('handle.create'));
-    $this->post(route('handle.store'), ['handle' => 'Berit', 'avatar' => 'crab'])->assertRedirect(route('attach-games.create'));
+    $this->post(route('handle.store'), ['handle' => 'Berit', 'avatar' => 'general/die'])->assertRedirect(route('attach-games.create'));
     $this->get(route('attach-games.create'))->assertOk();
     $this->post(route('attach-games.store'), ['games' => []])->assertRedirect(route('profile.edit'));
 });
