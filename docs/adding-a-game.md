@@ -22,7 +22,7 @@ how to change and release a game. The rules behind it are in `.ai/rules/game-mod
 11. Run `npm run dev` and open the front page, `/games/<slug>`.
 12. [See it in the lobby](#see-it-in-the-lobby).
 13. When you release it, go through the list [Before release](#before-release) and add the
-    [lid picture](#lid-picture) and the [landing page](#landing-page).
+    [lid picture](#lid-picture), the pictures of its [avatars](#avatars) and the [landing page](#landing-page).
 
 For the table, cards, pieces and buttons on that page, see "Building with the table primitives" in `.ai/rules/design-quality.md` and the preview at `/dev/table`.
 
@@ -368,7 +368,7 @@ manifest that cannot be read hides its game from everyone.
   for news every few seconds.
 - **Files.** Never write a public file, such as a preview picture, for a beta game: the web server gives it to anyone. Ask
   `GameRegistry::isVisibleTo($key, null)` first, as `DrawFlightPreview` does.
-- **Release.** Let `isBeta()` return false, with a version bump, add the [lid picture](#lid-picture), and present the game in `README.md`. Before the release, the README does not mention it. A released game does not go back to beta.
+- **Release.** Let `isBeta()` return false, with a version bump, add the [lid picture](#lid-picture) and the pictures of its [avatars](#avatars), and present the game in `README.md`. Before the release, the README does not mention it. A released game does not go back to beta.
 
 The goal is no access and no announcement, not a secret source. The built JavaScript and the `t()` texts of your pages are
 public, so someone who reads them can learn that the game exists.
@@ -475,7 +475,7 @@ From `.ai/rules/avatars.md`:
 
 - A game contributes at most 2 avatars, declared in the manifest's `avatars()`: the English label by key. None is fine.
 - Their keys are namespaced `<game-slug>/<name>`, in lowercase kebab-case, and permanent.
-- Their art lives in the game's module folder.
+- Their art lives in the game's module folder, one SVG file for each avatar.
 
 ```php
 public function avatars(): array
@@ -491,6 +491,19 @@ or in the wrong file.
 `App\Avatars\Avatars` offers the avatars to everyone who may see the game, after the 12 general ones. A page that shows
 another player's avatar sends `shownTo($player->avatar, $request->user())`, never the stored key: the key names the game,
 so it would announce a beta game. When you retire an avatar, its players keep the key and are shown with their first letter.
+
+The picture of `<slug>/<name>` is `resources/js/games/<slug>/avatars/<name>.svg`. `PlayerAvatar` finds it by the key, so
+there is no page to change. Without a file, the first letter of the player's handle shows.
+
+- **The drawing** is a painted wooden piece, front on, clear at 24 px, as section 10 of
+  `docs/design/design-language.md` says. The 12 general ones in `resources/js/components/players/avatars/` are the examples.
+- **The file** has `viewBox="0 0 64 64"` and starts with a disc that fills it, `#fcfcfa`, which covers the letter. It holds
+  shapes only: no script, style, text, image or link. At most 4,096 bytes and 6 colours, the disc's included, each written
+  as `#rrggbb`.
+- **Not while the game is beta.** Built files are public, so the picture would announce the game. Its testers see the
+  letter. Add the files in the pull request that releases it.
+
+`tests/Feature/AvatarArtTest.php` checks the files, their names and that no beta game has them.
 
 `games:sync` checks the avatars and writes nothing when one is wrong:
 
