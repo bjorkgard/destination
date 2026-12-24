@@ -69,6 +69,8 @@ it('has the eight landing pictures and nothing else', function () {
     );
 
     expect(array_values($files))->toBe([
+        // The folder with the pieces of the moving layer.
+        'layer',
         'table-tall-1080.avif', 'table-tall-1080.webp',
         'table-tall-720.avif', 'table-tall-720.webp',
         'table-wide-1280.avif', 'table-wide-1280.webp',
@@ -122,3 +124,79 @@ it('keeps the text on a landing picture readable on its brightest pixel', functi
 
     expect(($luminance(hexdec($ink[1])) + 0.05) / ($brightest + 0.05))->toBeGreaterThanOrEqual(4.5);
 })->with('landing stills');
+
+// PHP cannot decode AVIF here, so resources/art/landing/layer.py measures the readable text on the layer's tables.
+
+/** @return array{version: string, sizes: array<string, array{size: array{int, int}, pool: array{float, float}, pieces: array<string, array<string, mixed>>}>} */
+function landingLayer(): array
+{
+    return json_decode(file_get_contents(resource_path('art/landing/layer.json')), true);
+}
+
+/** The size, its width and height, and the most bytes of its nine pieces together. */
+dataset('landing layer sizes', [
+    'wide 1280' => ['wide-1280', 1280, 720, 400_000],
+    'wide 2560' => ['wide-2560', 2560, 1440, 550_000],
+    'tall 720' => ['tall-720', 720, 1280, 400_000],
+    'tall 1080' => ['tall-1080', 1080, 1920, 400_000],
+]);
+
+it('has the 36 pieces of the moving layer and nothing else', function () {
+    $pieces = ['table', 'ferry-card-shadow', 'ferry-card', 'tram-card-shadow', 'tram-card', 'tram-1', 'tram-2', 'tram-3', 'tram-4'];
+    $files = collect(['wide-1280', 'wide-2560', 'tall-720', 'tall-1080'])
+        ->crossJoin($pieces)
+        ->map(fn (array $parts): string => implode('-', $parts).'.avif');
+
+    expect(array_map('basename', glob(public_path('landing/layer/*'))))->toEqualCanonicalizing($files->all());
+    // The order in which they are laid.
+    expect(array_map(fn (array $layer): array => array_keys($layer['pieces']), landingLayer()['sizes']))
+        ->toBe(['wide-1280' => $pieces, 'wide-2560' => $pieces, 'tall-720' => $pieces, 'tall-1080' => $pieces]);
+});
+
+it('gives the pieces of the moving layer an address that changes with them', function () {
+    $files = glob(public_path('landing/layer/*.avif'));
+
+    // resources/art/landing/layer.py writes it.
+    expect(landingLayer()['version'])
+        ->toBe(substr(hash('sha256', implode('', array_map(file_get_contents(...), $files))), 0, 8));
+});
+
+it('keeps each piece of the moving layer at its size and inside its picture', function (string $size, int $width, int $height) {
+    $layer = landingLayer()['sizes'][$size];
+
+    expect($layer['size'])->toBe([$width, $height]);
+    expect($layer['pieces']['table'])->toBe(['left' => 0, 'top' => 0, 'width' => $width, 'height' => $height]);
+    foreach ($layer['pieces'] as $name => $piece) {
+        expect(array_slice(getimagesize(public_path("landing/layer/{$size}-{$name}.avif")), 0, 2))
+            ->toBe([$piece['width'], $piece['height']], $name);
+        expect(min($piece['left'], $piece['top']))->toBeGreaterThanOrEqual(0, $name);
+        expect($piece['left'] + $piece['width'])->toBeLessThanOrEqual($width, $name);
+        expect($piece['top'] + $piece['height'])->toBeLessThanOrEqual($height, $name);
+    }
+})->with('landing layer sizes');
+
+it('keeps the pieces of each size of the moving layer within their bytes together', function (string $size, int $width, int $height, int $limit) {
+    $bytes = array_map(filesize(...), glob(public_path("landing/layer/{$size}-*.avif")));
+
+    expect(array_sum($bytes))->toBeGreaterThan(0)->toBeLessThanOrEqual($limit);
+})->with('landing layer sizes');
+
+it('publishes no EXIF or XMP with a piece of the moving layer', function (string $size) {
+    $files = glob(public_path("landing/layer/{$size}-*.avif"));
+
+    expect($files)->not->toBeEmpty();
+    foreach ($files as $file) {
+        expect(preg_match('/Exif|rdf\+xml/', file_get_contents($file)))->toBe(0, basename($file));
+    }
+})->with('landing layer sizes');
+
+it('rolls the third tram away from the second', function (string $size) {
+    ['tram-2' => $second, 'tram-3' => $third] = landingLayer()['sizes'][$size]['pieces'];
+    $gap = fn (int $way): float => hypot(
+        $third['left'] + $way * $third['roll'][0] - $second['left'] - $second['roll'][0],
+        $third['top'] + $way * $third['roll'][1] - $second['top'] - $second['roll'][1],
+    );
+
+    // Rolled the other way, the two run into each other.
+    expect($gap(1))->toBeGreaterThan($gap(-1));
+})->with('landing layer sizes');

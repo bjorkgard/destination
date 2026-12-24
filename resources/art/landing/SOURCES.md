@@ -1,20 +1,21 @@
 # Sources of the landing page's picture
 
-Every input of the stills in `public/landing/`. `scene.py` stops when the SHA-256 of a file in `work/` or `cards/` differs. The credits page of the site carries the credits. The lid picture of Destination Göteborg in the lobby is made from one of these files, so it is listed here too.
+Every input of the stills in `public/landing/` and of the pieces in `public/landing/layer/`, which are renders of the same scene (`layer.py`). `scene.py` stops when the SHA-256 of a file in `work/` or `cards/` differs. The credits page of the site carries the credits. The lid picture of Destination Göteborg in the lobby is made from one of these files, so it is listed here too.
 
 "To a generator" says whether we may give the input to an image generator. It is our own rule for this picture. Nothing in this list was given to one.
 
 ## Our own pictures
 
-The stills in `public/landing/`, the card drawings in `cards/`, the lid picture of Destination Göteborg, the board print, the ticket and the 3D scene are ours. **All rights reserved.**
+The stills in `public/landing/`, the pieces of the moving layer in `public/landing/layer/`, the card drawings in `cards/`, the lid picture of Destination Göteborg, the board print, the ticket and the 3D scene are ours. **All rights reserved.**
 
-| Picture                                                      | May be published                                     | To a generator                |
-| ------------------------------------------------------------ | ---------------------------------------------------- | ----------------------------- |
-| Stills, `public/landing/table-*`                             | Yes, by us                                           | No, they show map data        |
-| Card drawings, `cards/*.webp`                                | Yes, by us                                           | Yes                           |
-| Lid picture, `resources/js/games/destination-goteborg/lid-*` | Yes, by us                                           | Yes                           |
-| Board print, `work/board.png`, not in git                    | In the stills only, with the credit to OpenStreetMap | No, it is drawn from map data |
-| Ticket, `work/ticket.png`, not in git                        | Yes, by us                                           | Yes                           |
+| Picture                                                      | May be published                                                    | To a generator                |
+| ------------------------------------------------------------ | ------------------------------------------------------------------- | ----------------------------- |
+| Stills, `public/landing/table-*`                             | Yes, by us                                                          | No, they show map data        |
+| Pieces of the moving layer, `public/landing/layer/*`         | Yes, by us                                                          | No, they show map data        |
+| Card drawings, `cards/*.webp`                                | Yes, by us                                                          | Yes                           |
+| Lid picture, `resources/js/games/destination-goteborg/lid-*` | Yes, by us                                                          | Yes                           |
+| Board print, `work/board.png`, not in git                    | In the stills and the pieces only, with the credit to OpenStreetMap | No, it is drawn from map data |
+| Ticket, `work/ticket.png`, not in git                        | Yes, by us                                                          | Yes                           |
 
 SHA-256:
 
