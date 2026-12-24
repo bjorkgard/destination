@@ -1,28 +1,29 @@
-import { Form, Head, usePage } from '@inertiajs/react';
-import { Link } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import ProfileVisibilityController from '@/actions/App/Http/Controllers/Settings/ProfileVisibilityController';
 import AvatarController from '@/actions/App/Http/Controllers/Settings/AvatarController';
 import HandleController from '@/actions/App/Http/Controllers/Settings/HandleController';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+import { AuthForm, FormFailure } from '@/components/auth/auth-form';
+import { FormStatus } from '@/components/auth/form-status';
 import DeleteUser from '@/components/delete-user';
 import {
     AvatarPicker,
     HandleField,
     handleHelp,
 } from '@/components/handle-fields';
-import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import {
     ShareProfile,
     VisibilityDetails,
     profilePath,
 } from '@/components/players/visibility';
-import { Button } from '@/components/ui/button';
+import { SaveRow } from '@/components/save-row';
+import { SettingsTopic, focusTopic } from '@/components/settings-topic';
+import { SheetError, SheetField } from '@/components/table/sheet-field';
+import { TactileButton } from '@/components/table/tactile-button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import type { User } from '@/types';
 import type { AvatarOption } from '@/types/player';
 import { send } from '@/routes/verification';
@@ -58,156 +59,120 @@ function ProfileSettings({
         <>
             <Head title={t('Profile settings')} />
 
-            <h1 className="sr-only">{t('Profile settings')}</h1>
-
-            <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title={t('Profile')}
-                    description={t('Update your name and email address')}
-                />
-
-                <Form
+            <SettingsTopic
+                name="profile"
+                title={t('Profile')}
+                description={t('Update your name and email address')}
+            >
+                <AuthForm
                     {...ProfileController.update.form()}
                     options={{
                         preserveScroll: true,
                     }}
                     resetOnError={['current_password']}
                     resetOnSuccess={['current_password']}
-                    className="space-y-6"
+                    // The field for the password goes away, and may have the focus.
+                    onSuccess={() => {
+                        if (isChangingEmail) {
+                            focusTopic('profile');
+                        }
+                    }}
+                    className="flex flex-col gap-6"
                 >
-                    {({ processing, errors }) => (
+                    {(form) => (
                         <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">{t('Name')}</Label>
+                            <SheetField
+                                id="name"
+                                label={t('Name')}
+                                error={form.errors.name}
+                            >
+                                {(control) => (
+                                    <Input
+                                        {...control}
+                                        defaultValue={user.name}
+                                        name="name"
+                                        required
+                                        autoComplete="name"
+                                        placeholder={t('Full name')}
+                                    />
+                                )}
+                            </SheetField>
 
-                                <Input
-                                    id="name"
-                                    className="mt-1 block w-full"
-                                    defaultValue={user.name}
-                                    name="name"
-                                    required
-                                    autoComplete="name"
-                                    placeholder={t('Full name')}
-                                />
-
-                                <InputError
-                                    className="mt-2"
-                                    message={errors.name}
-                                />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">
-                                    {t('Email address')}
-                                </Label>
-
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    className="mt-1 block w-full"
-                                    defaultValue={user.email}
-                                    onChange={(event) =>
-                                        setEmail(event.target.value)
-                                    }
-                                    name="email"
-                                    required
-                                    autoComplete="username"
-                                    placeholder={t('Email address')}
-                                />
-
-                                <InputError
-                                    className="mt-2"
-                                    message={errors.email}
-                                />
-                            </div>
+                            <SheetField
+                                id="email"
+                                label={t('Email address')}
+                                error={form.errors.email}
+                            >
+                                {(control) => (
+                                    <Input
+                                        {...control}
+                                        type="email"
+                                        defaultValue={user.email}
+                                        onChange={(event) =>
+                                            setEmail(event.target.value)
+                                        }
+                                        name="email"
+                                        required
+                                        autoComplete="username"
+                                        placeholder={t('Email address')}
+                                    />
+                                )}
+                            </SheetField>
 
                             {isChangingEmail && (
-                                <div className="grid gap-2">
-                                    <Label htmlFor="current_password">
-                                        {t('Current password')}
-                                    </Label>
-
-                                    <PasswordInput
-                                        id="current_password"
-                                        name="current_password"
-                                        className="mt-1 block w-full"
-                                        autoComplete="current-password"
-                                        placeholder={t('Current password')}
-                                        required
-                                    />
-
-                                    <p className="text-sm text-muted-foreground">
-                                        {t(
-                                            'Enter your current password to change your email address.',
-                                        )}
-                                    </p>
-
-                                    <InputError
-                                        message={errors.current_password}
-                                    />
-                                </div>
+                                <SheetField
+                                    id="current_password"
+                                    label={t('Current password')}
+                                    help={t(
+                                        'Enter your current password to change your email address.',
+                                    )}
+                                    error={form.errors.current_password}
+                                >
+                                    {(control) => (
+                                        <PasswordInput
+                                            {...control}
+                                            name="current_password"
+                                            autoComplete="current-password"
+                                            required
+                                        />
+                                    )}
+                                </SheetField>
                             )}
 
-                            {mustVerifyEmail &&
-                                user.email_verified_at === null && (
-                                    <div>
-                                        <p className="-mt-4 text-sm text-muted-foreground">
-                                            {t(
-                                                'Your email address is unverified.',
-                                            )}{' '}
-                                            <Link
-                                                href={send()}
-                                                as="button"
-                                                className="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
-                                            >
-                                                {t(
-                                                    'Click here to re-send the verification email.',
-                                                )}
-                                            </Link>
-                                        </p>
-
-                                        {status ===
-                                            'verification-link-sent' && (
-                                            <div className="mt-2 text-sm font-medium text-success">
-                                                {t(
-                                                    'A new verification link has been sent to your email address.',
-                                                )}
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
-
-                            <div className="flex items-center gap-4">
-                                <Button
-                                    disabled={processing}
-                                    data-test="update-profile-button"
-                                >
-                                    {t('Save')}
-                                </Button>
-                            </div>
+                            <SaveRow
+                                form={form}
+                                data-test="update-profile-button"
+                            >
+                                {t('Save')}
+                            </SaveRow>
                         </>
                     )}
-                </Form>
-            </div>
+                </AuthForm>
 
-            <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title={t('Handle')}
-                    description={t(
-                        'You can change your handle once every 30 days. Nobody can take your old handle, not even you.',
-                    )}
-                />
+                {mustVerifyEmail && user.email_verified_at === null && (
+                    <UnverifiedEmail
+                        hasBeenSent={status === 'verification-link-sent'}
+                    />
+                )}
+            </SettingsTopic>
 
-                <Form
+            <SettingsTopic
+                name="handle"
+                title={t('Handle')}
+                description={t(
+                    'You can change your handle once every 30 days. Nobody can take your old handle, not even you.',
+                )}
+            >
+                <AuthForm
                     {...HandleController.update.form()}
                     options={{
                         preserveScroll: true,
                     }}
-                    className="space-y-6"
+                    // The field is disabled now, and loses the focus.
+                    onSuccess={() => focusTopic('handle')}
+                    className="flex flex-col gap-6"
                 >
-                    {({ processing, errors }) => (
+                    {(form) => (
                         <>
                             <HandleField
                                 defaultValue={user.handle ?? ''}
@@ -218,60 +183,54 @@ function ProfileSettings({
                                         ? handleHelp()
                                         : t(
                                               'You can change your handle again on :date.',
-                                              { date: handleChangeableOn },
+                                              {
+                                                  date: handleChangeableOn,
+                                              },
                                           )
                                 }
-                                error={errors.handle}
+                                error={form.errors.handle}
                             />
 
-                            <div className="flex items-center gap-4">
-                                <Button
-                                    disabled={
-                                        processing ||
-                                        handleChangeableOn !== null
-                                    }
-                                    data-test="update-handle-button"
-                                >
-                                    {t('Change handle')}
-                                </Button>
-                            </div>
+                            <SaveRow
+                                form={form}
+                                isDisabled={handleChangeableOn !== null}
+                                data-test="update-handle-button"
+                            >
+                                {t('Change handle')}
+                            </SaveRow>
                         </>
                     )}
-                </Form>
-            </div>
+                </AuthForm>
+            </SettingsTopic>
 
-            <div className="space-y-6">
-                <Heading variant="small" title={t('Avatar')} />
-
-                <Form
+            <SettingsTopic name="avatar" title={t('Avatar')}>
+                <AuthForm
                     {...AvatarController.update.form()}
                     options={{
                         preserveScroll: true,
                     }}
-                    className="space-y-6"
+                    className="flex flex-col gap-6"
                 >
-                    {({ processing, errors }) => (
+                    {(form) => (
                         <>
                             <AvatarPicker
                                 avatars={avatars}
                                 handle={user.handle ?? ''}
                                 defaultValue={user.avatar}
-                                error={errors.avatar}
+                                error={form.errors.avatar}
                                 hideLegend
                             />
 
-                            <div className="flex items-center gap-4">
-                                <Button
-                                    disabled={processing}
-                                    data-test="update-avatar-button"
-                                >
-                                    {t('Save')}
-                                </Button>
-                            </div>
+                            <SaveRow
+                                form={form}
+                                data-test="update-avatar-button"
+                            >
+                                {t('Save')}
+                            </SaveRow>
                         </>
                     )}
-                </Form>
-            </div>
+                </AuthForm>
+            </SettingsTopic>
 
             <PublicProfile user={user} />
 
@@ -280,78 +239,118 @@ function ProfileSettings({
     );
 }
 
+/** A request of its own, so it stands outside the form with the address. */
+function UnverifiedEmail({ hasBeenSent }: { hasBeenSent: boolean }) {
+    return (
+        <div className="flex flex-col gap-4 border-t border-line pt-6">
+            <p className="text-body">
+                {t('Your email address is unverified.')}
+            </p>
+
+            <FormStatus>
+                {hasBeenSent &&
+                    t(
+                        'A new verification link has been sent to your email address.',
+                    )}
+            </FormStatus>
+
+            <AuthForm
+                {...send.form()}
+                options={{
+                    preserveScroll: true,
+                }}
+                className="flex flex-col items-start gap-4"
+            >
+                {({ processing, failure }) => (
+                    <>
+                        <FormFailure kind={failure} />
+
+                        <TactileButton
+                            type="submit"
+                            variant="white"
+                            isBusy={processing}
+                            className="max-w-full hyphens-auto"
+                        >
+                            {t('Resend verification email')}
+                        </TactileButton>
+                    </>
+                )}
+            </AuthForm>
+        </div>
+    );
+}
+
 function PublicProfile({ user }: { user: User }) {
     const [isPublic, setIsPublic] = useState(user.profile_is_public);
     const handle = user.handle ?? '';
 
     return (
-        <div id="public-profile" className="scroll-mt-4 space-y-6">
-            <Heading
-                variant="small"
-                title={t('Public profile')}
-                description={t(
-                    'Decide whether others can see your statistics.',
-                )}
-            />
-
-            <Form
+        <SettingsTopic
+            name="public-profile"
+            id="public-profile"
+            title={t('Public profile')}
+            description={t('Decide whether others can see your statistics.')}
+        >
+            <AuthForm
                 {...ProfileVisibilityController.update.form()}
                 transform={() => ({ profile_is_public: isPublic })}
                 options={{
                     preserveScroll: true,
                 }}
-                className="space-y-6"
+                className="flex flex-col gap-6"
             >
-                {({ processing, errors, recentlySuccessful }) => (
-                    <>
-                        <div className="flex items-center gap-3">
-                            <Checkbox
-                                id="profile_is_public"
-                                checked={isPublic}
-                                onCheckedChange={(checked) =>
-                                    setIsPublic(checked === true)
-                                }
-                            />
-                            <Label htmlFor="profile_is_public">
-                                {t('Show my profile to anyone with the link')}
-                            </Label>
-                        </div>
+                {(form) => {
+                    const error = form.errors.profile_is_public;
 
-                        <InputError message={errors.profile_is_public} />
-
-                        <VisibilityDetails />
-
-                        {user.profile_is_public && (
-                            <div className="space-y-2">
-                                <p className="text-sm break-all">
-                                    {t('Your profile:')}{' '}
-                                    {window.location.origin +
-                                        profilePath(handle)}
-                                </p>
-                                <ShareProfile handle={handle} />
+                    return (
+                        <>
+                            <div className="flex flex-col gap-2">
+                                <label className="flex min-h-11 items-center gap-3 text-body">
+                                    <Checkbox
+                                        id="profile_is_public"
+                                        checked={isPublic}
+                                        onCheckedChange={(checked) =>
+                                            setIsPublic(checked === true)
+                                        }
+                                        aria-invalid={error ? true : undefined}
+                                        aria-describedby={
+                                            error && 'profile_is_public-error'
+                                        }
+                                    />
+                                    {t(
+                                        'Show my profile to anyone with the link',
+                                    )}
+                                </label>
+                                {error && (
+                                    <SheetError id="profile_is_public-error">
+                                        {error}
+                                    </SheetError>
+                                )}
                             </div>
-                        )}
 
-                        <div className="flex items-center gap-4">
-                            <Button
-                                disabled={processing}
+                            <VisibilityDetails />
+
+                            {user.profile_is_public && (
+                                <div className="flex flex-col gap-3">
+                                    <p className="text-small break-all">
+                                        {t('Your profile:')}{' '}
+                                        {window.location.origin +
+                                            profilePath(handle)}
+                                    </p>
+                                    <ShareProfile handle={handle} isOnSheet />
+                                </div>
+                            )}
+
+                            <SaveRow
+                                form={form}
                                 data-test="update-visibility-button"
                             >
                                 {t('Save')}
-                            </Button>
-
-                            {recentlySuccessful && (
-                                <p
-                                    role="status"
-                                    className="text-sm text-muted-foreground"
-                                >
-                                    {t('Saved.')}
-                                </p>
-                            )}
-                        </div>
-                    </>
-                )}
-            </Form>
-        </div>
+                            </SaveRow>
+                        </>
+                    );
+                }}
+            </AuthForm>
+        </SettingsTopic>
     );
 }

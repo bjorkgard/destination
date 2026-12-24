@@ -45,10 +45,18 @@ export function ShareProfile({
     handle,
     slug,
     text = t('See my game statistics.'),
+    isOnSheet,
 }: {
     handle: string;
     slug?: string;
     text?: string;
+    isOnSheet?: boolean;
 }) {
-    return <ShareLink path={profilePath(handle, slug)} text={text} />;
+    return (
+        <ShareLink
+            path={profilePath(handle, slug)}
+            text={text}
+            isOnSheet={isOnSheet}
+        />
+    );
 }

@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import type { VisitCallbacks } from '@inertiajs/core';
 import { Languages } from 'lucide-react';
 import { useShellRequests } from '@/components/shell/use-shell-requests';
+import { SheetChoice } from '@/components/table/sheet-choice';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import type { Locale } from '@/lib/i18n';
 import { t } from '@/lib/i18n';
@@ -78,38 +79,22 @@ export function LanguageMenuItem({
     );
 }
 
-/** Both languages side by side, as the appearance settings show their choices. */
+/** Both languages side by side, for the settings. */
 export function LanguageTabs() {
     const { locale } = usePage().props;
     // Inside the bar's frame, it waits for the bar's requests as they wait for it.
     const switchLanguage = useShellRequests()?.switchLanguage ?? switchTo;
 
     return (
-        <div
-            role="group"
-            aria-label={t('Language')}
-            className="inline-flex flex-wrap gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800"
-        >
-            {LANGUAGES.map((language) => (
-                <button
-                    key={language.locale}
-                    type="button"
-                    lang={language.locale}
-                    aria-pressed={language.locale === locale}
-                    onClick={() =>
-                        language.locale !== locale &&
-                        switchLanguage(language.locale)
-                    }
-                    className={cn(
-                        'flex items-center rounded-md px-3.5 py-1.5 text-sm transition-colors',
-                        language.locale === locale
-                            ? 'bg-white shadow-xs dark:bg-neutral-700 dark:text-neutral-100'
-                            : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-700/60',
-                    )}
-                >
-                    {language.name}
-                </button>
-            ))}
-        </div>
+        <SheetChoice
+            label={t('Language')}
+            value={locale}
+            onChange={(next) => switchLanguage(next)}
+            options={LANGUAGES.map((language) => ({
+                value: language.locale,
+                label: language.name,
+                lang: language.locale,
+            }))}
+        />
     );
 }

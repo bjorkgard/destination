@@ -1,8 +1,6 @@
-import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { SheetChoice } from '@/components/table/sheet-choice';
 import { t } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
 import type { Split, SplitStatistics } from '@/types/profile';
 
 function splitName(split: Split): string {
@@ -35,38 +33,16 @@ export function SplitChoice({
     }
 
     return (
-        <ToggleGroup
-            type="single"
-            variant="outline"
-            aria-label={t('Show statistics for')}
+        <SheetChoice
+            label={t('Show statistics for')}
             value={split}
-            onValueChange={(next) => {
-                if (next !== '') {
-                    onChange(next as Split);
-                }
-            }}
-            className={cn(
-                'w-full items-stretch shadow-none! max-[20rem]:flex-col',
-                !fillsWidth && 'sm:w-fit',
-            )}
-        >
-            {splits.map((each) => (
-                <ToggleGroupItem
-                    key={each}
-                    value={each}
-                    className={cn(
-                        'h-auto min-h-12 flex-1 border-line px-3 py-2 text-label whitespace-normal text-ink first:rounded-l-enamel last:rounded-r-enamel hover:text-ink data-[state=on]:bg-enamel-white data-[state=on]:text-key data-[state=on]:inset-ring-2 data-[state=on]:inset-ring-key max-[20rem]:rounded-enamel! max-[20rem]:border-l!',
-                        !fillsWidth && 'sm:flex-none sm:px-4',
-                    )}
-                >
-                    {each === split && (
-                        <Check className="max-[20rem]:hidden" aria-hidden />
-                    )}
-                    {splitName(each)}
-                    {`\u00a0·\u00a0${statistics[each].games}`}
-                </ToggleGroupItem>
-            ))}
-        </ToggleGroup>
+            onChange={onChange}
+            fillsWidth={fillsWidth}
+            options={splits.map((each) => ({
+                value: each,
+                label: `${splitName(each)}\u00a0·\u00a0${statistics[each].games}`,
+            }))}
+        />
     );
 }
 

@@ -1,37 +1,33 @@
 import { Head } from '@inertiajs/react';
 import AppearanceTabs from '@/components/appearance-tabs';
-import Heading from '@/components/heading';
 import { LanguageTabs } from '@/components/language-switch';
+import { SettingsTopic } from '@/components/settings-topic';
 import { t } from '@/lib/i18n';
 
 export default function Appearance() {
     return (
         <>
-            <Head title={t('Appearance settings')} />
+            <Head title={t('Appearance and language')} />
 
-            <h1 className="sr-only">{t('Appearance settings')}</h1>
-
-            <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title={t('Appearance settings')}
-                    description={t(
-                        'Update the appearance settings for your account',
-                    )}
-                />
+            <SettingsTopic
+                name="appearance"
+                title={t('Appearance settings')}
+                description={t(
+                    'Update the appearance settings for your account',
+                )}
+            >
                 <AppearanceTabs />
-            </div>
+            </SettingsTopic>
 
-            <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title={t('Language')}
-                    description={t(
-                        'Choose the language of the game. It is saved on your account.',
-                    )}
-                />
+            <SettingsTopic
+                name="language"
+                title={t('Language')}
+                description={t(
+                    'Choose the language of the game. It is saved on your account.',
+                )}
+            >
                 <LanguageTabs />
-            </div>
+            </SettingsTopic>
         </>
     );
 }

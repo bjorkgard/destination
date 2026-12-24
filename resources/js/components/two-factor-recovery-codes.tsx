@@ -1,17 +1,13 @@
-import { Form } from '@inertiajs/react';
-import { Eye, EyeOff, LockKeyhole, RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import AlertError from '@/components/alert-error';
-import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { AuthForm, FormFailure } from '@/components/auth/auth-form';
+import { TactileButton } from '@/components/table/tactile-button';
+import { TwoFactorLoadError } from '@/components/two-factor-load-error';
 import { regenerateRecoveryCodes } from '@/routes/two-factor';
 import { t } from '@/lib/i18n';
+
+/** How many Fortify makes, so that their place is kept while they load. */
+const CODE_COUNT = 8;
 
 type Props = {
     recoveryCodesList: string[];
@@ -19,150 +15,131 @@ type Props = {
     errors: string[];
 };
 
+/** The codes are fetched when the player asks to see them, and are in the page only while they are shown. */
 export default function TwoFactorRecoveryCodes({
     recoveryCodesList,
     fetchRecoveryCodes,
     errors,
 }: Props) {
     const [codesAreVisible, setCodesAreVisible] = useState<boolean>(false);
-    const codesSectionRef = useRef<HTMLDivElement | null>(null);
-    const canRegenerateCodes = recoveryCodesList.length > 0 && codesAreVisible;
+    const toggle = useRef<HTMLButtonElement>(null);
+    const hasCodes = recoveryCodesList.length > 0;
+    const isLoading = codesAreVisible && !hasCodes && errors.length === 0;
+    const RecoveryCodeIconComponent = codesAreVisible ? EyeOff : Eye;
 
-    const toggleCodesVisibility = useCallback(async () => {
-        if (!codesAreVisible && !recoveryCodesList.length) {
-            await fetchRecoveryCodes();
+    const toggleCodesVisibility = () => {
+        if (!codesAreVisible) {
+            void fetchRecoveryCodes();
         }
 
         setCodesAreVisible(!codesAreVisible);
-
-        if (!codesAreVisible) {
-            setTimeout(() => {
-                codesSectionRef.current?.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'nearest',
-                });
-            });
-        }
-    }, [codesAreVisible, recoveryCodesList.length, fetchRecoveryCodes]);
-
-    useEffect(() => {
-        if (!recoveryCodesList.length) {
-            void fetchRecoveryCodes();
-        }
-    }, [recoveryCodesList.length, fetchRecoveryCodes]);
-
-    const RecoveryCodeIconComponent = codesAreVisible ? EyeOff : Eye;
+    };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex gap-3">
-                    <LockKeyhole className="size-4" aria-hidden="true" />
-                    {t('2FA recovery codes')}
-                </CardTitle>
-                <CardDescription>
-                    {t(
-                        'Recovery codes let you regain access if you lose your 2FA device. Store them in a secure password manager.',
-                    )}
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <div className="flex flex-col gap-3 select-none sm:flex-row sm:items-center sm:justify-between">
-                    <Button
-                        onClick={toggleCodesVisibility}
-                        className="h-auto min-h-9 w-fit max-w-full whitespace-normal"
-                        aria-expanded={codesAreVisible}
-                        aria-controls="recovery-codes-section"
+        <div className="flex flex-col gap-4 border-t border-line pt-6">
+            <h3 className="text-label">{t('2FA recovery codes')}</h3>
+            <p className="text-body text-ink-soft">
+                {t(
+                    'Recovery codes let you regain access if you lose your 2FA device. Store them in a secure password manager.',
+                )}
+            </p>
+            <div className="flex flex-wrap items-end gap-3">
+                <TactileButton
+                    ref={toggle}
+                    variant="white"
+                    className="max-w-full hyphens-auto"
+                    onClick={toggleCodesVisibility}
+                    aria-expanded={codesAreVisible}
+                    aria-controls={
+                        codesAreVisible ? 'recovery-codes-section' : undefined
+                    }
+                >
+                    <RecoveryCodeIconComponent
+                        className="size-5 shrink-0"
+                        aria-hidden
+                    />
+                    {codesAreVisible
+                        ? t('Hide recovery codes')
+                        : t('View recovery codes')}
+                </TactileButton>
+                {hasCodes && codesAreVisible && (
+                    <AuthForm
+                        {...regenerateRecoveryCodes.form()}
+                        options={{ preserveScroll: true }}
+                        onSuccess={fetchRecoveryCodes}
+                        className="flex flex-col items-start gap-4"
                     >
-                        <RecoveryCodeIconComponent
-                            className="size-4"
-                            aria-hidden="true"
-                        />
-                        {codesAreVisible
-                            ? t('Hide recovery codes')
-                            : t('View recovery codes')}
-                    </Button>
-
-                    {canRegenerateCodes && (
-                        <Form
-                            {...regenerateRecoveryCodes.form()}
-                            options={{ preserveScroll: true }}
-                            onSuccess={fetchRecoveryCodes}
-                        >
-                            {({ processing }) => (
-                                <Button
-                                    variant="secondary"
+                        {({ processing, failure }) => (
+                            <>
+                                <FormFailure kind={failure} />
+                                <TactileButton
                                     type="submit"
-                                    className="h-auto min-h-9 max-w-full whitespace-normal"
-                                    disabled={processing}
+                                    variant="white"
+                                    isBusy={processing}
                                     aria-describedby="regenerate-warning"
                                 >
-                                    <RefreshCw /> {t('Regenerate codes')}
-                                </Button>
-                            )}
-                        </Form>
-                    )}
-                </div>
-                <div
-                    id="recovery-codes-section"
-                    className={`relative overflow-hidden transition-all duration-300 ${codesAreVisible ? 'h-auto opacity-100' : 'h-0 opacity-0'}`}
-                    aria-hidden={!codesAreVisible}
-                >
-                    <div className="mt-3 space-y-3">
-                        {errors?.length ? (
-                            <AlertError errors={errors} />
-                        ) : (
-                            <>
-                                <div
-                                    ref={codesSectionRef}
-                                    className="grid gap-1 rounded-lg bg-muted p-4 font-mono text-sm"
-                                    role="list"
-                                    aria-label={t('Recovery codes')}
-                                >
-                                    {recoveryCodesList.length ? (
-                                        recoveryCodesList.map((code, index) => (
-                                            <div
-                                                key={index}
-                                                role="listitem"
-                                                className="select-text"
-                                            >
-                                                {code}
-                                            </div>
-                                        ))
-                                    ) : (
-                                        <div
-                                            className="space-y-2"
-                                            aria-label={t(
-                                                'Loading recovery codes',
-                                            )}
-                                        >
-                                            {Array.from(
-                                                { length: 8 },
-                                                (_, index) => (
-                                                    <div
-                                                        key={index}
-                                                        className="h-4 animate-pulse rounded bg-muted-foreground/20"
-                                                        aria-hidden="true"
-                                                    />
-                                                ),
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className="text-xs text-muted-foreground select-none">
-                                    <p id="regenerate-warning">
-                                        {t(
-                                            'Each recovery code can be used once to access your account and will be removed after use. If you need more, click :button above.',
-                                            { button: t('Regenerate codes') },
-                                        )}
-                                    </p>
-                                </div>
+                                    <RefreshCw
+                                        className="size-5 shrink-0"
+                                        aria-hidden
+                                    />
+                                    {t('Regenerate codes')}
+                                </TactileButton>
                             </>
                         )}
-                    </div>
+                    </AuthForm>
+                )}
+            </div>
+            {/* Always in the page, so that a text that comes later is announced. */}
+            <p role="status" className="sr-only">
+                {isLoading && t('Loading recovery codes')}
+            </p>
+            {codesAreVisible && (
+                <div
+                    id="recovery-codes-section"
+                    className="flex flex-col gap-4"
+                >
+                    {errors.length > 0 ? (
+                        <TwoFactorLoadError
+                            errors={errors}
+                            onRetry={() => {
+                                // The button that was pressed goes away.
+                                toggle.current?.focus();
+                                void fetchRecoveryCodes();
+                            }}
+                        />
+                    ) : (
+                        <>
+                            <ul
+                                aria-label={t('Recovery codes')}
+                                aria-busy={isLoading}
+                                className="flex flex-col gap-1 rounded-sheet bg-sheet-soft p-4 font-mono text-body"
+                            >
+                                {hasCodes
+                                    ? recoveryCodesList.map((code) => (
+                                          <li key={code}>{code}</li>
+                                      ))
+                                    : Array.from(
+                                          { length: CODE_COUNT },
+                                          (_, index) => (
+                                              <li key={index} aria-hidden>
+                                                  &nbsp;
+                                              </li>
+                                          ),
+                                      )}
+                            </ul>
+                            <p
+                                id="regenerate-warning"
+                                className="text-small text-ink-soft"
+                            >
+                                {t(
+                                    'Each recovery code can be used once to access your account and will be removed after use. If you need more, click :button above.',
+                                    { button: t('Regenerate codes') },
+                                )}
+                            </p>
+                        </>
+                    )}
                 </div>
-            </CardContent>
-        </Card>
+            )}
+        </div>
     );
 }

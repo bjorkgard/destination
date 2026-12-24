@@ -45,6 +45,7 @@ class SecurityController extends Controller
             $request->ensureStateIsValid();
 
             $props['twoFactorEnabled'] = $request->user()->hasEnabledTwoFactorAuthentication();
+            $props['hasUnfinishedTwoFactorSetup'] = ! $props['twoFactorEnabled'] && $request->user()->two_factor_secret !== null;
             $props['requiresConfirmation'] = Features::optionEnabled(Features::twoFactorAuthentication(), 'confirm');
         }
 
@@ -64,8 +65,6 @@ class SecurityController extends Controller
             ->where('user_id', $request->user()->id)
             ->where('id', '!=', $request->session()->getId())
             ->delete();
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
 
         return back();
     }
