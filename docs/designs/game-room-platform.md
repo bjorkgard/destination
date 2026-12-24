@@ -41,7 +41,7 @@ The app hosts one board game, Destination, set in Göteborg. It must become **Ga
 - **Beta:** per-user `has_beta_access`, ticked by admins; enforced by policy and middleware on every game route, room code, channel and share link (404 to others).
 - **Roles:** `users.role` enum (`Player`, `Admin`); first admin set by `users:make-admin {email}`.
 - **Routes:** English, kebab-case; games under `/games/<slug>/…`; 301 redirects for old shareable URIs.
-- **Landing:** hybrid — photoreal pre-rendered table stills plus a light three.js layer that loads after first paint. The 3D Göteborg city moves to the Destination Göteborg front page.
+- **Landing:** photoreal pre-rendered table stills plus a light moving layer that loads after first paint: cutouts of the same scene moved with CSS, without three.js. The 3D Göteborg city moves to the Destination Göteborg front page.
 - **Lobby:** `/lobby` for guests and users; stats per game; settings only for users. Login and registration land there, and so does "Play as guest", unless there is exactly one public game: then that game's front page opens.
 - **Avatars:** namespaced registry (`general/…`, `<game>/…`); each game contributes at most 2 (Destination Göteborg keeps herring gull and Eriksbergskranen).
 - **Card art:** a new set of 9 original watercolour illustrations in the approved mockup style, shown large on real-looking cards.
