@@ -343,6 +343,10 @@ The deploy script runs these commands in this order, and stops at the first one 
 5. `php artisan route:cache`. An old route cache serves routes without the beta check.
 6. `php artisan queue:restart`, once the new release is active. Old workers keep sending on the old channel.
 
+When a migration writes values that the old code cannot read, use maintenance mode for that deploy, as for v0.5.14.0: run
+`php artisan down` before step 2 and `php artisan up` once the new release is active. If a later step fails, undo the
+migration with `php artisan migrate:rollback --step=1` from the new release before the old one serves again.
+
 When the check fails, read its message, fix the manifest and run `games:sync` again. An hourly check that runs in the
 middle of a deploy can log one error; it is over when the next check logs none.
 
