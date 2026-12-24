@@ -10,9 +10,13 @@ export type Gates = {
 };
 
 /** Whether the moving city may load at all. Any gate that fails keeps the still, and no scene code is fetched. */
-export function sceneAllowed(gates: Gates): boolean {
+export function sceneAllowed({ hasWebGL2, ...others }: Gates): boolean {
+    return hasWebGL2 && motionAllowed(others);
+}
+
+/** The same for what moves without WebGL. */
+export function motionAllowed(gates: Omit<Gates, 'hasWebGL2'>): boolean {
     return (
-        gates.hasWebGL2 &&
         !gates.reducedMotion &&
         !gates.saveData &&
         !gates.reducedData &&
@@ -21,6 +25,16 @@ export function sceneAllowed(gates: Gates): boolean {
 }
 
 export function readGates(): Gates {
+    const others = readMotionGates();
+    const probe = document.createElement('canvas').getContext('webgl2');
+    // Browsers allow few live contexts; the probe gives its own back at once.
+    probe?.getExtension('WEBGL_lose_context')?.loseContext();
+
+    return { hasWebGL2: probe !== null, ...others };
+}
+
+/** The gates that need no WebGL context. */
+export function readMotionGates(): Omit<Gates, 'hasWebGL2'> {
     const connection = (
         navigator as Navigator & { connection?: { saveData?: boolean } }
     ).connection;
@@ -33,12 +47,7 @@ export function readGates(): Gates {
         fellBack = false;
     }
 
-    const probe = document.createElement('canvas').getContext('webgl2');
-    // Browsers allow few live contexts; the probe gives its own back at once.
-    probe?.getExtension('WEBGL_lose_context')?.loseContext();
-
     return {
-        hasWebGL2: probe !== null,
         reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
         saveData: connection?.saveData === true,
         reducedData: matchMedia('(prefers-reduced-data: reduce)').matches,

@@ -1,12 +1,16 @@
 import { Link } from '@inertiajs/react';
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import { SHELL_COLUMN } from '@/components/shell/platform-bar';
 import { TableSurface } from '@/components/table/table-surface';
 import { TactileButton } from '@/components/table/tactile-button';
 import { t } from '@/lib/i18n';
+import { onceLoadedAndIdle } from '@/lib/idle';
 import { cn } from '@/lib/utils';
 import { login, register } from '@/routes';
 import classes from './classes.json';
+import type { MovingLayer } from './layer';
+import { layerAllowed, readLayerGates } from './layer-gates';
 import { PLACES, pictureFiles } from './stills';
 
 export type LandingVisitor = {
@@ -74,6 +78,7 @@ function Art({ picture = 'normal', hasZones = false }: ArtProps) {
     const sources = pictureFiles(
         picture === 'failed' ? 'table-missing' : undefined,
     );
+    const still = useRef<HTMLImageElement>(null);
 
     return (
         <div aria-hidden className={classes.art}>
@@ -85,6 +90,7 @@ function Art({ picture = 'normal', hasZones = false }: ArtProps) {
                         ))}
                         {/* No src: React sets it before the <img> is in its <picture>, and Safari then downloads that file too. The last source fits every window. */}
                         <img
+                            ref={still}
                             alt=""
                             fetchPriority="high"
                             // Safari draws a question mark for a picture that is missing.
@@ -95,18 +101,66 @@ function Art({ picture = 'normal', hasZones = false }: ArtProps) {
                         />
                     </picture>
                 )}
+                {picture === 'normal' && <LayerWhenIdle still={still} />}
                 {hasZones && <Zones />}
             </div>
         </div>
     );
 }
 
+/** Nothing at first. The code of the moving layer loads once the still has and the browser is idle, if it may move at all. */
+function LayerWhenIdle({
+    still,
+}: {
+    still: RefObject<HTMLImageElement | null>;
+}) {
+    const [Layer, setLayer] = useState<typeof MovingLayer | null>(null);
+
+    useEffect(() => {
+        const image = still.current;
+        let isActive = true;
+
+        if (image === null) {
+            return;
+        }
+
+        const load = async () => {
+            if (!layerAllowed(readLayerGates())) {
+                return;
+            }
+
+            try {
+                const { MovingLayer: loaded } = await import('./layer');
+
+                if (isActive) {
+                    setLayer(() => loaded);
+                }
+            } catch {
+                // The still is the whole picture without it.
+            }
+        };
+
+        const cancelLoad = onceLoadedAndIdle(
+            image,
+            image.complete && image.naturalWidth > 0,
+            () => void load(),
+        );
+
+        return () => {
+            isActive = false;
+            cancelLoad();
+        };
+    }, [still]);
+
+    return Layer && <Layer still={still} />;
+}
+
 /** Where the objects of the still lie, and where its text may. */
 function Zones() {
     return (
         <>
-            <div className="landing-objects absolute outline-2 -outline-offset-2 outline-white outline-dashed" />
-            <div className="landing-text absolute outline-2 -outline-offset-2 outline-brass outline-dashed" />
+            <div className="landing-objects pointer-events-none absolute outline-2 -outline-offset-2 outline-white outline-dashed" />
+            <div className="landing-text pointer-events-none absolute outline-2 -outline-offset-2 outline-brass outline-dashed" />
         </>
     );
 }

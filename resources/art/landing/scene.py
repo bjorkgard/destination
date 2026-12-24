@@ -18,6 +18,19 @@ error when a limit is not met. Then encode the final stills for the page:
 Name tram-card, ferry-card or claimed-tram after `try` to leave that object out, shadow too. Those
 pictures are not measured, and have names of their own: try-wide-without-tram-card.png.
 
+The layer that moves on the page (T18) needs the scene as it is built up. `layer <try or final> <folder>`
+renders it at that size, and writes to the folder, for each still:
+
+    <still>-table.png          without the two cards and your four trams
+    <still>-<piece>.png        everything before, and one more. In this order: ferry-card-shadow,
+                               ferry-card, tram-card-shadow, tram-card and tram-1 to tram-4, each tram
+                               with its shadow. The last one is the whole still
+    <still>-<object>-mask.png  how much of each pixel is that object, 16 bit, linear
+    places.json                in pixels of the picture: the outline of each object, how far each tram
+                               rolls, and the middle of the lamp's pool of light
+
+These pictures are not measured either. Then make the pieces: see layer.py in this folder.
+
 The inputs are the two card drawings in resources/art/landing/cards, and the wood, the font and the
 prints in work. INPUTS says where each one comes from. The ship on the ferry card is read from
 node_modules, so run `npm install` first.
@@ -42,6 +55,7 @@ import bpy
 import numpy as np
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Vector, noise
+from mathutils.geometry import convex_hull_2d
 
 ROOT = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
@@ -93,8 +107,14 @@ STILLS = {"wide": (2560, 1440), "tall": (1080, 1920)}
 # file, share of the full size, samples
 MODES = {"try": ("try-{}.png", 0.5, 256), "final": ("{}.png", 1, 1024)}
 HIDEABLE = ("tram-card", "ferry-card", "claimed-tram")
+# The cards that move on the page, the lowest first, and how far your trams roll, as a share of their length.
+LAYER_CARDS = ("ferry-card", "tram-card")
+ROLL = 0.25
+# This one rolls towards the cards: away from them, its way would cross that of tram-2.
+ROLLS_TO_THE_CARDS = "tram-3"
 
 # Pinned render settings.
+MASK_SAMPLES = 1024
 SEED = 17
 DENOISER = "OPENIMAGEDENOISE"
 VIEW_TRANSFORM = "Khronos PBR Neutral"
@@ -979,7 +999,7 @@ def grade(scene):
     view.curve_mapping.update()
 
 
-def render(scene, path, width, height, samples):
+def set_up(scene, width, height, samples):
     devices = bpy.context.preferences.addons["cycles"].preferences
     devices.compute_device_type = "METAL"
     devices.get_devices()
@@ -999,6 +1019,9 @@ def render(scene, path, width, height, samples):
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGB"
     scene.render.image_settings.color_depth = "8"
+
+
+def render(scene, path):
     scene.render.filepath = str(path)
     # So that a render that fails cannot pass on an old picture.
     path.unlink(missing_ok=True)
@@ -1007,10 +1030,103 @@ def render(scene, path, width, height, samples):
         sys.exit(f"STOP: {path.name} was not rendered")
 
 
+def layer_objects(yours):
+    """What moves on the page, in the order it is laid: each name with the object and what is printed on it."""
+    things = {name: bpy.data.objects[name.replace("-", " ")] for name in LAYER_CARDS}
+    things |= {f"tram-{number}": tram for number, tram in enumerate(yours, 1)}
+    return {name: (thing, *thing.children) for name, thing in things.items()}
+
+
+def layer_places(eye, objects, width, height):
+    def spot(point):
+        seen = world_to_camera_view(bpy.context.scene, eye, point)
+        return Vector((seen.x * width, (1 - seen.y) * height))
+
+    def rounded(point):
+        return [round(value, 1) for value in point]
+
+    places = {}
+    for name, (thing, *_) in objects.items():
+        corners = [spot(point) for point in points_of(thing)]
+        places[name] = {"outline": [rounded(corners[i]) for i in convex_hull_2d(corners)]}
+        if name not in LAYER_CARDS:
+            # Along its own length, and from the cards but for one. The cards lie round the origin.
+            start = thing.matrix_world.translation
+            way = thing.matrix_world.to_3x3() @ Vector((thing.dimensions.x * ROLL, 0, 0))
+            if (way.dot(start) > 0) == (name == ROLLS_TO_THE_CARDS):
+                way = -way
+            places[name]["roll"] = rounded(spot(start + way) - spot(start))
+    pool = rounded(spot(RIGHT * LAMP.aim[0] + AWAY * LAMP.aim[1]))
+    return {"size": [width, height], "pool": pool, "objects": places}
+
+
+def flat_material(name, value):
+    material = bpy.data.materials.new(name)
+    n = Nodes(material)
+    n.set(n.tree.nodes["Material Output"].inputs["Surface"], n.add("ShaderNodeEmission", (value, value, value, 1)))
+    return material
+
+
+def render_masks(scene, still, folder, objects):
+    """The same camera, focus and pixel filter, but the object glows white and all else is black."""
+    white, black = flat_material("white", 1), flat_material("black", 0)
+
+    def paint(things, material):
+        for slot in (slot for thing in things if thing.type == "MESH" for slot in thing.material_slots):
+            slot.material = material
+
+    for thing in bpy.data.objects:
+        thing.hide_render |= thing.type == "LIGHT"
+    scene.world = None
+    scene.view_settings.view_transform = "Raw"
+    scene.view_settings.use_curve_mapping = False
+    scene.cycles.use_denoising = False
+    scene.cycles.samples = MASK_SAMPLES
+    scene.render.dither_intensity = 0
+    scene.render.image_settings.color_depth = "16"
+    paint(bpy.data.objects, black)
+    # Backwards, so that each object is seen as when it was laid: whole, without those that came after it.
+    for name, parts in reversed(objects.items()):
+        paint(parts, white)
+        render(scene, folder / f"{still}-{name}-mask.png")
+        paint(parts, black)
+        for part in parts:
+            part.hide_render = True
+
+
+def render_layer(still, folder, width, height, samples):
+    """Gives the places in this still."""
+    scene, eye, _, yours = build_still(still)
+    objects = layer_objects(yours)
+    places = layer_places(eye, objects, width, height)
+    set_up(scene, width, height, samples)
+    for part in itertools.chain(*objects.values()):
+        part.hide_render = True
+    render(scene, folder / f"{still}-table.png")
+    for name, parts in objects.items():
+        for part in parts:
+            part.hide_render = False
+        if name in LAYER_CARDS:
+            # The shadow also where the card hides it, since the card will rise.
+            for part in parts:
+                part.visible_camera = False
+            render(scene, folder / f"{still}-{name}-shadow.png")
+            for part in parts:
+                part.visible_camera = True
+        render(scene, folder / f"{still}-{name}.png")
+    render_masks(scene, still, folder, objects)
+    return places
+
+
 def main():
     mode, *hidden = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv[:-1] else [""]
+    folder = None
+    if mode == "layer":
+        if len(hidden) != 2 or hidden[0] not in MODES:
+            sys.exit(f"STOP: layer needs a size, {' or '.join(MODES)}, and a folder")
+        folder, mode, hidden = Path(hidden[1]).resolve(), hidden[0], []
     if mode not in ("check", *MODES):
-        sys.exit(f"STOP: give one mode: check, {', '.join(MODES)}")
+        sys.exit(f"STOP: give one mode: check, layer, {', '.join(MODES)}")
     if not set(hidden) <= (set(HIDEABLE) if mode == "try" else set()):
         sys.exit(f"STOP: only try can leave things out, and only {', '.join(HIDEABLE)}")
     check_inputs()
@@ -1025,6 +1141,11 @@ def main():
         sys.exit(f"STOP: {'; '.join(faults)}")
 
     name, share, samples = MODES["final" if mode == "check" else mode]
+    if folder:
+        folder.mkdir(parents=True, exist_ok=True)
+        places = {still: render_layer(still, folder, *(round(side * share) for side in size), samples) for still, size in STILLS.items()}
+        (folder / "places.json").write_text(json.dumps(places, indent=1) + "\n")
+        return
     passed = []
     for still, size in STILLS.items():
         target = WORK / name.format("-without-".join([still, *hidden]))
@@ -1032,7 +1153,8 @@ def main():
             scene = build_still(still)[0]
             for thing in hidden:
                 hide(thing)
-            render(scene, target, *(round(side * share) for side in size), samples)
+            set_up(scene, *(round(side * share) for side in size), samples)
+            render(scene, target)
         if hidden:
             print(f"SKIPPED {target.name}: the limits are for the whole picture")
         elif target.is_file():

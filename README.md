@@ -43,6 +43,7 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 
 ### What you can do today
 
+- Touch the table on the first page: the small trams roll when you press them, and on a computer the cards lift under the pointer.
 - Play as a guest from the first page, which leads to the game's own front page, over Göteborg in 3D. There you can also go straight to a friend's room with its code.
 - Learn by playing: a short guided match against two bots.
 - Play one to four bots, easy or normal, without an account.
@@ -54,7 +55,6 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 
 ### What is coming
 
-- [Trams and cards that move on the first page when you touch them](https://github.com/bjorkgard/destination/issues/19)
 - [An illustrated board map of Göteborg](https://github.com/bjorkgard/destination/issues/29)
 - [Placed pieces in 3D, one for every step of a route](https://github.com/bjorkgard/destination/issues/31)
 - [New watercolour cards for the trams, the ferry, the bike and the taxi](https://github.com/bjorkgard/destination/issues/32)

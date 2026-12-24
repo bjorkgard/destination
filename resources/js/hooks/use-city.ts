@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FALLBACK_KEY, readGates, sceneAllowed } from '@/lib/city/gates';
 import type { CityScene } from '@/lib/city/scene';
 import type { LightPhase } from '@/lib/city/sun';
+import { onceLoadedAndIdle } from '@/lib/idle';
 
 /** still: only the image. showing: the city fades in over it. running: the image is gone. fallback: the image is back. */
 export type CityState = 'still' | 'showing' | 'running' | 'fallback';
@@ -27,7 +28,6 @@ export function useCity(
         let isActive = true;
         let hasFallenBack = false;
         let timer = 0;
-        let idle = 0;
 
         const dispose = () => {
             scene.current?.dispose();
@@ -91,29 +91,15 @@ export function useCity(
             }
         };
 
-        const whenIdle = () => {
-            // Safari has no requestIdleCallback.
-            idle =
-                typeof window.requestIdleCallback === 'function'
-                    ? window.requestIdleCallback(() => void load())
-                    : window.setTimeout(() => void load(), 1);
-        };
-
-        if (document.readyState === 'complete') {
-            whenIdle();
-        } else {
-            window.addEventListener('load', whenIdle, { once: true });
-        }
+        const cancelLoad = onceLoadedAndIdle(
+            window,
+            document.readyState === 'complete',
+            () => void load(),
+        );
 
         return () => {
             isActive = false;
-            window.removeEventListener('load', whenIdle);
-
-            if (typeof window.cancelIdleCallback === 'function') {
-                window.cancelIdleCallback(idle);
-            }
-
-            window.clearTimeout(idle);
+            cancelLoad();
             window.clearTimeout(timer);
             dispose();
         };

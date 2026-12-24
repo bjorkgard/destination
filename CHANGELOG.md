@@ -2,6 +2,13 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.13.0] - 2026-12-24
+
+### Added
+
+- **The table on the start page answers you.** Press a small tram and it rolls; press it again and it rolls back. On a computer the cards lift under the pointer, and the lamplight leans towards it.
+- **The picture stays still for those who want it to.** Nothing moves with reduced motion, forced colours or data saving, and a device that is too slow keeps the still picture.
+
 ## [0.5.12.0] - 2026-12-23
 
 ### Added

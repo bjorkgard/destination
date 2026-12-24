@@ -11,7 +11,7 @@ Players only come back to a game that looks and feels good. Visual quality is a 
 3. **Physical objects read as physical.** Pieces, cards, dice and tokens get depth: a light direction (top-left), a soft contact shadow, a highlight and a material (wood, paper, felt, enamel). Use the shared primitives in the design system before drawing new ones.
 4. **Readable before pretty.** Show only what the player needs to decide their turn. Move the rest to hover, selection or a detail view. Colour is never the only signal: pair it with a number, symbol or pattern.
 5. **Motion has a purpose and an off switch.** Every effect tells the player something happened. Respect `prefers-reduced-motion`: keep the state change, drop the movement.
-6. **Performance is part of beauty.** Images are AVIF with a WebP fallback and sized per breakpoint. Heavy 3D loads after first paint and never blocks play. Check phones, not only desktop.
+6. **Performance is part of beauty.** Images are AVIF with a WebP fallback and sized per breakpoint. One exception: the moving pieces of the landing page are AVIF only, since the still under them has the fallback. Heavy 3D loads after first paint and never blocks play. Check phones, not only desktop.
 7. **Original art only.** No copied art, logos or brand liveries (for example Västtrafik's). Art evokes its setting without imitating a real brand.
 8. **Check it in the browser.** A visual change is not done until it was looked at on desktop and phone widths, in light and dark where both exist.
 
