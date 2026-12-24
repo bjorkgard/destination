@@ -38,7 +38,7 @@ export function PlatformBar({
 }
 
 function Bar({ user, links }: { user: User | null; links: PageLink[] }) {
-    const { url, props } = usePage();
+    const { url } = usePage();
     const requests = useShellRequests();
     const isBusy = (requests?.pending ?? null) !== null;
 
@@ -54,13 +54,9 @@ function Bar({ user, links }: { user: User | null; links: PageLink[] }) {
                 {/* With large text the controls drop to their own line, and the wordmark breaks only between words. */}
                 <Link
                     href={home()}
-                    className="flex items-center gap-2 rounded-sheet py-2 text-heading text-ink focus-visible:focus-table"
+                    className="rounded-sheet text-ink focus-visible:focus-table"
                 >
-                    <AppLogoIcon
-                        aria-hidden="true"
-                        className="size-7 shrink-0"
-                    />
-                    {props.name}
+                    <BarName />
                 </Link>
                 <div className="ms-auto flex flex-wrap items-center justify-end gap-2 self-stretch">
                     {links.length > 0 && (
@@ -95,6 +91,18 @@ function Bar({ user, links }: { user: User | null; links: PageLink[] }) {
             </div>
             <ShellStatus />
         </header>
+    );
+}
+
+/** The logo with the name of the place. */
+export function BarName() {
+    const { name } = usePage().props;
+
+    return (
+        <span className="flex items-center gap-2 py-2 text-heading">
+            <AppLogoIcon aria-hidden="true" className="size-7 shrink-0" />
+            {name}
+        </span>
     );
 }
 

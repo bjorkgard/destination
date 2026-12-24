@@ -202,10 +202,13 @@ Design record: `docs/designs/game-room-platform.md`.
     - Done, the profile part: the profile (`/players/{handle}` and `/profile`) counts every game, and a selector shows one game's own statistics.
     - Done: `SummarizeGames` also takes a guest hash; the lobby (T20) shows the guest statistics.
     - Tests: two games' seats are not mixed; guest stats only show the guest's own seats.
-- [ ] **T23 Auth pages redesign** [#24](https://github.com/bjorkgard/destination/issues/24)
+- [x] **T23 Auth pages redesign** [#24](https://github.com/bjorkgard/destination/issues/24)
       Blocked by: T15.
     - login, register, forgot-password, reset-password, verify-email, confirm-password, two-factor-challenge, choose-handle, attach-games and site-password in the new design language. Passkey flows keep working.
     - Done when: every auth page was checked on desktop and phone, and `tests/Feature/Auth` passes.
+    - Done: each page is one sheet on the wooden table in `resources/js/layouts/auth-layout.tsx`, inside the platform's frame. The site password page has the same sheet under a bar without links, and is evening unless the visitor chose Light.
+    - Avatars are chosen on tiles, also on the profile settings page.
+    - For T24: `SheetField` in `resources/js/components/table/sheet-field.tsx` is the field on a sheet, and `AuthForm` in `resources/js/components/auth/auth-form.tsx` says when a request fails and moves the focus to the first wrong field.
 - [ ] **T24 Settings pages redesign** [#25](https://github.com/bjorkgard/destination/issues/25)
       Blocked by: T16.
     - profile, security (password, 2FA, passkeys), appearance, inside the platform shell.

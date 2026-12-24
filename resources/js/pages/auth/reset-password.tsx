@@ -1,12 +1,11 @@
-import { Form, Head } from '@inertiajs/react';
-import InputError from '@/components/input-error';
+import { Head } from '@inertiajs/react';
+import { AuthForm, FormFailure } from '@/components/auth/auth-form';
 import PasswordInput from '@/components/password-input';
-import { Button } from '@/components/ui/button';
+import { SheetField } from '@/components/table/sheet-field';
+import { TactileButton } from '@/components/table/tactile-button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
-import { update } from '@/routes/password';
 import { t } from '@/lib/i18n';
+import { update } from '@/routes/password';
 
 type Props = {
     token: string;
@@ -19,74 +18,74 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
         <>
             <Head title={t('Reset password')} />
 
-            <Form
+            <AuthForm
                 {...update.form()}
                 transform={(data) => ({ ...data, token, email })}
                 resetOnSuccess={['password', 'password_confirmation']}
+                className="flex flex-col gap-6"
             >
-                {({ processing, errors }) => (
-                    <div className="grid gap-6">
-                        <div className="grid gap-2">
-                            <Label htmlFor="email">{t('Email')}</Label>
-                            <Input
-                                id="email"
-                                type="email"
-                                name="email"
-                                autoComplete="email"
-                                value={email}
-                                className="mt-1 block w-full"
-                                readOnly
-                            />
-                            <InputError
-                                message={errors.email}
-                                className="mt-2"
-                            />
-                        </div>
+                {({ processing, errors, failure }) => (
+                    <>
+                        <SheetField
+                            id="email"
+                            label={t('Email')}
+                            error={errors.email}
+                        >
+                            {(control) => (
+                                <Input
+                                    {...control}
+                                    type="email"
+                                    name="email"
+                                    autoComplete="email"
+                                    value={email}
+                                    readOnly
+                                />
+                            )}
+                        </SheetField>
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="password">{t('Password')}</Label>
-                            <PasswordInput
-                                id="password"
-                                name="password"
-                                autoComplete="new-password"
-                                className="mt-1 block w-full"
-                                autoFocus
-                                placeholder={t('Password')}
-                                passwordrules={passwordRules}
-                            />
-                            <InputError message={errors.password} />
-                        </div>
+                        <SheetField
+                            id="password"
+                            label={t('Password')}
+                            error={errors.password}
+                        >
+                            {(control) => (
+                                <PasswordInput
+                                    {...control}
+                                    name="password"
+                                    autoComplete="new-password"
+                                    autoFocus
+                                    passwordrules={passwordRules}
+                                />
+                            )}
+                        </SheetField>
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="password_confirmation">
-                                {t('Confirm password')}
-                            </Label>
-                            <PasswordInput
-                                id="password_confirmation"
-                                name="password_confirmation"
-                                autoComplete="new-password"
-                                className="mt-1 block w-full"
-                                placeholder={t('Confirm password')}
-                                passwordrules={passwordRules}
-                            />
-                            <InputError
-                                message={errors.password_confirmation}
-                                className="mt-2"
-                            />
-                        </div>
+                        <SheetField
+                            id="password_confirmation"
+                            label={t('Confirm password')}
+                            error={errors.password_confirmation}
+                        >
+                            {(control) => (
+                                <PasswordInput
+                                    {...control}
+                                    name="password_confirmation"
+                                    autoComplete="new-password"
+                                    passwordrules={passwordRules}
+                                />
+                            )}
+                        </SheetField>
 
-                        <Button
+                        <FormFailure kind={failure} />
+
+                        <TactileButton
                             type="submit"
-                            className="mt-4 w-full"
-                            disabled={processing}
+                            isBusy={processing}
                             data-test="reset-password-button"
                         >
-                            {processing && <Spinner />}
                             {t('Reset password')}
-                        </Button>
-                    </div>
+                        </TactileButton>
+                    </>
                 )}
-            </Form>
+            </AuthForm>
         </>
     );
 }

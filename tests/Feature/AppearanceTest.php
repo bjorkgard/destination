@@ -46,6 +46,7 @@ it('gives a page its own appearance by its route', function (?string $routeName,
     expect(pageAppearanceOf($routeName))->toBe($pageAppearance);
 })->with([
     'landing page' => ['home', 'dark'],
+    'site password page' => ['site-password.show', 'dark-unless-light'],
     'a page without its own' => ['legal.privacy', null],
     'no route' => [null, null],
 ]);

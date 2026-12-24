@@ -1,16 +1,15 @@
-import { Form, Head } from '@inertiajs/react';
-import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
-import { store } from '@/routes/password/confirm';
+import { Head } from '@inertiajs/react';
 import {
     index as confirmOptions,
     store as confirmStore,
 } from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyConfirmationController';
+import { AuthForm, FormFailure } from '@/components/auth/auth-form';
 import PasskeyVerify from '@/components/passkey-verify';
+import PasswordInput from '@/components/password-input';
+import { SheetField } from '@/components/table/sheet-field';
+import { TactileButton } from '@/components/table/tactile-button';
 import { t } from '@/lib/i18n';
+import { store } from '@/routes/password/confirm';
 
 export default function ConfirmPassword() {
     return (
@@ -23,39 +22,43 @@ export default function ConfirmPassword() {
                     submit: confirmStore(),
                 }}
                 label={t('Confirm with passkey')}
-                loadingLabel={t('Confirming...')}
                 separator={t('Or confirm with password')}
             />
 
-            <Form {...store.form()} resetOnSuccess={['password']}>
-                {({ processing, errors }) => (
-                    <div className="space-y-6">
-                        <div className="grid gap-2">
-                            <Label htmlFor="password">{t('Password')}</Label>
-                            <PasswordInput
-                                id="password"
-                                name="password"
-                                placeholder={t('Password')}
-                                autoComplete="current-password"
-                                autoFocus
-                            />
+            <AuthForm
+                {...store.form()}
+                resetOnSuccess={['password']}
+                className="flex flex-col gap-6"
+            >
+                {({ processing, errors, failure }) => (
+                    <>
+                        <SheetField
+                            id="password"
+                            label={t('Password')}
+                            error={errors.password}
+                        >
+                            {(control) => (
+                                <PasswordInput
+                                    {...control}
+                                    name="password"
+                                    autoComplete="current-password"
+                                    autoFocus
+                                />
+                            )}
+                        </SheetField>
 
-                            <InputError message={errors.password} />
-                        </div>
+                        <FormFailure kind={failure} />
 
-                        <div className="flex items-center">
-                            <Button
-                                className="w-full"
-                                disabled={processing}
-                                data-test="confirm-password-button"
-                            >
-                                {processing && <Spinner />}
-                                {t('Confirm password')}
-                            </Button>
-                        </div>
-                    </div>
+                        <TactileButton
+                            type="submit"
+                            isBusy={processing}
+                            data-test="confirm-password-button"
+                        >
+                            {t('Confirm password')}
+                        </TactileButton>
+                    </>
                 )}
-            </Form>
+            </AuthForm>
         </>
     );
 }

@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import type { VisitOptions } from '@inertiajs/core';
+import type { HttpResponse, VisitOptions } from '@inertiajs/core';
 import { useEffect, useRef, useState } from 'react';
 import { reloadIfGated } from '@/lib/gate';
 import { PATIENCE } from '@/lib/live';
@@ -31,6 +31,28 @@ const KINDS_BY_STATUS: Record<
     419: 'expired',
     429: 'limited',
 };
+
+/**
+ * Answers an error status, for Inertia's onHttpException: false stops its pop-up. The page says what went wrong, unless
+ * the site password is asked for again or the error is a page of its own.
+ */
+export function answerFailure(
+    { status, headers }: Pick<HttpResponse, 'status' | 'headers'>,
+    fail: (kind: Exclude<VisitError['kind'], 'rejected'>) => void,
+): false | void {
+    if (reloadIfGated(status)) {
+        return false;
+    }
+
+    // An unknown room is a page too.
+    if (headers['x-inertia']) {
+        return;
+    }
+
+    fail(KINDS_BY_STATUS[status] ?? 'server');
+
+    return false;
+}
 
 /**
  * Sends one request at a time that leads to a page, and keeps what went wrong. The page stays as it is until then. A
@@ -93,20 +115,8 @@ export function useVisit() {
                 timer = setTimeout(cancel, PATIENCE);
             },
             onError: (messages) => fail({ kind: 'rejected', messages }),
-            onHttpException: ({ status, headers }) => {
-                if (reloadIfGated(status)) {
-                    return false;
-                }
-
-                // An unknown room is a page too.
-                if (headers['x-inertia']) {
-                    return;
-                }
-
-                fail({ kind: KINDS_BY_STATUS[status] ?? 'server' });
-
-                return false;
-            },
+            onHttpException: (response) =>
+                answerFailure(response, (kind) => fail({ kind })),
             onNetworkError: () => {
                 fail({ kind: 'offline' });
 

@@ -1,8 +1,9 @@
-import { Form, Head, setLayoutProps } from '@inertiajs/react';
+import { Head, setLayoutProps } from '@inertiajs/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import { useMemo, useState } from 'react';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
+import { AuthForm, FormFailure } from '@/components/auth/auth-form';
+import { SheetField } from '@/components/table/sheet-field';
+import { TactileButton } from '@/components/table/tactile-button';
 import { Input } from '@/components/ui/input';
 import {
     InputOTP,
@@ -10,8 +11,9 @@ import {
     InputOTPSlot,
 } from '@/components/ui/input-otp';
 import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
-import { store } from '@/routes/two-factor/login';
 import { t } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+import { store } from '@/routes/two-factor/login';
 
 export default function TwoFactorChallenge() {
     const [showRecoveryInput, setShowRecoveryInput] = useState<boolean>(false);
@@ -46,91 +48,107 @@ export default function TwoFactorChallenge() {
         description: authConfigContent.description,
     });
 
-    const toggleRecoveryMode = (clearErrors: () => void): void => {
+    const toggleRecoveryMode = (): void => {
         setShowRecoveryInput(!showRecoveryInput);
-        clearErrors();
         setCode('');
     };
+
+    const codeKind = showRecoveryInput ? 'recovery' : 'code';
 
     return (
         <>
             <Head title={t('Two-factor authentication')} />
 
-            <div className="space-y-6">
-                <Form
-                    {...store.form()}
-                    className="space-y-4"
-                    resetOnError
-                    resetOnSuccess={!showRecoveryInput}
-                >
-                    {({ errors, processing, clearErrors }) => (
-                        <>
-                            {showRecoveryInput ? (
-                                <>
+            {/* Another kind of code is another form, so what went wrong with the first does not follow. */}
+            <AuthForm
+                key={codeKind}
+                {...store.form()}
+                className="flex flex-col gap-6"
+                resetOnError
+                resetOnSuccess={!showRecoveryInput}
+            >
+                {({ errors, processing, failure }) => (
+                    <>
+                        {showRecoveryInput ? (
+                            <SheetField
+                                id="recovery_code"
+                                label={t('One of your recovery codes')}
+                                error={errors.recovery_code}
+                            >
+                                {(control) => (
                                     <Input
+                                        {...control}
                                         name="recovery_code"
                                         type="text"
-                                        placeholder={t('Enter recovery code')}
-                                        autoFocus={showRecoveryInput}
+                                        autoFocus
                                         required
                                     />
-                                    <InputError
-                                        message={errors.recovery_code}
-                                    />
-                                </>
-                            ) : (
-                                <div className="flex flex-col items-center justify-center space-y-3 text-center">
-                                    <div className="flex w-full items-center justify-center">
-                                        <InputOTP
-                                            name="code"
-                                            maxLength={OTP_MAX_LENGTH}
-                                            value={code}
-                                            onChange={(value) => setCode(value)}
-                                            disabled={processing}
-                                            pattern={REGEXP_ONLY_DIGITS}
-                                            autoFocus
-                                        >
-                                            <InputOTPGroup>
-                                                {Array.from(
-                                                    { length: OTP_MAX_LENGTH },
-                                                    (_, index) => (
-                                                        <InputOTPSlot
-                                                            key={index}
-                                                            index={index}
-                                                        />
-                                                    ),
-                                                )}
-                                            </InputOTPGroup>
-                                        </InputOTP>
-                                    </div>
-                                    <InputError message={errors.code} />
-                                </div>
-                            )}
-
-                            <Button
-                                type="submit"
-                                className="w-full"
-                                disabled={processing}
+                                )}
+                            </SheetField>
+                        ) : (
+                            <SheetField
+                                id="code"
+                                label={t('6-digit code')}
+                                error={errors.code}
                             >
-                                {t('Continue')}
-                            </Button>
+                                {/* The look goes on the slots, since the input lies unseen over them. */}
+                                {({
+                                    id,
+                                    'aria-describedby': describedBy,
+                                    'aria-invalid': isInvalid,
+                                }) => (
+                                    <InputOTP
+                                        id={id}
+                                        aria-describedby={describedBy}
+                                        aria-invalid={isInvalid}
+                                        name="code"
+                                        maxLength={OTP_MAX_LENGTH}
+                                        value={code}
+                                        onChange={(value) => setCode(value)}
+                                        pattern={REGEXP_ONLY_DIGITS}
+                                        autoFocus
+                                        containerClassName="w-full"
+                                    >
+                                        <InputOTPGroup className="w-full">
+                                            {Array.from(
+                                                { length: OTP_MAX_LENGTH },
+                                                (_slot, index) => (
+                                                    <InputOTPSlot
+                                                        key={index}
+                                                        index={index}
+                                                        className={cn(
+                                                            'h-12 w-auto min-w-0 flex-1 border-line text-body shadow-none first:rounded-l-field last:rounded-r-field',
+                                                            errors.code &&
+                                                                'border-y-2 border-r-2 border-danger-text first:border-l-2',
+                                                        )}
+                                                    />
+                                                ),
+                                            )}
+                                        </InputOTPGroup>
+                                    </InputOTP>
+                                )}
+                            </SheetField>
+                        )}
 
-                            <div className="text-center text-sm text-muted-foreground">
-                                <span>{t('or you can')} </span>
-                                <button
-                                    type="button"
-                                    className="cursor-pointer text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
-                                    onClick={() =>
-                                        toggleRecoveryMode(clearErrors)
-                                    }
-                                >
-                                    {authConfigContent.toggleText}
-                                </button>
-                            </div>
-                        </>
-                    )}
-                </Form>
-            </div>
+                        <FormFailure kind={failure} />
+
+                        <TactileButton type="submit" isBusy={processing}>
+                            {t('Continue')}
+                        </TactileButton>
+
+                        <p className="text-body text-ink-soft">
+                            {t('or you can')}{' '}
+                            <button
+                                type="button"
+                                className="max-w-full cursor-pointer rounded-sm py-2.5 text-start hyphens-auto text-ink underline decoration-line underline-offset-4 hover:decoration-current focus-visible:focus-table"
+                                onClick={toggleRecoveryMode}
+                            >
+                                {authConfigContent.toggleText}
+                            </button>
+                        </p>
+                    </>
+                )}
+            </AuthForm>
         </>
     );
 }

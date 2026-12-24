@@ -1,7 +1,7 @@
-import { Form, Head } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import AttachGamesController from '@/actions/App/Http/Controllers/Games/AttachGamesController';
-import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { AuthForm, FormFailure } from '@/components/auth/auth-form';
+import { TactileButton } from '@/components/table/tactile-button';
 import { ordinal } from '@/lib/game';
 import { t, tc } from '@/lib/i18n';
 
@@ -36,67 +36,75 @@ export default function AttachGames({ games }: { games: GuestGame[] }) {
     return (
         <>
             <Head title={t('Attach your games')} />
-            <div className="flex flex-col gap-4">
-                <Form
-                    {...AttachGamesController.store.form()}
-                    disableWhileProcessing
-                    className="flex flex-col gap-6"
-                >
-                    {({ processing }) => (
-                        <>
-                            <fieldset className="grid gap-2">
-                                <legend className="mb-2 text-sm font-medium">
-                                    {t('Games played in this browser')}
-                                </legend>
-                                {games.map((game) => (
-                                    <label
-                                        key={game.id}
-                                        className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-input p-3 text-sm has-checked:border-game-blue has-checked:bg-game-tint/40 has-focus-visible:focus-table"
-                                    >
-                                        <input
-                                            type="checkbox"
-                                            name="games[]"
-                                            value={game.id}
-                                            defaultChecked
-                                            className="size-4 shrink-0 accent-game-blue focus-visible:outline-none"
-                                        />
-                                        <span className="grid min-w-0 wrap-break-word">
-                                            <span className="font-medium">
-                                                {t(':date as :name', {
-                                                    date: game.date,
-                                                    name: game.name,
-                                                })}
-                                            </span>
-                                            <span className="text-muted-foreground">
-                                                {tc(
-                                                    ':count player|:count players',
-                                                    game.players,
-                                                )}
-                                                {' · '}
-                                                {gameStatus(game)}
-                                            </span>
+
+            <AuthForm
+                {...AttachGamesController.store.form()}
+                className="flex flex-col gap-6"
+            >
+                {({ processing, failure }) => (
+                    <>
+                        <fieldset className="grid min-w-0 grid-cols-1 gap-2">
+                            <legend className="mb-2 text-label">
+                                {t('Games played in this browser')}
+                            </legend>
+                            {games.map((game) => (
+                                <label
+                                    key={game.id}
+                                    className="flex min-h-12 cursor-pointer items-center gap-3 rounded-field border border-line p-3 has-checked:bg-sheet-soft has-focus-visible:focus-table"
+                                >
+                                    <input
+                                        type="checkbox"
+                                        name="games[]"
+                                        value={game.id}
+                                        defaultChecked
+                                        className="size-5 shrink-0 accent-enamel focus-visible:outline-none"
+                                    />
+                                    <span className="grid min-w-0 wrap-break-word">
+                                        <span className="text-label">
+                                            {t(':date as :name', {
+                                                date: game.date,
+                                                name: game.name,
+                                            })}
                                         </span>
-                                    </label>
-                                ))}
-                            </fieldset>
-                            <ListedGames games={games} />
-                            <Button type="submit" className="w-full">
-                                {processing && <Spinner />}
-                                {t('Attach selected')}
-                            </Button>
-                        </>
-                    )}
-                </Form>
-                <Form
-                    {...AttachGamesController.store.form()}
-                    disableWhileProcessing
-                >
-                    <ListedGames games={games} />
-                    <Button type="submit" variant="outline" className="w-full">
-                        {t('None of these')}
-                    </Button>
-                </Form>
-            </div>
+                                        <span className="text-small text-ink-soft">
+                                            {tc(
+                                                ':count player|:count players',
+                                                game.players,
+                                            )}
+                                            {' · '}
+                                            {gameStatus(game)}
+                                        </span>
+                                    </span>
+                                </label>
+                            ))}
+                        </fieldset>
+                        <ListedGames games={games} />
+                        <FormFailure kind={failure} />
+                        <TactileButton type="submit" isBusy={processing}>
+                            {t('Attach selected')}
+                        </TactileButton>
+                    </>
+                )}
+            </AuthForm>
+
+            <AuthForm
+                {...AttachGamesController.store.form()}
+                className="flex flex-col gap-6"
+            >
+                {({ processing, failure }) => (
+                    <>
+                        <ListedGames games={games} />
+                        <FormFailure kind={failure} />
+                        <TactileButton
+                            type="submit"
+                            variant="white"
+                            isBusy={processing}
+                        >
+                            {t('None of these')}
+                        </TactileButton>
+                    </>
+                )}
+            </AuthForm>
         </>
     );
 }

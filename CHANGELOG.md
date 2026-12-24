@@ -2,6 +2,19 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.16.0] - 2026-12-24
+
+### Changed
+
+- **Logging in and signing up now look like the rest of Game Room.** Each page is one sheet of paper on the wooden table: log in, create an account, forgot and new password, confirm email, two-factor code, choose a handle and attach your games. The page for the site password has the same look, in the evening light unless you chose Light.
+- **You choose your avatar on tiles,** with the picture and the name together, both when you sign up and in settings.
+- **The button that shows your password can be reached with the Tab key.**
+
+### Fixed
+
+- **When something is wrong in a form, you land on the first field to correct.** Before this, you could be left with no field selected.
+- **A form tells you why it could not be sent:** no connection, too many tries, a page that was open too long, or an error on our side. If the page was open too long, a button loads it again.
+
 ## [0.5.15.0] - 2026-12-24
 
 ### Added

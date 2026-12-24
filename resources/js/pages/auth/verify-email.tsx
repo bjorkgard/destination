@@ -1,43 +1,48 @@
-// Components
-import { Form, Head, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
+import { AuthForm, FormFailure } from '@/components/auth/auth-form';
+import { FormStatus } from '@/components/auth/form-status';
+import { TactileButton } from '@/components/table/tactile-button';
 import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { t } from '@/lib/i18n';
 import { logout } from '@/routes';
 import { send } from '@/routes/verification';
-import { t } from '@/lib/i18n';
 
 export default function VerifyEmail({ status }: { status?: string }) {
     return (
         <>
             <Head title={t('Email verification')} />
 
-            {status === 'verification-link-sent' && (
-                <div className="mb-4 text-center text-sm font-medium text-success">
-                    {t(
+            <FormStatus>
+                {status === 'verification-link-sent' &&
+                    t(
                         'A new verification link has been sent to the email address you provided during registration.',
                     )}
-                </div>
-            )}
+            </FormStatus>
 
-            <Form {...send.form()} className="space-y-6 text-center">
-                {({ processing }) => (
+            <AuthForm {...send.form()} className="flex flex-col gap-6">
+                {({ processing, failure }) => (
                     <>
-                        <Button disabled={processing} variant="secondary">
-                            {processing && <Spinner />}
-                            {t('Resend verification email')}
-                        </Button>
+                        <FormFailure kind={failure} />
 
-                        <TextLink
-                            href={logout()}
-                            onStart={() => router.clearHistory()}
-                            className="mx-auto block text-sm"
+                        <TactileButton
+                            type="submit"
+                            variant="white"
+                            isBusy={processing}
+                            className="px-2 hyphens-auto"
                         >
-                            {t('Log out')}
-                        </TextLink>
+                            {t('Resend verification email')}
+                        </TactileButton>
                     </>
                 )}
-            </Form>
+            </AuthForm>
+
+            <TextLink
+                href={logout()}
+                onStart={() => router.clearHistory()}
+                className="inline-flex min-h-11 items-center self-start text-body"
+            >
+                {t('Log out')}
+            </TextLink>
         </>
     );
 }

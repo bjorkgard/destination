@@ -1,17 +1,17 @@
-import { Form, Head } from '@inertiajs/react';
-import InputError from '@/components/input-error';
+import { Head } from '@inertiajs/react';
+import { AuthForm, FormFailure } from '@/components/auth/auth-form';
+import { FormStatus } from '@/components/auth/form-status';
+import PasskeyVerify from '@/components/passkey-verify';
 import PasswordInput from '@/components/password-input';
+import { SheetField } from '@/components/table/sheet-field';
+import { TactileButton } from '@/components/table/tactile-button';
 import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
+import { t } from '@/lib/i18n';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
-import PasskeyVerify from '@/components/passkey-verify';
-import { t } from '@/lib/i18n';
 
 type Props = {
     status?: string;
@@ -23,97 +23,86 @@ export default function Login({ status, canResetPassword }: Props) {
         <>
             <Head title={t('Log in')} />
 
+            <FormStatus>{status}</FormStatus>
+
             <PasskeyVerify />
 
-            <Form
+            <AuthForm
                 {...store.form()}
                 resetOnSuccess={['password']}
                 className="flex flex-col gap-6"
             >
-                {({ processing, errors }) => (
+                {({ processing, errors, failure }) => (
                     <>
-                        <div className="grid gap-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">
-                                    {t('Email address')}
-                                </Label>
+                        <SheetField
+                            id="email"
+                            label={t('Email address')}
+                            error={errors.email}
+                        >
+                            {(control) => (
                                 <Input
-                                    id="email"
+                                    {...control}
                                     type="email"
                                     name="email"
                                     required
                                     autoFocus
-                                    tabIndex={1}
                                     autoComplete="email"
                                     placeholder="email@example.com"
                                 />
-                                <InputError message={errors.email} />
-                            </div>
+                            )}
+                        </SheetField>
 
-                            <div className="grid gap-2">
-                                <div className="flex items-center">
-                                    <Label htmlFor="password">
-                                        {t('Password')}
-                                    </Label>
-                                    {canResetPassword && (
-                                        <TextLink
-                                            href={request()}
-                                            className="ml-auto text-sm"
-                                            tabIndex={5}
-                                        >
-                                            {t('Forgot your password?')}
-                                        </TextLink>
-                                    )}
-                                </div>
-                                <PasswordInput
-                                    id="password"
-                                    name="password"
-                                    required
-                                    tabIndex={2}
-                                    autoComplete="current-password"
-                                    placeholder={t('Password')}
-                                />
-                                <InputError message={errors.password} />
-                            </div>
-
-                            <div className="flex items-center space-x-3">
-                                <Checkbox
-                                    id="remember"
-                                    name="remember"
-                                    tabIndex={3}
-                                />
-                                <Label htmlFor="remember">
-                                    {t('Remember me')}
-                                </Label>
-                            </div>
-
-                            <Button
-                                type="submit"
-                                className="mt-4 w-full"
-                                tabIndex={4}
-                                disabled={processing}
-                                data-test="login-button"
+                        <div>
+                            <SheetField
+                                id="password"
+                                label={t('Password')}
+                                error={errors.password}
                             >
-                                {processing && <Spinner />}
-                                {t('Log in')}
-                            </Button>
+                                {(control) => (
+                                    <PasswordInput
+                                        {...control}
+                                        name="password"
+                                        required
+                                        autoComplete="current-password"
+                                    />
+                                )}
+                            </SheetField>
+                            {canResetPassword && (
+                                <TextLink
+                                    href={request()}
+                                    className="mt-1 inline-flex min-h-11 items-center text-body"
+                                >
+                                    {t('Forgot your password?')}
+                                </TextLink>
+                            )}
+                            <label className="flex min-h-11 items-center gap-3 text-body">
+                                <Checkbox name="remember" />
+                                {t('Remember me')}
+                            </label>
                         </div>
 
-                        <div className="text-center text-sm text-muted-foreground">
+                        <FormFailure kind={failure} />
+
+                        <TactileButton
+                            type="submit"
+                            isBusy={processing}
+                            data-test="login-button"
+                        >
+                            {t('Log in')}
+                        </TactileButton>
+
+                        <p className="text-body text-ink-soft">
                             {t("Don't have an account?")}{' '}
-                            <TextLink href={register()} tabIndex={5}>
+                            <TextLink
+                                href={register()}
+                                className="inline-flex min-h-11 items-center"
+                            >
                                 {t('Sign up')}
                             </TextLink>
-                        </div>
+                        </p>
                     </>
                 )}
-            </Form>
-
-            {status && (
-                <div className="mb-4 text-center text-sm font-medium text-success">
-                    {status}
-                </div>
-            )}
+            </AuthForm>
         </>
     );
 }
