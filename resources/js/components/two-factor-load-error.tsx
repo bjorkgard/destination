@@ -16,7 +16,7 @@ export function TwoFactorLoadError({
     return (
         <div className="flex flex-col items-start gap-4">
             <div role="alert" className="flex flex-col gap-2">
-                {errors.map((error) => (
+                {[...new Set(errors)].map((error) => (
                     <SheetError key={error}>{error}</SheetError>
                 ))}
             </div>

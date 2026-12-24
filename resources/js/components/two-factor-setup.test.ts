@@ -358,9 +358,10 @@ it('fetches the recovery codes to show them, again after new ones, and on anothe
     propsOf(shown, AuthForm).onSuccess!({} as never);
     expect(fetchRecoveryCodes).toHaveBeenCalledTimes(2);
 
-    propsOf(
-        codes([], ['Failed to fetch recovery codes']),
-        TwoFactorLoadError,
-    ).onRetry();
+    const message = 'Failed to fetch recovery codes';
+    // Two fetches at once can both fail.
+    const failed = codes([], [message, message]);
+    expect(html(failed).split(message)).toHaveLength(2);
+    propsOf(failed, TwoFactorLoadError).onRetry();
     expect(fetchRecoveryCodes).toHaveBeenCalledTimes(3);
 });
