@@ -99,6 +99,20 @@ it('draws the picture from the shared file, with its version on every address', 
     expect(attributes(html, 'src')).toEqual([]);
 });
 
+// A piece of the layer in the first drawing would be downloaded before the still, also for those who want none.
+it('draws only the still until the moving layer has loaded', () => {
+    const html = markup();
+
+    expect(html.match(/<img/g)).toHaveLength(1);
+    expect(html).toContain('</picture></div></div>');
+    expect(html).not.toContain('/landing/layer/');
+});
+
+it('lets the pointer through the empty part of the column, and not through the words', () => {
+    expect(classes.column).toContain('pointer-events-none');
+    expect(classes.words).toContain('pointer-events-auto');
+});
+
 it('keeps the ways in when there is no picture', () => {
     expect(markup({ picture: 'not-loaded' })).not.toContain('<img');
     expect(attributes(markup({ picture: 'not-loaded' }), 'href')).toEqual(

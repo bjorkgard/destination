@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
-import { createFpsWatch, restartWhenShown, sceneAllowed } from './gates';
+import {
+    createFpsWatch,
+    motionAllowed,
+    restartWhenShown,
+    sceneAllowed,
+} from './gates';
 import type { FpsWatch } from './gates';
 
 const ok = {
@@ -21,6 +26,21 @@ describe('sceneAllowed', () => {
             expect(sceneAllowed({ ...ok, [gate]: gate !== 'hasWebGL2' })).toBe(
                 false,
             );
+        },
+    );
+});
+
+describe('motionAllowed', () => {
+    const { hasWebGL2: _onlyForScenes, ...others } = ok;
+
+    it('needs no WebGL', () => {
+        expect(motionAllowed(others)).toBe(true);
+    });
+
+    it.each(Object.keys(others).map((gate) => [gate]))(
+        'keeps the still when %s says so',
+        (gate) => {
+            expect(motionAllowed({ ...others, [gate]: true })).toBe(false);
         },
     );
 });
