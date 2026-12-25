@@ -6,7 +6,16 @@ import {
     it,
     vi,
 } from 'vite-plus/test';
-import { glow, lift, move, roll, settle, settleInTurn, turn } from './motion';
+import {
+    fly,
+    glow,
+    lift,
+    move,
+    roll,
+    settle,
+    settleInTurn,
+    turn,
+} from './motion';
 
 const TOKENS: Record<string, string> = {
     '--time-lift': '160ms',
@@ -266,5 +275,121 @@ describe('glow', () => {
         glow(object);
 
         expect(lights).toHaveLength(0);
+    });
+});
+
+describe('a copy that flies', () => {
+    const FROM_BOX = { x: 900, y: 100, width: 60, height: 84 } as DOMRect;
+
+    /** A copy with one marked child, and what became of it. */
+    function fakeCopy() {
+        const { element, animate, running } = fakeElement();
+        const part = (names: string[]) => {
+            const left = new Set(names);
+
+            return {
+                getAttributeNames: () => [...left],
+                removeAttribute: (name: string) => left.delete(name),
+                left,
+            };
+        };
+        const child = part(['id', 'data-action', 'class']);
+        const copy = Object.assign(
+            element,
+            part(['id', 'data-card', 'style']),
+            {
+                style: {} as Record<string, string>,
+                inert: false,
+                setAttribute: vi.fn(),
+                querySelectorAll: () => [child],
+                remove: () => laid.splice(laid.indexOf(copy), 1),
+            },
+        );
+
+        return { copy, child, animate, running };
+    }
+
+    let laid: unknown[] = [];
+
+    const layer = {
+        append: (copy: unknown) => laid.push(copy),
+    } as unknown as Element;
+
+    /** 120 x 168 px, with its middle at 160, 684. */
+    function start() {
+        const fake = fakeCopy();
+        const end = fly(
+            {
+                cloneNode: () => fake.copy,
+                getBoundingClientRect: () => ({
+                    x: 90,
+                    y: 594,
+                    width: 140,
+                    height: 180,
+                }),
+                offsetWidth: 120,
+                offsetHeight: 168,
+            } as unknown as HTMLElement,
+            FROM_BOX,
+            layer,
+        );
+
+        return { ...fake, end };
+    }
+
+    beforeEach(() => {
+        laid = [];
+    });
+
+    it('goes from the middle of one place to the middle of the other, at the size of each', () => {
+        const { copy, animate } = start();
+
+        expect(copy.style).toMatchObject({
+            position: 'fixed',
+            left: '100px',
+            top: '600px',
+            width: '120px',
+            height: '168px',
+        });
+        expect(animate.mock.calls).toEqual([
+            [
+                [
+                    {
+                        translate: '770px -542px',
+                        scale: 0.5,
+                        rotate: '0deg',
+                        offset: 0,
+                    },
+                ],
+                { duration: 320, easing: 'ease-in-out' },
+            ],
+        ]);
+    });
+
+    it('is hidden from screen readers and has no ID and no data of its own', () => {
+        const { copy, child } = start();
+
+        expect(copy.setAttribute).toHaveBeenCalledWith('aria-hidden', 'true');
+        expect(copy.inert).toBe(true);
+        expect([...copy.left]).toEqual(['style']);
+        expect([...child.left]).toEqual(['class']);
+    });
+
+    it('is taken away when it has landed, and when it is ended before that', () => {
+        const { running } = start();
+
+        expect(laid).toHaveLength(1);
+        (running[0] as unknown as { onfinish: () => void }).onfinish();
+        expect(laid).toHaveLength(0);
+
+        start().end();
+        expect(laid).toHaveLength(0);
+    });
+
+    it('never comes with reduced motion', () => {
+        isReduced = true;
+        start().end();
+
+        expect(laid).toHaveLength(0);
     });
 });

@@ -89,6 +89,13 @@ export function TypeBadge({
     );
 }
 
+/** The number or the sign alone, in the colour of the text around it, for a card that has the colour beside it. */
+export function TypeSymbol({ type }: { type: VehicleType }) {
+    const Icon = ICONS[type];
+
+    return Icon ? <Icon aria-hidden className="size-5.5" /> : type;
+}
+
 export function PlayerMarker({
     seat,
     className,

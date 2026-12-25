@@ -3,7 +3,6 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Board } from '@/games/destination-goteborg/components/game/board';
 import type { BoardHandle } from '@/games/destination-goteborg/components/game/board';
-import type { MarkedTrip } from '@/components/game/board-shapes';
 import {
     PANEL_HEADING_ID,
     PanelHeading,
@@ -38,11 +37,11 @@ import {
     routeRowId,
 } from '@/games/destination-goteborg/components/game/routes-panel';
 import type { RouteFilter } from '@/games/destination-goteborg/components/game/routes-panel';
-import {
-    TRIP_LETTERS,
-    TripChooser,
-} from '@/games/destination-goteborg/components/game/trip-chooser';
+import { TicketStack } from '@/games/destination-goteborg/components/game/ticket';
+import { TripChooser } from '@/games/destination-goteborg/components/game/trip-chooser';
 import { TripsPanel } from '@/games/destination-goteborg/components/game/trips-panel';
+import { useCardFlight } from '@/games/destination-goteborg/components/game/use-card-flight';
+import { TableSurface } from '@/components/table/table-surface';
 import { useAnnouncements } from '@/hooks/use-announcements';
 import { useArrival } from '@/hooks/use-arrival';
 import { useFocusFallback } from '@/hooks/use-focus-fallback';
@@ -58,6 +57,7 @@ import {
     isChoosingTrips,
     isStrayPress,
     isWaiting,
+    markedTrips,
 } from '@/lib/game';
 import {
     NO_BANNERS,
@@ -187,6 +187,7 @@ export function GameTable({
         guide === undefined ? [] : [COACH_TEXT_ID],
     );
     const [coach, setCoach] = useState<Coach>(COACH_START);
+    const page = useRef<HTMLElement>(null);
     const board = useRef<BoardHandle>(null);
     /** The same as the game on the page, for answers that arrive before the next render. */
     const shown = useRef(game);
@@ -205,6 +206,7 @@ export function GameTable({
 
     const { view } = game;
     const isOver = game.results !== null;
+    const isChoosing = isChoosingTrips(view.phase) && !isWaiting(game);
     const isBlocked =
         banners.failure?.kind === 'not_found' ||
         banners.failure?.kind === 'expired';
@@ -227,22 +229,6 @@ export function GameTable({
             action.kind === 'claim_route' ? [action.routeId] : [],
         ),
     );
-    const markedTrips: MarkedTrip[] = [
-        ...view.offeredTrips.map((tripId, index) => ({
-            trip: findTrip(map, tripId),
-            letter: TRIP_LETTERS[index],
-            hasLine: selectedTripIds.includes(tripId),
-        })),
-        ...(shownTripId === null
-            ? []
-            : [
-                  {
-                      trip: findTrip(map, shownTripId),
-                      letter: null,
-                      hasLine: true,
-                  },
-              ]),
-    ];
 
     // The target often appears in the same update, so the focus moves after it. The first ID that exists gets it.
     useEffect(() => {
@@ -252,7 +238,10 @@ export function GameTable({
             ?.focus();
     }, [focusIds]);
 
-    // After the effect above, which knows better where the focus belongs.
+    // After the effect above, which can scroll the hand.
+    const followCard = useCardFlight(page);
+
+    // After the first effect, which knows better where the focus belongs.
     const focusFallback = useFocusFallback(
         game.isRoom ? PANEL_HEADING_ID : null,
     );
@@ -280,7 +269,9 @@ export function GameTable({
         setFocusIds([PANEL_HEADING_ID]);
     }
 
-    function handleAccepted(next: GameData) {
+    function handleAccepted(next: GameData, action: number) {
+        followCard(game, action, next);
+
         const newlyDrawn = drawnTypes(next.events, view.seat);
 
         showPosition(
@@ -495,7 +486,7 @@ export function GameTable({
 
         http.transform(() => ({ version: game.version, action }));
         http.submit(store(game.id), {
-            onSuccess: handleAccepted,
+            onSuccess: (next) => handleAccepted(next, action),
             onError: () => handleFailure({ kind: 'rejected' }),
             onNetworkError: () => handleFailure({ kind: 'offline', action }),
             onHttpException: ({ status, data }) => {
@@ -567,7 +558,7 @@ export function GameTable({
         }
 
         quietSince.current = performance.now();
-        handleAccepted(script.moves[coach.step].positions[0]);
+        handleAccepted(script.moves[coach.step].positions[0], action);
         enterStep(next, script);
     }
 
@@ -716,6 +707,19 @@ export function GameTable({
                   },
     };
 
+    /** Fills the panel to its edges. */
+    const panelFelt =
+        '-m-4 flex min-h-[calc(100%+2rem)] flex-col gap-2 rounded-none px-2 py-4 [--guide-pointer:white] lg:px-4';
+    const phoneHand = (headingId?: string) => (
+        <Hand
+            cards={view.cards}
+            drawn={drawn}
+            isWide={false}
+            headingId={headingId}
+            className="-mx-2"
+        />
+    );
+
     const tabs = (
         <PanelTabs
             game={game}
@@ -727,6 +731,7 @@ export function GameTable({
 
     return (
         <main
+            ref={page}
             onKeyDownCapture={ignoreHeldEnter}
             {...focusFallback}
             className="game flex h-dvh flex-col wrap-break-word short:h-auto short:min-h-dvh"
@@ -811,7 +816,12 @@ export function GameTable({
                                 ? filter.stationId
                                 : null
                         }
-                        trips={markedTrips}
+                        trips={markedTrips(
+                            game,
+                            map,
+                            selectedTripIds,
+                            shownTripId,
+                        )}
                         onTapStation={(stationId) =>
                             openRoutes({ stationId }, null)
                         }
@@ -831,18 +841,33 @@ export function GameTable({
                         onTapEmpty={closeRoute}
                     />
                     {isDesktop && (
-                        <section className="bg-white px-4 py-2">
-                            <h2 className="sr-only">
+                        <section>
+                            <h2 id="hand-heading" className="sr-only">
                                 {t('Your cards (:count)', {
                                     count: view.cards.length,
                                 })}
                             </h2>
-                            <Hand
-                                cards={view.cards}
-                                drawn={drawn}
-                                // One row that scrolls sideways with large text, so the counts never overlap and the board keeps its height.
-                                className="auto-cols-[minmax(4rem,1fr)] grid-flow-col overflow-x-auto pb-1"
-                            />
+                            <TableSurface
+                                material="felt"
+                                className="flex rounded-none"
+                            >
+                                <TicketStack
+                                    game={game}
+                                    map={map}
+                                    onOpen={() => {
+                                        setTab('trips');
+                                        setFocusIds([PANEL_HEADING_ID]);
+                                    }}
+                                    className="ms-4 w-28 shrink-0 self-center xl:w-57"
+                                />
+                                <Hand
+                                    cards={view.cards}
+                                    drawn={drawn}
+                                    isWide
+                                    headingId="hand-heading"
+                                    className="min-w-0 flex-1"
+                                />
+                            </TableSurface>
                         </section>
                     )}
                 </div>
@@ -860,7 +885,8 @@ export function GameTable({
                     )}
                     {isDesktop && tabs}
                     <section
-                        key={tab}
+                        // Another key starts at the top again, so that the piles are in view after the trips.
+                        key={isChoosing && tab === 'moves' ? 'choosing' : tab}
                         role="tabpanel"
                         id={PANEL_ID}
                         aria-labelledby={tabId(tab)}
@@ -900,7 +926,7 @@ export function GameTable({
                     return <StartingTripsWait game={game} />;
                 }
 
-                return isChoosingTrips(view.phase) && !isWaiting(game) ? (
+                return isChoosing ? (
                     <TripChooser
                         game={game}
                         map={map}
@@ -909,12 +935,16 @@ export function GameTable({
                         moves={moves}
                     />
                 ) : (
-                    <DrawPanel
-                        // In a room the version changes while the person is in the middle of something.
-                        key={game.isRoom ? 'room' : game.version}
-                        game={game}
-                        moves={moves}
-                    />
+                    <TableSurface material="felt" className={panelFelt}>
+                        <DrawPanel
+                            // In a room the version changes while the person is in the middle of something.
+                            key={game.isRoom ? 'room' : game.version}
+                            game={game}
+                            moves={moves}
+                            isWide={isDesktop}
+                        />
+                        {!isDesktop && phoneHand()}
+                    </TableSurface>
                 );
             case 'routes':
                 return (
@@ -939,18 +969,14 @@ export function GameTable({
                 );
             case 'cards':
                 return (
-                    <div className="flex flex-col gap-3">
+                    <TableSurface material="felt" className={panelFelt}>
                         <PanelHeading>
                             {t('Your cards (:count)', {
                                 count: view.cards.length,
                             })}
                         </PanelHeading>
-                        <Hand
-                            cards={view.cards}
-                            drawn={drawn}
-                            className="grid-cols-3 max-[20rem]:grid-cols-1"
-                        />
-                    </div>
+                        {phoneHand(PANEL_HEADING_ID)}
+                    </TableSurface>
                 );
             case 'trips':
                 return (

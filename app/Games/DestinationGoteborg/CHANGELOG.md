@@ -2,6 +2,19 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.12.0] - 2026-12-25
+
+### Added
+
+- When you draw a card, it flies from where it lay to your hand.
+- Every trip you hold has a letter. The same letter stands on its ticket and at both its stations on the map.
+
+### Changed
+
+- Your hand is a fan of large cards, with only the types you hold, each with its count. On a phone it also lies under the piles.
+- The two decks and the five open cards are cards on felt. A card you cannot take tells you why when you press it.
+- Your trips are tickets with their stations, points and a small map. On a computer they lie beside your hand.
+
 ## [1.11.0] - 2026-12-25
 
 ### Changed

@@ -4,6 +4,7 @@ import type {
     GameEvent,
     GameMap,
     LegalAction,
+    MarkedTrip,
     Phase,
     Route,
     RouteType,
@@ -133,6 +134,56 @@ export function findRoute(map: GameMap, id: string): Route {
 
 export function findTrip(map: GameMap, id: string): Trip {
     return map.trips.find((trip) => trip.id === id)!;
+}
+
+export type HeldTrip = { trip: Trip; letter: string; isCompleted: boolean };
+
+/** The letter of a trip by its place: A to Z, and then A1, B1 and so on. */
+export function tripLetter(place: number): string {
+    const letter = String.fromCharCode(65 + (place % 26));
+
+    return place < 26 ? letter : `${letter}${Math.floor(place / 26)}`;
+}
+
+/** Your trips in the order you got them. The server only adds trips at the end, so a letter never changes. */
+export function heldTrips(
+    { view, completedTripIds }: GameData,
+    map: GameMap,
+): HeldTrip[] {
+    return view.trips.map((id, place) => ({
+        trip: findTrip(map, id),
+        letter: tripLetter(place),
+        isCompleted: completedTripIds.includes(id),
+    }));
+}
+
+/** The trips with pins on the board: those not completed until the game is over, the offered ones, and the one you show. */
+export function markedTrips(
+    game: GameData,
+    map: GameMap,
+    selectedIds: string[],
+    shownId: string | null,
+): MarkedTrip[] {
+    const { trips, offeredTrips } = game.view;
+
+    return [
+        ...heldTrips(game, map)
+            .filter(
+                ({ trip, isCompleted }) =>
+                    trip.id === shownId ||
+                    (!isCompleted && game.results === null),
+            )
+            .map(({ trip, letter }) => ({
+                trip,
+                letter,
+                hasLine: trip.id === shownId,
+            })),
+        ...offeredTrips.map((id, index) => ({
+            trip: findTrip(map, id),
+            letter: tripLetter(trips.length + index),
+            hasLine: selectedIds.includes(id),
+        })),
+    ];
 }
 
 /** "{from} – {to}" for a route or a trip. */

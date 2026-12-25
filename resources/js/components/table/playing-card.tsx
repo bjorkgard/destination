@@ -385,7 +385,11 @@ function Front({
             <span
                 className={cn(
                     'relative flex flex-col',
-                    isCompact ? 'items-center' : 'items-start gap-1 p-0.5',
+                    !isCompact && 'gap-1 p-0.5',
+                    // A narrow card with a count lies in a hand, where the next card covers all but its left side.
+                    isCompact && count === undefined
+                        ? 'items-center'
+                        : 'items-start',
                 )}
             >
                 {/* As high as the check mark in the other corner, so that nothing moves when the card is picked. */}
@@ -408,6 +412,7 @@ function Front({
                         className={cn(
                             plate,
                             'flex max-w-full flex-col px-0.5 text-small leading-tight wrap-anywhere',
+                            isCompact && 'px-0 text-xs/tight',
                         )}
                     >
                         {noteLines(note).map((line) => (

@@ -1,0 +1,198 @@
+import { readFileSync } from 'node:fs';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeAll, describe, expect, it } from 'vite-plus/test';
+import { TripPins } from '@/components/game/board-shapes';
+import { findTrip, markedTrips } from '@/lib/game';
+import { setLocaleFrom } from '@/lib/i18n';
+import type { GameData, GameMap } from '@/types/game';
+import { Ticket, TicketStack } from './ticket';
+import { TripChooser } from './trip-chooser';
+import { TripsPanel } from './trips-panel';
+
+const map: GameMap = JSON.parse(
+    readFileSync(
+        new URL('../../../../../maps/goteborg.json', import.meta.url),
+        'utf8',
+    ),
+);
+
+const IDS = map.trips.map(({ id }) => id);
+
+beforeAll(() =>
+    setLocaleFrom({ locale: 'en', translations: { locale: 'en', texts: {} } }),
+);
+
+function game(
+    trips: string[],
+    completedTripIds: string[] = [],
+    offeredTrips: string[] = [],
+): GameData {
+    return {
+        completedTripIds,
+        results: null,
+        legalActions: [{ kind: 'keep_trips', tripIds: offeredTrips }],
+        view: { trips, offeredTrips, phase: 'choose_action' },
+    } as unknown as GameData;
+}
+
+/** The letters on the tickets, in the order they lie. */
+function lettersIn(html: string): string[] {
+    return [...html.matchAll(/data-letter=""[^>]*>([^<]+)</g)].map(
+        ([, letter]) => letter,
+    );
+}
+
+function pinLetters(position: GameData): string[] {
+    const html = renderToStaticMarkup(
+        createElement(
+            'svg',
+            null,
+            createElement(TripPins, {
+                trips: markedTrips(position, map, [], null),
+                map,
+                scale: 1,
+                isOverview: true,
+            }),
+        ),
+    );
+
+    return [...html.matchAll(/<text[^>]*>([^<]+)</g)]
+        .map(([, letter]) => letter)
+        .toSorted();
+}
+
+const panel = (position: GameData) =>
+    renderToStaticMarkup(
+        createElement(TripsPanel, {
+            game: position,
+            map,
+            shownTripId: null,
+            onToggle: () => {},
+        }),
+    );
+
+describe('a ticket', () => {
+    const trip = findTrip(map, IDS[0]);
+    const markup = (isCompleted: boolean) =>
+        renderToStaticMarkup(
+            createElement(Ticket, { trip, map, letter: 'A', isCompleted }),
+        );
+
+    it('has the letter, both stations, the points and a map with every station', () => {
+        const html = markup(false);
+
+        expect(lettersIn(html)).toEqual(['A']);
+        expect(html).toContain(`${trip.points} points`);
+        expect(html.match(/<circle/g)).toHaveLength(34 + 2);
+        expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
+        expect(html).not.toContain('Completed');
+    });
+
+    it('has brass and says so when the trip is completed', () => {
+        expect(markup(true)).toContain('bg-brass');
+        expect(markup(true)).toContain('Completed');
+    });
+});
+
+it('has the same letter as the two pins of its trip', () => {
+    const position = game(IDS.slice(0, 5), [IDS[1]]);
+
+    expect(lettersIn(panel(position)).toSorted()).toEqual([
+        'A',
+        'B',
+        'C',
+        'D',
+        'E',
+    ]);
+    // B is completed.
+    expect(pinLetters(position)).toEqual([
+        'A',
+        'A',
+        'C',
+        'C',
+        'D',
+        'D',
+        'E',
+        'E',
+    ]);
+});
+
+it('lies last when its trip is completed, in the list and in the stack', () => {
+    const position = game(IDS.slice(0, 3), [IDS[0]]);
+    const stack = renderToStaticMarkup(
+        createElement(TicketStack, { game: position, map, onOpen: () => {} }),
+    );
+
+    expect(lettersIn(panel(position)).at(-1)).toBe('A');
+    expect(lettersIn(stack).at(-1)).toBe('A');
+});
+
+// Added by gstack-ship coverage audit.
+// Value: protects=unfinished tickets lie with the most points first; fails_when=the points sort is dropped or turned around;
+// why_new=the test above covers only completed last; seam=none; no_claim=none beyond protects
+it('lies with the most points first', () => {
+    const [least, most] = map.trips
+        .toSorted((a, b) => a.points - b.points)
+        .filter((trip, index, all) => trip.points !== all[index - 1]?.points)
+        .map(({ id }) => id);
+
+    expect(lettersIn(panel(game([least, most])))).toEqual(['B', 'A']);
+});
+
+// Added by gstack-ship coverage audit.
+// Value: protects=a ticket's button says its letter first, as the pins show it; fails_when=the letter leaves the name or
+// belongs to another trip; why_new=only the printed letter was checked; seam=none; no_claim=not a real screen reader
+it('says the letter first in the name of its button', () => {
+    const html = panel(game(IDS.slice(0, 2)));
+    const names = [...html.matchAll(/aria-label="(\w+): /g)].map(
+        ([, letter]) => letter,
+    );
+
+    expect(names).toEqual(lettersIn(html));
+    expect(names.toSorted()).toEqual(['A', 'B']);
+});
+
+it('goes on after the letters of the held trips while you choose', () => {
+    const html = renderToStaticMarkup(
+        createElement(TripChooser, {
+            game: game(IDS.slice(0, 2), [], IDS.slice(2, 5)),
+            map,
+            selectedTripIds: [],
+            onToggle: () => {},
+            moves: { pending: null, send: () => {} },
+        }),
+    );
+
+    expect(lettersIn(html)).toEqual(['C', 'D', 'E']);
+
+    for (const id of IDS.slice(2, 5)) {
+        expect(html).toContain(`data-trip="${id}"`);
+    }
+});
+
+describe('the stack', () => {
+    const markup = (count: number) =>
+        renderToStaticMarkup(
+            createElement(TicketStack, {
+                game: game(IDS.slice(0, count)),
+                map,
+                onOpen: () => {},
+            }),
+        );
+
+    it('shows three edges and counts the rest', () => {
+        expect(lettersIn(markup(3))).toHaveLength(3);
+        expect(markup(3)).not.toContain('>+');
+        expect(lettersIn(markup(5))).toHaveLength(3);
+        expect(markup(5)).toContain('>+2<');
+        expect(markup(5)).toContain(
+            'aria-label="Your trips (0 of 5 completed)"',
+        );
+    });
+
+    it('is a dashed place without trips', () => {
+        expect(markup(0)).toMatch(/border-dashed[^>]*>No trips</);
+        expect(markup(0)).not.toContain('<button');
+    });
+});
