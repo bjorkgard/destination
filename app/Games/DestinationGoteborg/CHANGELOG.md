@@ -15,6 +15,12 @@ All notable changes to Destination Göteborg are listed here. Versions use SemVe
 - The two decks and the five open cards are cards on felt. A card you cannot take tells you why when you press it.
 - Your trips are tickets with their stations, points and a small map. On a computer they lie beside your hand.
 
+## [1.11.1] - 2026-12-25
+
+### Fixed
+
+- With very large text on a phone, the map's zoom buttons no longer lie on top of your cards, routes, trips and players.
+
 ## [1.11.0] - 2026-12-25
 
 ### Changed

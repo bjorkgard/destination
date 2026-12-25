@@ -8,6 +8,12 @@ All notable changes to Game Room are listed here. Versions use four parts: `MAJO
 
 - **The cards in Destination Göteborg lie on the table:** your hand is a fan, the decks and open cards lie on felt, a card you draw flies to your hand, and your trips are tickets with a letter that also shows on the map. The game is still in closed beta.
 
+## [0.5.22.1] - 2026-12-25
+
+### Fixed
+
+- **With very large text on a phone, the map's zoom buttons no longer lie on top of your cards, routes, trips and players** in Destination Göteborg. The game is still in closed beta.
+
 ## [0.5.22.0] - 2026-12-25
 
 ### Changed
