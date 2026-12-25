@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.22.1] - 2026-12-25
+
+### Fixed
+
+- **With very large text on a phone, the map's zoom buttons no longer lie on top of your cards, routes, trips and players** in Destination Göteborg. The game is still in closed beta.
+
 ## [0.5.22.0] - 2026-12-25
 
 ### Changed

@@ -755,11 +755,8 @@ export function GameTable({
             />
             <div className="flex min-h-0 flex-1 max-lg:flex-col short:flex-none">
                 <div
-                    className={cn(
-                        'flex min-h-0 min-w-0 flex-1 flex-col short:flex-none',
-                        // On phones the guide's text takes room from the panel, which scrolls, and not from the board.
-                        guide !== undefined && 'max-lg:min-h-auto',
-                    )}
+                    // On phones large text and the guide's text take room from the panel, which scrolls, and not from the board.
+                    className="flex min-h-0 min-w-0 flex-1 flex-col max-lg:min-h-auto short:flex-none"
                 >
                     {guide !== undefined ? (
                         <CoachBanner
@@ -817,7 +814,8 @@ export function GameTable({
                         }
                         className={
                             guide === undefined
-                                ? undefined
+                                ? // The height of its zoom buttons, which would otherwise lie over the panel.
+                                  'max-lg:min-h-15'
                                 : 'max-lg:min-h-[180px]'
                         }
                         onTapRoutes={(routes) =>
@@ -848,8 +846,11 @@ export function GameTable({
                 </div>
                 <div
                     className={cn(
-                        'flex min-h-0 shrink-0 flex-col bg-white lg:w-86 lg:border-s lg:border-border',
-                        guide !== undefined && 'max-lg:shrink',
+                        'flex min-h-0 shrink-0 flex-col bg-white max-lg:shrink lg:w-86 lg:border-s lg:border-border',
+                        // When not even this fits, the page scrolls.
+                        guide === undefined &&
+                            !isDesktop &&
+                            'min-h-50 short:min-h-0',
                     )}
                 >
                     {isDesktop && (
@@ -866,7 +867,7 @@ export function GameTable({
                         aria-labelledby={tabId(tab)}
                         onKeyDown={handleEscape}
                         className={cn(
-                            'scroll-pb-24 overflow-y-auto p-4 short:h-auto short:overflow-visible',
+                            'relative scroll-pb-24 overflow-y-auto p-4 short:h-auto short:overflow-visible',
                             isDesktop
                                 ? 'min-h-0 flex-1'
                                 : isOver && (!game.isRoom || tab === 'moves')
