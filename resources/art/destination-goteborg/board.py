@@ -240,9 +240,9 @@ def shores(rng):
 
     for shape in landing.read_shapes('PARKS'):
         # Smaller, because the curve bulges out from a straight side, and routes run close to Slottsskogen.
-        # At 0.78 it still lies under one.
+        # At 0.76 it still lies under one.
         x, y = (sum(axis) / len(shape) for axis in zip(*shape))
-        parks.append(landing.hand_drawn([(x + (a - x) * 0.75, y + (b - y) * 0.75) for a, b in shape], rng, 1.5))
+        parks.append(landing.hand_drawn([(x + (a - x) * 0.7, y + (b - y) * 0.7) for a, b in shape], rng, 1.5))
 
     return land, parks
 
