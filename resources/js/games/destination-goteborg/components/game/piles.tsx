@@ -134,8 +134,8 @@ export function Piles({
             </h2>
             <div
                 className={cn(
-                    // The guide's mark lies over the neighbours.
-                    'grid items-start [&_div:has(>[data-guide-pointer])]:z-1',
+                    // The guide's mark lies over the neighbours, and what the keyboard is on lies over the slip.
+                    'grid items-start [&_div:has(>:focus-visible)]:z-2 [&_div:has(>[data-guide-pointer])]:z-1',
                     COLUMNS[layout],
                 )}
             >

@@ -395,6 +395,8 @@ Tab moves between the groups in this order. In every group except the board, arr
 
 - Picking a route moves the focus to the slip's heading. Letting go returns it to where it was, or to "Routes" if the route came from that sheet.
 - After your own move the focus goes to the status title. Another player's move never moves it, except when what had it goes or the result comes over it: then it goes to the status title, or to the result's heading.
+- With the keyboard, a pile or button under the slip lies above it while it has the focus.
+- A route pressed in the log while the result shows closes the result and is shown on the board.
 - An open sheet keeps the focus. When the row that had it goes, the sheet's title gets it. A sheet that is open when the game ends leads to the result's heading when it closes.
 - Routes on the board are no controls of their own. "Routes" is the equal way in.
 - All targets are at least 44 x 44 px, all text at least 12 px. At 200% text, seats and piles wrap and the page scrolls.

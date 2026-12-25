@@ -882,6 +882,8 @@ export function GameTable({
 
         setSheet(null);
         setIsDrawingTrips(false);
+        // Shows it on the board, which the result covers.
+        setIsResultClosed(isOver);
         setRouteId(id);
         setChosenPayment(null);
         openSlip(opener);
