@@ -9,6 +9,7 @@ Where each part of this game lies, how big it is and what it says. How things lo
 - "Units" are board units: the map is 1200 x 800. "Scale" is pixels per unit. From 0.75 the board shows the **detail view**, under it the **overview**.
 - Sizes were laid out with real map data, five seats and nine card types at 1440 x 900, 1440 x 789, 1366 x 768, 1280 x 800, 1280 x 720, 768 x 1024, 360 x 640 and 640 x 360, by day.
 - _Calculated_ means not laid out. A task that finds a number wrong changes it here too.
+- T33 laid out all places again with flat shapes, also at 1024 x 768, 1024 x 600, 960 x 600 and 375 x 812 and on both sides of every limit. `TableGrid` has them.
 
 ## 2. Where every part of today's screen goes
 
@@ -76,18 +77,18 @@ Files in `resources/js/games/destination-goteborg/components/game/`, and the pag
 +-----------------------------------------------------+
 ```
 
-- Piles: three cards of 96 px in a row, 4 px between. "Routes" fills the two last places of row three, 48 px high.
+- Piles: three cards of 96 px in a row, 4 px between and 3 px between the rows. At 662 px high there is 410 px for them, and with 4 px they would need 411. "Routes" fills the two last places of row three, 48 px high.
 - Status line: the second line may wrap to two rows, 61 of 64 px. A long name on a seat is cut with dots.
-- Slip: 296 px wide, 122 to 182 px high, up to 238 px when the payment field has a row of its own. It may cover open cards, never the hand or the board.
+- Slip: 296 px wide, 122 to 182 px high, up to 258 px when the payment field has a row of its own. It may cover open cards, never the hand or the board.
 
-**From 560 to 661 px high**, at any width from 1024 px, the piles do not fit over the hand at full size. They are compact cards of 64 x 90 px in three columns, 4 px between, and "Routes" is a button on the board. _Calculated:_ 530 px of height are needed.
+**From 560 to 661 px high**, at any width from 1024 px, the piles do not fit over the hand at full size. They are compact cards of 64 x 90 px in three columns, 4 px between, and "Routes" is a button on the board. 530 px of height are needed. The board is 348 px high at 1024 x 600 and 308 px at 1024 x 560.
 
 | Window                                         | First view                                                                                     |
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | From 1435 px, whole board fits at 0.75 or more | Detail, whole. 1440 x 900: 0.757                                                               |
 | From 1435 px, lower                            | Detail at full width, scrolls up and down. 1440 x 789: 0.754                                   |
 | 1275 to 1434 px                                | Detail at full width, scrolls up and down. 1280 x 720 and 1280 x 800: 0.754. 1366 x 768: 0.826 |
-| 1024 to 1274 px                                | Overview of the whole board, no names. _Calculated:_ 1024 x 768 at 0.55                        |
+| 1024 to 1274 px                                | Overview of the whole board, no names. 1024 x 768: 0.55                                        |
 
 In the last case a press on the map opens the detail view there, and so does picking a route in the list. Today the board fills the width at every size: 0.77 at 1280 px, with names, and names from about 1259 px. So only windows from 1259 to 1274 px lose names in the first view.
 
@@ -95,7 +96,7 @@ In the last case a press on the map opens the detail view there, and so does pic
 
 - A space is 40 x 28 units. Clockwise from the top left: 0 to 29 along the top, 30 to 49 down, 50 to 79 along the bottom, 80 to 99 up. Corners are empty.
 - Lines `board-line`, every fifth number `on-board` in `count`. Hidden from screen readers.
-- A 20 px seat marker stands on the score modulo 100, so it goes round again after 99. A final score under 0 stands on 0.
+- A 20 px seat marker stands on the score modulo 100, so it goes round again after 99. A final score under 0 stands on 0. Markers that share a space, or nearly do, stand 14 px apart along the track, and never round a corner.
 - In the overview the edge is a plain frame. Its spaces are too small for numbers and markers. Until T33 it is a plain frame in the detail view too.
 - `ScoreTrack` stops at its last space and prints on felt or a sheet. T33 draws this one with the board.
 
@@ -121,7 +122,7 @@ In the last case a press on the map opens the detail view there, and so does pic
 - Hand: cards 120 x 168 px as on wide screens, closer together so that all fit.
 - The board opens in the overview at 0.60.
 - Slip: 440 px wide, centred, 12 px above the board's bottom edge. The board moves up so that the route is free.
-- **Lower than 834 px** the board would get under 45% of the height. The parts then take the phone's heights and gaps, in the same order. _Calculated:_ at 960 x 600 the board gets 328 px (55%) instead of 142.
+- **Lower than 834 px** the board would get under 45% of the height. The parts then take the phone's heights and gaps, in the same order. At 960 x 600 the board gets 328 px (55%) instead of 142.
 
 **A phone on its side, and every window from 560 px wide that is lower than 560 px** (640 x 360)
 
@@ -139,7 +140,7 @@ In the last case a press on the map opens the detail view there, and so does pic
 - Margin 8 px. Top row 44 px: status line, five seats of 65 px with 6 px between, menu button.
 - The status line has title and time only. Its second line comes first in the sheet "Since your last move".
 - Board 372 x 292 px, no edge. Right column 244 px: places of 44 px, 6 px between. In a larger window the board and the status line take the extra room.
-- The slip lies over the piles from the column's top, at most 173 px high, never over the hand.
+- The slip lies over the piles from the column's top, at most 181 px high, never over the hand.
 - The hand is two rows of five places, not fanned. The first place is the tickets.
 
 ## 5. Phone: up to 639 px, unless the low layout in section 4 applies
@@ -256,6 +257,7 @@ Units, unless it says px.
 
 - While a move is sent, `isMovePending` is true and `deciding` and `picked` keep their values. The lamp then stays, also in the last ten seconds.
 - `lastEvent` is always null here: someone acts until the game is over.
+- A notice, such as "The game had moved on", is no problem and does not take the lamp. While you look at the board after the end there is no lamp.
 - With the lamp down these stay clear: the route with its two stations, the paying cards, the slip, seats, status line and all names. Board buttons and "Routes" are shaded too.
 - A route you cannot claim now gets the "selected" mark and a slip that says why. There is nothing to confirm, so the lamp stays where it was.
 
@@ -276,7 +278,7 @@ Two parallel routes. You may claim only one.  small, if parallel
 ```
 
 - The name is `label` on phones, elsewhere the size of `body` at weight 600.
-- One way to pay is plain text. Several are a select field, 48 px high, in the same place, in the order of `paymentsFor` with the first chosen. In the 296 px column the field and the button have a row each. A change moves the light to the other cards. At the other sizes to be measured in T33.
+- One way to pay is plain text. Several are a select field, 48 px high, in the same place, in the order of `paymentsFor` with the first chosen. In the 296 px column the field and the button have a row each. A change moves the light to the other cards. At the other sizes they share a row, and the field gets 117 px on a phone on its side, 217 px at 360 x 640, 271 px at 1440 px and 297 px on tablets.
 - The cross is a white 44 px button. The cross, Escape and a tap on the empty table let go, but not while a move is sent. Until T33 only the empty map in the detail view counts as the table.
 - After a refused move the reason comes first on the slip, with a warning icon.
 
@@ -323,6 +325,7 @@ Shown in the detail view when another player claims a route outside the picture,
 
 - The player's marker, 24 px, stands 8 px inside the board's edge nearest the route, with a small arrow outwards. It is not pressed.
 - A white 44 px button stands in the middle, 8 px above the board's bottom edge: "Show move" / "Visa draget" **new**. After the press it says "Back to my place" / "Tillbaka till min plats" **new** and returns to the same place and scale.
+- A route is in the picture when its owner's marker is. While a slip is open, neither shows.
 - Only the newest claim counts. Both go when the route comes into the picture, when you go back, when you pick something, or when a message comes.
 
 ### Routes
@@ -338,10 +341,10 @@ How they look is in section 9 of the design language.
 | State                               | What lies where                                                                                                                                                                                                                                                                     |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | First load                          | Seats, board, piles and hand as flat shapes at their final size. No lamp                                                                                                                                                                                                            |
-| Choosing trips, wide                | Three tickets over the piles, the slip below. Ticked ones have a line on the map. Where the column is too narrow or low for that, the phone's rows. Until T33 see section 13                                                                                                        |
+| Choosing trips, wide                | Three tickets over the piles, the slip below. Ticked ones have a line on the map. Fits from 662 px high, with 19 px to spare at 1280 x 662. In lower windows the phone's rows, on a slip 245 px high. Until T33 see section 13                                                      |
 | Choosing trips, 640 to 1023 px      | Three tickets side by side over the piles, the slip on the board                                                                                                                                                                                                                    |
 | Choosing trips, phone               | Three rows of 44 px on the slip, under them the text beside the button. The slip is 221 px high, lies over the piles and grows up over the board. 199 px of the board stay free, at scale 0.25. The board buttons are hidden meanwhile, or they cover a pin. The hand stays visible |
-| Choosing trips, phone on its side   | The same rows over the piles. They scroll, the button stays. Board buttons hidden                                                                                                                                                                                                   |
+| Choosing trips, phone on its side   | The same rows over the piles. They scroll with the text after them, and only the button stays, so that 2.7 rows show at 640 x 360. Board buttons hidden                                                                                                                             |
 | You have chosen, others have not    | "Waiting for the others" and who. A check mark on seats that are ready                                                                                                                                                                                                              |
 | Empty hand                          | A dashed place: "No cards" / "Inga kort" **new**                                                                                                                                                                                                                                    |
 | No trips                            | A dashed place for the tickets. The sheet says "You have no trips yet."                                                                                                                                                                                                             |
@@ -360,7 +363,7 @@ How they look is in section 9 of the design language.
 | Game over                           | The result sheet in the centre, with at least 24 px of table round it, full width on phones. It scrolls inside: winner first, all scores, your flight, new game                                                                                                                     |
 | Looking at the board afterwards     | "Look at the board" / "Titta på spelplanen" **new** closes the result. The message says "The game is over." with "Show results"                                                                                                                                                     |
 
-**The guide's card** is a sheet between the seats and the board at every size. It covers nothing. The board gives it height but keeps 180 px, as today on phones; if that is not enough, the page scrolls. To be measured in T33.
+**The guide's card** is a sheet between the seats and the board at every size. It covers nothing. The board gives it height but keeps 180 px, as today on phones; if that is not enough, the page scrolls. With today's texts and buttons in Swedish that is 8 to 12 px at 1024 x 600, 960 x 600 and 360 x 640, and 66 px at 640 x 360.
 
 - The guide's mark stands on "Routes", then on the row, then on the slip's button. The cross of an open sheet takes the place of today's first tab.
 - While "Routes" is open in steps 5 and 6 it covers the guide's card, so the sheet repeats the card's text above its list. To be tried in T33.
@@ -413,10 +416,8 @@ Tab moves between the groups in this order. In every group except the board, arr
 | In a phone overview with 30 claimed routes, 9 show only the owner's colour                         | Allowed by section 4 of the design language. The detail view has the marker, the list the name | Settled   |
 | Free steps are 7.5 px wide at 0.75                                                                 | The bed sets them off from the map. Pieces are 10.5 px there                                   | Settled   |
 | At 1280 x 720, Köpstadsö, Opaltorget, Frölunda Torg, Asperö and Mölndal are outside the first view | The board scrolls, and "Show whole map" shows them                                             | Settled   |
-| Windows 560 to 661 px high, and choosing trips from 1024 px wide, are not laid out                 | Sections 3 and 10. Until then section 13                                                       | T33       |
 | Several pins on one station, and pins close to each other in the phone's overview                  | Side by side. Above or below a station they are centred, beside it they go outwards            | T33       |
 | At 0.75 the pin at Stenpiren covers 6 px of a claimed route's marker                               | The pin lies on top                                                                            | T33       |
-| Several scores on one space                                                                        | Markers fan out along the track so that each shape shows. Distance to be measured              | T33       |
 | Evening                                                                                            | Board, cards and slip keep their colours. Table, felt and sheets change                        | T33       |
 
 ## 13. What T32 built

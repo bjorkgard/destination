@@ -12,6 +12,12 @@
 /* Too low, or text too large, for the board and the panel of the game to share the screen. */
 @custom-variant short (@media (width < 64rem) and (height < 35rem));
 
+/* How the table of a match lies in the window. Without one of these it is a phone. lib/table-layout.ts of Destination Göteborg has the same limits. */
+@custom-variant table-side (@media (width >= 560px) and (height < 560px));
+@custom-variant table-tablet-low (@media (640px <= width < 1024px) and (560px <= height < 834px));
+@custom-variant table-tablet (@media (640px <= width < 1024px) and (height >= 834px));
+@custom-variant table-wide (@media (width >= 1024px) and (height >= 560px));
+
 @theme {
     --font-sans:
         'Familjen Grotesk', ui-sans-serif, system-ui, sans-serif,
