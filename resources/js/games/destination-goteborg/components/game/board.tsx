@@ -4,7 +4,6 @@ import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent, Ref } from 'react';
 import {
     AreaLabels,
-    Land,
     RouteBadge,
     RouteMarks,
     RouteShape,
@@ -27,20 +26,24 @@ import type { Point, Size } from '@/lib/game';
 import { cn } from '@/lib/utils';
 import type { GameData, GameMap, Route, Rules } from '@/types/game';
 import { t } from '@/lib/i18n';
-
-const WIDTH = 1200;
-const HEIGHT = 800;
+import {
+    DETAIL_SCALE,
+    SCALE_STEP,
+    centreOf,
+    fittingScales,
+    pointAt,
+    scrollTo,
+    shownSize,
+} from '../../lib/board-view';
+import { BoardGround } from './board-ground';
+import { useFrame } from './use-frame';
 
 /** How far from a station or a route a tap still counts, in pixels. */
 const TAP_DISTANCE = 22;
 
-/** Under this scale the board is an overview, without names and types. */
-const DETAIL_SCALE = 0.75;
-
-/** Two zoom steps that are closer than this count as one. */
-const SCALE_STEP = 0.05;
-
 type Zoom = 'whole' | 'wide' | number;
+
+type SeenPart = { scroll: Point; view: Size };
 
 export type BoardHandle = {
     /** Bring the points to the centre, and zoom out only if they do not fit. */
@@ -77,18 +80,25 @@ export function Board({
 }) {
     const scroller = useRef<HTMLDivElement>(null);
     const shownScale = useRef(0);
+    const shownFrame = useRef(0);
+    /** What the player saw last. Once the frame has changed, the scroller only tells where the board has ended up. */
+    const seen = useRef<SeenPart>({
+        scroll: { x: 0, y: 0 },
+        view: { width: 0, height: 0 },
+    });
     const [size, setSize] = useState<Size>({ width: 0, height: 0 });
+    const [outerSize, setOuterSize] = useState<Size>(size);
     const [view, setView] = useState<{ zoom: Zoom; centre: Point | null }>({
         zoom: isDesktop ? 'wide' : 'whole',
         centre: null,
     });
 
-    const whole = Math.min(size.width / WIDTH, size.height / HEIGHT);
-    const fullWidth = size.width / WIDTH;
-    const isWholeWide = whole >= DETAIL_SCALE && whole > fullWidth - SCALE_STEP;
-    const wide = isWholeWide ? whole : fullWidth;
+    const frame = useFrame();
+    const shown = shownSize(frame);
+    const { whole, wide, isWholeWide } = fittingScales(outerSize, size, frame);
     const scale =
         view.zoom === 'whole' ? whole : view.zoom === 'wide' ? wide : view.zoom;
+    const isWhole = view.zoom === 'wide' ? isWholeWide : scale === whole;
     const steps = [whole, ...(isDesktop ? [wide] : []), 1, 1.5].sort(
         (a, b) => a - b,
     );
@@ -101,12 +111,17 @@ export function Board({
     const newRoutes = new Set(newRouteIds(game));
 
     useLayoutEffect(() => {
-        const observer = new ResizeObserver(([entry]) =>
+        const observer = new ResizeObserver(([entry]) => {
+            seen.current = seenPart(entry.target);
             setSize({
                 width: entry.contentRect.width,
                 height: entry.contentRect.height,
-            }),
-        );
+            });
+            setOuterSize({
+                width: entry.borderBoxSize[0].inlineSize,
+                height: entry.borderBoxSize[0].blockSize,
+            });
+        });
 
         observer.observe(scroller.current!);
 
@@ -116,22 +131,30 @@ export function Board({
     useLayoutEffect(() => {
         const { current: element } = scroller;
         const isSameScale = shownScale.current === scale;
+        const oldFrame = shownFrame.current;
+        // Only the window has changed then, so the board stays where the player has it.
+        const isReframed = isSameScale && oldFrame !== frame;
         shownScale.current = scale;
+        shownFrame.current = frame;
 
         if (element === null || view.centre === null) {
             return;
         }
 
+        const centre = isReframed
+            ? centreOf(seen.current.scroll, seen.current.view, scale, oldFrame)
+            : view.centre;
+
         element.scrollTo({
-            left: view.centre.x * scale - element.clientWidth / 2,
-            top: view.centre.y * scale - element.clientHeight / 2,
+            ...scrollTo(centre, seenPart(element).view, scale, frame),
             behavior:
                 isSameScale &&
+                !isReframed &&
                 !window.matchMedia('(prefers-reduced-motion: reduce)').matches
                     ? 'smooth'
                     : 'instant',
         });
-    }, [view, scale]);
+    }, [view, scale, frame]);
 
     useImperativeHandle(ref, () => ({
         show(points) {
@@ -159,24 +182,21 @@ export function Board({
             return;
         }
 
-        const middle = (scroll: number, client: number, total: number) =>
-            total * scale <= client ? total / 2 : (scroll + client / 2) / scale;
+        const { scroll, view: visible } = seenPart(element);
 
         setView({
             zoom: step === whole ? 'whole' : step,
-            centre: {
-                x: middle(element.scrollLeft, element.clientWidth, WIDTH),
-                y: middle(element.scrollTop, element.clientHeight, HEIGHT),
-            },
+            centre: centreOf(scroll, visible, scale, frame),
         });
     }
 
     function handleTap(event: MouseEvent<SVGSVGElement>) {
         const box = event.currentTarget.getBoundingClientRect();
-        const point = {
-            x: (event.clientX - box.left) / scale,
-            y: (event.clientY - box.top) / scale,
-        };
+        const point = pointAt(
+            { x: event.clientX - box.left, y: event.clientY - box.top },
+            scale,
+            frame,
+        );
 
         if (isOverview) {
             setView({ zoom: 1, centre: point });
@@ -217,10 +237,13 @@ export function Board({
                 role="region"
                 aria-label={t('Map. Use the arrow keys to move.')}
                 tabIndex={0}
+                onScroll={(event) => {
+                    seen.current = seenPart(event.currentTarget);
+                }}
                 className={cn(
                     'absolute inset-0 flex scheme-dark outline-none focus-visible:ring-[3px] focus-visible:ring-white focus-visible:ring-inset',
                     // A scrollbar changes the size that these two scales come from, so it must not come and go.
-                    scale === whole
+                    isWhole
                         ? 'overflow-hidden'
                         : scale === wide
                           ? 'overflow-x-hidden overflow-y-scroll'
@@ -228,84 +251,99 @@ export function Board({
                 )}
             >
                 {scale > 0 && (
-                    <svg
-                        role="img"
-                        aria-label={t(
-                            'Map of Göteborg. :claimed of :count routes claimed. Use the Routes tab to choose a route.',
-                            { claimed: owners.size, count: map.routes.length },
-                        )}
-                        width={WIDTH * scale}
-                        height={HEIGHT * scale}
-                        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-                        onClick={handleTap}
-                        className="m-auto shrink-0 select-none"
+                    <div
+                        className="relative m-auto shrink-0"
+                        style={{
+                            width: shown.width * scale,
+                            height: shown.height * scale,
+                        }}
                     >
-                        <Land map={map} />
-                        {!isOverview && <AreaLabels />}
-                        {map.routes.map((route) => (
-                            <RouteMarks
-                                key={route.id}
-                                route={route}
-                                map={map}
-                                parallelShift={parallelShift}
-                                isSelected={route.id === selectedRouteId}
-                                isNew={newRoutes.has(route.id)}
-                            />
-                        ))}
-                        {map.routes.map((route) => (
-                            <RouteShape
-                                key={route.id}
-                                route={route}
-                                map={map}
-                                parallelShift={parallelShift}
-                                isOverview={isOverview}
-                                owner={owners.get(route.id)}
-                                isClosed={isClosedForAll(
-                                    route,
-                                    owners,
-                                    game,
-                                    rules,
-                                )}
-                                isClaimable={claimable.has(route.id)}
-                            />
-                        ))}
-                        {trips
-                            .filter(({ hasLine }) => hasLine)
-                            .map(({ trip }) => (
-                                <TripLine key={trip.id} trip={trip} map={map} />
-                            ))}
-                        {map.stations.map((station) => (
-                            <StationMark
-                                key={station.id}
-                                station={station}
-                                isSelected={station.id === selectedStationId}
-                            />
-                        ))}
-                        {!isOverview &&
-                            map.stations.map((station) => (
-                                <StationName
-                                    key={station.id}
-                                    station={station}
+                        <BoardGround map={map} scale={scale} frame={frame} />
+                        <svg
+                            role="img"
+                            aria-label={t(
+                                'Map of Göteborg. :claimed of :count routes claimed. Use the Routes tab to choose a route.',
+                                {
+                                    claimed: owners.size,
+                                    count: map.routes.length,
+                                },
+                            )}
+                            viewBox={`${-frame} ${-frame} ${shown.width} ${shown.height}`}
+                            onClick={handleTap}
+                            className="relative size-full select-none"
+                        >
+                            {!isOverview && <AreaLabels />}
+                            {map.routes.map((route) => (
+                                <RouteMarks
+                                    key={route.id}
+                                    route={route}
+                                    map={map}
+                                    parallelShift={parallelShift}
+                                    isSelected={route.id === selectedRouteId}
+                                    isNew={newRoutes.has(route.id)}
                                 />
                             ))}
-                        {map.routes.map((route) => (
-                            <RouteBadge
-                                key={route.id}
-                                route={route}
-                                map={map}
-                                parallelShift={parallelShift}
-                                isOverview={isOverview}
-                                owner={owners.get(route.id)}
-                                isClosed={isClosedForAll(
-                                    route,
-                                    owners,
-                                    game,
-                                    rules,
-                                )}
-                            />
-                        ))}
-                        <TripPins trips={trips} map={map} scale={scale} />
-                    </svg>
+                            {map.routes.map((route) => (
+                                <RouteShape
+                                    key={route.id}
+                                    route={route}
+                                    map={map}
+                                    parallelShift={parallelShift}
+                                    isOverview={isOverview}
+                                    owner={owners.get(route.id)}
+                                    isClosed={isClosedForAll(
+                                        route,
+                                        owners,
+                                        game,
+                                        rules,
+                                    )}
+                                    isClaimable={claimable.has(route.id)}
+                                />
+                            ))}
+                            {trips
+                                .filter(({ hasLine }) => hasLine)
+                                .map(({ trip }) => (
+                                    <TripLine
+                                        key={trip.id}
+                                        trip={trip}
+                                        map={map}
+                                    />
+                                ))}
+                            {map.stations.map((station) => (
+                                <StationMark
+                                    key={station.id}
+                                    station={station}
+                                    isSelected={
+                                        station.id === selectedStationId
+                                    }
+                                />
+                            ))}
+                            {!isOverview &&
+                                map.stations.map((station) => (
+                                    <StationName
+                                        key={station.id}
+                                        station={station}
+                                    />
+                                ))}
+                            {map.routes.map((route) => (
+                                <RouteBadge
+                                    key={route.id}
+                                    route={route}
+                                    map={map}
+                                    parallelShift={parallelShift}
+                                    isOverview={isOverview}
+                                    owner={owners.get(route.id)}
+                                    isClosed={isClosedForAll(
+                                        route,
+                                        owners,
+                                        game,
+                                        rules,
+                                    )}
+                                />
+                            ))}
+                            <TripPins trips={trips} map={map} scale={scale} />
+                        </svg>
+                    </div>
                 )}
             </div>
             <div className="absolute start-2 top-2 flex gap-2">
@@ -329,6 +367,14 @@ export function Board({
             </div>
         </div>
     );
+}
+
+/** How far the board is scrolled, and the size of the window on it without the scrollbars. */
+function seenPart(element: Element): SeenPart {
+    return {
+        scroll: { x: element.scrollLeft, y: element.scrollTop },
+        view: { width: element.clientWidth, height: element.clientHeight },
+    };
 }
 
 function ZoomButton({

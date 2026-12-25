@@ -96,7 +96,7 @@ In the last case a press on the map opens the detail view there, and so does pic
 - A space is 40 x 28 units. Clockwise from the top left: 0 to 29 along the top, 30 to 49 down, 50 to 79 along the bottom, 80 to 99 up. Corners are empty.
 - Lines `board-line`, every fifth number `on-board` in `count`. Hidden from screen readers.
 - A 20 px seat marker stands on the score modulo 100, so it goes round again after 99. A final score under 0 stands on 0.
-- In the overview the edge is a plain frame. Its spaces are too small for numbers and markers.
+- In the overview the edge is a plain frame. Its spaces are too small for numbers and markers. Until T33 it is a plain frame in the detail view too.
 - `ScoreTrack` stops at its last space and prints on felt or a sheet. T33 draws this one with the board.
 
 ## 4. 640 to 1023 px, and low windows
@@ -203,6 +203,7 @@ Units, unless it says px.
 | Owner's marker                         | 24 (18 px at 0.75)                        | 24 px, or 16 px where that touches something. Under scale 0.5 always 16 px |
 | Number or sign                         | 22                                        | None                                                                       |
 | Station name                           | 16, weight 500, outline 5 (12 px at 0.75) | None                                                                       |
+| Area name                              | 14, and 16 for Hisingen and water         | None                                                                       |
 | Trip pin                               | 24 px, centre 20 px from the station      | The same, always above                                                     |
 
 - **The shortest step** is 19.4 (Saltholmen – Kungssten): 14.6 px at 0.75. Pieces must work there.
