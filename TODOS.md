@@ -265,12 +265,14 @@ Design record: `docs/designs/game-room-platform.md`.
     - Done when: in a screenshot of a 4-player game, every claimed route and its owner can be named without hovering.
     - Done: one piece per step with the pattern of the seat, and markers that shrink or give way in the overview. In a game for four, 30 of 30 routes and owners were named from a greyscale picture.
     - Left out: avatars, which the page gets for the seats in T33.
-- [ ] **T31 New card artwork** [#32](https://github.com/bjorkgard/destination/issues/32)
+- [x] **T31 New card artwork** [#32](https://github.com/bjorkgard/destination/issues/32)
       Blocked by: T14.
     - 9 original high-resolution watercolour illustrations: 6 trams (lines 1, 2, 3, 4, 5, 8), ferry, bike, taxi. Style of the approved mockup cards (variant-A), with no Västtrafik logo, name or livery copied.
     - Delivered as AVIF/WebP in 2 sizes in the module's art folder; replaces the SVG `card-art` components, keeping the line number or symbol on every card.
     - From T17: two cards exist, the line 1 tram and the ferry, in `resources/art/landing/cards/`. At 24 px high their fine lines blur, so compact cards need a simpler crop. Moving them into the game raises the game's version.
     - Record the source and licence in the credits page.
+    - Done: nine drawings, AVIF and WebP in 2 sizes, in the module's `cards/`, shown by `CardArt`. The pictures in the hand are 44 px high. Prompts and sources are in `resources/art/destination-goteborg/`.
+    - Left out: the 6% border, the fan, the piles, the animation and the card back, which wait for T32 and T34.
 - [ ] **T32 Cards on the table** [#33](https://github.com/bjorkgard/destination/issues/33)
       Blocked by: T27, T31.
     - The hand is a fan of real-looking cards with the art large enough to see; grouped by type with a count. The face-up row and draw pile sit on the table. Trip cards look like tickets with a mini map.
