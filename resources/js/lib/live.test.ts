@@ -76,9 +76,14 @@ function game(
         missedTurns: 0,
         isAccountSeat: false,
         seats: [
-            { name: 'You', botLevel: null, ...NOBODY_HELD },
-            { name: 'Anna', botLevel: null, ...NOBODY_HELD },
-            { name: 'Birgitta', botLevel: 'easy', ...NOBODY_HELD },
+            { name: 'You', avatar: null, botLevel: null, ...NOBODY_HELD },
+            { name: 'Anna', avatar: null, botLevel: null, ...NOBODY_HELD },
+            {
+                name: 'Birgitta',
+                avatar: null,
+                botLevel: 'easy',
+                ...NOBODY_HELD,
+            },
         ],
         legalActions: [],
         completedTripIds: [],
@@ -340,6 +345,7 @@ describe('gameNews', () => {
                 deadline: null,
                 seats: game().seats.with(1, {
                     name: 'Anna',
+                    avatar: null,
                     botLevel: null,
                     heldByBot: true,
                     left: false,

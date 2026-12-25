@@ -1,4 +1,4 @@
-Senast ändrad 23 december 2026.
+Senast ändrad 25 december 2026.
 
 Game Room är en gratis spelplattform för hobbybruk. Här står vad vi sparar om dig, varför, hur länge och vad du kan göra åt det.
 
@@ -11,7 +11,7 @@ Personuppgiftsansvarig är Nathanael Björkgård, som driver Game Room som priva
 **Om du spelar som gäst**
 
 - **En gästnyckel.** Din webbläsare får en slumpad nyckel i kakan `guest` så att den hittar tillbaka till dina spel. Vi sparar bara en hash av nyckeln, på de platser du spelar. Rättslig grund: berättigat intresse (att du ska kunna spela utan konto). Vi tar bort hashen från en plats 90 dagar efter att spelet är slut, eller när du lägger till spelet på ett konto.
-- **Namnet du spelar under.** De andra spelarna i spelet ser det. Rättslig grund: berättigat intresse (ett spel behöver namn på sina spelare). 90 dagar efter att ett spel är slut byts ditt namn på den platsen ut mot "Former player".
+- **Namnet du spelar under.** De andra spelarna i spelet ser det. Om du spelar med ett konto ser de även din avatar, oavsett om din profil är offentlig eller inte. Rättslig grund: berättigat intresse (ett spel behöver namn på sina spelare). 90 dagar efter att ett spel är slut byts ditt namn på den platsen ut mot "Former player".
 
 **Om du skapar ett konto**
 

@@ -86,6 +86,7 @@ class GuideController extends Controller
             'view' => SeatView::for($map, $state, GuidedGame::PERSON),
             'seats' => array_map(fn (int $seat) => [
                 'name' => self::BOT_NAMES[$seat] ?? __('You'),
+                'avatar' => null,
                 'botLevel' => isset(self::BOT_NAMES[$seat]) ? BotLevel::Easy : null,
                 'heldByBot' => false,
                 'left' => false,

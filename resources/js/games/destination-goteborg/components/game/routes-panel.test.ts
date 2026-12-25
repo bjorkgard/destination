@@ -92,6 +92,7 @@ function slipProps({
         isAccountSeat: false,
         seats: Array.from({ length: seats }, (_, seat) => ({
             name: `Player ${seat}`,
+            avatar: null,
             botLevel: null,
             heldByBot: false,
             left: false,

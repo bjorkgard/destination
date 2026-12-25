@@ -35,6 +35,7 @@ use Illuminate\Support\Carbon;
  * @property bool $left_early Whether a bot held the seat of the person at the end. It keeps its score and placement, but never wins.
  * @property Carbon|null $finished_at
  * @property-read Game $game
+ * @property-read User|null $user
  */
 #[Fillable([
     'seat', 'name', 'bot_level', 'guest_hash', 'is_host', 'joined_at', 'missed_turns', 'held_by_bot', 'left_at', 'acted_version',
@@ -62,6 +63,14 @@ class GameSeat extends Model
     public function game(): BelongsTo
     {
         return $this->belongsTo(Game::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     /**

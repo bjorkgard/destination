@@ -108,9 +108,16 @@ function game(
         missedTurns: 0,
         isAccountSeat: false,
         seats: [
-            { name: 'You', botLevel: null, heldByBot: false, left: false },
+            {
+                name: 'You',
+                avatar: null,
+                botLevel: null,
+                heldByBot: false,
+                left: false,
+            },
             {
                 name: 'Birgitta',
+                avatar: null,
                 botLevel: 'easy',
                 heldByBot: false,
                 left: false,
@@ -462,7 +469,12 @@ describe('statusOf', () => {
 });
 
 describe('waiting in a room game', () => {
-    const person = { botLevel: null, heldByBot: false, left: false };
+    const person = {
+        avatar: null,
+        botLevel: null,
+        heldByBot: false,
+        left: false,
+    };
     const seats = ['You', 'Anna', 'Bo'].map((name) => ({ name, ...person }));
     const room = (
         view: Partial<GameData['view']>,

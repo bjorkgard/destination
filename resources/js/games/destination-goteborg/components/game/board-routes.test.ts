@@ -40,7 +40,12 @@ function game(claimed: string[] = [], owner = 1): GameData {
         taxis: 0,
     }));
     const seat = { carsLeft: 45, score: 0, cardCount: 4, tripCount: 2 };
-    const player = { botLevel: null, heldByBot: false, left: false };
+    const player = {
+        avatar: null,
+        botLevel: null,
+        heldByBot: false,
+        left: false,
+    };
     const names = ['You', 'Birgitta', 'Carl', 'Doris', 'Erik'].slice(
         0,
         Math.max(2, owner + 1),

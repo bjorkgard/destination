@@ -2,6 +2,7 @@
 
 namespace App\Games\DestinationGoteborg\Http\Resources;
 
+use App\Avatars\Avatars;
 use App\Events\GameChanged;
 use App\Games\DestinationGoteborg\Actions\Action;
 use App\Games\DestinationGoteborg\Actions\ClaimRoute;
@@ -49,6 +50,8 @@ class GameResource extends JsonResource
         $state = MatchState::of($this->resource);
         $own = $this->seatOf(IdentifyGuest::hash($request), $request->user()) ?? abort(404);
         $since = $request->query('since') === null ? $own->acted_version : min($request->integer('since'), $this->version);
+        $avatars = app(Avatars::class);
+        $this->seats->loadMissing('user:id,avatar');
         $results = $state->phase === Phase::Finished ? FinalScore::for($map, $state) : null;
 
         return [
@@ -64,6 +67,7 @@ class GameResource extends JsonResource
             'view' => SeatView::for($map, $state, $own->seat),
             'seats' => $this->seats->map(fn (GameSeat $seat) => [
                 'name' => $seat->is($own) ? __('You') : $seat->name,
+                'avatar' => $avatars->shownTo($seat->user?->avatar, $request->user()),
                 'botLevel' => $seat->bot_level,
                 'heldByBot' => $seat->held_by_bot,
                 'left' => $seat->left_at !== null,

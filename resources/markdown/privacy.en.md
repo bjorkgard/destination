@@ -1,4 +1,4 @@
-Last updated 23 December 2026.
+Last updated 25 December 2026.
 
 Game Room is a free hobby game platform. This notice says what we keep about you, why, for how long, and what you can do about it.
 
@@ -11,7 +11,7 @@ The controller is Nathanael Björkgård, who runs Game Room as a private person.
 **If you play as a guest**
 
 - **A guest token.** Your browser gets a random token in the `guest` cookie so that it can find its way back to your games. We keep only a hash of the token, on the seats you play. Legal basis: legitimate interest (letting you play without an account). We remove the hash from a seat 90 days after the game ends, or when you add the game to an account.
-- **The name you play under.** Other players in the game see it. Legal basis: legitimate interest (a game needs names for its players). 90 days after a game ends, your name on that seat is replaced with "Former player".
+- **The name you play under.** Other players in the game see it. If you play with an account, they also see your avatar, whether or not your profile is public. Legal basis: legitimate interest (a game needs names for its players). 90 days after a game ends, your name on that seat is replaced with "Former player".
 
 **If you create an account**
 
