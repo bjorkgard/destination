@@ -2,6 +2,19 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.21.0] - 2026-12-25
+
+### Added
+
+- **Claimed routes carry painted wooden pieces** in Destination Göteborg: one on every step, with light, shade and a shadow, instead of a flat bar. The game is still in closed beta.
+- **You can tell the owners apart without seeing colours.** When you are zoomed in, each player's pieces have a pattern of their own: plain, stripes, dots, a band or checks.
+- **The pieces drop onto the board one after another** when you or somebody else claims a route. If your device asks for less motion, they are there at once.
+
+### Changed
+
+- **The owners' markers no longer cover each other or a station** when the board is zoomed out. They get smaller, and where there is no room for one only the colour shows. Zoom in to see them all.
+- **The README picture** shows a match with the new pieces.
+
 ## [0.5.20.0] - 2026-12-25
 
 ### Added

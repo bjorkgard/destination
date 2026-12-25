@@ -21,9 +21,9 @@ Then you take turns. On yours, you do one thing: draw cards, claim a route with 
 
 Finish a trip and you score its points. Miss it and you lose just as many. Everyone starts with 45 cars to lay on the board. When somebody has fewer than three left, each player gets one last turn. The longest unbroken line earns ten extra points.
 
-<img src="docs/images/match.webp" alt="A match in progress. An illustrated night map of Göteborg, with lit houses, boats, a compass rose and a suspension bridge, is crossed by coloured routes with tram numbers. One player's thick white line winds from Eriksberg by the river to Kortedala Torg in the north-east. Four players and their points are listed on the right, and the player's hand of cards lies along the bottom." width="100%">
+<img src="docs/images/match.webp" alt="A match in progress. An illustrated night map of Göteborg, with lit houses, boats, a compass rose and a suspension bridge, is crossed by coloured routes with tram numbers. Claimed routes carry painted wooden pieces: plain white, striped, dotted or with a dark band, one pattern for each player. Four players and their points are listed on the right, and the player's hand of cards lies along the bottom." width="100%">
 
-_Your turn. The white line is yours, from Eriksberg by the river to Kortedala Torg. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)._
+_Your turn. The plain white pieces are yours. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)._
 
 ### The city is the board
 
@@ -57,7 +57,6 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 
 ### What is coming
 
-- [Placed pieces in 3D, one for every step of a route](https://github.com/bjorkgard/destination/issues/31)
 - [New watercolour cards for the trams, the ferry, the bike and the taxi](https://github.com/bjorkgard/destination/issues/32)
 - [The whole match on one table, instead of panels around a map](https://github.com/bjorkgard/destination/issues/34)
 

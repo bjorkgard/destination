@@ -2,6 +2,18 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.10.0] - 2026-12-25
+
+### Added
+
+- A claimed route has one painted wooden piece on every step, with light, shade and a shadow, instead of a flat bar.
+- Each player's pieces have a pattern of their own when you are zoomed in: plain, stripes, dots, a band or checks. You can tell the owners apart without seeing colours.
+- When you or another player claims a route, the pieces drop onto the board one after another. If your device asks for less motion, they are there at once.
+
+### Changed
+
+- When the board is zoomed out, the owners' markers no longer cover each other or a station. They get smaller, and where there is no room for one only the colour shows. Zoom in to see them all.
+
 ## [1.9.0] - 2026-12-25
 
 ### Added

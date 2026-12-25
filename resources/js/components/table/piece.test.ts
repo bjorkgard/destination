@@ -45,6 +45,20 @@ it('has the colour of its seat, and another print for every seat', () => {
     expect(new Set(seats.map(printOf)).size).toBe(5);
 });
 
+it('is lit from above, over the pattern and under the outline', () => {
+    for (const seat of [0, 1, 2, 3, 4]) {
+        const html = markup({ seat });
+        const light = html.search(/<rect[^>]* fill="url\(#[^)]*-light\)"/);
+        const [first, ...others] = html.match(/<stop[^>]*>/g)!;
+
+        expect(html).toMatch(/<linearGradient[^>]* x2="0" y2="1"/);
+        expect(first).toContain('stop-color="white"');
+        expect(others.at(-1)).toContain('stop-color="var(--color-key)"');
+        expect(light).toBeGreaterThan(html.lastIndexOf('fill-key'));
+        expect(light).toBeLessThan(html.indexOf('stroke-key'));
+    }
+});
+
 it('shows the shape of the seat as a marker', () => {
     const triangle = 'M12 6L18 17H6Z';
 

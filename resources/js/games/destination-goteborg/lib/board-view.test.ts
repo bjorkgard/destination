@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
+import type { GameMap } from '@/types/game';
 import {
     DETAIL_SCALE,
     FRAME,
     centreOf,
     fittingScales,
+    markerSizes,
     pointAt,
     scrollTo,
     shownSize,
@@ -128,5 +130,73 @@ describe('board view', () => {
             wide: 0.5,
             isWholeWide: true,
         });
+    });
+});
+
+describe('the size of the markers', () => {
+    /** Level routes of 1000 units, so that each marker is in the middle. The last station has no route. */
+    function mapOf(heights: number[], alone: number): GameMap {
+        return {
+            stations: [
+                ...heights.flatMap((y, index) => [
+                    { id: `from-${index}`, name: '', x: 0, y },
+                    { id: `to-${index}`, name: '', x: 1000, y },
+                ]),
+                { id: 'alone', name: '', x: 500, y: alone },
+            ],
+            trips: [],
+            routes: heights.map((_, index) => ({
+                id: `${index}`,
+                from: `from-${index}`,
+                to: `to-${index}`,
+                type: null,
+                length: 6,
+                parallel: null,
+            })),
+        };
+    }
+
+    function sizes(heights: number[], alone: number, scale: number) {
+        const found = markerSizes(
+            mapOf(heights, alone),
+            new Map(heights.map((_, index) => [`${index}`, 0])),
+            scale,
+        );
+
+        // In pixels, as the design gives them.
+        return heights.map((_, index) => {
+            const size = found.get(`${index}`);
+
+            return size && size * scale;
+        });
+    }
+
+    it.each([
+        ['with room', [0], 200, [24]],
+        ['that touches a station', [0], 35, [16]],
+        ['that touches a station also when small', [0], 20, [undefined]],
+        ['with room beside another', [0, 50], 200, [24, 24]],
+        ['that touches another', [0, 40], 200, [16, 16]],
+        ['that touches another also when small', [0, 30], 200, [16, undefined]],
+        // The one between them is gone, so the third has room again.
+        ['after one that is left out', [0, 30, 60], 200, [16, undefined, 16]],
+        ['beside one left out at a station', [0, 30], -10, [undefined, 16]],
+    ])('at half scale, for one %s', (_, heights, alone, expected) => {
+        expect(sizes(heights, alone, 0.5)).toEqual(expected);
+    });
+
+    it('is always small under half scale, and 24 units in the detail view', () => {
+        expect(sizes([0], 200, 0.4)).toEqual([16]);
+        expect(sizes([0, 1], 0, DETAIL_SCALE)).toEqual([18, 18]);
+    });
+
+    it('is only for claimed routes', () => {
+        const map = mapOf([0, 50], 200);
+
+        for (const scale of [0.5, 1]) {
+            expect([
+                ...markerSizes(map, new Map([['1', 0]]), scale).keys(),
+            ]).toEqual(['1']);
+        }
     });
 });

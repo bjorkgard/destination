@@ -4,8 +4,14 @@ const REDUCED_FADE = 120;
 /** How long a die rolls before it lands, in milliseconds. At most 900. */
 const ROLL_TIME = 800;
 
-/** How far a thing rises above the table, and how high it falls from, as a translate. */
-export const RAISED = '0 -18px';
+/** How far a thing rises above the table, and how high it falls from, in pixels. */
+export const RAISED_BY = 18;
+
+/** The same as a translate. */
+export const RAISED = `0 -${RAISED_BY}px`;
+
+/** How long after each other several things start, in milliseconds. */
+const TURN_GAP = 60;
 
 /** A thing on the table rises to where it now stands, from where it was. */
 export function lift(element: Element, from: Keyframe): void {
@@ -17,14 +23,34 @@ export function move(element: Element, from: Keyframe): void {
     moveFrom(element, from, '--time-move', 'ease-in-out');
 }
 
-/** A thing lands where it now stands, from where it was, with one small bounce. */
-export function settle(element: Element, from: Keyframe): void {
+/** A thing lands where it now stands, from where it was, with one small bounce. With a delay in milliseconds it waits where it was. */
+export function settle(element: Element, from: Keyframe, delay = 0): void {
     moveFrom(
         element,
         from,
         '--time-settle',
         token(element, '--ease-settle').trim(),
+        delay,
     );
+}
+
+/** Several things settle one after another. Many come closer together, so that all have landed within one moment. */
+export function settleInTurn(
+    things: { element: Element; from: Keyframe }[],
+): void {
+    if (things.length === 0) {
+        return;
+    }
+
+    const [{ element: first }] = things;
+    const latestStart =
+        milliseconds(first, '--time-moment') -
+        milliseconds(first, '--time-settle');
+    const gap = Math.min(TURN_GAP, latestStart / (things.length - 1));
+
+    things.forEach(({ element, from }, index) => {
+        settle(element, from, index * gap);
+    });
 }
 
 /**
@@ -114,6 +140,7 @@ function moveFrom(
     from: Keyframe,
     time: string,
     easing: string,
+    delay = 0,
 ): void {
     finishOld(element);
 
@@ -121,6 +148,7 @@ function moveFrom(
         element.animate([{ ...from, offset: 0 }], {
             duration: milliseconds(element, time),
             easing,
+            ...(delay > 0 && { delay, fill: 'backwards' }),
         });
     }
 }

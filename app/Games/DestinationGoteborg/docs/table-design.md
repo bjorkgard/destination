@@ -195,22 +195,22 @@ With a mouse, a small text on each route has its name, type, cars and points, an
 
 Units, unless it says px.
 
-| Part                                   | Detail                                    | Overview                                                                   |
-| -------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------- |
-| Step of a free route                   | 10 wide                                   | 12 wide                                                                    |
-| Casing: one bed for the whole route    | 2 px on each side                         | The same                                                                   |
-| Between parallel routes                | 20, so 10 to each side                    | The same                                                                   |
-| Between steps; free space at a station | 4; 12, as today                           | The same                                                                   |
-| Pieces                                 | 10 wide, never under 10 px                | 12 wide                                                                    |
-| Owner's marker                         | 24 (18 px at 0.75)                        | 24 px, or 16 px where that touches something. Under scale 0.5 always 16 px |
-| Number or sign                         | 22                                        | None                                                                       |
-| Station name                           | 16, weight 500, outline 5 (12 px at 0.75) | None                                                                       |
-| Area name                              | 14, and 16 for Hisingen and water         | None                                                                       |
-| Trip pin                               | 24 px, centre 20 px from the station      | The same, always above                                                     |
+| Part                                   | Detail                                    | Overview                                                                                                                            |
+| -------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Step of a free route                   | 10 wide                                   | 12 wide                                                                                                                             |
+| Casing: one bed for the whole route    | 2 px on each side                         | The same                                                                                                                            |
+| Between parallel routes                | 20, so 10 to each side                    | The same                                                                                                                            |
+| Between steps; free space at a station | 4; 12, as today                           | The same                                                                                                                            |
+| Pieces                                 | 14 wide, with a pattern: 10.5 px at 0.75  | 12 wide, plain colour                                                                                                               |
+| Owner's marker                         | 24 (18 px at 0.75)                        | 24 px, or 16 px where that touches something. Under scale 0.5 always 16 px. None where 16 px touches a station or an earlier marker |
+| Number or sign                         | 22                                        | None                                                                                                                                |
+| Station name                           | 16, weight 500, outline 5 (12 px at 0.75) | None                                                                                                                                |
+| Area name                              | 14, and 16 for Hisingen and water         | None                                                                                                                                |
+| Trip pin                               | 24 px, centre 20 px from the station      | The same, always above                                                                                                              |
 
-- **The shortest step** is 19.4 (Saltholmen – Kungssten): 14.6 px at 0.75. Pieces must work there.
+- **The shortest step** is 19.4 (Saltholmen – Kungssten): 14.6 px at 0.75. The five patterns can be told apart there, also in greyscale.
 - **Lines that are moved:** both Järntorget – Brunnsparken 8 away from Stenpiren, or line `a` runs into it. Both Korsvägen – Mölndal 4 west and Sankt Sigfrids plan – Mölndal 4 east, or the last step of Korsvägen – Mölndal `a` is 92% hidden. The stations do not move. `ROUTE_SHIFTS` in `lib/game.ts` has them.
-- **One bed for each route,** not one for each step: at small scales the bed of a step would cover the step before it. A claimed route has a bar 16 wide on its bed until T30 lays the pieces. A route that is closed for everyone has no bed.
+- **One bed for each route,** not one for each step: at small scales the bed of a step would cover the step before it. A claimed route has one piece per step on its bed, and the bed is as wide as the pieces. A route that is closed for everyone has no bed.
 - **The white line of a route you can claim** is 1.5 px wide. In the detail view it goes round each step. In the overview it would fill the gaps between the steps, so there it goes once round the bed, outside the dark casing. It lies under all routes: two parallel ones share the space between them, and no line covers a step. The picked route's line is wider and further out, and the "last move" line is dashed and also lies under all routes.
 - **The closest stations** are 63 apart. At 0.75 no letter of a name meets a name, station or sign; one sign covers 0.4 of the outline of Vasaplatsen. Names keep today's `NAME_PLACES`.
 - **What gives way** if something new collides: first the name moves, then the sign, along its route. The owner's marker never does in the detail view.
@@ -395,15 +395,15 @@ Tab moves between the groups in this order. In every group except the board, arr
 
 ## 12. What each task takes from here
 
-| Task                | Takes                                                                                                                 |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| T28 Board map       | 3 (edge), 6, 7. Stations keep their coordinates. Names and pins need calm ground                                      |
-| T29 Readable routes | 6 without the trip letters, 7 without pieces and marker sizes, the shade on the board in 8, and the route's slip in 9 |
-| T30 Pieces          | Pieces and marker sizes in 7. It decides if patterns can be told apart on a 14.6 px step                              |
-| T31 Card art        | Cards 120, 96, 64 and 44 px wide. A 48 px strip must say which card it is                                             |
-| T32 Cards           | Hand, piles and tickets in 3 to 5, the trip letters in 6, choosing trips in 10                                        |
-| T33 Game screen     | Everything else, and all of section 2. From 8 the lamp's light, and the shade beside the board                        |
-| T34 Effects         | 8 and 10                                                                                                              |
+| Task                | Takes                                                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| T28 Board map       | 3 (edge), 6, 7. Stations keep their coordinates. Names and pins need calm ground                                                |
+| T29 Readable routes | 6 without the trip letters, 7 without pieces and marker sizes, the shade on the board in 8, and the route's slip in 9           |
+| T30 Pieces          | Pieces and marker sizes in 7. Decided: patterns can be told apart on a 14.6 px step, so all pieces in the detail view have them |
+| T31 Card art        | Cards 120, 96, 64 and 44 px wide. A 48 px strip must say which card it is                                                       |
+| T32 Cards           | Hand, piles and tickets in 3 to 5, the trip letters in 6, choosing trips in 10                                                  |
+| T33 Game screen     | Everything else, and all of section 2. From 8 the lamp's light, and the shade beside the board                                  |
+| T34 Effects         | 8 and 10                                                                                                                        |
 
 **Known limits**
 
@@ -411,7 +411,7 @@ Tab moves between the groups in this order. In every group except the board, arr
 | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------- |
 | At 768 x 1024 and 640 x 360 the open cards look as strong as the hand when nothing is picked       | Not accepted until it passes the squint test                                                   | T32, T33  |
 | In a phone overview with 30 claimed routes, 9 show only the owner's colour                         | Allowed by section 4 of the design language. The detail view has the marker, the list the name | Settled   |
-| Free steps are 7.5 px wide at 0.75                                                                 | The bed sets them off from the map. Pieces are never under 10 px                               | T30       |
+| Free steps are 7.5 px wide at 0.75                                                                 | The bed sets them off from the map. Pieces are 10.5 px there                                   | Settled   |
 | At 1280 x 720, Köpstadsö, Opaltorget, Frölunda Torg, Asperö and Mölndal are outside the first view | The board scrolls, and "Show whole map" shows them                                             | Settled   |
 | Windows 560 to 661 px high, and choosing trips from 1024 px wide, are not laid out                 | Sections 3 and 10                                                                              | T32, T33  |
 | Several pins on one station, and pins close to each other in the phone's overview                  | Side by side. Above or below a station they are centred, beside it they go outwards            | T33       |

@@ -39,12 +39,14 @@ import {
     SCALE_STEP,
     centreOf,
     fittingScales,
+    markerSizes,
     pointAt,
     scrollTo,
     shownSize,
 } from '../../lib/board-view';
 import { BoardGround } from './board-ground';
 import { useFrame } from './use-frame';
+import { usePieceDrop } from './use-piece-drop';
 
 /** How far from a station or a route a tap still counts, in pixels. */
 const TAP_DISTANCE = 22;
@@ -164,6 +166,8 @@ export function Board({
                     : 'instant',
         });
     }, [view, scale, frame]);
+
+    usePieceDrop(scroller, game, map, scale);
 
     useImperativeHandle(ref, () => ({
         show(points) {
@@ -356,6 +360,7 @@ export function BoardDrawing({
     const isOverview = scale < DETAIL_SCALE;
     const owners = claimedRoutes(game);
     const newRoutes = new Set(newRouteIds(game));
+    const markers = markerSizes(map, owners, scale);
     const selected =
         selectedRouteId === null ? null : findRoute(map, selectedRouteId);
     const isShaded = selected !== null && claimable.has(selected.id);
@@ -372,6 +377,7 @@ export function BoardDrawing({
                         route={route}
                         map={map}
                         parallelShift={PARALLEL_SHIFT}
+                        isOverview={isOverview}
                     />
                 ))}
             {isOverview &&
@@ -429,6 +435,7 @@ export function BoardDrawing({
                         parallelShift={PARALLEL_SHIFT}
                         isOverview={isOverview}
                         owner={owners.get(route.id)}
+                        markerSize={markers.get(route.id)}
                         isClosed={isClosedForAll(route, owners, game, rules)}
                         isShaded={isShaded && route !== selected}
                     />
@@ -457,6 +464,7 @@ export function BoardDrawing({
                     routeFacts(route, rules),
                     ...(taken === null ? [] : [taken]),
                 ].join('\n')}
+                scale={scale}
                 isOverview={isOverview}
                 owner={owners.get(route.id)}
                 isClosed={isClosedForAll(route, owners, game, rules)}

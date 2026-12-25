@@ -6,7 +6,7 @@ import {
     it,
     vi,
 } from 'vite-plus/test';
-import { glow, lift, move, roll, settle, turn } from './motion';
+import { glow, lift, move, roll, settle, settleInTurn, turn } from './motion';
 
 const TOKENS: Record<string, string> = {
     '--time-lift': '160ms',
@@ -97,6 +97,59 @@ it('does not move with reduced motion, but still ends what was moving', () => {
 
     expect(animate).toHaveBeenCalledOnce();
     expect(running).toHaveLength(0);
+});
+
+it('waits at its start when it settles later, and not at all with reduced motion', () => {
+    const { element, animate } = fakeElement();
+
+    settle(element, FROM, 180);
+
+    expect(animate.mock.calls).toEqual([
+        [
+            [{ ...FROM, offset: 0 }],
+            {
+                duration: 420,
+                easing: TOKENS['--ease-settle'],
+                delay: 180,
+                fill: 'backwards',
+            },
+        ],
+    ]);
+
+    isReduced = true;
+    settle(element, FROM, 180);
+
+    expect(animate).toHaveBeenCalledOnce();
+});
+
+describe('things that land in turn', () => {
+    /** When each of them starts, in the order they were given. */
+    function startsOf(count: number): number[] {
+        const things = Array.from({ length: count }, fakeElement);
+
+        settleInTurn(things.map(({ element }) => ({ element, from: FROM })));
+
+        return things.map(({ animate }) => {
+            const [, options] = animate.mock.calls[0];
+
+            return (options as { delay?: number }).delay ?? 0;
+        });
+    }
+
+    it('start 60 ms apart', () => {
+        expect(startsOf(0)).toEqual([]);
+        expect(startsOf(1)).toEqual([0]);
+        expect(startsOf(6)).toEqual([0, 60, 120, 180, 240, 300]);
+    });
+
+    it('come closer when they are many, so that the last one has landed within 1200 ms', () => {
+        const starts = startsOf(278);
+
+        expect(starts.at(-1)! + 420).toBeLessThanOrEqual(1200);
+        expect(starts.at(-1)! + 420).toBeGreaterThan(1190);
+        expect(new Set(starts).size).toBe(278);
+        expect(starts).toEqual(starts.toSorted((a, b) => a - b));
+    });
 });
 
 it('turns both sides around the vertical axis', () => {

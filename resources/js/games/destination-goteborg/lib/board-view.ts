@@ -1,4 +1,6 @@
+import { STATION_RADIUS, badgePlace } from '@/lib/game';
 import type { Point, Size } from '@/lib/game';
+import type { GameMap } from '@/types/game';
 
 /** The map in board units. Stations stand in these with and without the frame. */
 const MAP: Size = { width: 1200, height: 800 };
@@ -11,6 +13,16 @@ export const DETAIL_SCALE = 0.75;
 
 /** How far each of two parallel routes stands from the line between its stations, in board units. The same at every scale. */
 export const PARALLEL_SHIFT = 10;
+
+/** The owner's marker in the detail view, in board units. */
+const MARKER = 24;
+
+/** The marker in the overview, where it keeps its size at every scale, in pixels. */
+const OVERVIEW_MARKER = 24;
+const SMALL_MARKER = 16;
+
+/** Under this scale all markers are small. */
+const SMALL_MARKER_SCALE = 0.5;
 
 /** Two zoom steps that are closer than this count as one. */
 export const SCALE_STEP = 0.05;
@@ -80,4 +92,61 @@ export function centreOf(
         scale,
         frame,
     );
+}
+
+/**
+ * How large the marker of each claimed route is, in board units. In the overview one that touches a station or another
+ * marker is small. A route has none when its small one still touches a station, or one earlier in the order of the map.
+ */
+export function markerSizes(
+    map: GameMap,
+    owners: Map<string, number>,
+    scale: number,
+): Map<string, number> {
+    const isOverview = scale < DETAIL_SCALE;
+    const small = SMALL_MARKER / scale;
+    const startSize = !isOverview
+        ? MARKER
+        : scale < SMALL_MARKER_SCALE
+          ? small
+          : OVERVIEW_MARKER / scale;
+    const markers = map.routes
+        .filter(({ id }) => owners.has(id))
+        .map((route) => ({
+            id: route.id,
+            size: startSize,
+            ...badgePlace(
+                { route, map, parallelShift: PARALLEL_SHIFT },
+                isOverview,
+            ),
+        }));
+
+    type Marker = (typeof markers)[number];
+
+    const touches = (one: Marker, { x, y }: Point, radius: number) =>
+        Math.hypot(one.x - x, one.y - y) < one.size / 2 + radius;
+    const touchesStation = (one: Marker) =>
+        map.stations.some((station) => touches(one, station, STATION_RADIUS));
+    const touchesOneOf = (one: Marker, others: Marker[]) =>
+        others.some(
+            (other) =>
+                other.id !== one.id && touches(one, other, other.size / 2),
+        );
+
+    const shown = !isOverview
+        ? markers
+        : markers
+              .map((one) =>
+                  touchesStation(one) || touchesOneOf(one, markers)
+                      ? { ...one, size: small }
+                      : one,
+              )
+              .filter((one) => !touchesStation(one))
+              .reduce<Marker[]>(
+                  (kept, one) =>
+                      touchesOneOf(one, kept) ? kept : [...kept, one],
+                  [],
+              );
+
+    return new Map(shown.map(({ id, size }) => [id, size]));
 }
