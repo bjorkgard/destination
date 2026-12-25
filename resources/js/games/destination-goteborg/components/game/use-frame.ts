@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import { FRAME } from '../../lib/board-view';
 
-/** From this width the board has its printed frame. Section 3 of the game's table-design.md. */
+/** From this width the board has its printed frame, unless the window is so low that the table lies as on a phone. Section 3 of the game's table-design.md. */
 const mql =
     typeof window === 'undefined'
         ? undefined
-        : window.matchMedia('(min-width: 1435px)');
+        : window.matchMedia('(min-width: 1435px) and (min-height: 560px)');
 
 function subscribe(callback: () => void) {
     mql?.addEventListener('change', callback);

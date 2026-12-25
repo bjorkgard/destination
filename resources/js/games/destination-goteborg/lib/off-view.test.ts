@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { middleOf } from '@/lib/game';
 import type { GameData, GameMap } from '@/types/game';
-import { claimOffView } from './off-view';
+import { centreOf, routeScale, scrollTo } from './board-view';
+import { besideButtons, claimOffView, watchClaims } from './off-view';
 
 /** Level routes of 100 units, so that the marker of each stands 50 to the right of its first station. */
 const map = {
@@ -156,5 +158,146 @@ describe('a claim outside the picture', () => {
                 ...nothing,
             }),
         ).toBeNull();
+    });
+});
+
+describe('which claim was seen', () => {
+    const unseen = { seenId: null, offView: null };
+    const watch = (
+        before: Parameters<typeof watchClaims>[0],
+        position: GameData,
+        seen: Partial<Parameters<typeof watchClaims>[1]> = {},
+    ) =>
+        watchClaims(before, {
+            game: position,
+            map,
+            picture,
+            ...nothing,
+            ...seen,
+        });
+
+    it('marks a claim outside the picture until the person looks there', () => {
+        const marked = watch(unseen, game(['left', 1]));
+
+        expect(marked).toMatchObject({
+            seenId: null,
+            offView: { routeId: 'left' },
+        });
+
+        const there = watch(marked, game(['left', 1]), {
+            picture: { ...picture, scroll: { x: 0, y: 300 } },
+        });
+
+        expect(there).toEqual({ seenId: 'left', offView: null });
+        // Back where the claim is outside.
+        expect(watch(there, game(['left', 1]))).toEqual(there);
+    });
+
+    it('marks no claim that was in the picture when it was made, also in the overview', () => {
+        const whole = {
+            scroll: { x: 0, y: 0 },
+            view: { width: 360, height: 240 },
+            scale: 0.3,
+            frame: 0,
+        };
+        const seen = watch(unseen, game(['left', 1]), { picture: whole });
+
+        expect(watch(seen, game(['left', 1])).offView).toBeNull();
+        expect(
+            watch(unseen, game(['left', 1]), {
+                picture: { ...whole, scale: 0.6, scroll: { x: 200, y: 0 } },
+            }),
+        ).toEqual(unseen);
+    });
+
+    it('marks a newer claim after one that was seen', () => {
+        expect(
+            watch(
+                { seenId: 'left', offView: null },
+                game(['left', 1], ['right', 2]),
+            ).offView,
+        ).toMatchObject({ routeId: 'right', seat: 2 });
+    });
+
+    it('does not count a claim as seen while a slip lies on the board', () => {
+        expect(watch(unseen, game(['middle', 1]), { slip: 'route' })).toEqual(
+            unseen,
+        );
+        expect(
+            watch(watch(unseen, game(['left', 1])), game(['left', 1]), {
+                slip: 'route',
+            }),
+        ).toEqual(unseen);
+    });
+});
+
+it('goes to the claim and back to the same place and scale', () => {
+    const [from, to] = ['left-from', 'left-to'].map((id) =>
+        map.stations.find((station) => station.id === id)!,
+    );
+    const { scroll, view, scale, frame } = {
+        ...picture,
+        scroll: { x: 713, y: 331 },
+        scale: 1.5,
+    };
+    const place = centreOf(scroll, view, scale, frame);
+    const there = scrollTo(
+        middleOf([from, to]),
+        view,
+        routeScale([from, to], scale, view),
+        frame,
+    );
+
+    expect(
+        claimOffView({
+            game: game(['left', 1]),
+            map,
+            picture: {
+                scroll: { x: Math.max(0, there.left), y: there.top },
+                view,
+                scale: routeScale([from, to], scale, view),
+                frame,
+            },
+            ...nothing,
+        }),
+    ).toBeNull();
+    expect(scrollTo(place, view, scale, frame)).toEqual({
+        left: 713,
+        top: 331,
+    });
+});
+
+describe('the marker beside the buttons of the board', () => {
+    const view = { width: 360, height: 368 };
+
+    it.each([
+        ['the corner', { x: 20, y: 20 }, { x: 20, y: 72 }],
+        ['the top edge over them', { x: 100, y: 20 }, { x: 100, y: 72 }],
+        ['the left edge beside them', { x: 20, y: 50 }, { x: 20, y: 72 }],
+        ['"Show move"', { x: 180, y: 348 }, { x: 180, y: 296 }],
+    ])('steps past them from %s', (_, at, free) => {
+        expect(besideButtons(at, view, 2)).toEqual(free);
+    });
+
+    it('counts the printed frame that the buttons stand inside', () => {
+        const wide = { width: 962, height: 537 };
+
+        expect(besideButtons({ x: 190, y: 20 }, wide, 3, 21)).toEqual({
+            x: 190,
+            y: 93,
+        });
+        expect(besideButtons({ x: 190, y: 20 }, wide, 3)).toEqual({
+            x: 190,
+            y: 20,
+        });
+    });
+
+    it.each([
+        ['along the top', { x: 130, y: 20 }],
+        ['further down', { x: 20, y: 200 }],
+        ['in the lower corner', { x: 20, y: 348 }],
+        ['at the right edge', { x: 340, y: 20 }],
+    ])('stays %s', (_, at) => {
+        expect(besideButtons(at, view, 2)).toEqual(at);
     });
 });

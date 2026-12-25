@@ -244,7 +244,11 @@ export function RouteShape({
     }));
 
     return (
-        <g data-route={route.id} transform={routeTransform(line)}>
+        <g
+            data-route={route.id}
+            data-lamp={isSelected ? 'route' : undefined}
+            transform={routeTransform(line)}
+        >
             <title>{hoverText}</title>
             {isSelected && <BedMark bed={bed} isDashed={false} />}
             {isClosed ? (
@@ -542,6 +546,66 @@ const PIN_PLACES: Record<string, Point> = {
 
 const PIN_ABOVE: Point = { x: 0, y: -PIN_DISTANCE };
 
+/** Where a pin may stand when its own place is taken, in pixels from the station, the nearest first and clockwise from above. */
+const OTHER_PIN_PLACES: Point[] = [PIN_DISTANCE, 28, 36, 44].flatMap(
+    (distance) =>
+        Array.from({ length: 12 }, (_, hour) => ({
+            x: distance * Math.sin((hour * Math.PI) / 6),
+            y: -distance * Math.cos((hour * Math.PI) / 6),
+        })),
+);
+
+type Pin = Point & { trip: Trip; letter: string; station: Station };
+
+/** The middle of each pin, in pixels. No pin lies on another as long as there is room near its station. */
+function placedPins(
+    trips: MarkedTrip[],
+    { stations }: GameMap,
+    scale: number,
+    isOverview: boolean,
+): Pin[] {
+    const placed: Pin[] = [];
+
+    for (const station of stations) {
+        const pins = trips.filter(({ trip }) =>
+            [trip.from, trip.to].includes(station.id),
+        );
+        const place = isOverview
+            ? PIN_ABOVE
+            : (PIN_PLACES[station.id] ?? PIN_ABOVE);
+
+        pins.forEach(({ trip, letter }, index) => {
+            // Several pins stand side by side, and beside a station they go outwards from it.
+            const aside =
+                place.x === 0
+                    ? index - (pins.length - 1) / 2
+                    : index * Math.sign(place.x);
+            const wished = { x: place.x + aside * PIN_SIZE, y: place.y };
+            const [first, ...others] = [wished, ...OTHER_PIN_PLACES].map(
+                ({ x, y }) => ({
+                    x: station.x * scale + x,
+                    // Kept on the board at stations near its top edge.
+                    y: Math.max(station.y * scale + y, PIN_SIZE / 2),
+                }),
+            );
+            const isFree = ({ x, y }: Point) =>
+                x >= PIN_SIZE / 2 &&
+                placed.every(
+                    (pin) => Math.hypot(pin.x - x, pin.y - y) > PIN_SIZE - 0.1,
+                );
+
+            placed.push({
+                trip,
+                letter,
+                station,
+                ...([first, ...others].find(isFree) ?? first),
+            });
+        });
+    }
+
+    return placed;
+}
+
 export function TripPins({
     trips,
     map,
@@ -553,31 +617,25 @@ export function TripPins({
     scale: number;
     isOverview: boolean;
 }) {
-    return map.stations.map((station) => {
-        const pins = trips.filter(({ trip }) =>
-            [trip.from, trip.to].includes(station.id),
-        );
-
-        const place = isOverview
-            ? PIN_ABOVE
-            : (PIN_PLACES[station.id] ?? PIN_ABOVE);
-
-        return pins.map(({ trip, letter }, index) => {
-            // Several pins stand side by side, and beside a station they go outwards from it.
-            const aside =
-                place.x === 0
-                    ? index - (pins.length - 1) / 2
-                    : index * Math.sign(place.x);
-            const x = station.x * scale + place.x + aside * PIN_SIZE;
-            // Kept on the board at stations near its top edge.
-            const y = Math.max(station.y * scale + place.y, PIN_SIZE / 2);
+    return placedPins(trips, map, scale, isOverview).map(
+        ({ trip, letter, station, x, y }) => {
+            const back = { x: station.x * scale - x, y: station.y * scale - y };
 
             return (
                 <g
-                    key={trip.id}
+                    key={`${trip.id} ${station.id}`}
                     transform={`scale(${1 / scale}) translate(${x} ${y})`}
                     className="text-game-navy"
                 >
+                    {/* So far away, it must show which station it belongs to. */}
+                    {Math.hypot(back.x, back.y) > PIN_SIZE && (
+                        <line
+                            x2={back.x}
+                            y2={back.y}
+                            strokeWidth={2}
+                            className="stroke-game-sky"
+                        />
+                    )}
                     <circle
                         r={PIN_SIZE / 2 - 1}
                         strokeWidth={2}
@@ -595,6 +653,6 @@ export function TripPins({
                     </text>
                 </g>
             );
-        });
-    });
+        },
+    );
 }

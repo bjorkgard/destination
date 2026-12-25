@@ -1,12 +1,19 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vite-plus/test';
+import { findRoute, findStation, middleOf } from '@/lib/game';
+import type { Point, Size } from '@/lib/game';
 import type { GameMap } from '@/types/game';
 import {
     DETAIL_SCALE,
     FRAME,
     centreOf,
+    firstView,
     fittingScales,
+    isInPicture,
     markerSizes,
+    pixelOf,
     pointAt,
+    routeScale,
     scrollTo,
     shownSize,
 } from './board-view';
@@ -199,4 +206,150 @@ describe('the size of the markers', () => {
             ]).toEqual(['1']);
         }
     });
+});
+
+describe('the first view', () => {
+    /** The board of each window, as TableGrid lays it out. */
+    it.each([
+        ['1440x900', 'wide', 962, 648, FRAME, 'wide', 0.757],
+        ['1440x789', 'wide', 962, 537, FRAME, 'wide', 0.754],
+        ['1435x789', 'wide', 957, 537, FRAME, 'wide', 0.75],
+        ['1434x900', 'wide', 1074, 648, 0, 'wide', 0.883],
+        ['1366x768', 'wide', 1006, 516, 0, 'wide', 0.826],
+        ['1280x720', 'wide', 920, 468, 0, 'wide', 0.754],
+        ['1275x720', 'wide', 915, 468, 0, 'wide', 0.75],
+        ['1274x720', 'wide', 914, 468, 0, 'whole', 0.585],
+        ['1024x768', 'wide', 664, 516, 0, 'whole', 0.553],
+        ['1024x600', 'wide-low', 664, 348, 0, 'whole', 0.435],
+        ['1023x900', 'tablet', 975, 450, 0, 'whole', 0.563],
+        ['768x1024', 'tablet', 720, 566, 0, 'whole', 0.6],
+        ['960x600', 'tablet-low', 960, 328, 0, 'whole', 0.41],
+        ['1500x500', 'side', 1232, 432, 0, 'whole', 0.54],
+        ['640x360', 'side', 372, 292, 0, 'whole', 0.31],
+        ['360x640', 'phone', 360, 368, 0, 'whole', 0.3],
+    ] as const)(
+        'at %s (%s) has the right scale',
+        (_, layout, width, height, frame, view, scale) => {
+            const outer = { width, height };
+            const first = firstView(outer, frame, layout);
+            const { whole, wide, isWholeWide } = fittingScales(
+                outer,
+                { width: width - 15, height },
+                frame,
+            );
+
+            expect(first).toBe(view);
+            expect(first === 'whole' || isWholeWide ? whole : wide).toBeCloseTo(
+                scale,
+                2,
+            );
+        },
+    );
+});
+
+describe('a picked route', () => {
+    const map: GameMap = JSON.parse(
+        readFileSync(
+            new URL('../../../../maps/goteborg.json', import.meta.url),
+            'utf8',
+        ),
+    );
+
+    const endsOf = (id: string): Point[] => {
+        const { from, to } = findRoute(map, id);
+
+        return [findStation(map, from), findStation(map, to)];
+    };
+
+    /** The picture after the board has moved to the route. Under the board is room for the slip, so it can always go there. */
+    function pictureOf(id: string, view: Size, from: number) {
+        const scale = routeScale(endsOf(id), from, view);
+        const { left, top } = scrollTo(middleOf(endsOf(id)), view, scale, 0);
+        const inside = (wish: number, visible: number, total: number) =>
+            Math.min(Math.max(wish, 0), Math.max(0, total - visible));
+
+        return {
+            scroll: {
+                x: inside(left, view.width, 1200 * scale),
+                y: inside(top, view.height, 800 * scale),
+            },
+            view,
+            scale,
+            frame: 0,
+        };
+    }
+
+    it.each([
+        ['360x640, over the slip', 360, 199],
+        ['375x812, over the slip', 375, 388],
+        ['768x1024, over the slip', 720, 399],
+        ['640x360', 372, 292],
+        ['1024x600', 664, 348],
+    ])(
+        'shows both its stations whole in the detail view at %s, for all 86',
+        (_, width, height) => {
+            const hidden = map.routes.filter(({ id }) => {
+                const picture = pictureOf(id, { width, height }, 0.3);
+
+                return (
+                    picture.scale < DETAIL_SCALE ||
+                    picture.scale > 1 ||
+                    !isInPicture(endsOf(id), picture)
+                );
+            });
+
+            expect(map.routes).toHaveLength(86);
+            expect(hidden.map(({ id }) => id)).toEqual([]);
+        },
+    );
+
+    it('keeps the scale of the detail view when it fits, and makes a long one smaller', () => {
+        const view = { width: 700, height: 500 };
+
+        expect(routeScale(endsOf('korsvagen-molndal-a'), 1, view)).toBe(1);
+        expect(routeScale(endsOf('korsvagen-molndal-a'), 0.8, view)).toBe(0.8);
+        expect(
+            routeScale(endsOf('frolunda-torg-molndal'), 1.5, view),
+        ).toBeLessThan(1.5);
+    });
+
+    it('is not in the picture when a part of a station is outside', () => {
+        const picture = {
+            scroll: { x: 0, y: 0 },
+            view: { width: 200, height: 100 },
+            scale: 1,
+            frame: 0,
+        };
+
+        expect(isInPicture([{ x: 14, y: 14 }], picture)).toBe(true);
+        expect(isInPicture([{ x: 186, y: 86 }], picture)).toBe(true);
+        expect(isInPicture([{ x: 13, y: 50 }], picture)).toBe(false);
+        expect(isInPicture([{ x: 50, y: 87 }], picture)).toBe(false);
+        expect(
+            isInPicture(
+                [
+                    { x: 50, y: 50 },
+                    { x: 190, y: 50 },
+                ],
+                picture,
+            ),
+        ).toBe(false);
+    });
+});
+
+it('finds the pixel of a place, also on a board that is smaller than the window on it', () => {
+    const view = { width: 800, height: 400 };
+
+    expect(
+        pixelOf(
+            { x: 600, y: 300 },
+            { scroll: { x: 542, y: 292 }, view, scale: 1.5, frame: FRAME },
+        ),
+    ).toEqual({ x: 400, y: 200 });
+    expect(
+        pixelOf(
+            { x: 0, y: 0 },
+            { scroll: { x: 0, y: 0 }, view, scale: 0.25, frame: 0 },
+        ),
+    ).toEqual({ x: 250, y: 100 });
 });

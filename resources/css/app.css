@@ -377,6 +377,15 @@
 
 /* The game has one look in both appearances. Override the --color-* names, because Tailwind resolves the short ones at :root. */
 @layer components {
+    /* The board of Destination Göteborg, with its lamp on felt, until its colours move into its own CSS file. */
+    .game,
+    .dark-board {
+        --color-on-board: #ffffff;
+        --color-board-line: #9db0cf;
+        --lamp-felt: rgb(var(--lamp-light) / 0.25);
+        --lamp-felt-shade: rgb(4 9 14 / 0.45);
+    }
+
     .game {
         --color-background: #ffffff;
         --color-card: #ffffff;
@@ -400,12 +409,6 @@
         --color-danger-text: var(--color-game-danger);
         --color-link: var(--color-game-blue);
         --color-success: var(--color-game-success);
-
-        /* The board of Destination Göteborg, until its colours move into its own CSS file. */
-        --color-on-board: #ffffff;
-        --color-board-line: #9db0cf;
-        --lamp-felt: rgb(var(--lamp-light) / 0.25);
-        --lamp-felt-shade: rgb(4 9 14 / 0.45);
 
         --radius-lg: 10px;
         --radius-md: 8px;

@@ -1,6 +1,7 @@
-import { STATION_RADIUS, badgePlace } from '@/lib/game';
+import { STATION_RADIUS, badgePlace, fitScale } from '@/lib/game';
 import type { Point, Size } from '@/lib/game';
 import type { GameMap } from '@/types/game';
+import type { TableLayout } from './table-layout';
 
 /** The map in board units. Stations stand in these with and without the frame. */
 const MAP: Size = { width: 1200, height: 800 };
@@ -26,6 +27,17 @@ const SMALL_MARKER_SCALE = 0.5;
 
 /** Two zoom steps that are closer than this count as one. */
 export const SCALE_STEP = 0.05;
+
+/** The widest scrollbar that a browser takes from the board, in pixels. */
+const SCROLLBAR = 15;
+
+/** The part of the board that shows. Scroll and view are in pixels. */
+export type Picture = {
+    scroll: Point;
+    view: Size;
+    scale: number;
+    frame: number;
+};
 
 /** The map and its frame, in board units. */
 export function shownSize(frame: number): Size {
@@ -53,6 +65,67 @@ export function fittingScales(
         wide: isWholeWide ? whole : inner.width / shown.width,
         isWholeWide,
     };
+}
+
+/** How far the board is scrolled, and the size of the window on it without the scrollbars. */
+export function seenPart(element: Element): Pick<Picture, 'scroll' | 'view'> {
+    return {
+        scroll: { x: element.scrollLeft, y: element.scrollTop },
+        view: { width: element.clientWidth, height: element.clientHeight },
+    };
+}
+
+/** What the player sees first: the detail view if the full width gives it, also beside a scrollbar, and else the whole board. */
+export function firstView(
+    { width }: Size,
+    frame: number,
+    layout: TableLayout,
+): 'wide' | 'whole' {
+    const isWide = layout === 'wide' || layout === 'wide-low';
+
+    return isWide && width - SCROLLBAR >= DETAIL_SCALE * shownSize(frame).width
+        ? 'wide'
+        : 'whole';
+}
+
+/** The scale that shows a picked route in the detail view: the one there is, or 1 from the overview, and less for a long route. */
+export function routeScale(ends: Point[], scale: number, view: Size): number {
+    return fitScale(ends, scale < DETAIL_SCALE ? 1 : scale, DETAIL_SCALE, view);
+}
+
+/** Where a place on the map is in the picture, in pixels. A side of the board that is smaller than the picture lies in its middle. */
+export function pixelOf(
+    place: Point,
+    { scroll, view, scale, frame }: Picture,
+): Point {
+    const shown = shownSize(frame);
+
+    return {
+        x:
+            (place.x + frame) * scale -
+            scroll.x +
+            Math.max(0, view.width - shown.width * scale) / 2,
+        y:
+            (place.y + frame) * scale -
+            scroll.y +
+            Math.max(0, view.height - shown.height * scale) / 2,
+    };
+}
+
+/** Whether all of these stations show whole. */
+export function isInPicture(stations: Point[], picture: Picture): boolean {
+    const radius = STATION_RADIUS * picture.scale;
+
+    return stations.every((station) => {
+        const { x, y } = pixelOf(station, picture);
+
+        return (
+            x >= radius &&
+            x <= picture.view.width - radius &&
+            y >= radius &&
+            y <= picture.view.height - radius
+        );
+    });
 }
 
 /** The place on the map of a pixel, counted from the corner of what is shown. On the frame it lies outside the map. */

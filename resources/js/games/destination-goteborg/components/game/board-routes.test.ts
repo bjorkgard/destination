@@ -6,7 +6,7 @@ import { findRoute, findStation } from '@/lib/game';
 import type { Point } from '@/lib/game';
 import { setLocaleFrom } from '@/lib/i18n';
 import { TripPins } from '@/components/game/board-shapes';
-import type { GameData, GameMap, Route, Rules } from '@/types/game';
+import type { GameData, GameMap, Route, Rules, Trip } from '@/types/game';
 import { BoardDrawing, reportTap } from './board';
 
 beforeAll(() =>
@@ -990,5 +990,91 @@ describe('the pins of the trips', () => {
         expect(pins('stenpiren', 2, false).map(({ x }) => x)).toEqual([
             -20, -44,
         ]);
+    });
+
+    /** Where all pins of these trips stand, in pixels. */
+    const allPins = (trips: Trip[], scale: number): Point[] =>
+        [
+            ...renderToStaticMarkup(
+                createElement(TripPins, {
+                    trips: trips.map((trip) => ({
+                        trip,
+                        letter: 'A',
+                        hasLine: false,
+                    })),
+                    map,
+                    scale,
+                    isOverview: scale < 0.75,
+                }),
+            ).matchAll(/translate\((\S+) (\S+)\)/g),
+        ].map(([, x, y]) => ({ x: Number(x), y: Number(y) }));
+
+    it.each([0.3, 0.6, 0.75])(
+        'never cover each other with five trips at scale %d',
+        (scale) => {
+            // Every five trips in a row, and every five that lie seven apart.
+            const hands = map.trips.flatMap((_, start) =>
+                [1, 7].map((step) =>
+                    Array.from(
+                        { length: 5 },
+                        (__, index) =>
+                            map.trips[
+                                (start + index * step) % map.trips.length
+                            ],
+                    ),
+                ),
+            );
+            const covering = hands.filter((trips) => {
+                const places = allPins(trips, scale);
+
+                expect(places).toHaveLength(10);
+
+                return places.some(
+                    (one, index) =>
+                        one.x < 12 ||
+                        one.y < 12 ||
+                        places
+                            .slice(index + 1)
+                            .some(
+                                (other) =>
+                                    Math.hypot(
+                                        one.x - other.x,
+                                        one.y - other.y,
+                                    ) < 23.9,
+                            ),
+                );
+            });
+
+            expect(covering).toEqual([]);
+        },
+    );
+
+    it('have a line to their station when they had to stand further away', () => {
+        const markup = (trips: Trip[]) =>
+            renderToStaticMarkup(
+                createElement(TripPins, {
+                    trips: trips.map((trip) => ({
+                        trip,
+                        letter: 'A',
+                        hasLine: false,
+                    })),
+                    map,
+                    scale: 0.249,
+                    isOverview: true,
+                }),
+            );
+
+        expect(markup(map.trips.slice(0, 1))).not.toContain('<line');
+        expect(markup(map.trips)).toContain('<line');
+    });
+});
+
+describe('the lamp on a picked route', () => {
+    it('finds the picked route and no other', () => {
+        const html = draw({ picked: PICKED, claimable: [PICKED] });
+
+        expect(html.match(/data-lamp="[^"]*"/g)).toEqual(['data-lamp="route"']);
+        expect(drawnRoute(html, PICKED).markup).toContain('data-lamp="route"');
+        expect(draw()).not.toContain('data-lamp');
     });
 });

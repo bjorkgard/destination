@@ -41,6 +41,7 @@ import { TicketStack } from '@/games/destination-goteborg/components/game/ticket
 import { TripChooser } from '@/games/destination-goteborg/components/game/trip-chooser';
 import { TripsPanel } from '@/games/destination-goteborg/components/game/trips-panel';
 import { useCardFlight } from '@/games/destination-goteborg/components/game/use-card-flight';
+import { useTableLayout } from '@/games/destination-goteborg/components/game/use-table-layout';
 import { TableSurface } from '@/components/table/table-surface';
 import { useAnnouncements } from '@/hooks/use-announcements';
 import { useArrival } from '@/hooks/use-arrival';
@@ -196,6 +197,7 @@ export function GameTable({
     /** When the controls for a move last changed under the pointer, or a stray press was ignored. */
     const quietSince = useRef(-Infinity);
     const isDesktop = useIsDesktop();
+    const layout = useTableLayout();
     const http = useHttp<{ version: number; action: number }, GameData>({
         version: 0,
         action: 0,
@@ -805,7 +807,9 @@ export function GameTable({
                         map={map}
                         game={game}
                         rules={rules}
-                        isDesktop={isDesktop}
+                        layout={layout}
+                        slip={routeId === null ? null : 'route'}
+                        message={null}
                         claimable={claimable}
                         selectedRouteId={routeId}
                         selectedStationId={
@@ -825,8 +829,8 @@ export function GameTable({
                         className={
                             guide === undefined
                                 ? // The height of its zoom buttons, which would otherwise lie over the panel.
-                                  'max-lg:min-h-15'
-                                : 'max-lg:min-h-[180px]'
+                                  'min-h-0 flex-1 max-lg:min-h-15 short:h-[240px] short:flex-none'
+                                : 'min-h-0 flex-1 max-lg:min-h-[180px] short:h-[240px] short:flex-none'
                         }
                         onTapRoutes={(routes) =>
                             routes.length === 1
@@ -837,6 +841,7 @@ export function GameTable({
                                   )
                         }
                         onTapEmpty={closeRoute}
+                        onOpenRoutes={() => openRoutes(null, null)}
                     />
                     {isDesktop && (
                         <section>

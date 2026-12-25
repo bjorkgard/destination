@@ -97,8 +97,8 @@ In the last case a press on the map opens the detail view there, and so does pic
 - A space is 40 x 28 units. Clockwise from the top left: 0 to 29 along the top, 30 to 49 down, 50 to 79 along the bottom, 80 to 99 up. Corners are empty.
 - Lines `board-line`, every fifth number `on-board` in `count`. Hidden from screen readers.
 - A 20 px seat marker stands on the score modulo 100, so it goes round again after 99. A final score under 0 stands on 0. Markers that share a space, or nearly do, stand 14 px apart along the track, and never round a corner.
-- In the overview the edge is a plain frame. Its spaces are too small for numbers and markers. Until T33 it is a plain frame in the detail view too.
-- `ScoreTrack` stops at its last space and prints on felt or a sheet. T33 draws this one with the board.
+- In the overview the edge is a plain frame. Its spaces are too small for numbers and markers.
+- `ScoreTrack` stops at its last space and prints on felt or a sheet. `ScoreEdge` draws this one with the board.
 
 ## 4. 640 to 1023 px, and low windows
 
@@ -321,9 +321,9 @@ One button changes. After a move without an answer it is "Check the table" / "Ko
 
 ### Edge marker and "Show move"
 
-Shown in the detail view when another player claims a route outside the picture, nothing is picked and no message shows. To be measured in T33.
+Shown in the detail view when another player claims a route outside the picture, nothing is picked and no message shows. A claim that has been in the picture once, in either view, is not marked later.
 
-- The player's marker, 24 px, stands 8 px inside the board's edge nearest the route, with a small arrow outwards. It is not pressed.
+- The player's marker, 24 px, stands 8 px inside the board's edge nearest the route, with a small arrow outwards. It is not pressed. Where the board's buttons or "Show move" lie, it stands past them, 8 px further in.
 - A white 44 px button stands in the middle, 8 px above the board's bottom edge: "Show move" / "Visa draget" **new**. After the press it says "Back to my place" / "Tillbaka till min plats" **new** and returns to the same place and scale.
 - A route is in the picture when its owner's marker is. While a slip is open, neither shows.
 - Only the newest claim counts. Both go when the route comes into the picture, when you go back, when you pick something, or when a message comes.
@@ -332,7 +332,7 @@ Shown in the detail view when another player claims a route outside the picture,
 
 A `SheetDialog` at every size, with today's headings, rows, order and "Show all open routes". It opens with "Routes" / "Sträckor": a text button among the piles in windows from 1024 px wide and 662 px high, a 44 px button with a list icon on the board elsewhere. A row closes the sheet, brings the route into the picture and opens its slip.
 
-**Board buttons.** From 1024 px wide and 560 px high: "Zoom out", "Zoom in", "Show whole map", 44 px, 8 px between, 8 px from the map's corner. Under 662 px high "Routes" is the fourth. Elsewhere one button for the view, then "Routes". It says "Show whole map" in the detail view. In the overview it says "Zoom in" and returns to the last place. The map's text ends "Use the Routes button to choose a route." / "Välj en sträcka med knappen Sträckor." **new**.
+**Board buttons.** From 1024 px wide and 560 px high: "Zoom out", "Zoom in", "Show whole map", 44 px, 8 px between, 8 px from the map's corner, so inside the printed edge. Under 662 px high "Routes" is the fourth. Elsewhere one button for the view, then "Routes". It says "Show whole map" in the detail view. In the overview it says "Zoom in" and returns to the last place. The map's text ends "Use the Routes button to choose a route." / "Välj en sträcka med knappen Sträckor." **new**.
 
 ## 10. States
 
@@ -410,15 +410,15 @@ Tab moves between the groups in this order. In every group except the board, arr
 
 **Known limits**
 
-| Limit                                                                                              | Rule until then                                                                                | Solved by |
-| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------- |
-| At 768 x 1024 and 640 x 360 the open cards look as strong as the hand when nothing is picked       | Not accepted until it passes the squint test                                                   | T33       |
-| In a phone overview with 30 claimed routes, 9 show only the owner's colour                         | Allowed by section 4 of the design language. The detail view has the marker, the list the name | Settled   |
-| Free steps are 7.5 px wide at 0.75                                                                 | The bed sets them off from the map. Pieces are 10.5 px there                                   | Settled   |
-| At 1280 x 720, Köpstadsö, Opaltorget, Frölunda Torg, Asperö and Mölndal are outside the first view | The board scrolls, and "Show whole map" shows them                                             | Settled   |
-| Several pins on one station, and pins close to each other in the phone's overview                  | Side by side. Above or below a station they are centred, beside it they go outwards            | T33       |
-| At 0.75 the pin at Stenpiren covers 6 px of a claimed route's marker                               | The pin lies on top                                                                            | T33       |
-| Evening                                                                                            | Board, cards and slip keep their colours. Table, felt and sheets change                        | T33       |
+| Limit                                                                                              | Rule until then                                                                                                                                            | Solved by |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| At 768 x 1024 and 640 x 360 the open cards look as strong as the hand when nothing is picked       | Not accepted until it passes the squint test                                                                                                               | T33       |
+| In a phone overview with 30 claimed routes, 9 show only the owner's colour                         | Allowed by section 4 of the design language. The detail view has the marker, the list the name                                                             | Settled   |
+| Free steps are 7.5 px wide at 0.75                                                                 | The bed sets them off from the map. Pieces are 10.5 px there                                                                                               | Settled   |
+| At 1280 x 720, Köpstadsö, Opaltorget, Frölunda Torg, Asperö and Mölndal are outside the first view | The board scrolls, and "Show whole map" shows them                                                                                                         | Settled   |
+| Several pins on one station, and pins close to each other in the phone's overview                  | Side by side. One that would cover another takes the nearest free place, at most 44 px from its station, with a line to it when it is more than 24 px away | Settled   |
+| At 0.75 the pin at Stenpiren covers 6 px of a claimed route's marker                               | The pin lies on top                                                                                                                                        | T33       |
+| Evening                                                                                            | Board, cards and slip keep their colours. Table, felt and sheets change                                                                                    | T33       |
 
 ## 13. What T32 built
 
