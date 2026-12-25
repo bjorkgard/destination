@@ -21,7 +21,7 @@ Then you take turns. On yours, you do one thing: draw cards, claim a route with 
 
 Finish a trip and you score its points. Miss it and you lose just as many. Everyone starts with 45 cars to lay on the board. When somebody has fewer than three left, each player gets one last turn. The longest unbroken line earns ten extra points.
 
-<img src="docs/images/match.webp" alt="A match in progress. An illustrated night map of Göteborg, with lit houses, boats, a compass rose and a suspension bridge, is crossed by coloured routes with tram numbers. Claimed routes carry painted wooden pieces: plain white, striped, dotted or with a dark band, one pattern for each player. Four players and their points are listed on the right, and the player's hand of cards lies along the bottom." width="100%">
+<img src="docs/images/match.webp" alt="A match in progress. An illustrated night map of Göteborg, with lit houses, boats, a compass rose and a suspension bridge, is crossed by coloured routes with tram numbers. Claimed routes carry painted wooden pieces: plain white, striped, dotted or with a dark band, one pattern for each player. Four players and their points are listed on the right, above the two decks and the open cards on blue-green felt. Along the bottom lie three trip tickets, marked with the same letters as their stations on the map, and the player's fan of cards." width="100%">
 
 _Your turn. The plain white pieces are yours. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)._
 
@@ -50,7 +50,7 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 - Play on an illustrated night map of Göteborg, with the harbour, the islands and Älvsborgsbron.
 - Open a room, share the link, and play with up to five in all. The host can give free seats to bots, and a bot plays your turn if your time runs out.
 - See your games and your statistics in the lobby, and go back to a match you have not finished.
-- Hold your cards as ink and watercolour drawings: six trams, a ferry, a bike and a taxi.
+- Hold a fan of cards with ink and watercolour drawings, six trams, a ferry, a bike and a taxi, and keep your trips as tickets with a small map.
 - Watch the flight after a match, and share it as a link. For now, only people with beta access can open the link.
 - Create an account to keep your results. Your profile stays private until you choose to show it. You can log in with a passkey and turn on two-factor authentication.
 - Pick one of 12 avatars for your account, such as a pawn, a crown or a knight, and change it in the settings. Beta access adds two from Destination Göteborg, one of them a herring gull.
