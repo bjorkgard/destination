@@ -2,6 +2,7 @@ import { createElement, isValidElement } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
+import { paymentsFor } from '@/lib/game';
 import type { Payment } from '@/lib/game';
 import { setLocaleFrom } from '@/lib/i18n';
 import type { GameData, GameMap, LegalAction, Rules } from '@/types/game';
@@ -12,6 +13,7 @@ import {
     RouteSlip,
     SlipPaper,
     payingTypes,
+    selectedPayment,
 } from './slip';
 
 beforeAll(() =>
@@ -133,13 +135,16 @@ function slipProps({
         },
     };
 
+    const payments = paymentsFor(legalActions, routeId, game.view.cards);
+
     return {
         route: map.routes.find(({ id }) => id === routeId)!,
         game,
         map,
         rules,
         moves: { pending, send },
-        chosen,
+        payments,
+        payment: selectedPayment(payments, chosen),
         onChoose,
         onClose: () => {},
     };
@@ -234,6 +239,13 @@ describe('the slip of a route', () => {
             '<option value="3-1">2 × Line 3 + 1 taxi</option>',
         ]);
         expect(html).toContain('data-action="1"');
+    });
+
+    // The closed field cuts its own text on a phone on its side.
+    it('writes the chosen payment over the field, where it can take two lines', () => {
+        expect(slip({ chosen: withTaxi })).toMatch(
+            /<span[^>]*data-payment=""[^>]*aria-hidden="true"[^>]*>2 × Line 3 \+ 1 taxi<\/span>/,
+        );
     });
 
     it('follows the chosen payment with the action of its button, also after its number has changed', () => {

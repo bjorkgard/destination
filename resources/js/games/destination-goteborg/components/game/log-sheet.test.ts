@@ -38,6 +38,7 @@ function render(events: object[]): string {
             isOpen: true,
             onClose: () => {},
             onSelectRoute: () => {},
+            onCloseAutoFocus: () => {},
         }),
     );
 }

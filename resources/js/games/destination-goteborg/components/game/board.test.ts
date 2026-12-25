@@ -7,7 +7,7 @@ import { setLocaleFrom } from '@/lib/i18n';
 import type { GameData, GameMap } from '@/types/game';
 import type { TableLayout } from '../../lib/table-layout';
 import type { Slip } from '../../lib/table-moment';
-import { Board, BoardButtons, BoardDrawing } from './board';
+import { Board, BoardButtons, BoardDrawing, shownButtons } from './board';
 import { FRAME } from '../../lib/board-view';
 
 beforeAll(() =>
@@ -55,6 +55,7 @@ function board(layout: TableLayout, slip: Slip | null = null): string {
                 claimable: new Set<string>(),
                 selectedRouteId: null,
                 selectedStationId: null,
+                isShaded: false,
                 trips: [],
                 slip,
                 message: null,
@@ -72,12 +73,17 @@ const namesIn = (html: string) =>
         ([, name]) => name,
     );
 
-const buttons = (layout: TableLayout, isOverview: boolean) =>
+const buttons = (
+    layout: TableLayout,
+    isOverview: boolean,
+    isOnlyWholeMap = false,
+) =>
     namesIn(
         renderToStaticMarkup(
             createElement(BoardButtons, {
                 layout,
                 isOverview,
+                isOnlyWholeMap,
                 isShaded: false,
                 onZoomOut: () => {},
                 onZoomIn: () => {},
@@ -121,6 +127,26 @@ describe('the buttons on the board', () => {
         'in a %s window with the slip "%s" are %i',
         (layout, slip, count) => {
             expect(namesIn(board(layout, slip))).toHaveLength(count);
+        },
+    );
+
+    it.each(['phone', 'tablet-low', 'side'] as const)(
+        'keep the way back to the whole map while trips are chosen in %s windows',
+        (layout) => {
+            expect(shownButtons(layout, 'keep_trips', false)).toBe('whole-map');
+            expect(shownButtons(layout, 'keep_trips', true)).toBe('none');
+        },
+    );
+
+    it('are only "Show whole map" there, also under the detail scale', () => {
+        expect(buttons('phone', true, true)).toEqual(['Show whole map']);
+        expect(buttons('phone', false, true)).toEqual(['Show whole map']);
+    });
+
+    it.each(['phone', 'tablet-low'] as const)(
+        'all go for a picked route in %s windows',
+        (layout) => {
+            expect(shownButtons(layout, 'route', false)).toBe('none');
         },
     );
 });

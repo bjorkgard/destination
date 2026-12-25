@@ -20,7 +20,6 @@ import {
     TripLine,
     TripPins,
 } from '@/components/game/board-shapes';
-import { SHADE_FADE, shadeTime } from '@/components/table/marks';
 import { TableSurface } from '@/components/table/table-surface';
 import { TactileButton } from '@/components/table/tactile-button';
 import {
@@ -38,6 +37,7 @@ import {
     takenReason,
 } from '@/lib/game';
 import type { Point, Size } from '@/lib/game';
+import { isMotionReduced } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import type { GameData, GameMap, MarkedTrip, Route, Rules } from '@/types/game';
 import { t } from '@/lib/i18n';
@@ -56,12 +56,14 @@ import {
     seenPart,
     shownSize,
 } from '../../lib/board-view';
+import { isSmallLayout, isWideLayout } from '../../lib/table-layout';
 import type { TableLayout } from '../../lib/table-layout';
 import type { Slip, TableMoment } from '../../lib/table-moment';
 import { BoardGround } from './board-ground';
 import { EdgeMarker } from './edge-marker';
 import { ROUTES_BUTTON_ID } from './routes-sheet';
 import { ScoreEdge } from './score-edge';
+import { Shade as ObjectShade } from './shade';
 import { useFrame } from './use-frame';
 import { usePieceDrop } from './use-piece-drop';
 
@@ -104,6 +106,7 @@ export function Board({
     selectedRouteId,
     selectedStationId,
     trips,
+    isShaded,
     slip,
     message,
     coveredHeight = 0,
@@ -121,6 +124,8 @@ export function Board({
         selectedRouteId: string | null;
         selectedStationId: string | null;
         trips: MarkedTrip[];
+        /** The lamp is down on a choice. */
+        isShaded: boolean;
         /** How much of the board the slip lies over, from the bottom edge, in pixels. */
         coveredHeight?: number;
         className?: string;
@@ -178,9 +183,9 @@ export function Board({
     const isOverview = scale < DETAIL_SCALE;
     /** How far the printed frame keeps the buttons from the edge. It has the score track, so they stand on the map. */
     const buttonInset = isWhole || scale === wide ? frame * scale : 0;
-    const isShaded =
-        slip === 'draw_trips' ||
-        (selectedRouteId !== null && claimable.has(selectedRouteId));
+    const buttons = isNearlyCovered
+        ? 'none'
+        : shownButtons(layout, slip, isWhole);
 
     useLayoutEffect(() => {
         const observer = new ResizeObserver(([entry]) => {
@@ -225,9 +230,7 @@ export function Board({
         element.scrollTo({
             ...scrollTo(centre, free(seenPart(element).view), scale, frame),
             behavior:
-                isSameScale &&
-                !isReframed &&
-                !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                isSameScale && !isReframed && !isMotionReduced()
                     ? 'smooth'
                     : 'instant',
         });
@@ -417,17 +420,18 @@ export function Board({
                                     selectedRouteId={selectedRouteId}
                                     selectedStationId={selectedStationId}
                                     trips={trips}
-                                    isAllShaded={slip === 'draw_trips'}
+                                    isShaded={isShaded}
                                 />
                             </svg>
                         </div>
                     </div>
                 )}
             </div>
-            {!(hidesButtons(layout, slip) || isNearlyCovered) && (
+            {buttons !== 'none' && (
                 <BoardButtons
                     layout={layout}
                     isOverview={isOverview || isWhole}
+                    isOnlyWholeMap={buttons === 'whole-map'}
                     isShaded={isShaded}
                     inset={buttonInset}
                     onZoomOut={
@@ -440,9 +444,14 @@ export function Board({
                             ? undefined
                             : () => zoomFromCentre(nextStep)
                     }
-                    onShowWhole={() =>
-                        changeView({ zoom: 'whole', centre: null })
-                    }
+                    onShowWhole={() => {
+                        changeView({ zoom: 'whole', centre: null });
+
+                        if (buttons === 'whole-map') {
+                            // The button goes now.
+                            scroller.current!.focus({ preventScroll: true });
+                        }
+                    }}
                     onReturn={() => changeView(lastDetail.current)}
                     onOpenRoutes={onOpenRoutes}
                 />
@@ -474,17 +483,22 @@ export function Board({
     );
 }
 
-function isWideLayout(layout: TableLayout): boolean {
-    return layout === 'wide' || layout === 'wide-low';
-}
+/**
+ * Where the slip leaves little of the board, the buttons would cover the route or a pin. While trips are chosen, the way
+ * back to the whole map stays.
+ */
+export function shownButtons(
+    layout: TableLayout,
+    slip: Slip | null,
+    isWhole: boolean,
+): 'all' | 'whole-map' | 'none' {
+    if (slip === 'keep_trips' && isSmallLayout(layout)) {
+        return isWhole ? 'none' : 'whole-map';
+    }
 
-/** Where the slip leaves little of the board, the buttons would cover the route or a pin. */
-function hidesButtons(layout: TableLayout, slip: Slip | null): boolean {
-    return (
-        (slip === 'keep_trips' &&
-            ['phone', 'tablet-low', 'side'].includes(layout)) ||
-        (slip === 'route' && ['phone', 'tablet-low'].includes(layout))
-    );
+    return slip === 'route' && (layout === 'phone' || layout === 'tablet-low')
+        ? 'none'
+        : 'all';
 }
 
 function buttonCount(layout: TableLayout): number {
@@ -532,7 +546,7 @@ export function BoardDrawing({
     selectedRouteId,
     selectedStationId,
     trips,
-    isAllShaded = false,
+    isShaded = false,
 }: {
     map: GameMap;
     game: GameData;
@@ -543,8 +557,8 @@ export function BoardDrawing({
     selectedRouteId: string | null;
     selectedStationId: string | null;
     trips: MarkedTrip[];
-    /** The lamp is down on something beside the board. */
-    isAllShaded?: boolean;
+    /** The lamp is down on a choice, on the board or beside it. */
+    isShaded?: boolean;
 }) {
     const isOverview = scale < DETAIL_SCALE;
     const owners = claimedRoutes(game);
@@ -552,8 +566,6 @@ export function BoardDrawing({
     const markers = markerSizes(map, owners, scale);
     const selected =
         selectedRouteId === null ? null : findRoute(map, selectedRouteId);
-    const isShaded =
-        isAllShaded || (selected !== null && claimable.has(selected.id));
 
     return (
         <>
@@ -673,6 +685,7 @@ export function BoardDrawing({
 export function BoardButtons({
     layout,
     isOverview,
+    isOnlyWholeMap,
     isShaded,
     inset = 0,
     onZoomOut,
@@ -683,6 +696,8 @@ export function BoardButtons({
 }: {
     layout: TableLayout;
     isOverview: boolean;
+    /** The other buttons are away. */
+    isOnlyWholeMap: boolean;
     isShaded: boolean;
     /** From the edge of the board to the map, in pixels. */
     inset?: number;
@@ -694,6 +709,7 @@ export function BoardButtons({
     onOpenRoutes: () => void;
 }) {
     const isWide = isWideLayout(layout);
+    const isReturn = isOverview && !isWide && !isOnlyWholeMap;
 
     return (
         <div
@@ -717,14 +733,12 @@ export function BoardButtons({
                 </>
             )}
             <BoardButton
-                label={
-                    isOverview && !isWide ? t('Zoom in') : t('Show whole map')
-                }
-                icon={isOverview && !isWide ? ZoomIn : Minimize2}
+                label={isReturn ? t('Zoom in') : t('Show whole map')}
+                icon={isReturn ? ZoomIn : Minimize2}
                 isShaded={isShaded}
-                onClick={isOverview && !isWide ? onReturn : onShowWhole}
+                onClick={isReturn ? onReturn : onShowWhole}
             />
-            {layout !== 'wide' && (
+            {layout !== 'wide' && !isOnlyWholeMap && (
                 <BoardButton
                     id={ROUTES_BUTTON_ID}
                     label={t('Routes')}
@@ -762,14 +776,7 @@ function BoardButton({
             >
                 <Icon className="size-5" aria-hidden />
             </TactileButton>
-            <span
-                className={cn(
-                    'pointer-events-none absolute inset-0 rounded-enamel bg-shade-down',
-                    SHADE_FADE,
-                    !isShaded && 'opacity-0',
-                )}
-                style={shadeTime(isShaded)}
-            />
+            <ObjectShade isShaded={isShaded} className="rounded-enamel" />
         </div>
     );
 }

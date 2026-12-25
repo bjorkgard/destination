@@ -101,6 +101,7 @@ function render(): string {
             gameId: 'game',
             isOpen: true,
             onClose,
+            onCloseAutoFocus: () => {},
             onLeave,
         }),
     );

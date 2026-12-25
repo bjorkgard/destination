@@ -18,12 +18,6 @@ import { useGuideHref } from './guide-links';
 
 export const TABLE_MENU_ID = 'table-menu';
 
-/** For the sheets that open from the menu: the row that was pressed is gone when they close. */
-export function focusTableMenu(event: Event) {
-    event.preventDefault();
-    document.getElementById(TABLE_MENU_ID)?.focus();
-}
-
 /** Where a new game starts: with friends, or against bots. */
 export function newGameHref(isRoom: boolean) {
     return isRoom ? createRoom() : create();

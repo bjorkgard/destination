@@ -134,7 +134,7 @@ function contentOf(message: Message, knowledge: Knowledge): Content {
     }
 }
 
-export function noticeContent(notice: Notice): Pick<Content, 'icon' | 'text'> {
+function noticeContent(notice: Notice): Pick<Content, 'icon' | 'text'> {
     switch (notice) {
         case 'outdated':
             return {

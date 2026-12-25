@@ -9,7 +9,6 @@ import {
     isSamePayment,
     minimumTrips,
     paymentLabel,
-    paymentsFor,
     routeFacts,
     unavailableReason,
 } from '@/lib/game';
@@ -72,7 +71,8 @@ export function RouteSlip({
     map,
     rules,
     moves,
-    chosen,
+    payments,
+    payment,
     onChoose,
     onClose,
 }: {
@@ -81,14 +81,12 @@ export function RouteSlip({
     map: GameMap;
     rules: Rules;
     moves: Moves;
-    /** The first payment counts until another is chosen, and again when that one is no longer possible. */
-    chosen: Payment | null;
+    payments: Payment[];
+    /** The chosen one. None when the route cannot be claimed now. */
+    payment: Payment | undefined;
     onChoose: (payment: Payment) => void;
     onClose: () => void;
 }) {
-    const payments = paymentsFor(game.legalActions, route.id, game.view.cards);
-    const selected = selectedPayment(payments, chosen);
-
     return (
         <>
             <SlipTop
@@ -105,7 +103,7 @@ export function RouteSlip({
                         : t('Two parallel routes. You may claim only one.')}
                 </p>
             )}
-            {selected === undefined ? (
+            {payment === undefined ? (
                 <p>{unavailableReason(route, game, rules)}</p>
             ) : (
                 <SlipAction
@@ -119,22 +117,21 @@ export function RouteSlip({
                     {payments.length === 1 ? (
                         <p className="min-w-0 flex-1">
                             {t('Pay with :payment', {
-                                payment: paymentLabel(selected, route.length),
+                                payment: paymentLabel(payment, route.length),
                             })}
                         </p>
                     ) : (
                         <div className="relative flex min-w-29 flex-1 shrink-0">
                             <select
                                 aria-label={t('Pay with')}
-                                value={paymentKey(selected)}
+                                value={paymentKey(payment)}
                                 aria-disabled={
                                     moves.pending !== null || undefined
                                 }
                                 onChange={({ target }) => {
                                     const next = payments.find(
-                                        (payment) =>
-                                            paymentKey(payment) ===
-                                            target.value,
+                                        (one) =>
+                                            paymentKey(one) === target.value,
                                     );
 
                                     if (
@@ -150,22 +147,30 @@ export function RouteSlip({
                                     'cursor-pointer appearance-none ps-2 pe-7 table-tablet:ps-3 table-wide:ps-3',
                                 )}
                             >
-                                {payments.map((payment) => (
+                                {payments.map((one) => (
                                     <option
-                                        key={paymentKey(payment)}
-                                        value={paymentKey(payment)}
+                                        key={paymentKey(one)}
+                                        value={paymentKey(one)}
                                     >
-                                        {paymentLabel(payment, route.length)}
+                                        {paymentLabel(one, route.length)}
                                     </option>
                                 ))}
                             </select>
+                            {/* On a phone on its side the field is too narrow for its text, which cannot take two lines. */}
+                            <span
+                                data-payment=""
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-y-px start-2 end-7 hidden items-center bg-card-stock text-body leading-tight table-side:flex"
+                            >
+                                {paymentLabel(payment, route.length)}
+                            </span>
                             <ChevronDown
                                 aria-hidden
                                 className="pointer-events-none absolute end-2 top-1/2 size-4 -translate-y-1/2"
                             />
                         </div>
                     )}
-                    <MoveButton action={selected.action} moves={moves}>
+                    <MoveButton action={payment.action} moves={moves}>
                         {t('Claim the route')}
                     </MoveButton>
                 </SlipAction>
@@ -383,6 +388,7 @@ function MoveButton({
     );
 }
 
+/** The first payment counts until another is chosen, and again when that one is no longer possible. */
 export function selectedPayment(
     payments: Payment[],
     chosen: Payment | null,

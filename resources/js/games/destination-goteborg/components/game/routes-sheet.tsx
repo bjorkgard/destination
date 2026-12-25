@@ -21,6 +21,7 @@ import {
 } from '@/lib/game';
 import { t, tc } from '@/lib/i18n';
 import { timeLabel } from '@/lib/live';
+import { cn } from '@/lib/utils';
 import type { GameData, GameMap, Route, Rules } from '@/types/game';
 
 /** The button that opens the sheet, among the piles or on the board. */
@@ -41,7 +42,8 @@ type Knowledge = {
     filter: RouteFilter;
     /** What the guide says now. The sheet covers its card. */
     note?: string;
-    onSelect: (routeId: string) => void;
+    /** Left out while nothing can be picked. The rows then only tell the facts. */
+    onSelect?: (routeId: string) => void;
     onShowAll: () => void;
 };
 
@@ -216,7 +218,7 @@ function RouteRow({
     rules: Rules;
     owner: number | undefined;
     game: GameData;
-    onSelect: (routeId: string) => void;
+    onSelect?: (routeId: string) => void;
 }) {
     const ownerName = owner === undefined ? null : game.seats[owner].name;
     const label = [
@@ -229,14 +231,10 @@ function RouteRow({
             : [t('claimed by :name', { name: ownerName })]),
     ].join(', ');
 
-    return (
-        <button
-            type="button"
-            id={routeRowId(route.id)}
-            aria-label={label}
-            onClick={() => onSelect(route.id)}
-            className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-sheet px-2 py-1 text-start outline-none hover:bg-sheet-soft focus-visible:focus-table-inset max-[20rem]:flex-wrap"
-        >
+    const className =
+        'flex min-h-14 w-full items-center gap-3 rounded-sheet px-2 py-1 text-start max-[20rem]:flex-wrap';
+    const facts = (
+        <>
             {owner === undefined ? (
                 <TypeBadge type={route.type} />
             ) : (
@@ -252,6 +250,32 @@ function RouteRow({
                         : t('Claimed by :name', { name: ownerName })}
                 </span>
             </span>
+        </>
+    );
+
+    if (onSelect === undefined) {
+        return (
+            <>
+                <span className="sr-only">{label}</span>
+                <span aria-hidden className={className}>
+                    {facts}
+                </span>
+            </>
+        );
+    }
+
+    return (
+        <button
+            type="button"
+            id={routeRowId(route.id)}
+            aria-label={label}
+            onClick={() => onSelect(route.id)}
+            className={cn(
+                className,
+                'cursor-pointer outline-none hover:bg-sheet-soft focus-visible:focus-table-inset',
+            )}
+        >
+            {facts}
             <ChevronRight
                 className="size-5 shrink-0 max-[20rem]:hidden"
                 aria-hidden

@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import {
     SheetDialog,
     SheetDialogContent,
@@ -8,7 +7,6 @@ import { describeEvent } from '@/lib/game';
 import { t } from '@/lib/i18n';
 import type { GameData, GameMap, Rules } from '@/types/game';
 import { statusText } from './status-line';
-import { focusTableMenu } from './table-menu';
 
 type Position = {
     game: GameData;
@@ -24,15 +22,16 @@ export function LogSheet({
     isOpen,
     onClose,
     onSelectRoute,
+    onCloseAutoFocus,
     ...position
 }: Position & {
     isOpen: boolean;
     onClose: () => void;
-    /** Shows a claimed route. The sheet closes, and the page decides where the focus goes. */
+    /** Shows a claimed route. The sheet closes. */
     onSelectRoute: (routeId: string) => void;
+    onCloseAutoFocus: (event: Event) => void;
 }) {
     const { game, map, rules } = position;
-    const isRoutePicked = useRef(false);
     const listed = game.events.flatMap((event) => {
         const text = describeEvent(event, game, map, rules);
 
@@ -43,16 +42,7 @@ export function LogSheet({
         <SheetDialog open={isOpen} onOpenChange={onClose}>
             <SheetDialogContent
                 title={t('Since your last move')}
-                onOpenAutoFocus={() => {
-                    isRoutePicked.current = false;
-                }}
-                onCloseAutoFocus={(event) => {
-                    if (isRoutePicked.current) {
-                        event.preventDefault();
-                    } else {
-                        focusTableMenu(event);
-                    }
-                }}
+                onCloseAutoFocus={onCloseAutoFocus}
             >
                 <SecondLine {...position} />
                 {listed.length === 0 ? (
@@ -67,7 +57,6 @@ export function LogSheet({
                                     <button
                                         type="button"
                                         onClick={() => {
-                                            isRoutePicked.current = true;
                                             onClose();
                                             onSelectRoute(event.data.routeId);
                                         }}

@@ -226,7 +226,7 @@ describe('missed turns', function () {
             ->and($game->botLevels())->toBe([0 => BotLevel::Normal, 1 => BotLevel::Normal]);
         $this->actAsGuest('Anna')->getJson(route('destination-goteborg.matches.state.show', $game))
             ->assertJsonPath('missedTurns', 2)
-            ->assertJsonPath('seats.0', ['name' => 'You', 'botLevel' => null, 'heldByBot' => true, 'left' => false])
+            ->assertJsonPath('seats.0', ['name' => 'You', 'avatar' => null, 'botLevel' => null, 'heldByBot' => true, 'left' => false])
             ->assertJsonPath('legalActions', []);
     });
 

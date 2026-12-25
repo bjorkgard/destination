@@ -8,6 +8,7 @@ import { isWaiting } from '@/lib/game';
 import { t, tc } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { GameData } from '@/types/game';
+import { isFullLayout, isSmallLayout } from '../../lib/table-layout';
 import type { TableLayout } from '../../lib/table-layout';
 import { moveFocus } from './arrow-focus';
 import { cardPrint } from './card-art';
@@ -53,8 +54,8 @@ export function Piles({
     const { view, legalActions } = game;
     const isWatching = isWaiting(game);
     const isSecondCard = view.phase === 'choose_second_card' && !isWatching;
-    const isCompact = layout !== 'wide' && layout !== 'tablet';
-    const hasSquares = isCompact && layout !== 'wide-low';
+    const isCompact = !isFullLayout(layout);
+    const hasSquares = isSmallLayout(layout);
     const blindAction = legalActions.findIndex(
         ({ kind }) => kind === 'draw_blind',
     );

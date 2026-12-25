@@ -1,5 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vite-plus/test';
-import { tableLayout } from './table-layout';
+import {
+    isFullLayout,
+    isSmallLayout,
+    isWideLayout,
+    tableLayout,
+} from './table-layout';
 import type { TableLayout } from './table-layout';
 
 describe('the layout of the table', () => {
@@ -25,5 +31,88 @@ describe('the layout of the table', () => {
         expect(tableLayout((side, pixels) => size[side] >= pixels)).toBe(
             layout,
         );
+    });
+
+    it('has the limits of the table-* variants in app.css', () => {
+        const css = readFileSync(
+            new URL('../../../../css/app.css', import.meta.url),
+            'utf8',
+        );
+        const variants = [
+            ...css.matchAll(/@custom-variant (table-\S+) \(@media (.+)\);/g),
+        ].map(([, name, query]) => ({ name, limits: limitsOf(query) }));
+        const variantOf: Record<TableLayout, string[]> = {
+            wide: ['table-wide'],
+            'wide-low': ['table-wide'],
+            tablet: ['table-tablet'],
+            'tablet-low': ['table-tablet-low'],
+            side: ['table-side'],
+            phone: [],
+        };
+        const pixels = variants.flatMap(({ limits }) =>
+            limits.flatMap(({ least, below }) => [least, below]),
+        );
+        // On both sides of every limit, and of those that only the script has.
+        const lengths = [...pixels, 560, 640, 662, 834, 1024]
+            .filter((limit) => limit > 0 && limit < Infinity)
+            .flatMap((limit) => [limit - 1, limit]);
+
+        expect(variants).toHaveLength(4);
+
+        for (const width of lengths) {
+            for (const height of lengths) {
+                const size = { width, height };
+                const layout = tableLayout(
+                    (side, least) => size[side] >= least,
+                );
+
+                expect(
+                    variants
+                        .filter(({ limits }) =>
+                            limits.every(
+                                ({ side, least, below }) =>
+                                    size[side] >= least && size[side] < below,
+                            ),
+                        )
+                        .map(({ name }) => name),
+                    `${width} x ${height}`,
+                ).toEqual(variantOf[layout]);
+            }
+        }
+    });
+});
+
+/** Reads "(640px <= width < 1024px) and (height >= 834px)". */
+function limitsOf(query: string) {
+    return query.split(' and ').map((part) => {
+        const [, from, side, sign, to] =
+            /^\((?:(\d+)px <= )?(width|height)(?: (>=|<) (\d+)px)?\)$/.exec(
+                part,
+            )!;
+
+        return {
+            side: side as 'width' | 'height',
+            least: Number(from ?? (sign === '>=' ? to : 0)),
+            below: sign === '<' ? Number(to) : Infinity,
+        };
+    });
+}
+
+describe('the layouts that go together', () => {
+    it.each<[string, (layout: TableLayout) => boolean, TableLayout[]]>([
+        ['wide', isWideLayout, ['wide', 'wide-low']],
+        ['full', isFullLayout, ['wide', 'tablet']],
+        ['small', isSmallLayout, ['tablet-low', 'side', 'phone']],
+    ])('are %s', (_, isInGroup, layouts) => {
+        const all: TableLayout[] = [
+            'wide',
+            'wide-low',
+            'tablet',
+            'tablet-low',
+            'side',
+            'phone',
+        ];
+
+        expect(all.filter(isInGroup)).toEqual(layouts);
     });
 });

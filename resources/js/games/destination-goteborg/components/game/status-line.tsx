@@ -139,7 +139,7 @@ export function statusText({
     return { title, line: newsOfOthers(game, map, rules) ?? line };
 }
 
-export function lastTurnText(game: GameData): string {
+function lastTurnText(game: GameData): string {
     if (!isWaiting(game)) {
         return t('This is your last turn.');
     }

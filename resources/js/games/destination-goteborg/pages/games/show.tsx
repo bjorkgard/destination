@@ -60,10 +60,14 @@ import { TripsSheet } from '@/games/destination-goteborg/components/game/trips-s
 import { useCardFlight } from '@/games/destination-goteborg/components/game/use-card-flight';
 import { useCoveredHeight } from '@/games/destination-goteborg/components/game/use-covered-height';
 import { useTableLayout } from '@/games/destination-goteborg/components/game/use-table-layout';
+import {
+    isFullLayout,
+    isWideLayout,
+} from '@/games/destination-goteborg/lib/table-layout';
 import { tableMoment } from '@/games/destination-goteborg/lib/table-moment';
 import { useAnnouncements } from '@/hooks/use-announcements';
 import { useArrival } from '@/hooks/use-arrival';
-import { useFocusFallback } from '@/hooks/use-focus-fallback';
+import { openSheetHeading, useFocusFallback } from '@/hooks/use-focus-fallback';
 import { rememberGuideOffered } from '@/hooks/use-guide-offer';
 import { useIsTimeUp } from '@/hooks/use-seconds-left';
 import { useUpdates } from '@/hooks/use-updates';
@@ -234,7 +238,7 @@ export function GameTable({
     const held = useRef<GameData | null>(null);
     /** When the controls for a move last changed under the pointer, or a stray press was ignored. */
     const quietSince = useRef(-Infinity);
-    /** What had the focus before the open sheet, and before the slip. */
+    /** What the focus goes back to after the open sheet, and after the slip. */
     const sheetOpener = useRef<Element | null>(null);
     const slipOpener = useRef<Element | string | null>(null);
     const [slipPaper, setSlipPaper] = useState<HTMLElement | null>(null);
@@ -281,6 +285,16 @@ export function GameTable({
         setIsDrawingTrips(false);
     }
 
+    // The result lies where the slip does.
+    if (routeId !== null && isOver && !isResultClosed) {
+        setRouteId(null);
+    }
+
+    // No one can leave a game that is over.
+    if (sheet === 'leave' && isOver) {
+        setSheet(null);
+    }
+
     const isLastSeconds = useIsTimeUp(
         deadline === null ? null : deadline - LAST_SECONDS * 1000,
     );
@@ -295,16 +309,13 @@ export function GameTable({
         isResultClosed,
     });
     const aim = lampTarget(lamp);
-    const payment =
+    const payments =
         routeId === null
-            ? undefined
-            : selectedPayment(
-                  paymentsFor(game.legalActions, routeId, view.cards),
-                  chosenPayment,
-              );
+            ? []
+            : paymentsFor(game.legalActions, routeId, view.cards);
+    const payment = selectedPayment(payments, chosenPayment);
     const isPicked = lamp.picked !== null;
-    const hasTripRows =
-        slip === 'keep_trips' && layout !== 'wide' && layout !== 'tablet';
+    const hasTripRows = slip === 'keep_trips' && !isFullLayout(layout);
     /** The guide shows both tickets where the slip lies, one of them completed. */
     const isShowingTickets =
         guide !== undefined &&
@@ -313,6 +324,11 @@ export function GameTable({
 
     // The target often appears in the same update, so the focus moves after it. The first that is there gets it.
     useEffect(() => {
+        // The focus stays in an open sheet, and goes back when that closes.
+        if (openSheetHeading() !== null) {
+            return;
+        }
+
         focusOn
             .map((target) =>
                 typeof target === 'string'
@@ -329,8 +345,17 @@ export function GameTable({
     // After the effect above, which can scroll the hand.
     const followCard = useCardFlight(page);
 
-    // After the first effect, which knows better where the focus belongs.
-    const focusFallback = useFocusFallback(STATUS_TITLE_ID);
+    /** Where the focus goes when what had it is gone, or lies under the result. */
+    const fallbackId =
+        isOver && !isResultClosed ? RESULT_HEADING_ID : STATUS_TITLE_ID;
+    const focusFallback = useFocusFallback(fallbackId);
+
+    // The result is news, so a sheet that is open now does not lead back to where it was opened.
+    useEffect(() => {
+        if (isOver) {
+            sheetOpener.current = null;
+        }
+    }, [isOver]);
 
     // Everyone in the lobby comes here when the host starts the game, perhaps in the middle of a press.
     useArrival(() => {
@@ -370,7 +395,7 @@ export function GameTable({
                 : newlyDrawn,
         );
 
-        if (view.phase === 'starting_trips' && !layout.startsWith('wide')) {
+        if (view.phase === 'starting_trips' && !isWideLayout(layout)) {
             board.current?.zoomTo(1, findStation(map, CENTRAL_STATION));
         }
     }
@@ -783,19 +808,25 @@ export function GameTable({
         board.current?.show([findStation(map, from), findStation(map, to)]);
     }
 
-    function openSheet(next: Sheet) {
-        sheetOpener.current = document.activeElement;
+    function openSheet(
+        next: Sheet,
+        opener: Element | null = document.activeElement,
+    ) {
+        sheetOpener.current = opener;
         setSheet(next);
     }
 
-    /** Back to what opened the sheet. When that is gone, or was a press on nothing, the focus goes to the status title. */
+    /** Back to what opened the sheet, unless that is gone, or was a press on nothing. */
     function leaveSheet(event: Event) {
         const { current: opener } = sheetOpener;
 
         event.preventDefault();
 
-        // A picked route has the focus on its slip already.
-        if (document.activeElement?.closest('[data-slip]')) {
+        // A picked route has the focus on its slip already, and a sheet that opened instead of this one keeps it.
+        if (
+            document.activeElement?.closest('[data-slip]') ||
+            openSheetHeading() !== null
+        ) {
             return;
         }
 
@@ -806,13 +837,13 @@ export function GameTable({
         ) {
             opener.focus();
         } else {
-            document.getElementById(STATUS_TITLE_ID)?.focus();
+            document.getElementById(fallbackId)?.focus();
         }
     }
 
-    function openRoutes(nextFilter: RouteFilter) {
+    function openRoutes(nextFilter: RouteFilter, opener?: Element | null) {
         setFilter(nextFilter);
-        openSheet('routes');
+        openSheet('routes', opener);
     }
 
     /** Something is picked, by a press on the table or, with a selector, from a sheet that the focus cannot go back to. */
@@ -834,6 +865,18 @@ export function GameTable({
 
     function pickRoute(id: string, opener?: string) {
         if (pending !== null) {
+            return;
+        }
+
+        // Nothing can be picked while trips are being chosen, so only the facts show.
+        if (slip === 'keep_trips') {
+            openRoutes(
+                { routeIds: [id] },
+                opener === undefined
+                    ? undefined
+                    : document.querySelector(opener),
+            );
+
             return;
         }
 
@@ -935,7 +978,7 @@ export function GameTable({
                   },
     };
 
-    const slipContent = slipOf();
+    const shownSlip = slipContent();
     const closeSheet = () => setSheet(null);
 
     return (
@@ -983,7 +1026,13 @@ export function GameTable({
                     <TableMenu
                         game={game}
                         isGuide={guide !== undefined}
-                        onOpen={openSheet}
+                        // The row that is pressed goes with the menu.
+                        onOpen={(next) =>
+                            openSheet(
+                                next,
+                                document.getElementById(TABLE_MENU_ID),
+                            )
+                        }
                     />
                 }
                 seats={<Seats game={game} />}
@@ -1032,6 +1081,7 @@ export function GameTable({
                             selectedTripIds,
                             shownTripId,
                         )}
+                        isShaded={isPicked}
                         onTapStation={(stationId) => openRoutes({ stationId })}
                         onTapRoutes={(routes) =>
                             routes.length === 1
@@ -1086,7 +1136,7 @@ export function GameTable({
                 }
                 hasTripRows={hasTripRows}
                 slip={
-                    message !== null || slipContent !== null ? (
+                    message !== null || shownSlip !== null ? (
                         <SlipPaper
                             ref={setSlipPaper}
                             message={
@@ -1118,7 +1168,7 @@ export function GameTable({
                                 )
                             }
                         >
-                            {slipContent}
+                            {shownSlip}
                         </SlipPaper>
                     ) : (
                         isShowingTickets && (
@@ -1165,7 +1215,11 @@ export function GameTable({
                         : undefined
                 }
                 isOpen={sheet === 'routes'}
-                onSelect={(id) => pickRoute(id, `#${ROUTES_BUTTON_ID}`)}
+                onSelect={
+                    slip === 'keep_trips'
+                        ? undefined
+                        : (id) => pickRoute(id, `#${ROUTES_BUTTON_ID}`)
+                }
                 onShowAll={() => setFilter(null)}
                 onClose={closeSheet}
                 onCloseAutoFocus={leaveSheet}
@@ -1188,11 +1242,13 @@ export function GameTable({
                 isOpen={sheet === 'log'}
                 onClose={closeSheet}
                 onSelectRoute={(id) => pickRoute(id, `#${TABLE_MENU_ID}`)}
+                onCloseAutoFocus={leaveSheet}
             />
             <LeaveSheet
                 gameId={game.id}
                 isOpen={sheet === 'leave'}
                 onClose={closeSheet}
+                onCloseAutoFocus={leaveSheet}
                 onLeave={(isOnTheWay, isUnknown) => {
                     setIsLeaving(isOnTheWay);
                     hasAskedToLeave.current = isOnTheWay || isUnknown === true;
@@ -1219,7 +1275,7 @@ export function GameTable({
         );
     }
 
-    function slipOf() {
+    function slipContent() {
         switch (slip) {
             case 'keep_trips':
                 return (
@@ -1239,7 +1295,8 @@ export function GameTable({
                         map={map}
                         rules={rules}
                         moves={moves}
-                        chosen={chosenPayment}
+                        payments={payments}
+                        payment={payment}
                         onChoose={setChosenPayment}
                         onClose={letGo}
                     />

@@ -60,7 +60,11 @@ export function SheetDialogContent({
                 )}
                 {...props}
             >
-                <DialogPrimitive.Title className="shrink-0 p-4 pe-16 text-heading wrap-break-word hyphens-auto sm:p-6 sm:pe-18">
+                <DialogPrimitive.Title
+                    // Takes the focus when what had it goes.
+                    tabIndex={-1}
+                    className="shrink-0 rounded-sheet p-4 pe-16 text-heading wrap-break-word hyphens-auto outline-none focus-visible:focus-table-inset sm:p-6 sm:pe-18"
+                >
                     {title}
                 </DialogPrimitive.Title>
                 {/* The padding at the top keeps room for the focus ring of what comes first. */}

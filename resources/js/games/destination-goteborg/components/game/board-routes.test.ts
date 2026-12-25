@@ -99,6 +99,7 @@ function draw({
     owner,
     claimable = [],
     picked = null,
+    isShaded = false,
     boardRules = rules,
 }: {
     scale?: number;
@@ -106,6 +107,7 @@ function draw({
     owner?: number;
     claimable?: string[];
     picked?: string | null;
+    isShaded?: boolean;
     boardRules?: Rules;
 } = {}): string {
     return renderToStaticMarkup(
@@ -121,6 +123,7 @@ function draw({
                 claimable: new Set(claimable),
                 selectedRouteId: picked,
                 selectedStationId: null,
+                isShaded,
                 trips: [],
             }),
         ),
@@ -881,11 +884,8 @@ describe('the shade over the board', () => {
             .map(([, id]) => id);
     }
 
-    it.each([
-        ['no route is picked', null, [PICKED]],
-        ['the picked route cannot be claimed', PICKED, [BESIDE]],
-    ])('is not seen while %s', (_, picked, claimable) => {
-        const html = draw({ picked, claimable });
+    it.each([null, PICKED])('is not seen while the lamp is up', (picked) => {
+        const html = draw({ picked, claimable: [PICKED] });
 
         expect(isSeen(boardShade(html).tag)).toBe(false);
         expect(clearStations(html)).toHaveLength(34);
@@ -896,8 +896,8 @@ describe('the shade over the board', () => {
         ).toBe(false);
     });
 
-    it('lies over the other routes and under the picked one, when that can be claimed', () => {
-        const html = draw({ picked: PICKED, claimable: [PICKED, BESIDE] });
+    it('lies over the other routes and under the picked one', () => {
+        const html = draw({ picked: PICKED, isShaded: true });
         const shade = boardShade(html);
         const routes = drawnRoutes(html);
 
@@ -910,7 +910,7 @@ describe('the shade over the board', () => {
     });
 
     it('leaves the two stations and the sign of the picked route clear', () => {
-        const html = draw({ picked: PICKED, claimable: [PICKED] });
+        const html = draw({ picked: PICKED, isShaded: true });
         const signs = signsIn(html).match(/<rect[^>]*fill-shade-down[^>]*>/g)!;
 
         expect(html.indexOf('data-station-mark')).toBeGreaterThan(
@@ -922,7 +922,7 @@ describe('the shade over the board', () => {
     });
 
     it('leaves the names clear', () => {
-        const html = draw({ picked: PICKED, claimable: [PICKED] });
+        const html = draw({ picked: PICKED, isShaded: true });
 
         expect(html.indexOf('HISINGEN')).toBeGreaterThan(boardShade(html).at);
         expect(html.indexOf('data-station="korsvagen"')).toBeGreaterThan(

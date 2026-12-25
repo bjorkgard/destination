@@ -12,6 +12,7 @@ import { t } from '@/lib/i18n';
 import { isMotionReduced } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import type { VehicleType } from '@/types/game';
+import { isSmallLayout } from '../../lib/table-layout';
 import type { TableLayout } from '../../lib/table-layout';
 import { bringIntoHand } from './use-card-flight';
 
@@ -40,7 +41,7 @@ export function Hand({
     const [width, setWidth] = useState(0);
     const held = groupHand(cards).filter(({ count }) => count > 0);
     const isSide = layout === 'side';
-    const isLarge = ['wide', 'wide-low', 'tablet'].includes(layout);
+    const isLarge = !isSmallLayout(layout);
     const shape = isLarge ? WIDE_FAN : NARROW_FAN;
     const { step, cards: places } = fan(held.length, width, shape);
     const isScrolling =
@@ -85,14 +86,18 @@ export function Hand({
             )}
         >
             {held.length === 0 && (
-                <CardPlace
-                    role="listitem"
-                    isCompact
-                    className={cn('text-xs', isSide && 'aspect-square')}
-                    style={isSide ? undefined : { width: shape.card }}
-                >
-                    {t('No cards')}
-                </CardPlace>
+                <li className="flex flex-none">
+                    <CardPlace
+                        isCompact
+                        className={cn(
+                            'text-xs',
+                            isSide && 'aspect-square w-full',
+                        )}
+                        style={isSide ? undefined : { width: shape.card }}
+                    >
+                        {t('No cards')}
+                    </CardPlace>
+                </li>
             )}
             {held.map(({ type, count }, index) => (
                 <li

@@ -105,6 +105,8 @@ describe('with the lamp down on a choice', () => {
 });
 
 it('shows a dashed place when it is empty', () => {
-    expect(markup([])).toMatch(/border-dashed[^>]*>No cards</);
-    expect(markup([])).not.toContain('<li');
+    expect(markup([])).toMatch(
+        /<li[^>]*><div[^>]*border-dashed[^>]*>No cards<\/div><\/li>/,
+    );
+    expect(markup([])).not.toContain('data-card');
 });

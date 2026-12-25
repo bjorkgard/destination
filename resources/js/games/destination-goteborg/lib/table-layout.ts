@@ -28,3 +28,18 @@ export function tableLayout(
 
     return 'phone';
 }
+
+/** The piles lie beside the board, which has all its buttons. */
+export function isWideLayout(layout: TableLayout): boolean {
+    return layout === 'wide' || layout === 'wide-low';
+}
+
+/** The piles have cards of full size, so offered trips lie there as tickets. */
+export function isFullLayout(layout: TableLayout): boolean {
+    return layout === 'wide' || layout === 'tablet';
+}
+
+/** Places of 44 px for the piles, small cards in the hand, and little of the board left while trips are chosen. */
+export function isSmallLayout(layout: TableLayout): boolean {
+    return layout === 'tablet-low' || layout === 'side' || layout === 'phone';
+}

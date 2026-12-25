@@ -3,10 +3,7 @@ import { TableSurface } from '@/components/table/table-surface';
 import type { TableSurfaceProps } from '@/components/table/table-surface';
 import { cn } from '@/lib/utils';
 
-export type TableGridProps = Omit<
-    TableSurfaceProps,
-    'children' | 'material'
-> & {
+type TableGridProps = Omit<TableSurfaceProps, 'children' | 'material'> & {
     status: ReactNode;
     /** The menu button. It lies at the end of the status line, except on a phone on its side, where the seats lie between them. */
     menu: ReactNode;

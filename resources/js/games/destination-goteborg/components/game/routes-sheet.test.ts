@@ -53,6 +53,7 @@ function markup({
     isRoom = false,
     note,
     isOpen = true,
+    onSelect = () => {},
 }: {
     claimable?: string[];
     filter?: RouteFilter;
@@ -60,6 +61,8 @@ function markup({
     isRoom?: boolean;
     note?: string;
     isOpen?: boolean;
+    /** Null while nothing can be picked. */
+    onSelect?: (() => void) | null;
 } = {}): string {
     const game = {
         isRoom,
@@ -87,7 +90,7 @@ function markup({
             deadline: null,
             note,
             isOpen,
-            onSelect: () => {},
+            onSelect: onSelect ?? undefined,
             onShowAll: () => {},
             onClose: () => {},
             onCloseAutoFocus: () => {},
@@ -146,6 +149,21 @@ describe('the sheet of routes', () => {
 
         expect(html).toContain('Routes here');
         expect(rows(html).toSorted()).toEqual(['a-b', 'a-g']);
+    });
+
+    it('only tells the facts while nothing can be picked', () => {
+        const html = markup({
+            phase: 'choose_trips',
+            filter: { routeIds: ['a-b'] },
+            onSelect: null,
+        });
+
+        expect(html).toContain('Routes here');
+        expect(html).toContain('Alfa to Beta, Line 3, 1 car, 1 point');
+        expect(html.match(/Alfa – Beta/g)).toHaveLength(1);
+        expect(html).not.toContain('Beta – Gamma');
+        // "Show all" and the cross.
+        expect(html.match(/<button/g)).toHaveLength(2);
     });
 
     it('repeats what the guide says, which it covers', () => {

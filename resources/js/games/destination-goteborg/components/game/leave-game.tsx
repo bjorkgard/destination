@@ -16,7 +16,6 @@ import { destroy } from '@/routes/destination-goteborg/matches/seat';
 import { show } from '@/routes/destination-goteborg/matches/state';
 import { create } from '@/routes/destination-goteborg/rooms';
 import { t } from '@/lib/i18n';
-import { focusTableMenu } from './table-menu';
 
 const errors = () => ({
     offline: t('No connection. You are still in the game. Try again.'),
@@ -34,11 +33,13 @@ export function LeaveSheet({
     gameId,
     isOpen,
     onClose,
+    onCloseAutoFocus,
     onLeave,
 }: {
     gameId: string;
     isOpen: boolean;
     onClose: () => void;
+    onCloseAutoFocus: (event: Event) => void;
     /** Tells when the person is on the way out, and when that failed. Then it tells whether the server may have done it anyway. */
     onLeave: OnLeave;
 }) {
@@ -62,7 +63,7 @@ export function LeaveSheet({
                 description={t(
                     'Leave this game? A bot takes your seat for good, and you cannot come back.',
                 )}
-                onCloseAutoFocus={focusTableMenu}
+                onCloseAutoFocus={onCloseAutoFocus}
             >
                 {error !== null && (
                     <VisitErrorBanner error={error} texts={errors()} />

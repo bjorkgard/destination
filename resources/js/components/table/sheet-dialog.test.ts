@@ -57,6 +57,10 @@ it('has its title as heading, and a description only when it is given', () => {
     );
 });
 
+it('has a title that a script can give the focus, but not Tab', () => {
+    expect(render()).toMatch(/<h2 [^>]*tabindex="-1"/);
+});
+
 it('has a named close button of 44 px, after what it holds', () => {
     const buttons = render().match(/<button.*?<\/button>/gs)!;
 

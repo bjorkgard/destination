@@ -1,6 +1,7 @@
 import { STATION_RADIUS, badgePlace, fitScale } from '@/lib/game';
 import type { Point, Size } from '@/lib/game';
 import type { GameMap } from '@/types/game';
+import { isWideLayout } from './table-layout';
 import type { TableLayout } from './table-layout';
 
 /** The map in board units. Stations stand in these with and without the frame. */
@@ -81,9 +82,8 @@ export function firstView(
     frame: number,
     layout: TableLayout,
 ): 'wide' | 'whole' {
-    const isWide = layout === 'wide' || layout === 'wide-low';
-
-    return isWide && width - SCROLLBAR >= DETAIL_SCALE * shownSize(frame).width
+    return isWideLayout(layout) &&
+        width - SCROLLBAR >= DETAIL_SCALE * shownSize(frame).width
         ? 'wide'
         : 'whole';
 }
