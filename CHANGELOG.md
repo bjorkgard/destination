@@ -2,6 +2,19 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.19.0] - 2026-12-25
+
+### Added
+
+- **Destination Göteborg is played on an illustrated map of the city at night.** You see the river and the harbour, islands, hills, woods, houses with lit windows, Älvsborgsbron, boats, a compass rose and a sign with the game's name. Routes and stations look and work as before. The game is still in closed beta.
+- **Five more places are named when you zoom in:** Lundby, Örgryte, Västra Frölunda, Södra skärgården and Delsjön.
+- **The board has a printed frame** in windows from 1435 px wide.
+- **The plain map is still there when you need it:** if the picture does not load, or if you ask your device for more contrast.
+
+### Fixed
+
+- **The board no longer flickers between two sizes.** This happened in some window sizes on computers that always show scrollbars.
+
 ## [0.5.18.0] - 2026-12-25
 
 ### Changed
