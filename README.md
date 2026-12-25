@@ -7,7 +7,7 @@
 
 Destination Göteborg is a board game for one to five people, played in the browser: claim the tram and ferry lines of Göteborg, Sweden, connect your secret trips, and let bots take the seats your friends leave empty.
 
-**Not open to the public yet.** [Run it locally](#run-it-yourself): four commands, and you are playing.
+**Not open to the public yet.** Destination Göteborg is in closed beta while its screen is redesigned: only signed-in players with beta access see and play it. [Run it locally](#run-it-yourself) and you can give yourself access.
 
 <img src="docs/images/table.webp" alt="A dark wooden table under warm light. Two illustrated cards, a yellow tram and a turquoise ferry, lie on a board map with a harbour, a suspension bridge and coloured routes. Four small green wooden trams stand in front." width="100%">
 
@@ -44,14 +44,14 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 ### What you can do today
 
 - Touch the table on the first page: the small trams roll when you press them, and on a computer the cards lift under the pointer.
-- Play as a guest from the first page, which leads to the game's own front page, over Göteborg in 3D. There you can also go straight to a friend's room with its code.
+- With beta access, open the game's own front page from the lobby, over Göteborg in 3D. There you can also go straight to a friend's room with its code.
 - Learn by playing: a short guided match against two bots.
-- Play one to four bots, easy or normal, without an account.
+- Play one to four bots, easy or normal.
 - Open a room, share the link, and play with up to five in all. The host can give free seats to bots, and a bot plays your turn if your time runs out.
 - See your games and your statistics in the lobby, and go back to a match you have not finished.
-- Watch the flight after a match. With an account, you can share it as a link.
+- Watch the flight after a match, and share it as a link. For now, only people with beta access can open the link.
 - Create an account to keep your results. Your profile stays private until you choose to show it. You can log in with a passkey and turn on two-factor authentication.
-- Pick one of 14 avatars for your account, such as a pawn, a crown or a herring gull, and change it in the settings.
+- Pick one of 12 avatars for your account, such as a pawn, a crown or a knight, and change it in the settings. Beta access adds two from Destination Göteborg, one of them a herring gull.
 - Play in English or Swedish, on a computer or a phone.
 
 ### What is coming
@@ -125,7 +125,13 @@ composer setup
 composer dev
 ```
 
-Open <http://localhost:8000>, press **Play as guest**, then **Play against bots**, then **Start game**. You are in a match against two bots, without an account. The site speaks Swedish unless your browser asks for English; the switch is at the top of the page.
+Open <http://localhost:8000>. The site speaks Swedish unless your browser asks for English; the switch is at the top of the page. The game is in closed beta, so **Play as guest** leads to a lobby with no games. To get in:
+
+1. Register an account.
+2. Confirm your email address with the link that the command under [Accounts and mail](#good-to-know) prints.
+3. In another terminal, in the same folder, run `php artisan users:make-admin you@example.com` with your address.
+4. Open <http://localhost:8000/admin/users> and turn on beta access for your account.
+5. Open <http://localhost:8000/lobby>, choose Destination Göteborg, then **Play against bots**, then **Start game**. You are in a match against two bots.
 
 Stop everything with Ctrl+C and start again with `composer dev`. After you pull new code, run `composer setup` again. It keeps your `.env`.
 

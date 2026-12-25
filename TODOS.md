@@ -224,6 +224,7 @@ Design record: `docs/designs/game-room-platform.md`.
     - A beta game has no public file and is never chosen.
     - Decide: which picture a shared link to `/` shows, since a preview is fetched once and kept.
     - Tests: only published games are chosen, each of them can be, the server and the page agree, and a beta game leaves no trace.
+    - While Destination Göteborg is in beta (until T35) there may be no published game.
 
 ## Phase 4: Avatars
 
@@ -238,11 +239,13 @@ Design record: `docs/designs/game-room-platform.md`.
 
 ## Phase 5: Destination Göteborg redesign
 
-- [ ] **T27 Board and table design spec** [#28](https://github.com/bjorkgard/destination/issues/28)
+- [x] **T27 Board and table design spec** [#28](https://github.com/bjorkgard/destination/issues/28)
       Blocked by: T14.
     - `app/Games/DestinationGoteborg/docs/table-design.md` (or the module's docs folder): composition of the game screen as a table (board in the centre, own hand fanned at the bottom edge, draw pile and face-up row beside the board, opponents' seats along the top and sides, score track around the board). Inspired by the reference game's composition, hierarchy and tactile feel, without copying it.
     - Information audit: what a player needs on the board at all times (route colour or type, length as slots, owner) and what moves to hover or selection (points, parallel route, line badge, station names in dense areas).
     - Desktop and phone layouts.
+    - Decided: the line badge does not move to hover. The line number or vehicle sign stays on every free route in the detail view, since colour must never be the only signal. Points and the parallel rule move to the picked route.
+    - Also: the game went back to closed beta (1.7.0).
 - [ ] **T28 Illustrated board map of Göteborg** [#29](https://github.com/bjorkgard/destination/issues/29)
       Blocked by: T27.
     - Replace the hand-drawn `Land` and `PARKS` background with a board-game style illustrated map: Göta älv and the harbour, islands, hills, parks, districts lettered like a printed board, compass rose, cartouche with the game name, paper texture and a printed board edge.
@@ -276,7 +279,8 @@ Design record: `docs/designs/game-room-platform.md`.
 - [ ] **T35 Release Destination Göteborg 2.0.0** [#36](https://github.com/bjorkgard/destination/issues/36)
       Blocked by: T10, T34.
     - Bump the manifest to `2.0.0`, write the changelog entry, run `games:sync`.
-    - The beta flag is per title, so it cannot preview the 2.0.0 redesign to beta users while others play 1.x. Decide how to preview it before release (deferred from the T07 review).
+    - Preview, decided in T27: the game is in closed beta while the redesign is built, so only beta users see it.
+    - At release: turn beta off, remove the test binding (`tests/TestCase.php`, `PublicDestinationGoteborg` and `BetaTest.php`) and the README note.
     - Visual QA with screenshots at 375, 768 and 1440 px, an accessibility check (keyboard, contrast, screen-reader labels) and the full test suite.
 
 ## Phase 6: Manual and optional
