@@ -54,22 +54,52 @@ export function Land({ map }: { map: GameMap }) {
     );
 }
 
+/** Lettering as on a printed board: capitals on land, the largest for the island, and leaning letters on water. */
+const AREA_LETTERS = {
+    island: { fontSize: 16, letterSpacing: '0.15em' },
+    district: { fontSize: 14, letterSpacing: '0.07em' },
+    water: { fontSize: 16, letterSpacing: '0.05em', fontStyle: 'italic' },
+};
+
+/** The middle of each name, where the drawn map is calm and no route or station name comes near. */
+const AREA_NAMES: [
+    lines: string[],
+    x: number,
+    y: number,
+    kind: keyof typeof AREA_LETTERS,
+][] = [
+    [['HISINGEN'], 220, 114, 'island'],
+    [['LUNDBY'], 355, 275, 'district'],
+    [['ÖRGRYTE'], 973, 426, 'district'],
+    [['VÄSTRA', 'FRÖLUNDA'], 322, 656, 'district'],
+    [['SÖDRA', 'SKÄRGÅRDEN'], 88, 550, 'district'],
+    [['Göta älv'], 200, 484, 'water'],
+    [['Delsjön'], 1030, 523, 'water'],
+];
+
 /** Proper names, the same in every language. */
 export function AreaLabels() {
     return (
-        <g aria-hidden fontSize={16} className="fill-game-on-navy-muted">
-            <text x={200} y={490} textAnchor="middle" letterSpacing="0.05em">
-                Göta älv
-            </text>
-            <text
-                x={220}
-                y={120}
-                textAnchor="middle"
-                fontWeight={600}
-                letterSpacing="0.15em"
-            >
-                HISINGEN
-            </text>
+        <g
+            aria-hidden
+            fontWeight={600}
+            textAnchor="middle"
+            className="fill-game-on-navy-muted"
+        >
+            {AREA_NAMES.map(([lines, x, y, kind]) => (
+                // Capitals are about 12 units high, so the baseline is 6 under their middle.
+                <text
+                    key={x}
+                    y={y + 6 - 9 * (lines.length - 1)}
+                    {...AREA_LETTERS[kind]}
+                >
+                    {lines.map((line, index) => (
+                        <tspan key={line} x={x} dy={index === 0 ? 0 : 18}>
+                            {line}
+                        </tspan>
+                    ))}
+                </text>
+            ))}
         </g>
     );
 }
