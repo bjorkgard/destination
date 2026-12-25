@@ -9,7 +9,6 @@ import {
     PanelHeading,
     ignoreHeldEnter,
 } from '@/components/game/controls';
-import { WashFilters } from '@/games/destination-goteborg/components/game/card-art';
 import {
     COACH_TEXT_ID,
     CoachBanner,
@@ -737,7 +736,6 @@ export function GameTable({
                     guide === undefined ? documentTitle(game) : t('How to play')
                 }
             />
-            <WashFilters />
             <a
                 href={`#${PANEL_HEADING_ID}`}
                 onClick={(event) => {
@@ -833,7 +831,7 @@ export function GameTable({
                         onTapEmpty={closeRoute}
                     />
                     {isDesktop && (
-                        <section className="bg-white p-4">
+                        <section className="bg-white px-4 py-2">
                             <h2 className="sr-only">
                                 {t('Your cards (:count)', {
                                     count: view.cards.length,

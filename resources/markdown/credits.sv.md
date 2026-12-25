@@ -32,6 +32,12 @@ Bilden är vår egen 3D-scen. Så här är den gjord:
 
 Våra egna bilder får inte användas utan vårt tillstånd. Alla rättigheter förbehållna.
 
+## Korten i Destination Göteborg
+
+De nio teckningarna på korten, med de sex spårvagnarna, färjan, cykeln och taxin, är gjorda med OpenAI:s bildgenerering. Enligt [OpenAI:s villkor](https://openai.com/policies/services-agreement/) äger vi resultatet. Spårvagnen på linje 1 och färjan finns också på bilden av spelbordet.
+
+Våra egna bilder får inte användas utan vårt tillstånd. Alla rättigheter förbehållna.
+
 ## Trä, filt och papper
 
 Våra tre material är gjorda av de här texturerna:

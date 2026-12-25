@@ -134,7 +134,7 @@ function FaceUpCard({
                 )}
             >
                 <span className="relative">
-                    <CardArt type={type} isFront className="h-[44px] w-full" />
+                    <CardArt type={type} className="h-[44px] w-full" />
                     {isBusy ? (
                         <span className="absolute end-1 top-1 rounded-sm bg-white">
                             <BusySpinner className="size-5.5" />
