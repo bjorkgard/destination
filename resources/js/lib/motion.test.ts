@@ -137,6 +137,7 @@ describe('things that land in turn', () => {
     }
 
     it('start 60 ms apart', () => {
+        expect(startsOf(0)).toEqual([]);
         expect(startsOf(1)).toEqual([0]);
         expect(startsOf(6)).toEqual([0, 60, 120, 180, 240, 300]);
     });
