@@ -2,6 +2,12 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.11.1] - 2026-12-25
+
+### Fixed
+
+- With very large text on a phone, the map's zoom buttons no longer lie on top of your cards, routes, trips and players.
+
 ## [1.11.0] - 2026-12-25
 
 ### Changed
