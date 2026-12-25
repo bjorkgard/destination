@@ -33,7 +33,6 @@ import {
     parallelSide,
     paymentLabel,
     paymentsFor,
-    recapEvent,
     routeLine,
     routePoints,
     routeStatus,
@@ -313,36 +312,6 @@ describe('describeEvent', () => {
             ).toBe(text);
         },
     );
-});
-
-describe('recapEvent', () => {
-    const own = {
-        sequence: 1,
-        type: 'passed',
-        data: { seat: 0 },
-    } as GameEvent;
-    const botClaim = {
-        sequence: 2,
-        type: 'route_claimed',
-        data: { seat: 1, points: 1, ...claim('b-c') },
-    } as GameEvent;
-    const botDraw = {
-        sequence: 3,
-        type: 'blind_card_drawn',
-        data: { seat: 1 },
-    } as GameEvent;
-
-    it('prefers the latest claim by a bot, then its latest event, then anything listed', () => {
-        expect(recapEvent([own, botClaim, botDraw], 0)).toBe(botClaim);
-        expect(recapEvent([own, botDraw], 0)).toBe(botDraw);
-        expect(recapEvent([own], 0)).toBe(own);
-        expect(
-            recapEvent(
-                [{ sequence: 1, type: 'row_filled', data: { faceUp: [] } }],
-                0,
-            ),
-        ).toBeUndefined();
-    });
 });
 
 describe('drawnTypes', () => {

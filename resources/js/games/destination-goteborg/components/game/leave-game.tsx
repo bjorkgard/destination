@@ -1,8 +1,6 @@
 import { router, useHttp } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import { useEffect, useRef } from 'react';
 import { VisitErrorBanner } from '@/components/game/banner';
-import { GameButton, focusRing } from '@/components/game/controls';
 import {
     SheetDialog,
     SheetDialogClose,
@@ -14,7 +12,6 @@ import type { VisitError } from '@/hooks/use-visit';
 import { isStrayPress } from '@/lib/game';
 import { reloadIfGated } from '@/lib/gate';
 import { inTime, isLeaveUnknown } from '@/lib/live';
-import { cn } from '@/lib/utils';
 import { destroy } from '@/routes/destination-goteborg/matches/seat';
 import { show } from '@/routes/destination-goteborg/matches/state';
 import { create } from '@/routes/destination-goteborg/rooms';
@@ -32,37 +29,7 @@ const errors = () => ({
 
 type OnLeave = (isLeaving: boolean, isUnknown?: boolean) => void;
 
-/** Asks in place, because a person who leaves cannot come back. */
-export function LeaveGame({
-    gameId,
-    onLeave,
-}: {
-    gameId: string;
-    /** Tells when the person is on the way out, and when that failed. Then it tells whether the server may have done it anyway. */
-    onLeave: OnLeave;
-}) {
-    const [question, setQuestion] = useState<'asked' | 'answered' | null>(null);
-
-    return question === 'asked' ? (
-        <LeaveQuestion
-            gameId={gameId}
-            onLeave={onLeave}
-            onStay={() => setQuestion('answered')}
-        />
-    ) : (
-        <GameButton
-            variant="ghost"
-            // Back to where the question was asked from.
-            autoFocus={question === 'answered'}
-            onClick={() => setQuestion('asked')}
-            className="-ms-2 px-2 text-game-danger hover:text-game-danger"
-        >
-            {t('Leave game')}
-        </GameButton>
-    );
-}
-
-/** The same question on a sheet, opened from the menu of the table. It stays until the server has answered. */
+/** Asks first, because a person who leaves cannot come back. Opened from the menu, and stays until the server has answered. */
 export function LeaveSheet({
     gameId,
     isOpen,
@@ -72,7 +39,7 @@ export function LeaveSheet({
     gameId: string;
     isOpen: boolean;
     onClose: () => void;
-    /** As for LeaveGame. */
+    /** Tells when the person is on the way out, and when that failed. Then it tells whether the server may have done it anyway. */
     onLeave: OnLeave;
 }) {
     const { leave, isLeaving, error, clearError } = useLeave(
@@ -119,7 +86,7 @@ export function LeaveSheet({
     );
 }
 
-function useLeave(gameId: string, onLeave: OnLeave, isAsked = true) {
+function useLeave(gameId: string, onLeave: OnLeave, isAsked: boolean) {
     const { visit, pending, error, clearError } = useVisit();
     const position = useHttp({});
     /** The button that leaves can appear right under the pointer. */
@@ -172,73 +139,4 @@ function useLeave(gameId: string, onLeave: OnLeave, isAsked = true) {
     }
 
     return { leave, isLeaving: pending !== null, error, clearError };
-}
-
-function LeaveQuestion({
-    gameId,
-    onLeave,
-    onStay,
-}: {
-    gameId: string;
-    onLeave: OnLeave;
-    onStay: () => void;
-}) {
-    const { leave, isLeaving, error } = useLeave(gameId, onLeave);
-    const container = useRef<HTMLDivElement>(null);
-    const text = useRef<HTMLParagraphElement>(null);
-
-    useEffect(() => {
-        text.current?.focus();
-        container.current?.scrollIntoView({ block: 'nearest' });
-    }, []);
-
-    useEffect(() => {
-        container.current?.scrollIntoView({ block: 'nearest' });
-    }, [error]);
-
-    function handleEscape(event: KeyboardEvent) {
-        if (event.key === 'Escape' && !isLeaving) {
-            onStay();
-        }
-    }
-
-    return (
-        <div
-            ref={container}
-            onKeyDown={handleEscape}
-            className="flex scroll-mb-4 flex-col gap-2"
-        >
-            <p
-                ref={text}
-                id="leave-question"
-                tabIndex={-1}
-                className={cn('rounded-sm', focusRing)}
-            >
-                {t(
-                    'Leave this game? A bot takes your seat for good, and you cannot come back.',
-                )}
-            </p>
-            {error !== null && (
-                <VisitErrorBanner error={error} texts={errors()} />
-            )}
-            <div className="grid grid-cols-2 gap-2 max-[20rem]:grid-cols-1">
-                <GameButton
-                    variant="destructive"
-                    aria-describedby="leave-question"
-                    isBusy={isLeaving}
-                    onClick={leave}
-                    className="dark:focus-visible:ring-ring"
-                >
-                    {isLeaving ? t('Leaving…') : t('Leave game')}
-                </GameButton>
-                <GameButton
-                    variant="outline"
-                    isDisabled={isLeaving}
-                    onClick={onStay}
-                >
-                    {t('Stay')}
-                </GameButton>
-            </div>
-        </div>
-    );
 }

@@ -7,6 +7,7 @@ import {
     DETAIL_SCALE,
     FRAME,
     centreOf,
+    coveredHeight,
     firstView,
     fittingScales,
     isInPicture,
@@ -352,4 +353,41 @@ it('finds the pixel of a place, also on a board that is smaller than the window 
             { scroll: { x: 0, y: 0 }, view, scale: 0.25, frame: 0 },
         ),
     ).toEqual({ x: 250, y: 100 });
+});
+
+describe('how much of the board a slip lies over', () => {
+    const board = { left: 0, right: 360, top: 100, bottom: 468 };
+
+    it('is from its upper edge to the edge of the board', () => {
+        expect(
+            coveredHeight(board, {
+                left: 8,
+                right: 352,
+                top: 300,
+                bottom: 460,
+            }),
+        ).toBe(168);
+    });
+
+    it('is nothing beside the board', () => {
+        expect(
+            coveredHeight(board, {
+                left: 360,
+                right: 600,
+                top: 300,
+                bottom: 468,
+            }),
+        ).toBe(0);
+    });
+
+    it('is nothing below the board', () => {
+        expect(
+            coveredHeight(board, {
+                left: 8,
+                right: 352,
+                top: 480,
+                bottom: 600,
+            }),
+        ).toBe(0);
+    });
 });

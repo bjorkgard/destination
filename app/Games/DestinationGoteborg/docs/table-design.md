@@ -341,9 +341,9 @@ How they look is in section 9 of the design language.
 | State                               | What lies where                                                                                                                                                                                                                                                                     |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | First load                          | Seats, board, piles and hand as flat shapes at their final size. No lamp                                                                                                                                                                                                            |
-| Choosing trips, wide                | Three tickets over the piles, the slip below. Ticked ones have a line on the map. Fits from 662 px high, with 19 px to spare at 1280 x 662. In lower windows the phone's rows, on a slip 245 px high. Until T33 see section 13                                                      |
+| Choosing trips, wide                | Three tickets over the piles, the slip below. Ticked ones have a line on the map. Fits from 662 px high. In lower windows the phone's rows, on a slip 264 px high                                                      |
 | Choosing trips, 640 to 1023 px      | Three tickets side by side over the piles, the slip on the board                                                                                                                                                                                                                    |
-| Choosing trips, phone               | Three rows of 44 px on the slip, under them the text beside the button. The slip is 221 px high, lies over the piles and grows up over the board. 199 px of the board stay free, at scale 0.25. The board buttons are hidden meanwhile, or they cover a pin. The hand stays visible |
+| Choosing trips, phone               | Three rows of 44 px on the slip, under them the text beside the button. The slip is 211 px high, lies over the piles and grows up over the board. 199 px of the board stay free, at scale 0.25. The board buttons are hidden meanwhile, or they cover a pin. The hand stays visible |
 | Choosing trips, phone on its side   | The same rows over the piles. They scroll with the text after them, and only the button stays, so that 2.7 rows show at 640 x 360. Board buttons hidden                                                                                                                             |
 | You have chosen, others have not    | "Waiting for the others" and who. A check mark on seats that are ready                                                                                                                                                                                                              |
 | Empty hand                          | A dashed place: "No cards" / "Inga kort" **new**                                                                                                                                                                                                                                    |
@@ -363,10 +363,10 @@ How they look is in section 9 of the design language.
 | Game over                           | The result sheet in the centre, with at least 24 px of table round it, full width on phones. It scrolls inside: winner first, all scores, your flight, new game                                                                                                                     |
 | Looking at the board afterwards     | "Look at the board" / "Titta på spelplanen" **new** closes the result. The message says "The game is over." with "Show results"                                                                                                                                                     |
 
-**The guide's card** is a sheet between the seats and the board at every size. It covers nothing. The board gives it height but keeps 180 px, as today on phones; if that is not enough, the page scrolls. With today's texts and buttons in Swedish that is 8 to 12 px at 1024 x 600, 960 x 600 and 360 x 640, and 66 px at 640 x 360.
+**The guide's card** is a sheet between the seats and the board at every size. It covers nothing. The board gives it height but keeps 180 px, as today on phones; if that is not enough, the page scrolls. Measured in Swedish: 11 px at 960 x 600, 23 px at 360 x 640 and at most 67 px at 640 x 360. No other size scrolls. "Next" stands beside "Leave guide". On phones the two buttons of the last step stand under the text.
 
 - The guide's mark stands on "Routes", then on the row, then on the slip's button. The cross of an open sheet takes the place of today's first tab.
-- While "Routes" is open in steps 5 and 6 it covers the guide's card, so the sheet repeats the card's text above its list. To be tried in T33.
+- While "Routes" is open in steps 5 and 6 it covers the guide's card, so the sheet repeats the card's text above its list.
 - **Step 7** opens no dialog. The trip that was completed is shown on the board with its line, as today. Your two tickets lie open where the slip lies, below or beside the card and never over it: A completed, with brass, and B not completed. No move is asked for, so the slip's place is free. The focus stays on the card's text, and the tickets go back to their stack with "Next".
 
 **A seat** is a button on a felt plate, `rounded-piece`, `on-felt` text. Yours is first, then turn order.
@@ -422,13 +422,11 @@ Tab moves between the groups in this order. In every group except the board, arr
 
 ## 13. What T32 built
 
-T32 put the cards, tickets and letters into the page with the panel. T33 moves them to the table. Measured 2026-12-25 in Chromium and WebKit, with made-up matches and the guide.
+T32 put the cards, tickets and letters into the page with the panel. T33 has moved them to the table. Measured 2026-12-25 in Chromium and WebKit, with made-up matches and the guide.
 
-- **Piles until T33** lie on felt in the side panel. From 1024 px they are 72 px wide, not 96, in two rows of four: cards, trips and two open cards, then three open cards. Below, seven of 44 px in one row. Three rows of 96 px would have needed scrolling to draw. With five seats the panel does not scroll at 1440 x 900, 1280 x 720, 1024 x 768, 768 x 1024, 375 x 812 or 360 x 640.
 - **Taxi.** "Whole turn" or "1st card only" stands on the card, which grows taller for it at 44 px, in both languages.
 - **Hand.** 140 px high on a computer (was 100), so the board at 1280 x 720 with five seats is 480 px high. Nine types show 88, 68 and 50 px of each card at 1440, 1280 and 1024 px, and 48 px below that, where it scrolls. Under 72 px the number stands under the count. On a phone the hand scrolls by itself to a card you drew.
-- **Choosing trips** shows tickets with their checkboxes on the white panel, at every size. The question before drawing trips takes the place of all the piles.
 - **Flight.** Only your own draws, once the server has accepted the move. A copy of the card in the hand flies, also from the deck. None with reduced motion.
-- **Known limits.** In the guide at 360 x 640 the lower 18 to 25 px of the hand are cut off. At 640 x 360 the page scrolls. Keeping only some offered trips can change their letters, as section 6 says. Not tried on a real phone, with a screen reader or in Firefox.
+- **Known limits.** Keeping only some offered trips can change their letters, as section 6 says. Not tried on a real phone, with a screen reader or in Firefox.
 
 **From other games.** The arrangement of a table, with a board, a hand, open cards and a score track, is common to train games. The board, artwork, names and wording here are our own.

@@ -2,13 +2,10 @@ import { Check, X } from 'lucide-react';
 import { useState } from 'react';
 import { PlayerMarker } from '@/components/game/badges';
 import { StartErrorBanner } from '@/components/game/banner';
-import {
-    GameButton,
-    LinkButton,
-    PanelHeading,
-    rowNameClass,
-} from '@/components/game/controls';
-import { NewGameLink } from '@/games/destination-goteborg/components/game/players';
+import { rowNameClass } from '@/components/game/controls';
+import { PaperPanel } from '@/components/table/paper-panel';
+import { TactileButton } from '@/components/table/tactile-button';
+import { NewGameLink } from '@/games/destination-goteborg/components/game/new-game-link';
 import { YourFlight } from '@/games/destination-goteborg/components/game/your-flight';
 import { SLUG } from '@/games/destination-goteborg/lib/slug';
 import { MakePublic } from '@/components/players/make-public';
@@ -24,16 +21,22 @@ import { create } from '@/routes/destination-goteborg/rooms';
 import type { GameData, GameMap, Rules, SeatResult } from '@/types/game';
 import { t, tc } from '@/lib/i18n';
 
-export function ResultsPanel({
+export const RESULT_HEADING_ID = 'result-heading';
+
+/** Who won and why, on a sheet in the centre of the table: the winner first, and a new game last. */
+export function ResultSheet({
     game,
     results,
     map,
     rules,
+    onLookAtBoard,
 }: {
     game: GameData;
     results: SeatResult[];
     map: GameMap;
     rules: Rules;
+    /** Puts the sheet away. The message on the table brings it back. */
+    onLookAtBoard: () => void;
 }) {
     const { start, isStarting, error } = useStartGame();
     const longest = Math.max(
@@ -46,13 +49,27 @@ export function ResultsPanel({
         !game.seats[game.view.seat].heldByBot;
 
     return (
-        <div className="flex flex-col gap-3">
-            <PanelHeading>{t('Results')}</PanelHeading>
-            {/* Null with a longest route of 0 cars. */}
-            {game.flight !== null && (
-                <YourFlight game={game} flight={game.flight} map={map} />
-            )}
-            <ol className="flex flex-col gap-2">
+        <PaperPanel
+            data-lamp="result"
+            className="flex max-h-full w-full max-w-xl flex-col overflow-y-auto p-4 shadow-above sm:p-6"
+        >
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
+                <h2
+                    id={RESULT_HEADING_ID}
+                    tabIndex={-1}
+                    className="rounded-sheet text-heading outline-none focus-visible:focus-table"
+                >
+                    {t('Results')}
+                </h2>
+                <TactileButton
+                    variant="white"
+                    onClick={onLookAtBoard}
+                    className="px-4"
+                >
+                    {t('Look at the board')}
+                </TactileButton>
+            </div>
+            <ol className="flex flex-col">
                 {results
                     .toSorted((a, b) => a.placement - b.placement)
                     .map((result) => (
@@ -69,32 +86,43 @@ export function ResultsPanel({
                         />
                     ))}
             </ol>
-            {hasWon && (
-                <MakePublic slug={SLUG} text={t('See my map of Göteborg.')} />
-            )}
-            {game.isRoom ? (
-                <LinkButton href={create()}>{t('New game')}</LinkButton>
-            ) : (
-                <>
-                    {error !== null && <StartErrorBanner error={error} />}
-                    <GameButton
-                        isBusy={isStarting}
-                        onClick={() =>
-                            start(
-                                game.seats.flatMap(
-                                    ({ botLevel }) => botLevel ?? [],
-                                ),
-                            )
-                        }
-                    >
-                        {isStarting ? t('Starting…') : t('Play again')}
-                    </GameButton>
-                    <div className="text-center">
-                        <NewGameLink>{t('Change opponents')}</NewGameLink>
-                    </div>
-                </>
-            )}
-        </div>
+            <div className="flex flex-col gap-6 pt-6">
+                {hasWon && (
+                    <MakePublic
+                        slug={SLUG}
+                        text={t('See my map of Göteborg.')}
+                    />
+                )}
+                {/* Null with a longest route of 0 cars. */}
+                {game.flight !== null && (
+                    <YourFlight game={game} flight={game.flight} map={map} />
+                )}
+                {error !== null && <StartErrorBanner error={error} />}
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                    {game.isRoom ? (
+                        <TactileButton href={create()}>
+                            {t('New game')}
+                        </TactileButton>
+                    ) : (
+                        <>
+                            <TactileButton
+                                isBusy={isStarting}
+                                onClick={() =>
+                                    start(
+                                        game.seats.flatMap(
+                                            ({ botLevel }) => botLevel ?? [],
+                                        ),
+                                    )
+                                }
+                            >
+                                {isStarting ? t('Starting…') : t('Play again')}
+                            </TactileButton>
+                            <NewGameLink>{t('Change opponents')}</NewGameLink>
+                        </>
+                    )}
+                </div>
+            </div>
+        </PaperPanel>
     );
 }
 
@@ -119,23 +147,23 @@ function SeatBlock({
     return (
         <li
             className={cn(
-                'rounded-lg border border-border p-3 tabular-nums',
-                seat === game.view.seat && 'bg-game-tint',
+                '-mx-2 border-t border-line/40 px-2 py-3 tabular-nums',
+                seat === game.view.seat && 'bg-sheet-soft',
             )}
         >
             <div className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold">
+                <span className="text-body font-semibold">
                     {ordinal(result.placement)}
                 </span>
                 <PlayerMarker seat={seat} className="size-6" />
-                <span className={cn(rowNameClass, 'font-medium')}>
+                <span className={cn(rowNameClass, 'text-label')}>
                     {game.seats[seat].name}
                 </span>
-                <span className="text-xl/6.5 font-semibold">
+                <span className="text-heading">
                     {tc(':count point|:count points', result.score)}
                 </span>
             </div>
-            <div className="mt-1 text-sm">
+            <div className="mt-1 text-small">
                 <p>
                     {tc(
                         'Routes :count point|Routes :count points',
@@ -149,7 +177,7 @@ function SeatBlock({
                             missed: points(missedTripIds),
                         })}
                     </span>
-                    <span className="text-game-muted">
+                    <span className="text-ink-soft">
                         {t(':completed completed, :missed missed', {
                             completed: completedTripIds.length,
                             missed: missedTripIds.length,
@@ -174,14 +202,14 @@ function SeatBlock({
             </div>
             <Collapsible open={isOpen} onOpenChange={setIsOpen}>
                 <CollapsibleTrigger asChild>
-                    <GameButton
-                        variant="ghost"
-                        className="-ms-2 -mb-2 px-2 text-sm"
+                    <button
+                        type="button"
+                        className="min-h-11 cursor-pointer rounded-sheet text-small text-link underline underline-offset-4 outline-none focus-visible:focus-table"
                     >
                         {isOpen ? t('Hide trips') : t('Show trips')}
-                    </GameButton>
+                    </button>
                 </CollapsibleTrigger>
-                <CollapsibleContent className="pt-2 text-sm">
+                <CollapsibleContent className="text-small">
                     {completedTripIds.length + missedTripIds.length === 0 && (
                         <p>{t('No trips.')}</p>
                     )}
@@ -227,7 +255,7 @@ function TripResult({
             <span
                 className={cn(
                     'flex items-center gap-1',
-                    isCompleted ? 'text-game-success' : 'text-game-danger',
+                    isCompleted ? 'text-success' : 'text-danger-text',
                 )}
             >
                 {isCompleted ? `+${trip.points}` : signed(-trip.points)}

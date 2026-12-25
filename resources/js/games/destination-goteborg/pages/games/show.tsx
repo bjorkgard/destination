@@ -1,53 +1,70 @@
 import { Head, router, useHttp, useRemember } from '@inertiajs/react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { MouseEvent } from 'react';
+import { ignoreHeldEnter } from '@/components/game/controls';
 import { Board } from '@/games/destination-goteborg/components/game/board';
 import type { BoardHandle } from '@/games/destination-goteborg/components/game/board';
 import {
-    PANEL_HEADING_ID,
-    PanelHeading,
-    ignoreHeldEnter,
-} from '@/components/game/controls';
-import {
     COACH_TEXT_ID,
-    CoachBanner,
+    CoachCard,
+    coachText,
     stepHint,
 } from '@/games/destination-goteborg/components/game/coach';
-import { DrawPanel } from '@/games/destination-goteborg/components/game/draw-panel';
-import { GameHeader } from '@/games/destination-goteborg/components/game/game-header';
 import { Hand } from '@/games/destination-goteborg/components/game/hand';
+import { LeaveSheet } from '@/games/destination-goteborg/components/game/leave-game';
+import { LogSheet } from '@/games/destination-goteborg/components/game/log-sheet';
 import {
-    PANEL_ID,
-    PanelTabs,
-    tabId,
-} from '@/games/destination-goteborg/components/game/panel-tabs';
-import type { Tab } from '@/games/destination-goteborg/components/game/panel-tabs';
+    MESSAGE_ACTION_ID,
+    TableMessage,
+} from '@/games/destination-goteborg/components/game/message';
 import {
-    EventLog,
-    PlayerList,
-    StartingTripsWait,
-} from '@/games/destination-goteborg/components/game/players';
+    PILES_ID,
+    Piles,
+} from '@/games/destination-goteborg/components/game/piles';
 import {
-    BANNER_ACTION_ID,
-    Recap,
-} from '@/games/destination-goteborg/components/game/recap';
-import { ResultsPanel } from '@/games/destination-goteborg/components/game/results-panel';
+    RESULT_HEADING_ID,
+    ResultSheet,
+} from '@/games/destination-goteborg/components/game/result-sheet';
 import {
-    RoutesPanel,
+    ROUTES_BUTTON_ID,
+    RoutesSheet,
     routeRowId,
-} from '@/games/destination-goteborg/components/game/routes-panel';
-import type { RouteFilter } from '@/games/destination-goteborg/components/game/routes-panel';
-import { TicketStack } from '@/games/destination-goteborg/components/game/ticket';
-import { TripChooser } from '@/games/destination-goteborg/components/game/trip-chooser';
-import { TripsPanel } from '@/games/destination-goteborg/components/game/trips-panel';
+} from '@/games/destination-goteborg/components/game/routes-sheet';
+import type { RouteFilter } from '@/games/destination-goteborg/components/game/routes-sheet';
+import { Seats } from '@/games/destination-goteborg/components/game/seats';
+import {
+    DrawTripsSlip,
+    KeepTripsSlip,
+    PassSlip,
+    RouteSlip,
+    SLIP_HEADING_ID,
+    SlipPaper,
+    payingTypes,
+    selectedPayment,
+} from '@/games/destination-goteborg/components/game/slip';
+import {
+    STATUS_TITLE_ID,
+    StatusLine,
+} from '@/games/destination-goteborg/components/game/status-line';
+import { TableGrid } from '@/games/destination-goteborg/components/game/table-grid';
+import {
+    TABLE_MENU_ID,
+    TableMenu,
+} from '@/games/destination-goteborg/components/game/table-menu';
+import {
+    Ticket,
+    TicketStack,
+} from '@/games/destination-goteborg/components/game/ticket';
+import { OfferedTrips } from '@/games/destination-goteborg/components/game/trip-chooser';
+import { TripsSheet } from '@/games/destination-goteborg/components/game/trips-sheet';
 import { useCardFlight } from '@/games/destination-goteborg/components/game/use-card-flight';
+import { useCoveredHeight } from '@/games/destination-goteborg/components/game/use-covered-height';
 import { useTableLayout } from '@/games/destination-goteborg/components/game/use-table-layout';
-import { TableSurface } from '@/components/table/table-surface';
+import { tableMoment } from '@/games/destination-goteborg/lib/table-moment';
 import { useAnnouncements } from '@/hooks/use-announcements';
 import { useArrival } from '@/hooks/use-arrival';
 import { useFocusFallback } from '@/hooks/use-focus-fallback';
 import { rememberGuideOffered } from '@/hooks/use-guide-offer';
-import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { useIsTimeUp } from '@/hooks/use-seconds-left';
 import { useUpdates } from '@/hooks/use-updates';
 import {
@@ -55,11 +72,14 @@ import {
     findRoute,
     findStation,
     findTrip,
-    isChoosingTrips,
+    heldTrips,
     isStrayPress,
     isWaiting,
     markedTrips,
+    paymentsFor,
 } from '@/lib/game';
+import type { Payment } from '@/lib/game';
+import { LAST_SECONDS, lampTarget } from '@/lib/lamp';
 import {
     NO_BANNERS,
     PATIENCE,
@@ -87,7 +107,6 @@ import {
 } from '@/lib/guide';
 import type { Coach, GuideScript, PointerTarget } from '@/lib/guide';
 import type { Banners, Failure, Notice } from '@/lib/live';
-import { cn } from '@/lib/utils';
 import { store } from '@/routes/destination-goteborg/matches/actions';
 import { store as takeSeat } from '@/routes/destination-goteborg/matches/seat';
 import { show as showState } from '@/routes/destination-goteborg/matches/state';
@@ -112,9 +131,21 @@ const POINTER_ATTRIBUTE = 'data-guide-pointer';
 
 type Props = { game: GameData; map: GameMap; rules: Rules };
 
+/** Everything that lies on the table. A press beside it lets go of what is picked. */
+const OBJECTS =
+    'button, a, [data-board], [data-slip], [data-card], [data-lamp="status"], label';
+
+/** One of the sheets above the table. Each seat has a sheet of its own. */
+type Sheet = 'routes' | 'trips' | 'log' | 'leave';
+
 function pointerSelector(target: PointerTarget): string {
-    if ('tab' in target) {
-        return `#${tabId(target.tab)}`;
+    switch (target) {
+        case 'routes':
+            return `#${ROUTES_BUTTON_ID}`;
+        case 'close-sheet':
+            return '[role="dialog"] [data-close]';
+        case 'close-slip':
+            return '[data-slip] [data-close]';
     }
 
     if ('trip' in target) {
@@ -179,13 +210,20 @@ export function GameTable({
     const [difference, setDifference] = useState(() =>
         clockDifference(loadedGame.serverTime, performance.now()),
     );
-    const [chosenTab, setTab] = useState<Tab>('moves');
+    const [sheet, setSheet] = useState<Sheet | null>(null);
     const [filter, setFilter] = useState<RouteFilter>(null);
     const [routeId, setRouteId] = useState<string | null>(null);
+    const [chosenPayment, setChosenPayment] = useState<Payment | null>(null);
+    /** The trips deck is picked. */
+    const [isDrawingTrips, setIsDrawingTrips] = useState(false);
     const [selectedTripIds, setSelectedTripIds] = useState<string[]>([]);
     const [shownTripId, setShownTripId] = useState<string | null>(null);
-    const [focusIds, setFocusIds] = useState<string[]>(
-        guide === undefined ? [] : [COACH_TEXT_ID],
+    const [isResultClosed, setIsResultClosed] = useState(false);
+    /** The position is being fetched after a move without an answer. */
+    const [isChecking, setIsChecking] = useState(false);
+    /** What is to get the focus: selectors, or an element that had it before. */
+    const [focusOn, setFocusOn] = useState<(string | Element | null)[]>(
+        guide === undefined ? [] : [`#${COACH_TEXT_ID}`],
     );
     const [coach, setCoach] = useState<Coach>(COACH_START);
     const page = useRef<HTMLElement>(null);
@@ -196,7 +234,11 @@ export function GameTable({
     const held = useRef<GameData | null>(null);
     /** When the controls for a move last changed under the pointer, or a stray press was ignored. */
     const quietSince = useRef(-Infinity);
-    const isDesktop = useIsDesktop();
+    /** What had the focus before the open sheet, and before the slip. */
+    const sheetOpener = useRef<Element | null>(null);
+    const slipOpener = useRef<Element | string | null>(null);
+    const [slipPaper, setSlipPaper] = useState<HTMLElement | null>(null);
+    const covered = useCoveredHeight(slipPaper);
     const layout = useTableLayout();
     const http = useHttp<{ version: number; action: number }, GameData>({
         version: 0,
@@ -208,7 +250,6 @@ export function GameTable({
 
     const { view } = game;
     const isOver = game.results !== null;
-    const isChoosing = isChoosingTrips(view.phase) && !isWaiting(game);
     const isBlocked =
         banners.failure?.kind === 'not_found' ||
         banners.failure?.kind === 'expired';
@@ -221,54 +262,100 @@ export function GameTable({
                 : null,
         version: game.version,
         isTimeUp: useIsTimeUp(deadline),
-        isPaused: pending !== null || isTakingBack || isLeaving,
+        isPaused: pending !== null || isTakingBack || isLeaving || isChecking,
         request: fetchPosition,
         onAnswer: handlePosition,
     });
-    const tab = isDesktop && chosenTab === 'cards' ? 'moves' : chosenTab;
     const claimable = new Set(
         game.legalActions.flatMap((action) =>
             action.kind === 'claim_route' ? [action.routeId] : [],
         ),
     );
 
-    // The target often appears in the same update, so the focus moves after it. The first ID that exists gets it.
+    const canDrawTrips = game.legalActions.some(
+        ({ kind }) => kind === 'draw_trips',
+    );
+
+    // The turn can end while the slip is open. It must not be there again on the next one.
+    if (isDrawingTrips && !canDrawTrips) {
+        setIsDrawingTrips(false);
+    }
+
+    const isLastSeconds = useIsTimeUp(
+        deadline === null ? null : deadline - LAST_SECONDS * 1000,
+    );
+    const { slip, message, lamp } = tableMoment({
+        game,
+        routeId,
+        isDrawingTrips,
+        banners,
+        isLost,
+        isMovePending: pending !== null,
+        secondsLeft: isLastSeconds ? LAST_SECONDS : null,
+        isResultClosed,
+    });
+    const aim = lampTarget(lamp);
+    const payment =
+        routeId === null
+            ? undefined
+            : selectedPayment(
+                  paymentsFor(game.legalActions, routeId, view.cards),
+                  chosenPayment,
+              );
+    const isPicked = lamp.picked !== null;
+    const hasTripRows =
+        slip === 'keep_trips' && layout !== 'wide' && layout !== 'tablet';
+    /** The guide shows both tickets where the slip lies, one of them completed. */
+    const isShowingTickets =
+        guide !== undefined &&
+        coach.step === TRIP_DONE_STEP &&
+        !isBotsPlaying(coach, guide);
+
+    // The target often appears in the same update, so the focus moves after it. The first that is there gets it.
     useEffect(() => {
-        focusIds
-            .map((id) => document.getElementById(id))
-            .find((element) => element !== null)
+        focusOn
+            .map((target) =>
+                typeof target === 'string'
+                    ? document.querySelector<HTMLElement>(target)
+                    : target,
+            )
+            .find(
+                (element): element is HTMLElement =>
+                    element instanceof HTMLElement && element.isConnected,
+            )
             ?.focus();
-    }, [focusIds]);
+    }, [focusOn]);
 
     // After the effect above, which can scroll the hand.
     const followCard = useCardFlight(page);
 
     // After the first effect, which knows better where the focus belongs.
-    const focusFallback = useFocusFallback(
-        game.isRoom ? PANEL_HEADING_ID : null,
-    );
+    const focusFallback = useFocusFallback(STATUS_TITLE_ID);
 
     // Everyone in the lobby comes here when the host starts the game, perhaps in the middle of a press.
     useArrival(() => {
         if (guide !== undefined) {
-            setFocusIds([COACH_TEXT_ID]);
+            setFocusOn([`#${COACH_TEXT_ID}`]);
         } else if (game.isRoom) {
             quietSince.current = performance.now();
-            setFocusIds([PANEL_HEADING_ID]);
+            focusStatus();
         }
     });
+
+    function focusStatus() {
+        setFocusOn([`#${STATUS_TITLE_ID}`]);
+    }
 
     function showPosition(next: GameData, nextDrawn: VehicleType[]) {
         announce(gameNews(shown.current, next, map, rules));
         shown.current = next;
         setGame(next);
         setDrawn(nextDrawn);
-        setTab('moves');
-        setFilter(null);
         setRouteId(null);
+        setIsDrawingTrips(false);
         setSelectedTripIds([]);
         setShownTripId(null);
-        setFocusIds([PANEL_HEADING_ID]);
+        focusStatus();
     }
 
     function handleAccepted(next: GameData, action: number) {
@@ -283,7 +370,7 @@ export function GameTable({
                 : newlyDrawn,
         );
 
-        if (view.phase === 'starting_trips' && !isDesktop) {
+        if (view.phase === 'starting_trips' && !layout.startsWith('wide')) {
             board.current?.zoomTo(1, findStation(map, CENTRAL_STATION));
         }
     }
@@ -296,7 +383,7 @@ export function GameTable({
 
     function handleFailure(failure: Failure) {
         setBanners({ failure, notice: null });
-        setFocusIds([BANNER_ACTION_ID]);
+        setFocusOn([`#${MESSAGE_ACTION_ID}`]);
     }
 
     /** For a request without an answer. The request for the position may have found a worse failure. */
@@ -304,7 +391,7 @@ export function GameTable({
         setBanners((earlier) =>
             earlier.failure === null ? { failure, notice: null } : earlier,
         );
-        setFocusIds([BANNER_ACTION_ID]);
+        setFocusOn([`#${MESSAGE_ACTION_ID}`]);
         // Asking goes on every few seconds after a failed request, also while the socket seems open.
         askNow();
     }
@@ -444,7 +531,7 @@ export function GameTable({
             setBanners(noticeOnly('taken_back'));
         }
 
-        setFocusIds([PANEL_HEADING_ID]);
+        focusStatus();
     }
 
     /** After a request to take the seat back that got no answer. */
@@ -549,6 +636,32 @@ export function GameTable({
         finishMove();
     }
 
+    /** After such a move the person asks what became of it. Nothing is sent again, so the choice is open if it was not made. */
+    async function checkTable() {
+        if (isChecking) {
+            return;
+        }
+
+        setIsChecking(true);
+
+        const latest = await fetchPosition(null);
+
+        setIsChecking(false);
+
+        // The message stays, or fetching has found a worse one.
+        if (latest === null) {
+            return;
+        }
+
+        if (hasMovedOn(shown.current, latest)) {
+            showLatest(latest);
+        } else {
+            setBanners(NO_BANNERS);
+            update(latest);
+            setFocusOn([`#${SLIP_HEADING_ID}`, `#${STATUS_TITLE_ID}`]);
+        }
+    }
+
     /** The expected move shows its position at once; any other only shows the hint. */
     function pressInGuide(script: GuideScript, action: number) {
         const next = press(coach, script, action);
@@ -567,18 +680,14 @@ export function GameTable({
     /** The step text takes the focus, for the bots' turns and again when the step can be played. */
     function enterStep(next: Coach, script: GuideScript) {
         setCoach(next);
-        setFocusIds([COACH_TEXT_ID]);
+        setFocusOn([`#${COACH_TEXT_ID}`]);
 
         if (isBotsPlaying(next, script)) {
             return;
         }
 
-        const completedTripId = shown.current.completedTripIds[0];
-
-        if (next.step === TRIP_DONE_STEP && completedTripId !== undefined) {
-            setTab('trips');
-            setShownTripId(completedTripId);
-            showOnBoard(findTrip(map, completedTripId));
+        if (next.step === TRIP_DONE_STEP) {
+            setShownTripId(shown.current.completedTripIds[0] ?? null);
         }
 
         if (next.step === GUIDE_STEPS) {
@@ -622,60 +731,175 @@ export function GameTable({
         return () => clearTimeout(timer);
     }, [coach, guide]);
 
-    // After every render, because the controls that it marks come and go with the panels.
+    const showCompletedTrip = useEffectEvent(() => {
+        if (isShowingTickets && shownTripId !== null) {
+            showOnBoard(findTrip(map, shownTripId));
+        }
+    });
+
+    // Again when the height of the tickets is known, which lie over the board on phones.
+    useEffect(() => showCompletedTrip(), [isShowingTickets, covered]);
+
+    // After every render, because the controls that it marks come and go.
     useEffect(() => {
         if (guide === undefined) {
             return;
         }
 
-        const marked = pointerTargets(coach, guide, game, {
-            tab,
+        const selector = pointerTargets(coach, guide, game, {
+            sheet,
             routeId,
             selectedTripIds,
-        }).flatMap((target) =>
-            Array.from(document.querySelectorAll(pointerSelector(target))),
-        );
+        })
+            .map(pointerSelector)
+            .join();
 
-        marked.forEach((element) =>
-            element.setAttribute(POINTER_ATTRIBUTE, ''),
-        );
+        if (selector === '') {
+            return;
+        }
 
-        return () =>
-            marked.forEach((element) =>
-                element.removeAttribute(POINTER_ATTRIBUTE),
-            );
+        const mark = () =>
+            document
+                .querySelectorAll(selector)
+                .forEach((element) =>
+                    element.setAttribute(POINTER_ATTRIBUTE, ''),
+                );
+
+        mark();
+        // A sheet that opens is only drawn after this.
+        const frame = requestAnimationFrame(mark);
+
+        return () => {
+            cancelAnimationFrame(frame);
+            document
+                .querySelectorAll(`[${POINTER_ATTRIBUTE}]`)
+                .forEach((element) =>
+                    element.removeAttribute(POINTER_ATTRIBUTE),
+                );
+        };
     });
 
     function showOnBoard({ from, to }: Pick<Route, 'from' | 'to'>) {
         board.current?.show([findStation(map, from), findStation(map, to)]);
     }
 
-    function openRoutes(nextFilter: RouteFilter, nextRouteId: string | null) {
-        setTab('routes');
-        setFilter(nextFilter);
-        setRouteId(nextRouteId);
-        setFocusIds([PANEL_HEADING_ID]);
+    function openSheet(next: Sheet) {
+        sheetOpener.current = document.activeElement;
+        setSheet(next);
     }
 
-    /** Lets go of the picked route, but not while a move is being sent. */
-    function closeRoute() {
-        if (routeId === null || pending !== null) {
+    /** Back to what opened the sheet. When that is gone, or was a press on nothing, the focus goes to the status title. */
+    function leaveSheet(event: Event) {
+        const { current: opener } = sheetOpener;
+
+        event.preventDefault();
+
+        // A picked route has the focus on its slip already.
+        if (document.activeElement?.closest('[data-slip]')) {
+            return;
+        }
+
+        if (
+            opener instanceof HTMLElement &&
+            opener.isConnected &&
+            opener !== document.body
+        ) {
+            opener.focus();
+        } else {
+            document.getElementById(STATUS_TITLE_ID)?.focus();
+        }
+    }
+
+    function openRoutes(nextFilter: RouteFilter) {
+        setFilter(nextFilter);
+        openSheet('routes');
+    }
+
+    /** Something is picked, by a press on the table or, with a selector, from a sheet that the focus cannot go back to. */
+    function openSlip(opener?: string) {
+        const { activeElement } = document;
+
+        // The button that confirms can appear right under the pointer.
+        quietSince.current = performance.now();
+
+        // From one choice to another the way back stays.
+        if (opener !== undefined) {
+            slipOpener.current = opener;
+        } else if (!activeElement?.closest('[data-slip]')) {
+            slipOpener.current = activeElement;
+        }
+
+        setFocusOn([`#${SLIP_HEADING_ID}`, `#${STATUS_TITLE_ID}`]);
+    }
+
+    function pickRoute(id: string, opener?: string) {
+        if (pending !== null) {
+            return;
+        }
+
+        setSheet(null);
+        setIsDrawingTrips(false);
+        setRouteId(id);
+        setChosenPayment(null);
+        openSlip(opener);
+    }
+
+    function pickTrips() {
+        // The guide shows its hint instead of the question.
+        if (guide !== undefined) {
+            send(
+                game.legalActions.findIndex(
+                    ({ kind }) => kind === 'draw_trips',
+                ),
+            );
+        } else if (isDrawingTrips) {
+            letGo();
+        } else {
+            setRouteId(null);
+            setIsDrawingTrips(true);
+            openSlip();
+        }
+    }
+
+    /** Lets go of what is picked, but not while a move is being sent, nor with the second press of a double one. */
+    function letGo() {
+        if (
+            (routeId === null && !isDrawingTrips) ||
+            pending !== null ||
+            isStrayPress(performance.now(), quietSince.current)
+        ) {
             return;
         }
 
         setRouteId(null);
-        setFocusIds([routeRowId(routeId), PANEL_HEADING_ID]);
+        setIsDrawingTrips(false);
+        setFocusOn([slipOpener.current, `#${STATUS_TITLE_ID}`]);
     }
 
-    function handleEscape(event: KeyboardEvent) {
-        if (event.key !== 'Escape' || tab !== 'routes') {
-            return;
+    const handleEscape = useEffectEvent((event: KeyboardEvent) => {
+        // A sheet or a menu that closes has taken the key.
+        if (event.key === 'Escape' && !event.defaultPrevented) {
+            letGo();
         }
+    });
 
-        if (routeId !== null) {
-            closeRoute();
-        } else if (filter !== null) {
-            openRoutes(null, null);
+    // Nothing has the focus after a press on the bare table, so the page listens for it all.
+    useEffect(() => {
+        const listener = (event: KeyboardEvent) => handleEscape(event);
+
+        document.addEventListener('keydown', listener);
+
+        return () => document.removeEventListener('keydown', listener);
+    }, []);
+
+    /** A press on the bare table. What lies above the table is not in it, though React tells of its presses too. */
+    function handlePress({ target, currentTarget }: MouseEvent<HTMLElement>) {
+        if (
+            target instanceof Element &&
+            currentTarget.contains(target) &&
+            target.closest(OBJECTS) === null
+        ) {
+            letGo();
         }
     }
 
@@ -692,6 +916,8 @@ export function GameTable({
         if (shownTripId === tripId) {
             setShownTripId(null);
         } else {
+            // The sheet lies over the board.
+            setSheet(null);
             setShownTripId(tripId);
             showOnBoard(findTrip(map, tripId));
         }
@@ -709,34 +935,16 @@ export function GameTable({
                   },
     };
 
-    /** Fills the panel to its edges. */
-    const panelFelt =
-        '-m-4 flex min-h-[calc(100%+2rem)] flex-col gap-2 rounded-none px-2 py-4 [--guide-pointer:white] lg:px-4';
-    const phoneHand = (headingId?: string) => (
-        <Hand
-            cards={view.cards}
-            drawn={drawn}
-            isWide={false}
-            headingId={headingId}
-            className="-mx-2"
-        />
-    );
-
-    const tabs = (
-        <PanelTabs
-            game={game}
-            isDesktop={isDesktop}
-            active={tab}
-            onSelect={setTab}
-        />
-    );
+    const slipContent = slipOf();
+    const closeSheet = () => setSheet(null);
 
     return (
         <main
             ref={page}
             onKeyDownCapture={ignoreHeldEnter}
+            onClick={handlePress}
             {...focusFallback}
-            className="game flex h-dvh flex-col wrap-break-word short:h-auto short:min-h-dvh"
+            className="match-table wrap-break-word"
         >
             <Head
                 title={
@@ -744,29 +952,44 @@ export function GameTable({
                 }
             />
             <a
-                href={`#${PANEL_HEADING_ID}`}
+                href={`#${PILES_ID}`}
                 onClick={(event) => {
                     event.preventDefault();
-                    setFocusIds([PANEL_HEADING_ID]);
+                    setFocusOn([
+                        '[data-trip]',
+                        ...(slip === null ? [] : [`#${SLIP_HEADING_ID}`]),
+                        `#${RESULT_HEADING_ID}`,
+                        `#${PILES_ID} [tabindex="0"]`,
+                    ]);
                 }}
-                className="sr-only rounded-md bg-white px-4 py-3 font-medium focus:not-sr-only focus:absolute focus:z-20 focus:m-1 focus:px-4 focus:py-3"
+                className="sr-only rounded-sheet bg-sheet px-4 py-3 text-label text-ink outline-none focus:not-sr-only focus:absolute focus:z-20 focus:m-2 focus:px-4 focus:py-3 focus-visible:focus-table"
             >
                 {t('Skip to your moves')}
             </a>
-            <GameHeader
-                game={game}
-                deadline={deadline}
-                isSending={pending !== null}
-                announcements={announcements}
-                onAnnounce={announce}
-            />
-            <div className="flex min-h-0 flex-1 max-lg:flex-col short:flex-none">
-                <div
-                    // On phones large text and the guide's text take room from the panel, which scrolls, and not from the board.
-                    className="flex min-h-0 min-w-0 flex-1 flex-col max-lg:min-h-auto short:flex-none"
-                >
-                    {guide !== undefined ? (
-                        <CoachBanner
+            <TableGrid
+                lamp={aim}
+                status={
+                    <StatusLine
+                        game={game}
+                        map={map}
+                        rules={rules}
+                        isSending={pending !== null}
+                        deadline={deadline}
+                        announcements={announcements}
+                        onAnnounce={announce}
+                    />
+                }
+                menu={
+                    <TableMenu
+                        game={game}
+                        isGuide={guide !== undefined}
+                        onOpen={openSheet}
+                    />
+                }
+                seats={<Seats game={game} />}
+                guide={
+                    guide !== undefined && (
+                        <CoachCard
                             coach={coach}
                             isBotsPlaying={isBotsPlaying(coach, guide)}
                             isWaitingForMove={
@@ -775,45 +998,31 @@ export function GameTable({
                             onReadOn={() => enterStep(readOn(coach), guide)}
                             onRestart={() => restartGuide(guide)}
                         />
-                    ) : (
-                        <Recap
-                            game={game}
-                            map={map}
-                            rules={rules}
-                            banners={banners}
-                            isLost={isLost}
-                            isAsking={isAsking}
-                            isTakingBack={isTakingBack}
-                            isShowingResults={tab === 'moves'}
-                            onRetry={send}
-                            onAskNow={askNow}
-                            onTakeBack={takeBackSeat}
-                            onShowResults={() => {
-                                setTab('moves');
-                                setFocusIds([PANEL_HEADING_ID]);
-                            }}
-                            onDismiss={() => {
-                                setBanners(NO_BANNERS);
-                                setFocusIds([PANEL_HEADING_ID]);
-                            }}
-                            onShowLog={() => {
-                                setTab('players');
-                                setFocusIds([PANEL_HEADING_ID]);
-                            }}
-                        />
-                    )}
+                    )
+                }
+                board={
                     <Board
                         ref={board}
                         map={map}
                         game={game}
                         rules={rules}
                         layout={layout}
-                        slip={routeId === null ? null : 'route'}
-                        message={null}
+                        slip={slip}
+                        message={message}
+                        // A message that comes by itself must not move the board.
+                        coveredHeight={
+                            slip !== null ||
+                            isShowingTickets ||
+                            message?.kind === 'over'
+                                ? covered
+                                : 0
+                        }
                         claimable={claimable}
                         selectedRouteId={routeId}
                         selectedStationId={
-                            filter !== null && 'stationId' in filter
+                            sheet === 'routes' &&
+                            filter !== null &&
+                            'stationId' in filter
                                 ? filter.stationId
                                 : null
                         }
@@ -823,214 +1032,226 @@ export function GameTable({
                             selectedTripIds,
                             shownTripId,
                         )}
-                        onTapStation={(stationId) =>
-                            openRoutes({ stationId }, null)
-                        }
-                        className={
-                            guide === undefined
-                                ? // The height of its zoom buttons, which would otherwise lie over the panel.
-                                  'min-h-0 flex-1 max-lg:min-h-15 short:h-[240px] short:flex-none'
-                                : 'min-h-0 flex-1 max-lg:min-h-[180px] short:h-[240px] short:flex-none'
-                        }
+                        onTapStation={(stationId) => openRoutes({ stationId })}
                         onTapRoutes={(routes) =>
                             routes.length === 1
-                                ? openRoutes(null, routes[0].id)
-                                : openRoutes(
-                                      { routeIds: routes.map(({ id }) => id) },
-                                      null,
-                                  )
+                                ? pickRoute(routes[0].id)
+                                : openRoutes({
+                                      routeIds: routes.map(({ id }) => id),
+                                  })
                         }
-                        onTapEmpty={closeRoute}
-                        onOpenRoutes={() => openRoutes(null, null)}
+                        onTapEmpty={letGo}
+                        onOpenRoutes={() => openRoutes(null)}
                     />
-                    {isDesktop && (
-                        <section>
-                            <h2 id="hand-heading" className="sr-only">
-                                {t('Your cards (:count)', {
-                                    count: view.cards.length,
-                                })}
-                            </h2>
-                            <TableSurface
-                                material="felt"
-                                className="flex rounded-none"
+                }
+                piles={
+                    // The offered trips lie there.
+                    slip !== 'keep_trips' && (
+                        <Piles
+                            game={game}
+                            moves={moves}
+                            layout={layout}
+                            isDrawingTrips={slip === 'draw_trips'}
+                            isShaded={isPicked}
+                            onPickTrips={pickTrips}
+                            onOpenRoutes={() => openRoutes(null)}
+                        />
+                    )
+                }
+                offer={slip === 'keep_trips' && !hasTripRows && offeredTrips()}
+                tickets={
+                    !isShowingTickets && (
+                        <TicketStack
+                            game={game}
+                            map={map}
+                            layout={layout}
+                            isShaded={isPicked}
+                            onOpen={() => openSheet('trips')}
+                        />
+                    )
+                }
+                hand={
+                    <Hand
+                        cards={view.cards}
+                        drawn={drawn}
+                        paying={
+                            !isPicked
+                                ? null
+                                : payment === undefined
+                                  ? []
+                                  : payingTypes(payment)
+                        }
+                        layout={layout}
+                    />
+                }
+                hasTripRows={hasTripRows}
+                slip={
+                    message !== null || slipContent !== null ? (
+                        <SlipPaper
+                            ref={setSlipPaper}
+                            message={
+                                message !== null && (
+                                    <TableMessage
+                                        message={message}
+                                        isRoom={game.isRoom}
+                                        isAsking={isAsking || isChecking}
+                                        isTakingBack={isTakingBack}
+                                        onRetry={send}
+                                        onCheck={() => void checkTable()}
+                                        onAskNow={askNow}
+                                        onTakeBack={takeBackSeat}
+                                        onDismiss={() => {
+                                            setBanners(NO_BANNERS);
+                                            setFocusOn([
+                                                `#${SLIP_HEADING_ID}`,
+                                                `#${STATUS_TITLE_ID}`,
+                                            ]);
+                                        }}
+                                        onShowResults={() => {
+                                            setIsResultClosed(false);
+                                            setFocusOn([
+                                                `#${RESULT_HEADING_ID}`,
+                                            ]);
+                                        }}
+                                        className="shrink-0 rounded-none shadow-none not-last:border-b not-last:border-key/20"
+                                    />
+                                )
+                            }
+                        >
+                            {slipContent}
+                        </SlipPaper>
+                    ) : (
+                        isShowingTickets && (
+                            <ul
+                                ref={setSlipPaper}
+                                className="flex flex-col gap-2"
                             >
-                                <TicketStack
-                                    game={game}
-                                    map={map}
-                                    onOpen={() => {
-                                        setTab('trips');
-                                        setFocusIds([PANEL_HEADING_ID]);
-                                    }}
-                                    className="ms-4 w-28 shrink-0 self-center xl:w-57"
-                                />
-                                <Hand
-                                    cards={view.cards}
-                                    drawn={drawn}
-                                    isWide
-                                    headingId="hand-heading"
-                                    className="min-w-0 flex-1"
-                                />
-                            </TableSurface>
-                        </section>
-                    )}
-                </div>
-                <div
-                    className={cn(
-                        'flex min-h-0 shrink-0 flex-col bg-white max-lg:shrink lg:w-86 lg:border-s lg:border-border',
-                        // When not even this fits, the page scrolls.
-                        guide === undefined &&
-                            !isDesktop &&
-                            'min-h-50 short:min-h-0',
-                    )}
-                >
-                    {isDesktop && (
-                        <section className="shrink-0 px-4 py-2">
-                            <h2 className="sr-only">{t('Players')}</h2>
-                            <PlayerList game={game} />
-                        </section>
-                    )}
-                    {isDesktop && tabs}
-                    <section
-                        // Another key starts at the top again, so that the piles are in view after the trips.
-                        key={isChoosing && tab === 'moves' ? 'choosing' : tab}
-                        role="tabpanel"
-                        id={PANEL_ID}
-                        aria-labelledby={tabId(tab)}
-                        onKeyDown={handleEscape}
-                        className={cn(
-                            'relative scroll-pb-24 overflow-y-auto p-4 short:h-auto short:overflow-visible',
-                            isDesktop
-                                ? 'min-h-0 flex-1'
-                                : isOver && (!game.isRoom || tab === 'moves')
-                                  ? 'h-[60dvh]'
-                                  : 'h-66',
-                        )}
-                    >
-                        {panel()}
-                    </section>
-                    {!isDesktop && tabs}
-                </div>
-            </div>
-        </main>
-    );
-
-    function panel() {
-        switch (tab) {
-            case 'moves':
-                if (game.results !== null) {
-                    return (
-                        <ResultsPanel
+                                {heldTrips(game, map).map((held) => (
+                                    <li key={held.trip.id}>
+                                        <Ticket {...held} map={map} />
+                                    </li>
+                                ))}
+                            </ul>
+                        )
+                    )
+                }
+                result={
+                    game.results !== null && !isResultClosed ? (
+                        <ResultSheet
                             game={game}
                             results={game.results}
                             map={map}
                             rules={rules}
+                            onLookAtBoard={() => {
+                                setIsResultClosed(true);
+                                setFocusOn([`#${MESSAGE_ACTION_ID}`]);
+                            }}
                         />
-                    );
+                    ) : undefined
                 }
-
-                if (isWaiting(game) && view.phase === 'starting_trips') {
-                    return <StartingTripsWait game={game} />;
+            />
+            <RoutesSheet
+                game={game}
+                map={map}
+                rules={rules}
+                claimable={claimable}
+                filter={filter}
+                deadline={deadline}
+                note={
+                    guide !== undefined &&
+                    game.legalActions[expectedAction(coach, guide) ?? -1]
+                        ?.kind === 'claim_route'
+                        ? coachText(coach, false)
+                        : undefined
                 }
+                isOpen={sheet === 'routes'}
+                onSelect={(id) => pickRoute(id, `#${ROUTES_BUTTON_ID}`)}
+                onShowAll={() => setFilter(null)}
+                onClose={closeSheet}
+                onCloseAutoFocus={leaveSheet}
+            />
+            <TripsSheet
+                game={game}
+                map={map}
+                shownTripId={shownTripId}
+                isOpen={sheet === 'trips'}
+                onToggle={toggleShownTrip}
+                onClose={closeSheet}
+                onCloseAutoFocus={leaveSheet}
+            />
+            <LogSheet
+                game={game}
+                map={map}
+                rules={rules}
+                deadline={deadline}
+                isSending={pending !== null}
+                isOpen={sheet === 'log'}
+                onClose={closeSheet}
+                onSelectRoute={(id) => pickRoute(id, `#${TABLE_MENU_ID}`)}
+            />
+            <LeaveSheet
+                gameId={game.id}
+                isOpen={sheet === 'leave'}
+                onClose={closeSheet}
+                onLeave={(isOnTheWay, isUnknown) => {
+                    setIsLeaving(isOnTheWay);
+                    hasAskedToLeave.current = isOnTheWay || isUnknown === true;
 
-                return isChoosing ? (
-                    <TripChooser
-                        game={game}
-                        map={map}
-                        selectedTripIds={selectedTripIds}
-                        onToggle={toggleOfferedTrip}
-                        moves={moves}
-                    />
-                ) : (
-                    <TableSurface material="felt" className={panelFelt}>
-                        <DrawPanel
-                            // In a room the version changes while the person is in the middle of something.
-                            key={game.isRoom ? 'room' : game.version}
-                            game={game}
-                            moves={moves}
-                            isWide={isDesktop}
-                        />
-                        {!isDesktop && phoneHand()}
-                    </TableSurface>
-                );
-            case 'routes':
+                    // What became of a request to leave without an answer is not known yet.
+                    if (!isOnTheWay) {
+                        askNow();
+                    }
+                }}
+            />
+        </main>
+    );
+
+    function offeredTrips() {
+        return (
+            <OfferedTrips
+                game={game}
+                map={map}
+                selectedTripIds={selectedTripIds}
+                isRows={hasTripRows}
+                isSending={pending !== null}
+                onToggle={toggleOfferedTrip}
+            />
+        );
+    }
+
+    function slipOf() {
+        switch (slip) {
+            case 'keep_trips':
                 return (
-                    <RoutesPanel
+                    <KeepTripsSlip
+                        game={game}
+                        selectedTripIds={selectedTripIds}
+                        moves={moves}
+                    >
+                        {hasTripRows && offeredTrips()}
+                    </KeepTripsSlip>
+                );
+            case 'route':
+                return (
+                    <RouteSlip
+                        route={findRoute(map, routeId!)}
                         game={game}
                         map={map}
                         rules={rules}
-                        claimable={claimable}
-                        filter={filter}
-                        routeId={routeId}
                         moves={moves}
-                        onOpen={(id) => {
-                            // The button that claims can appear right under the pointer.
-                            quietSince.current = performance.now();
-                            setRouteId(id);
-                            showOnBoard(findRoute(map, id));
-                            setFocusIds([PANEL_HEADING_ID]);
-                        }}
-                        onClose={closeRoute}
-                        onShowAll={() => openRoutes(null, null)}
+                        chosen={chosenPayment}
+                        onChoose={setChosenPayment}
+                        onClose={letGo}
                     />
                 );
-            case 'cards':
+            case 'draw_trips':
                 return (
-                    <TableSurface material="felt" className={panelFelt}>
-                        <PanelHeading>
-                            {t('Your cards (:count)', {
-                                count: view.cards.length,
-                            })}
-                        </PanelHeading>
-                        {phoneHand(PANEL_HEADING_ID)}
-                    </TableSurface>
+                    <DrawTripsSlip game={game} moves={moves} onClose={letGo} />
                 );
-            case 'trips':
-                return (
-                    <TripsPanel
-                        game={game}
-                        map={map}
-                        shownTripId={shownTripId}
-                        onToggle={toggleShownTrip}
-                    />
-                );
-            case 'players':
-                return (
-                    <div className="flex flex-col gap-3">
-                        {isDesktop ? (
-                            <PanelHeading>
-                                {t('Since your last move')}
-                            </PanelHeading>
-                        ) : (
-                            <>
-                                <PanelHeading>{t('Players')}</PanelHeading>
-                                <PlayerList game={game} />
-                                <h3 className="font-semibold">
-                                    {t('Since your last move')}
-                                </h3>
-                            </>
-                        )}
-                        <EventLog
-                            game={game}
-                            map={map}
-                            rules={rules}
-                            isGuide={guide !== undefined}
-                            onSelectRoute={(id) => {
-                                setRouteId(id);
-                                showOnBoard(findRoute(map, id));
-                            }}
-                            onLeave={(isOnTheWay, isUnknown) => {
-                                setIsLeaving(isOnTheWay);
-                                hasAskedToLeave.current =
-                                    isOnTheWay || isUnknown === true;
-
-                                // What became of a request to leave without an answer is not known yet.
-                                if (!isOnTheWay) {
-                                    askNow();
-                                }
-                            }}
-                        />
-                    </div>
-                );
+            case 'pass':
+                return <PassSlip moves={moves} />;
+            case null:
+                return null;
         }
     }
 }

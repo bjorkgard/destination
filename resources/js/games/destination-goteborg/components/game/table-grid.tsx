@@ -3,7 +3,6 @@ import { TableSurface } from '@/components/table/table-surface';
 import type { TableSurfaceProps } from '@/components/table/table-surface';
 import { cn } from '@/lib/utils';
 
-/** Provisional, until the match page uses it. */
 export type TableGridProps = Omit<
     TableSurfaceProps,
     'children' | 'material'
@@ -24,6 +23,8 @@ export type TableGridProps = Omit<
     slip?: ReactNode;
     /** The offered trips are rows on the slip, so it lies over the piles too. Only on phones and low tablets. */
     hasTripRows?: boolean;
+    /** The result sheet. It lies in the centre, over all but the status line, the menu and the seats. */
+    result?: ReactNode;
 };
 
 /**
@@ -42,9 +43,13 @@ export function TableGrid({
     hand,
     slip,
     hasTripRows = false,
+    result,
     className,
     ...props
 }: TableGridProps) {
+    // Nothing that the result covers may take the focus.
+    const inert = result !== undefined || undefined;
+
     return (
         <TableSurface
             className={cn(
@@ -67,17 +72,26 @@ export function TableGrid({
             <div className="flex min-w-0 flex-col gap-[inherit] [grid-area:board]">
                 {guide}
                 {/* Its content never decides its size. */}
-                <div className="relative -mx-2 min-h-45 flex-1 contain-size table-side:mx-0 table-tablet:mx-0 table-wide:mx-0">
+                <div
+                    data-board=""
+                    inert={inert}
+                    className="relative -mx-2 min-h-45 flex-1 contain-size table-side:mx-0 table-tablet:mx-0 table-wide:mx-0"
+                >
                     {board}
                 </div>
             </div>
-            <div className="min-w-0 [grid-area:piles]">{piles}</div>
+            <div inert={inert} className="min-w-0 [grid-area:piles]">
+                {piles}
+            </div>
             {offer && (
                 <div className="z-1 min-w-0 self-start [grid-area:piles]">
                     {offer}
                 </div>
             )}
-            <div className="flex min-w-0 gap-2 [grid-area:hand] table-side:grid table-side:grid-cols-[repeat(5,44px)] table-side:grid-rows-[repeat(2,44px)] table-side:gap-1.5 table-side:self-end table-tablet:gap-4 table-wide:gap-4">
+            <div
+                inert={inert}
+                className="flex min-w-0 gap-2 [grid-area:hand] table-side:grid table-side:grid-cols-[repeat(5,44px)] table-side:grid-rows-[repeat(2,44px)] table-side:gap-1.5 table-side:self-end table-tablet:gap-4 table-wide:gap-4"
+            >
                 <div className="w-11 shrink-0 self-end table-side:z-1 table-side:[grid-area:1/1] table-tablet:w-28 table-tablet:self-center table-wide:w-57 table-wide:self-center">
                     {tickets}
                 </div>
@@ -89,13 +103,19 @@ export function TableGrid({
             {slip && (
                 <div
                     className={cn(
-                        'z-1 flex min-w-0 flex-col self-end table-side:max-h-[calc(100dvh-170px)] table-side:self-start table-side:[grid-area:piles] table-tablet-low:w-110 table-tablet-low:justify-self-center table-tablet:mb-3 table-tablet:w-110 table-tablet:justify-self-center table-tablet:[grid-area:board] table-wide:mb-0 table-wide:[grid-area:piles]',
+                        'z-1 flex min-w-0 flex-col self-end table-side:max-h-[calc(100dvh-170px)] table-side:self-start table-side:[grid-area:piles] table-tablet-low:w-110 table-tablet-low:justify-self-center table-tablet:mb-3 table-tablet:w-110 table-tablet:justify-self-center table-tablet:[grid-area:board] table-wide:mb-0 table-wide:max-h-[calc(100dvh-252px)] table-wide:[grid-area:piles]',
                         hasTripRows
                             ? '[grid-area:board-start/1/piles-end/-1]'
                             : 'mb-2 [grid-area:board] table-side:mb-0',
                     )}
                 >
                     {slip}
+                </div>
+            )}
+            {result && (
+                // Its content never decides its size, so it scrolls inside.
+                <div className="z-2 -mx-2 flex min-h-45 items-center justify-center contain-size [grid-area:board-start/1/-1/-1] table-side:mx-0 table-tablet-low:mx-0 table-tablet-low:pb-6 table-tablet:mx-0 table-tablet:pb-6 table-wide:mx-0 table-wide:pb-6">
+                    {result}
                 </div>
             )}
         </TableSurface>

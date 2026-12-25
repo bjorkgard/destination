@@ -60,6 +60,7 @@ import type { TableLayout } from '../../lib/table-layout';
 import type { Slip, TableMoment } from '../../lib/table-moment';
 import { BoardGround } from './board-ground';
 import { EdgeMarker } from './edge-marker';
+import { ROUTES_BUTTON_ID } from './routes-sheet';
 import { ScoreEdge } from './score-edge';
 import { useFrame } from './use-frame';
 import { usePieceDrop } from './use-piece-drop';
@@ -69,6 +70,9 @@ const TAP_DISTANCE = 22;
 
 /** So much of the board stays free over a slip, also when that is too high for it, in pixels. */
 const LEAST_FREE = 100;
+
+/** The height that the board buttons need. */
+const BUTTON_ROOM = 64;
 
 const MAP_CENTRE: Point = { x: 600, y: 400 };
 
@@ -151,6 +155,8 @@ export function Board({
         coveredHeight,
         Math.max(0, outerSize.height - LEAST_FREE),
     );
+    const isNearlyCovered =
+        coveredHeight > 0 && outerSize.height - coveredHeight < BUTTON_ROOM;
     /** The part that nothing lies over. Everything is shown there. */
     const free = (part: Size): Size => ({
         ...part,
@@ -348,7 +354,7 @@ export function Board({
         <TableSurface
             material="felt"
             className={cn(
-                'dark-board h-full rounded-none bg-game-navy bg-none! [--focus-gap:var(--color-game-navy)]',
+                'dark-board h-full rounded-none bg-game-navy bg-none! [--focus-gap:var(--color-game-navy)] [--guide-pointer:white]',
                 className,
             )}
         >
@@ -418,7 +424,7 @@ export function Board({
                     </div>
                 )}
             </div>
-            {!hidesButtons(layout, slip) && (
+            {!(hidesButtons(layout, slip) || isNearlyCovered) && (
                 <BoardButtons
                     layout={layout}
                     isOverview={isOverview || isWhole}
@@ -720,6 +726,7 @@ export function BoardButtons({
             />
             {layout !== 'wide' && (
                 <BoardButton
+                    id={ROUTES_BUTTON_ID}
                     label={t('Routes')}
                     icon={List}
                     isShaded={isShaded}
@@ -731,11 +738,13 @@ export function BoardButtons({
 }
 
 function BoardButton({
+    id,
     label,
     icon: Icon,
     isShaded,
     onClick,
 }: {
+    id?: string;
     label: string;
     icon: LucideIcon;
     isShaded: boolean;
@@ -744,6 +753,7 @@ function BoardButton({
     return (
         <div className="relative">
             <TactileButton
+                id={id}
                 variant="white"
                 aria-label={label}
                 isDisabled={onClick === undefined}

@@ -16,22 +16,19 @@ import {
 } from 'react';
 import { FlightOverlay, FlightPoster } from '@/components/city/flight';
 import { Banner } from '@/components/game/banner';
-import { GameButton, focusRing } from '@/components/game/controls';
-import { inputClass } from '@/components/rooms/text-field';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+    SheetDialog,
+    SheetDialogClose,
+    SheetDialogContent,
+    SheetDialogTrigger,
+} from '@/components/table/sheet-dialog';
+import { SheetField } from '@/components/table/sheet-field';
+import { TactileButton } from '@/components/table/tactile-button';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { useFlightView } from '@/hooks/use-flight';
 import type { Flight } from '@/lib/city/flight';
 import { reloadIfGated } from '@/lib/gate';
 import { t } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
 import { destroy, show } from '@/routes/destination-goteborg/flights';
 import { register, store } from '@/routes/destination-goteborg/matches/flight';
 import type { Auth } from '@/types';
@@ -72,10 +69,7 @@ export function YourFlight({
     ) : (
         <Link
             href={register(game.id)}
-            className={cn(
-                'inline-flex min-h-11 items-center rounded-md font-medium text-game-blue underline underline-offset-4',
-                focusRing,
-            )}
+            className="inline-flex min-h-11 items-center self-start rounded-sheet text-label text-link underline underline-offset-4 outline-none focus-visible:focus-table"
         >
             {t('Register to share your flight')}
         </Link>
@@ -112,21 +106,22 @@ export function YourFlight({
 
     return (
         <section className="flex flex-col gap-3" aria-labelledby="your-flight">
-            <h3 id="your-flight" className="font-semibold">
+            <h3 id="your-flight" className="text-label">
                 {t('Your flight')}
             </h3>
-            <div className="game rounded-lg bg-game-navy p-2">
+            <div className="dark-board rounded-sheet bg-game-navy p-2">
                 <FlightPoster map={profileMap} flight={flight} name={name} />
             </div>
             {view !== null && (
-                <GameButton
+                <TactileButton
                     ref={watch}
-                    variant="outline"
+                    variant="white"
+                    className="self-start"
                     onClick={() => setIsOpen(true)}
                 >
                     <Plane className="size-5" aria-hidden />
                     {t('Watch flight')}
-                </GameButton>
+                </TactileButton>
             )}
             {share}
             {isOpen && view !== null && (
@@ -142,7 +137,7 @@ export function YourFlight({
                         />
                     }
                     after={
-                        <div className="rounded-md bg-white p-2 text-game-navy">
+                        <div className="rounded-sheet bg-sheet p-2 text-ink">
                             {share}
                         </div>
                     }
@@ -216,21 +211,22 @@ export function ShareFlight({
     return (
         <div className="flex flex-col gap-3">
             {error !== null && !isAsking && (
-                <div className="overflow-hidden rounded-lg">
+                <div className="overflow-hidden rounded-sheet">
                     <Banner tone="danger" icon={TriangleAlert}>
                         {error}
                     </Banner>
                 </div>
             )}
             {token === null ? (
-                <GameButton
-                    variant="outline"
+                <TactileButton
+                    variant="white"
+                    className="self-start"
                     isBusy={http.processing}
                     onClick={create}
                 >
                     <Share2 className="size-5" aria-hidden />
                     {t('Share flight')}
-                </GameButton>
+                </TactileButton>
             ) : (
                 <>
                     <FlightLink path={show.url(token)} />
@@ -275,19 +271,20 @@ function FlightLink({ path }: { path: string }) {
 
     return (
         <div className="flex flex-col gap-2">
-            <Label htmlFor={id} className="text-base/5.5">
-                {t('Share flight')}
-            </Label>
-            <Input
-                id={id}
-                readOnly
-                value={url}
-                onFocus={(event) => event.target.select()}
-                className={inputClass}
-            />
+            <SheetField id={id} label={t('Share flight')}>
+                {(control) => (
+                    <input
+                        {...control}
+                        readOnly
+                        value={url}
+                        onFocus={(event) => event.target.select()}
+                    />
+                )}
+            </SheetField>
             <div className="flex flex-wrap gap-2">
-                <GameButton
-                    variant="outline"
+                <TactileButton
+                    variant="white"
+                    className="self-start"
                     onClick={() => void copy(url).then(setIsCopied)}
                 >
                     {isCopied ? (
@@ -296,10 +293,11 @@ function FlightLink({ path }: { path: string }) {
                         <Copy className="size-5" aria-hidden />
                     )}
                     {t('Copy link')}
-                </GameButton>
+                </TactileButton>
                 {canShare && (
-                    <GameButton
-                        variant="outline"
+                    <TactileButton
+                        variant="white"
+                        className="self-start"
                         onClick={() =>
                             void navigator.share({ url }).catch(() => {
                                 // The person closed the sheet.
@@ -308,10 +306,10 @@ function FlightLink({ path }: { path: string }) {
                     >
                         <Share2 className="size-5" aria-hidden />
                         {t('Share…')}
-                    </GameButton>
+                    </TactileButton>
                 )}
             </div>
-            <p aria-live="polite" className="text-sm">
+            <p aria-live="polite" className="text-small">
                 {isCopied ? t('Link copied') : ''}
             </p>
         </div>
@@ -333,51 +331,44 @@ export function DeleteFlight({
     onDelete: () => void;
 }) {
     return (
-        <Dialog
+        <SheetDialog
             open={isOpen}
             onOpenChange={(next) => !isBusy && onOpenChange(next)}
         >
-            <GameButton
-                variant="ghost"
-                className="w-fit text-game-danger hover:text-game-danger"
-                onClick={() => onOpenChange(true)}
-            >
-                <Trash2 className="size-5" aria-hidden />
-                {t('Delete link')}
-            </GameButton>
-            <DialogContent className="game flex flex-col gap-4 bg-white">
-                <DialogTitle className="text-xl/6.5">
+            <SheetDialogTrigger asChild>
+                <TactileButton variant="white" className="self-start">
+                    <Trash2 className="size-5" aria-hidden />
                     {t('Delete link')}
-                </DialogTitle>
-                <DialogDescription className="text-base text-game-navy">
-                    {t(
-                        'Delete this flight link? The link stops working for everyone.',
-                    )}
-                </DialogDescription>
+                </TactileButton>
+            </SheetDialogTrigger>
+            <SheetDialogContent
+                title={t('Delete link')}
+                description={t(
+                    'Delete this flight link? The link stops working for everyone.',
+                )}
+            >
                 {error !== null && (
-                    <div className="overflow-hidden rounded-lg">
+                    <div className="overflow-hidden rounded-sheet">
                         <Banner tone="danger" icon={TriangleAlert}>
                             {error}
                         </Banner>
                     </div>
                 )}
-                <div className="grid grid-cols-2 gap-2 max-[20rem]:grid-cols-1">
-                    <GameButton
-                        variant="destructive"
+                <div className="flex flex-wrap gap-3">
+                    <SheetDialogClose asChild>
+                        <TactileButton variant="white" isDisabled={isBusy}>
+                            {t('Cancel')}
+                        </TactileButton>
+                    </SheetDialogClose>
+                    <TactileButton
+                        variant="red"
                         isBusy={isBusy}
                         onClick={onDelete}
                     >
                         {t('Delete')}
-                    </GameButton>
-                    <GameButton
-                        variant="ghost"
-                        isDisabled={isBusy}
-                        onClick={() => onOpenChange(false)}
-                    >
-                        {t('Cancel')}
-                    </GameButton>
+                    </TactileButton>
                 </div>
-            </DialogContent>
-        </Dialog>
+            </SheetDialogContent>
+        </SheetDialog>
     );
 }

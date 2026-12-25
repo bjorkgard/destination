@@ -1,14 +1,22 @@
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
+import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeAll, describe, expect, it } from 'vite-plus/test';
+import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { TripPins } from '@/components/game/board-shapes';
 import { findTrip, markedTrips } from '@/lib/game';
 import { setLocaleFrom } from '@/lib/i18n';
 import type { GameData, GameMap } from '@/types/game';
+import type { TableLayout } from '../../lib/table-layout';
 import { Ticket, TicketStack } from './ticket';
-import { TripChooser } from './trip-chooser';
-import { TripsPanel } from './trips-panel';
+import { OfferedTrips } from './trip-chooser';
+import { TripsSheet } from './trips-sheet';
+
+// A portal needs a page. Here the sheet is drawn in place.
+vi.mock('@radix-ui/react-dialog', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    Portal: ({ children }: { children: ReactNode }) => children,
+}));
 
 const map: GameMap = JSON.parse(
     readFileSync(
@@ -62,13 +70,16 @@ function pinLetters(position: GameData): string[] {
         .toSorted();
 }
 
-const panel = (position: GameData) =>
+const sheet = (position: GameData) =>
     renderToStaticMarkup(
-        createElement(TripsPanel, {
+        createElement(TripsSheet, {
             game: position,
             map,
             shownTripId: null,
+            isOpen: true,
             onToggle: () => {},
+            onClose: () => {},
+            onCloseAutoFocus: () => {},
         }),
     );
 
@@ -98,7 +109,7 @@ describe('a ticket', () => {
 it('has the same letter as the two pins of its trip', () => {
     const position = game(IDS.slice(0, 5), [IDS[1]]);
 
-    expect(lettersIn(panel(position)).toSorted()).toEqual([
+    expect(lettersIn(sheet(position)).toSorted()).toEqual([
         'A',
         'B',
         'C',
@@ -121,10 +132,15 @@ it('has the same letter as the two pins of its trip', () => {
 it('lies last when its trip is completed, in the list and in the stack', () => {
     const position = game(IDS.slice(0, 3), [IDS[0]]);
     const stack = renderToStaticMarkup(
-        createElement(TicketStack, { game: position, map, onOpen: () => {} }),
+        createElement(TicketStack, {
+            game: position,
+            map,
+            layout: 'wide',
+            onOpen: () => {},
+        }),
     );
 
-    expect(lettersIn(panel(position)).at(-1)).toBe('A');
+    expect(lettersIn(sheet(position)).at(-1)).toBe('A');
     expect(lettersIn(stack).at(-1)).toBe('A');
 });
 
@@ -137,14 +153,14 @@ it('lies with the most points first', () => {
         .filter((trip, index, all) => trip.points !== all[index - 1]?.points)
         .map(({ id }) => id);
 
-    expect(lettersIn(panel(game([least, most])))).toEqual(['B', 'A']);
+    expect(lettersIn(sheet(game([least, most])))).toEqual(['B', 'A']);
 });
 
 // Added by gstack-ship coverage audit.
 // Value: protects=a ticket's button says its letter first, as the pins show it; fails_when=the letter leaves the name or
 // belongs to another trip; why_new=only the printed letter was checked; seam=none; no_claim=not a real screen reader
 it('says the letter first in the name of its button', () => {
-    const html = panel(game(IDS.slice(0, 2)));
+    const html = sheet(game(IDS.slice(0, 2)));
     const names = [...html.matchAll(/aria-label="(\w+): /g)].map(
         ([, letter]) => letter,
     );
@@ -153,30 +169,56 @@ it('says the letter first in the name of its button', () => {
     expect(names.toSorted()).toEqual(['A', 'B']);
 });
 
-it('goes on after the letters of the held trips while you choose', () => {
-    const html = renderToStaticMarkup(
-        createElement(TripChooser, {
-            game: game(IDS.slice(0, 2), [], IDS.slice(2, 5)),
-            map,
-            selectedTripIds: [],
-            onToggle: () => {},
-            moves: { pending: null, send: () => {} },
-        }),
-    );
+describe.each([
+    ['tickets', false],
+    ['rows', true],
+])('the offered trips as %s', (_, isRows) => {
+    const markup = (selectedTripIds: string[] = [], isSending = false) =>
+        renderToStaticMarkup(
+            createElement(OfferedTrips, {
+                game: game(IDS.slice(0, 2), [], IDS.slice(2, 5)),
+                map,
+                selectedTripIds,
+                isRows,
+                isSending,
+                onToggle: () => {},
+            }),
+        );
 
-    expect(lettersIn(html)).toEqual(['C', 'D', 'E']);
+    it('go on after the letters of the held trips', () => {
+        const html = markup();
 
-    for (const id of IDS.slice(2, 5)) {
-        expect(html).toContain(`data-trip="${id}"`);
-    }
+        expect(lettersIn(html)).toEqual(['C', 'D', 'E']);
+        expect(html.match(/data-lamp="offer"/g)).toHaveLength(1);
+
+        for (const id of IDS.slice(2, 5)) {
+            expect(html).toContain(`data-trip="${id}"`);
+        }
+    });
+
+    it('have the points and a box that tells whether they are kept', () => {
+        const html = markup([IDS[3]]);
+        const states = [
+            ...html.matchAll(/role="checkbox" aria-checked="(\w+)"/g),
+        ].map(([, state]) => state);
+
+        expect(html).toContain(`${findTrip(map, IDS[2]).points} points`);
+        expect(states).toEqual(['false', 'true', 'false']);
+    });
+
+    it('cannot be changed while they are being sent', () => {
+        expect(markup()).not.toContain('aria-disabled');
+        expect(markup([], true).match(/aria-disabled="true"/g)).toHaveLength(3);
+    });
 });
 
 describe('the stack', () => {
-    const markup = (count: number) =>
+    const markup = (count: number, layout: TableLayout = 'wide') =>
         renderToStaticMarkup(
             createElement(TicketStack, {
                 game: game(IDS.slice(0, count)),
                 map,
+                layout,
                 onOpen: () => {},
             }),
         );
@@ -189,6 +231,12 @@ describe('the stack', () => {
         expect(markup(5)).toContain(
             'aria-label="Your trips (0 of 5 completed)"',
         );
+    });
+
+    it('is one edge with a count in its small place on a phone on its side', () => {
+        expect(lettersIn(markup(3, 'side'))).toHaveLength(1);
+        expect(markup(3, 'side')).toContain('>+2<');
+        expect(markup(1, 'side')).not.toContain('>+');
     });
 
     it('is a dashed place without trips', () => {

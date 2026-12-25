@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { VisitErrorBanner } from '@/components/game/banner';
 import { GameButton, LinkButton } from '@/components/game/controls';
-import { NewGameLink } from '@/games/destination-goteborg/components/game/players';
+import { NewGameLink } from '@/games/destination-goteborg/components/game/new-game-link';
 import { CardPage } from '@/components/rooms/card-page';
 import { FindRoomForm } from '@/games/destination-goteborg/components/rooms/find-room-form';
 import { focusPageHeading } from '@/components/rooms/page-heading';

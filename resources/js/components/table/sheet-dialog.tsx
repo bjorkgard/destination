@@ -73,7 +73,10 @@ export function SheetDialogContent({
                     {children}
                 </div>
                 {/* Last, so that the first field or button takes the focus when it opens. */}
-                <DialogPrimitive.Close className="absolute end-2 top-2 inline-flex size-11 items-center justify-center rounded-sheet hover:bg-sheet-soft focus-visible:focus-table sm:end-4 sm:top-4">
+                <DialogPrimitive.Close
+                    data-close=""
+                    className="absolute end-2 top-2 inline-flex size-11 items-center justify-center rounded-sheet hover:bg-sheet-soft focus-visible:focus-table sm:end-4 sm:top-4"
+                >
                     <X className="size-5" aria-hidden />
                     <span className="sr-only">{t('Close')}</span>
                 </DialogPrimitive.Close>

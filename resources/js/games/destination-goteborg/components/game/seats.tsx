@@ -1,6 +1,6 @@
 import { Bot, Check, RectangleVertical, TramFront } from 'lucide-react';
 import { useState } from 'react';
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { PlayerAvatar } from '@/components/players/avatar';
 import { Piece } from '@/components/table/piece';
 import {
@@ -13,23 +13,19 @@ import { isChoosing, scoreOf, signed } from '@/lib/game';
 import { t, tc } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { GameData } from '@/types/game';
+import { moveFocus } from './arrow-focus';
 
 /** From this many cars on, another player is close to ending the game. */
-export const FEW_CARS = 5;
+const FEW_CARS = 5;
 
 /** Everyone in turn order, starting with the person. */
-export function seatsFromOwn({
-    view: { seat, turnOrder },
-}: GameData): number[] {
+function seatsFromOwn({ view: { seat, turnOrder } }: GameData): number[] {
     const start = turnOrder.indexOf(seat);
 
     return [...turnOrder.slice(start), ...turnOrder.slice(0, start)];
 }
 
-export function botLevelName(
-    level: 'easy' | 'normal',
-    isRoom: boolean,
-): string {
+function botLevelName(level: 'easy' | 'normal', isRoom: boolean): string {
     if (level === 'easy') {
         return isRoom ? t('Easy bot') : t('Easy');
     }
@@ -42,22 +38,6 @@ export function Seats({ game }: { game: GameData }) {
     const seats = seatsFromOwn(game);
     /** The seat that Tab reaches. The arrow keys go on from it. */
     const [tabStop, setTabStop] = useState(seats[0]);
-
-    function moveFocus(event: KeyboardEvent<HTMLButtonElement>) {
-        const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-
-        if (step === undefined) {
-            return;
-        }
-
-        const buttons = [
-            ...event.currentTarget.closest('ul')!.querySelectorAll('button'),
-        ];
-        const next = buttons.indexOf(event.currentTarget) + step;
-
-        event.preventDefault();
-        buttons.at(next % buttons.length)!.focus();
-    }
 
     return (
         <section aria-label={t('Players')}>
@@ -81,7 +61,12 @@ export function Seats({ game }: { game: GameData }) {
                                     aria-label={seatName(game, seat)}
                                     tabIndex={seat === tabStop ? 0 : -1}
                                     onFocus={() => setTabStop(seat)}
-                                    onKeyDown={moveFocus}
+                                    onKeyDown={(event) =>
+                                        moveFocus(
+                                            event,
+                                            event.currentTarget.closest('ul')!,
+                                        )
+                                    }
                                     className="relative grid min-h-11 w-full cursor-pointer grid-cols-[auto_auto_1fr] content-center items-center gap-x-1 rounded-piece px-0.5 text-start outline-none [--text-score:1.25rem] [grid-template-areas:'marker_score_score'_'counts_counts_counts'] hover:bg-white/10 focus-visible:focus-table @min-[6.5rem]:px-1.5 @min-[6.5rem]:[grid-template-areas:'marker_name_name'_'counts_counts_score'] @min-[10.5rem]:gap-x-2 @min-[10.5rem]:px-2 @min-[10.5rem]:[grid-template-areas:'marker_name_name'_'marker_counts_score'] table-tablet:min-h-16 table-wide:min-h-16 table-wide:[--text-score:1.75rem]"
                                 >
                                     <SeatFace game={game} seat={seat} />

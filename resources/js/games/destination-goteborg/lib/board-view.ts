@@ -223,3 +223,12 @@ export function markerSizes(
 
     return new Map(shown.map(({ id, size }) => [id, size]));
 }
+
+type Edges = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
+
+/** How much of the board a slip lies over, from the board's bottom edge, in pixels. Nothing for a slip beside it. */
+export function coveredHeight(board: Edges, slip: Edges): number {
+    const isBeside = slip.left >= board.right || slip.right <= board.left;
+
+    return isBeside ? 0 : Math.max(0, board.bottom - slip.top);
+}

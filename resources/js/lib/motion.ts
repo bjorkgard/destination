@@ -221,7 +221,7 @@ function finishOld(element: Element): void {
 }
 
 /** CSS cannot stop what script moves, so every movement asks for itself. */
-function isMotionReduced(): boolean {
+export function isMotionReduced(): boolean {
     return matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 

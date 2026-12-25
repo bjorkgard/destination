@@ -16,7 +16,7 @@ import { create as createRoom } from '@/routes/destination-goteborg/rooms';
 import type { GameData } from '@/types/game';
 import { useGuideHref } from './guide-links';
 
-const TABLE_MENU_ID = 'table-menu';
+export const TABLE_MENU_ID = 'table-menu';
 
 /** For the sheets that open from the menu: the row that was pressed is gone when they close. */
 export function focusTableMenu(event: Event) {

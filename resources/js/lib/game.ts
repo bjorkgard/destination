@@ -318,23 +318,6 @@ export function describeEvent(
     }
 }
 
-/** The event to show above the board: the latest claim by a bot, else its latest event, else any. */
-export function recapEvent(
-    events: GameEvent[],
-    person: number,
-): GameEvent | undefined {
-    const listed = events.filter(({ type }) => type !== 'row_filled');
-    const byBots = listed.filter(
-        ({ data }) => 'seat' in data && data.seat !== person,
-    );
-
-    return (
-        byBots.findLast(({ type }) => type === 'route_claimed') ??
-        byBots.at(-1) ??
-        listed.at(-1)
-    );
-}
-
 export function drawnTypes(events: GameEvent[], person: number): VehicleType[] {
     return events.flatMap((event) =>
         (event.type === 'face_up_card_drawn' ||

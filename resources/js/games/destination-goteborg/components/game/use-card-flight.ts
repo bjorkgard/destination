@@ -69,17 +69,7 @@ export function flyToHand(
         return () => {};
     }
 
-    const hand = card.closest('ul')!;
-    const box = hand.getBoundingClientRect();
-    const place = card.getBoundingClientRect();
-    // The least that brings the whole card in. Only the hand scrolls, never the page.
-    const past =
-        Math.max(0, place.right - box.right) ||
-        Math.min(0, place.left - box.left);
-
-    if (past !== 0) {
-        hand.scrollBy({ left: past, behavior: 'instant' });
-    }
+    const hand = bringIntoHand(card, 'instant');
 
     const { x, y, width, height } = card.getBoundingClientRect();
     // Another card of the fan may lie over the middle of this one.
@@ -88,4 +78,23 @@ export function flyToHand(
     );
 
     return isSeen ? fly(card, from, page) : () => {};
+}
+
+/** The least that brings the whole card in. Only the hand scrolls, never the page. */
+export function bringIntoHand(
+    card: HTMLElement,
+    behavior: ScrollBehavior,
+): HTMLElement {
+    const hand = card.closest('ul')!;
+    const box = hand.getBoundingClientRect();
+    const place = card.getBoundingClientRect();
+    const past =
+        Math.max(0, place.right - box.right) ||
+        Math.min(0, place.left - box.left);
+
+    if (past !== 0) {
+        hand.scrollBy({ left: past, behavior });
+    }
+
+    return hand;
 }

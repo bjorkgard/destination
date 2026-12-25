@@ -5,7 +5,14 @@ import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import type { Payment } from '@/lib/game';
 import { setLocaleFrom } from '@/lib/i18n';
 import type { GameData, GameMap, LegalAction, Rules } from '@/types/game';
-import { RouteSlip } from './routes-panel';
+import {
+    DrawTripsSlip,
+    KeepTripsSlip,
+    PassSlip,
+    RouteSlip,
+    SlipPaper,
+    payingTypes,
+} from './slip';
 
 beforeAll(() =>
     setLocaleFrom({ locale: 'en', translations: { locale: 'en', texts: {} } }),
@@ -175,9 +182,21 @@ function findElement<Props>(
         return undefined;
     }
 
-    return isWanted(node)
-        ? (node as unknown as ReactElement<Props>)
-        : findElement(node.props.children, isWanted);
+    if (isWanted(node)) {
+        return node as unknown as ReactElement<Props>;
+    }
+
+    return findElement(node.props.children, isWanted) ?? findInside(node);
+
+    /** The parts of the slip have no hooks, so they can be called as they are. */
+    function findInside({ type, props }: ReactElement) {
+        return typeof type === 'function'
+            ? findElement<Props>(
+                  (type as (props: unknown) => ReactNode)(props),
+                  isWanted,
+              )
+            : undefined;
+    }
 }
 
 describe('the slip of a route', () => {
@@ -284,10 +303,160 @@ describe('the slip of a route', () => {
         const onClose = vi.fn();
         const cross = findElement<{ onClick: () => void }>(
             RouteSlip({ ...slipProps({}), onClose }),
-            ({ props }) => 'aria-label' in props,
+            ({ props }) => 'data-close' in props,
         )!;
 
         cross.props.onClick();
         expect(onClose).toHaveBeenCalledOnce();
+    });
+});
+
+describe('what a payment takes from the hand', () => {
+    it.each<[string, Pick<Payment, 'type' | 'taxis'>, string[]]>([
+        ['cards of one type', { type: '3', taxis: 0 }, ['3']],
+        ['cards and taxis', { type: '3', taxis: 1 }, ['3', 'taxi']],
+        ['only taxis', { type: null, taxis: 3 }, ['taxi']],
+    ])('is %s', (_, payment, types) => {
+        expect(payingTypes(payment)).toEqual(types);
+    });
+});
+
+describe('the slip for drawing trips', () => {
+    const drawTrips: LegalAction[] = [
+        { kind: 'draw_blind' },
+        { kind: 'draw_trips' },
+    ];
+    const markup = (pending: number | null = null) =>
+        renderToStaticMarkup(
+            createElement(DrawTripsSlip, {
+                game: slipProps({ legalActions: drawTrips }).game,
+                moves: { pending, send: () => {} },
+                onClose: () => {},
+            }),
+        );
+
+    it('says what it costs, and has the button with the action', () => {
+        expect(markup()).toContain('Uses your whole turn');
+        expect(markup()).toContain(
+            'You must keep at least one trip. Missed trips take points away.',
+        );
+        expect(markup()).toMatch(/<button[^>]*data-action="1"/);
+    });
+
+    it('can be let go, but not while it is being sent', () => {
+        const cross = (pending: number | null) =>
+            markup(pending).match(/<button[^>]*aria-label="Close"[^>]*>/)![0];
+
+        expect(cross(null)).not.toContain('aria-disabled');
+        expect(cross(1)).toContain('aria-disabled="true"');
+    });
+});
+
+describe('the slip for keeping trips', () => {
+    const offered = ['t1', 't2', 't3'];
+    const keep: LegalAction[] = [
+        { kind: 'keep_trips', tripIds: ['t1', 't2'] },
+        { kind: 'keep_trips', tripIds: ['t1', 't3'] },
+        { kind: 'keep_trips', tripIds: ['t2', 't3'] },
+        { kind: 'keep_trips', tripIds: offered },
+    ];
+
+    function markup(
+        selectedTripIds: string[],
+        guide?: { expected: number; hint: string },
+    ): string {
+        const { game } = slipProps({ legalActions: keep });
+
+        return renderToStaticMarkup(
+            createElement(KeepTripsSlip, {
+                game: {
+                    ...game,
+                    view: {
+                        ...game.view,
+                        phase: 'starting_trips',
+                        offeredTrips: offered,
+                    },
+                },
+                selectedTripIds,
+                moves: { pending: null, send: () => {}, guide },
+            }),
+        );
+    }
+
+    const button = (html: string) =>
+        /<button([^>]*)>.*?([^<>]+)<\/span><\/button>/.exec(html)!;
+
+    it('asks for more while too few are ticked, and sends nothing', () => {
+        const html = markup(['t1']);
+        const [, attributes, label] = button(html);
+
+        expect(html).toMatch(/<strong>Choose at least 2<\/strong>/);
+        expect(html).toContain('Completed trips add points.');
+        expect(attributes).toContain('aria-disabled="true"');
+        expect(attributes).not.toContain('data-action');
+        expect(label).toBe('Keep 2 trips');
+    });
+
+    it.each([
+        [['t3', 't1'], '1', 'Keep 2 trips'],
+        [offered, '3', 'Keep 3 trips'],
+    ])('keeps the ticked trips %j', (selected, action, name) => {
+        const html = markup(selected);
+        const [, attributes, label] = button(html);
+
+        expect(html).not.toContain('Choose at least');
+        expect(attributes).toContain(`data-action="${action}"`);
+        expect(attributes).not.toContain('aria-disabled');
+        expect(label).toBe(name);
+    });
+
+    it('takes only the trips that the guide asks for, and says which', () => {
+        const guide = { expected: 0, hint: 'Tick A and B.' };
+
+        expect(markup(['t1', 't3'], guide)).toContain('Tick A and B.');
+        expect(markup(['t1', 't3'], guide)).not.toContain('data-action');
+        expect(markup(['t1', 't2'], guide)).toContain('data-action="0"');
+    });
+
+    it('has no cross, as the trips must be chosen', () => {
+        expect(markup([])).not.toContain('Close');
+    });
+});
+
+describe('the slip for passing', () => {
+    it('says why, and has only the button that passes', () => {
+        const send = vi.fn();
+        const props = { moves: { pending: null, send } };
+        const html = renderToStaticMarkup(createElement(PassSlip, props));
+
+        expect(html).toContain('There are no cards or trips to draw');
+        expect(html.match(/<button/g)).toHaveLength(1);
+
+        findElement<{ onClick: () => void }>(
+            PassSlip(props),
+            ({ props }) => 'data-action' in props,
+        )!.props.onClick();
+        expect(send).toHaveBeenCalledExactlyOnceWith(0);
+    });
+});
+
+describe('the paper', () => {
+    const paper = (message: string | null, children: string | null) =>
+        renderToStaticMarkup(
+            createElement(SlipPaper, { message, children }),
+        ).replaceAll(/<[^>]*>/g, ' ');
+
+    it('has a message on top of the slip', () => {
+        expect(paper('message', 'slip')).toMatch(/message\s+slip/);
+    });
+
+    it("is only the lamp's slip when there is one", () => {
+        const html = (children: string | null) =>
+            renderToStaticMarkup(
+                createElement(SlipPaper, { message: 'message', children }),
+            );
+
+        expect(html('slip')).toContain('data-lamp="slip"');
+        expect(html(null)).not.toContain('data-lamp="slip"');
     });
 });

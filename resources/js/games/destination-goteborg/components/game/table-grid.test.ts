@@ -27,7 +27,12 @@ function orderOf(props: Partial<Parameters<typeof TableGrid>[0]>): string[] {
 describe('the places on the table', () => {
     it('come in the order of the keyboard', () => {
         expect(
-            orderOf({ guide: 'guide', offer: 'offer', slip: 'slip' }),
+            orderOf({
+                guide: 'guide',
+                offer: 'offer',
+                slip: 'slip',
+                result: 'result',
+            }),
         ).toEqual([
             'status',
             'menu',
@@ -39,7 +44,28 @@ describe('the places on the table', () => {
             'tickets',
             'hand',
             'slip',
+            'result',
         ]);
+    });
+
+    it('cannot be reached under the result', () => {
+        const html = (result?: string) =>
+            renderToStaticMarkup(
+                createElement(TableGrid, {
+                    status: 'status',
+                    menu: 'menu',
+                    seats: 'seats',
+                    board: 'board',
+                    piles: 'piles',
+                    tickets: 'tickets',
+                    hand: 'hand',
+                    result,
+                }),
+            );
+
+        expect(html()).not.toContain('inert');
+        // The board, the piles and the hand. The menu and the seats lie beside it.
+        expect(html('result').match(/ inert=""/g)).toHaveLength(3);
     });
 
     it('leave out what does not lie there now', () => {
