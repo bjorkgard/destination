@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.23.0] - 2026-12-25
+
+### Changed
+
+- **The cards in Destination Göteborg lie on the table:** your hand is a fan, the decks and open cards lie on felt, a card you draw flies to your hand, and your trips are tickets with a letter that also shows on the map. The game is still in closed beta.
+
 ## [0.5.22.1] - 2026-12-25
 
 ### Fixed

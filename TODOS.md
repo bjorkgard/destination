@@ -273,11 +273,13 @@ Design record: `docs/designs/game-room-platform.md`.
     - Record the source and licence in the credits page.
     - Done: nine drawings, AVIF and WebP in 2 sizes, in the module's `cards/`, shown by `CardArt`. The pictures in the hand are 44 px high. Prompts and sources are in `resources/art/destination-goteborg/`.
     - Left out: the 6% border, the fan, the piles, the animation and the card back, which wait for T32 and T34.
-- [ ] **T32 Cards on the table** [#33](https://github.com/bjorkgard/destination/issues/33)
+- [x] **T32 Cards on the table** [#33](https://github.com/bjorkgard/destination/issues/33)
       Blocked by: T27, T31.
     - The hand is a fan of real-looking cards with the art large enough to see; grouped by type with a count. The face-up row and draw pile sit on the table. Trip cards look like tickets with a mini map.
     - Draw animations from pile and row into the hand.
     - From T29: each trip you hold has one lasting letter, the same on its ticket and its pins on the board (section 6 of `table-design.md`).
+    - Done: the hand is a fan of the types you hold, with counts, also under the piles on a phone. Decks and open cards lie on felt, a drawn card flies to the hand, and trips are tickets with a mini map and a letter that lasts.
+    - Left out: one table for the whole page, with the paying cards lit and slips for drawing and keeping trips (T33). Cards of other players flying, a card that turns over in the air and sounds (T34).
 - [ ] **T33 Cohesive game screen** [#34](https://github.com/bjorkgard/destination/issues/34)
       Blocked by: T27, T29, T32.
     - Rebuild `games/show` (now in the module) as one table scene: board, hand, piles, opponents' seats (avatar, name, cars left, card count, score), turn indicator and timer, all on the same surface. No dashboard panels.

@@ -1,4 +1,3 @@
-import { Flag } from 'lucide-react';
 import type { SVGProps } from 'react';
 import {
     PlayerMarker,
@@ -19,7 +18,7 @@ import {
 import { LAND, PARKS, shapePath } from '@/lib/land';
 import { cn } from '@/lib/utils';
 import type { Point } from '@/lib/game';
-import type { GameMap, Route, Station, Trip } from '@/types/game';
+import type { GameMap, MarkedTrip, Route, Station, Trip } from '@/types/game';
 
 /** The space that a route leaves free at each station, in board units like everything here. */
 const STATION_GAP = 12;
@@ -32,13 +31,6 @@ const PIECE_SHADOW: Point = { x: 2, y: 4 };
 /** Pins keep their size at every scale, so these are pixels. */
 const PIN_SIZE = 24;
 const PIN_DISTANCE = 20;
-
-export type MarkedTrip = {
-    trip: Trip;
-    /** Null shows a flag. */
-    letter: string | null;
-    hasLine: boolean;
-};
 
 type RouteProps = {
     route: Route;
@@ -592,19 +584,15 @@ export function TripPins({
                         stroke="currentColor"
                         className="fill-game-sky"
                     />
-                    {letter === null ? (
-                        <Flag x={-7} y={-7} size={14} />
-                    ) : (
-                        <text
-                            dy="0.35em"
-                            textAnchor="middle"
-                            fontSize={14}
-                            fontWeight={600}
-                            fill="currentColor"
-                        >
-                            {letter}
-                        </text>
-                    )}
+                    <text
+                        dy="0.35em"
+                        textAnchor="middle"
+                        fontSize={letter.length > 1 ? 12 : 14}
+                        fontWeight={600}
+                        fill="currentColor"
+                    >
+                        {letter}
+                    </text>
                 </g>
             );
         });

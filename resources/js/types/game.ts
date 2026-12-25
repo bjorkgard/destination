@@ -38,6 +38,13 @@ export type Trip = {
     points: number;
 };
 
+/** A trip as the board marks it. */
+export type MarkedTrip = {
+    trip: Trip;
+    letter: string;
+    hasLine: boolean;
+};
+
 export type GameMap = {
     stations: Station[];
     routes: Route[];

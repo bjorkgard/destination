@@ -1,3 +1,5 @@
+import { TypeSymbol, typeColor } from '@/components/game/badges';
+import { typeName } from '@/lib/game';
 import { cn } from '@/lib/utils';
 import type { VehicleType } from '@/types/game';
 
@@ -57,4 +59,18 @@ export function CardArt({
             </picture>
         </span>
     );
+}
+
+/** What a PlayingCard shows of a type. The drawing has a border of 6% of the card. */
+export function cardPrint(type: VehicleType) {
+    return {
+        name: typeName(type),
+        symbol: <TypeSymbol type={type} />,
+        color: typeColor(type),
+        face: (
+            <span className="p-[6%]">
+                <CardArt type={type} className="size-full" />
+            </span>
+        ),
+    };
 }

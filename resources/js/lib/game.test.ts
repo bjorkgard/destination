@@ -18,12 +18,14 @@ import {
     findKeepTripsAction,
     fitScale,
     groupHand,
+    heldTrips,
     isChoosingTrips,
     isClosedForAll,
     isSamePayment,
     isStrayPress,
     isWaiting,
     listRoutes,
+    markedTrips,
     middleOf,
     minimumTrips,
     newRouteIds,
@@ -39,6 +41,7 @@ import {
     scoreOf,
     signed,
     statusOf,
+    tripLetter,
     typeName,
     typeNameInSentence,
     unavailableReason,
@@ -889,5 +892,98 @@ describe('typeNameInSentence', () => {
         });
 
         expect(typeNameInSentence('bike')).toBe('Bike');
+    });
+});
+
+describe('the letters of the trips', () => {
+    const places = ['t1', 't2', 't3', 't4', 't5'];
+    const tripMap: GameMap = {
+        ...map,
+        trips: places.map((id) => ({ id, from: 'a', to: 'c', points: 5 })),
+    };
+
+    function holding(
+        trips: string[],
+        extra: {
+            completed?: string[];
+            offered?: string[];
+            isOver?: boolean;
+        } = {},
+    ): GameData {
+        return {
+            completedTripIds: extra.completed ?? [],
+            results: extra.isOver ? [] : null,
+            view: { trips, offeredTrips: extra.offered ?? [] },
+        } as unknown as GameData;
+    }
+
+    const held = (game: GameData) =>
+        heldTrips(game, tripMap).map(({ trip, letter }) => trip.id + letter);
+
+    const marked = (
+        game: GameData,
+        selected: string[] = [],
+        shown: string | null = null,
+    ) =>
+        markedTrips(game, tripMap, selected, shown).map(
+            ({ trip, letter, hasLine }) =>
+                trip.id + letter + (hasLine ? ' line' : ''),
+        );
+
+    it('go from A to Z, and then on with A1', () => {
+        expect([0, 1, 25, 26, 27, 37].map(tripLetter)).toEqual([
+            'A',
+            'B',
+            'Z',
+            'A1',
+            'B1',
+            'L1',
+        ]);
+        expect(
+            new Set(Array.from({ length: 38 }, (_, place) => tripLetter(place)))
+                .size,
+        ).toBe(38);
+    });
+
+    it('stay when more trips come, and when one is completed', () => {
+        expect(held(holding(['t3', 't1']))).toEqual(['t3A', 't1B']);
+        expect(held(holding(['t3', 't1', 't2']))).toEqual([
+            't3A',
+            't1B',
+            't2C',
+        ]);
+        expect(
+            held(holding(['t3', 't1', 't2'], { completed: ['t3'] })),
+        ).toEqual(['t3A', 't1B', 't2C']);
+    });
+
+    it('stand on the board for every trip that is not completed', () => {
+        expect(marked(holding(['t3', 't1'], { completed: ['t3'] }))).toEqual([
+            't1B',
+        ]);
+    });
+
+    it('stand there for a completed trip only while you show it, once, and with its line', () => {
+        const game = holding(['t3', 't1'], { completed: ['t3'] });
+
+        expect(marked(game, [], 't3')).toEqual(['t3A line', 't1B']);
+        expect(marked(game, [], 't1')).toEqual(['t1B line']);
+    });
+
+    it('of the offered trips are the next ones', () => {
+        expect(marked(holding([], { offered: ['t1', 't2'] }), ['t2'])).toEqual([
+            't1A',
+            't2B line',
+        ]);
+        expect(
+            marked(holding(['t5', 't4'], { offered: ['t1', 't2'] }), ['t1']),
+        ).toEqual(['t5A', 't4B', 't1C line', 't2D']);
+    });
+
+    it('leave the board when the game is over, except for the trip you show', () => {
+        const game = holding(['t3', 't1'], { isOver: true });
+
+        expect(marked(game)).toEqual([]);
+        expect(marked(game, [], 't1')).toEqual(['t1B line']);
     });
 });

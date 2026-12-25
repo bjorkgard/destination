@@ -2,23 +2,20 @@ import {
     GameButton,
     PanelHeading,
     StickyAction,
-    rowClass,
-    rowNameClass,
 } from '@/components/game/controls';
 import type { Moves } from '@/components/game/controls';
+import { MARK } from '@/components/table/marks';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Ticket } from '@/games/destination-goteborg/components/game/ticket';
 import {
-    endsLabel,
     findKeepTripsAction,
     findTrip,
     minimumTrips,
+    tripLetter,
 } from '@/lib/game';
 import { cn } from '@/lib/utils';
 import type { GameData, GameMap } from '@/types/game';
 import { t, tc } from '@/lib/i18n';
-
-/** The letters that mark the offered trips on the board. */
-export const TRIP_LETTERS = ['A', 'B', 'C'];
 
 export function TripChooser({
     game: { view, legalActions },
@@ -51,48 +48,39 @@ export function TripChooser({
                     'Completed trips add points. Missed trips take the same points away.',
                 )}
             </p>
-            <ul className="flex flex-col gap-1">
+            <ul className="flex flex-col gap-2">
                 {view.offeredTrips.map((tripId, index) => {
-                    const trip = findTrip(map, tripId);
                     const isSelected = selectedTripIds.includes(tripId);
 
                     return (
                         <li key={tripId}>
                             <label
                                 className={cn(
-                                    rowClass,
-                                    'cursor-pointer',
-                                    isSelected &&
-                                        'border-game-blue bg-game-tint',
+                                    'block cursor-pointer rounded-sheet',
+                                    isSelected && MARK,
                                 )}
                             >
-                                <Checkbox
-                                    data-trip={tripId}
-                                    checked={isSelected}
-                                    aria-disabled={
-                                        moves.pending !== null || undefined
-                                    }
-                                    onCheckedChange={() => {
-                                        if (moves.pending === null) {
-                                            onToggle(tripId);
-                                        }
-                                    }}
-                                    className="size-5 shadow-none focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-white"
-                                />
-                                <span className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-game-navy bg-game-sky text-sm font-semibold">
-                                    {TRIP_LETTERS[index]}
-                                </span>
-                                <span
-                                    className={cn(rowNameClass, 'font-medium')}
-                                >
-                                    {endsLabel(trip, map)}
-                                </span>
-                                <span className="shrink-0 text-sm tabular-nums">
-                                    {tc(
-                                        ':count point|:count points',
-                                        trip.points,
+                                <Ticket
+                                    trip={findTrip(map, tripId)}
+                                    map={map}
+                                    letter={tripLetter(
+                                        view.trips.length + index,
                                     )}
-                                </span>
+                                >
+                                    <Checkbox
+                                        data-trip={tripId}
+                                        checked={isSelected}
+                                        aria-disabled={
+                                            moves.pending !== null || undefined
+                                        }
+                                        onCheckedChange={() => {
+                                            if (moves.pending === null) {
+                                                onToggle(tripId);
+                                            }
+                                        }}
+                                        className="size-5 shadow-none focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+                                    />
+                                </Ticket>
                             </label>
                         </li>
                     );

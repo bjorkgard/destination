@@ -14,7 +14,6 @@ import {
     TripLine,
     TripPins,
 } from '@/components/game/board-shapes';
-import type { MarkedTrip } from '@/components/game/board-shapes';
 import { focusRing } from '@/components/game/controls';
 import {
     claimedRoutes,
@@ -31,7 +30,7 @@ import {
 } from '@/lib/game';
 import type { Point, Size } from '@/lib/game';
 import { cn } from '@/lib/utils';
-import type { GameData, GameMap, Route, Rules } from '@/types/game';
+import type { GameData, GameMap, MarkedTrip, Route, Rules } from '@/types/game';
 import { t } from '@/lib/i18n';
 import {
     DETAIL_SCALE,
