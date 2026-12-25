@@ -32,8 +32,8 @@ const rules: Rules = {
 const PICKED = 'korsvagen-molndal-a';
 const BESIDE = 'korsvagen-molndal-b';
 
-/** A game for two, where the second player has these routes and took them after your last move. */
-function game(claimed: string[] = []): GameData {
+/** A game where one player, the second if nothing else is said, has these routes and took them after your last move. */
+function game(claimed: string[] = [], owner = 1): GameData {
     const claims = claimed.map((routeId) => ({
         routeId,
         type: null,
@@ -41,6 +41,10 @@ function game(claimed: string[] = []): GameData {
     }));
     const seat = { carsLeft: 45, score: 0, cardCount: 4, tripCount: 2 };
     const player = { botLevel: null, heldByBot: false, left: false };
+    const names = ['You', 'Birgitta', 'Carl', 'Doris', 'Erik'].slice(
+        0,
+        Math.max(2, owner + 1),
+    );
 
     return {
         id: 'game',
@@ -52,16 +56,13 @@ function game(claimed: string[] = []): GameData {
         serverTime: '2026-12-14T12:00:00.000000Z',
         missedTurns: 0,
         isAccountSeat: false,
-        seats: [
-            { ...player, name: 'You' },
-            { ...player, name: 'Birgitta' },
-        ],
+        seats: names.map((name) => ({ ...player, name })),
         legalActions: [],
         completedTripIds: [],
         events: claims.map((claim, index) => ({
             sequence: index + 1,
             type: 'route_claimed',
-            data: { seat: 1, points: 1, ...claim },
+            data: { seat: owner, points: 1, ...claim },
         })),
         results: null,
         flight: null,
@@ -70,7 +71,7 @@ function game(claimed: string[] = []): GameData {
             seat: 0,
             phase: 'choose_action',
             activeSeat: 0,
-            turnOrder: [0, 1],
+            turnOrder: names.map((_, index) => index),
             turnsLeft: null,
             faceUp: [],
             deckCount: 10,
@@ -79,10 +80,10 @@ function game(claimed: string[] = []): GameData {
             cards: [],
             trips: [],
             offeredTrips: [],
-            seats: [
-                { ...seat, claims: [] },
-                { ...seat, claims },
-            ],
+            seats: names.map((_, index) => ({
+                ...seat,
+                claims: index === owner ? claims : [],
+            })),
         },
     };
 }
@@ -90,12 +91,14 @@ function game(claimed: string[] = []): GameData {
 function draw({
     scale = 1,
     claimed,
+    owner,
     claimable = [],
     picked = null,
     boardRules = rules,
 }: {
     scale?: number;
     claimed?: string[];
+    owner?: number;
     claimable?: string[];
     picked?: string | null;
     boardRules?: Rules;
@@ -106,7 +109,7 @@ function draw({
             null,
             createElement(BoardDrawing, {
                 map,
-                game: game(claimed),
+                game: game(claimed, owner),
                 rules: boardRules,
                 scale,
                 frame: 0,
@@ -131,10 +134,28 @@ function numberIn(tag: string, name: string): number {
     return Number(tag.match(new RegExp(` ${name}="([^"]*)"`))![1]);
 }
 
+/** The group that starts here, with the groups inside it. */
+function groupAt(html: string, start: number): string {
+    let depth = 0;
+
+    for (const { 0: tag, 1: end, index } of html
+        .slice(start)
+        .matchAll(/<(\/?)g\b[^>]*>/g)) {
+        depth += end === '' ? 1 : -1;
+
+        if (depth === 0) {
+            return html.slice(start, start + index + tag.length);
+        }
+    }
+
+    throw new Error('The group has no end.');
+}
+
 /** Every route in the order it is drawn, read from the markup. */
 function drawnRoutes(html: string): Drawn[] {
-    return [...html.matchAll(/<g data-route="([^"]*)".*?<\/g>/gs)].map(
-        ([markup, id]) => {
+    return [...html.matchAll(/<g data-route="([^"]*)"/g)].map(
+        ({ 1: id, index }) => {
+            const markup = groupAt(html, index);
             const [x, y, angle, gap] = markup
                 .match(
                     /translate\((\S+) (\S+)\) rotate\((\S+)\) translate\((\S+) 0\)/,
@@ -419,9 +440,205 @@ describe('the steps of the routes', () => {
         expect(claimed.markup).toContain('fill="var(--color-player-1)"');
         expect(closed.steps).toEqual([]);
         expect(closed.markup).not.toContain('stroke-game-navy');
+        expect(closed.markup).not.toContain('data-piece');
         expect(closed.markup).toContain('stroke-dasharray="6 6"');
     });
 });
+
+describe('the pieces of a claimed route', () => {
+    const everyRoute = map.routes.map(({ id }) => id);
+    /** Nothing closes, so that both lines of a pair can be claimed. */
+    const open = { ...rules, closedParallelSeats: 1 };
+    const full = (scale: number, owner?: number) =>
+        draw({ scale, claimed: everyRoute, owner, boardRules: open });
+
+    const shadowsIn = (markup: string): string[] =>
+        markup.match(/<rect[^>]*var\(--shade\)[^>]*>/g) ?? [];
+
+    /** A way inside the group of a route, as it goes on the screen. */
+    const onScreen = ({ angle }: Drawn, { x, y }: Point): Point => ({
+        x: x * Math.cos(angle) - y * Math.sin(angle),
+        y: x * Math.sin(angle) + y * Math.cos(angle),
+    });
+
+    it.each([0.75, 1, 1.5])(
+        'are as many as the route is long, 14 units wide and painted in pixels at scale %d',
+        (scale) => {
+            const routes = drawnRoutes(full(scale));
+
+            expect(routes).toHaveLength(86);
+
+            for (const { route, markup } of routes) {
+                const pieces = [
+                    ...markup.matchAll(/<g data-piece="">.*?(<svg[^>]*>)/g),
+                ].map(([, svg]) => svg);
+                const [bed] = markup.match(/<rect[^>]*stroke-game-navy[^>]*>/)!;
+
+                expect(pieces).toHaveLength(route.length);
+                expect(numberIn(bed, 'height')).toBe(14);
+
+                for (const svg of pieces) {
+                    const [width, height] = svg
+                        .match(/viewBox="0 0 (\S+) (\S+)"/)!
+                        .slice(1)
+                        .map(Number);
+
+                    expect(numberIn(svg, 'height')).toBe(14);
+                    expect(numberIn(svg, 'y')).toBe(-7);
+                    expect(width).toBeCloseTo(numberIn(svg, 'width') * scale);
+                    expect(height).toBeCloseTo(14 * scale);
+                }
+            }
+        },
+    );
+
+    it('have the colour and the pattern of their owner, for all five', () => {
+        const prints = [0, 1, 2, 3, 4].map((owner) => {
+            const { markup } = drawnRoute(
+                draw({ claimed: [PICKED], owner }),
+                PICKED,
+            );
+
+            expect(
+                markup.match(
+                    new RegExp(`fill="var\\(--color-player-${owner}\\)"`, 'g'),
+                ),
+            ).toHaveLength(6);
+
+            return markup
+                .replace(/<title>.*?<\/title>/s, '')
+                .replaceAll(`--color-player-${owner}`, '')
+                .replaceAll(/id="[^"]*"|url\([^)]*\)/g, '');
+        });
+
+        expect(new Set(prints).size).toBe(5);
+    });
+
+    it('are plain steps in the colour of their owner in the overview', () => {
+        for (const owner of [0, 1, 2, 3, 4]) {
+            const html = draw({ scale: 0.5, claimed: [PICKED], owner });
+            const { markup } = drawnRoute(html, PICKED);
+            const free = drawnRoute(draw({ scale: 0.5 }), PICKED).steps;
+            const steps = markup.match(/<rect[^>]* data-piece=""[^>]*>/g)!;
+
+            expect(
+                steps.map((step) => ({
+                    x: numberIn(step, 'x'),
+                    width: numberIn(step, 'width'),
+                    height: numberIn(step, 'height'),
+                })),
+            ).toEqual(free);
+            expect(
+                steps.every((step) =>
+                    step.includes(`fill="var(--color-player-${owner})"`),
+                ),
+            ).toBe(true);
+            expect(markup).not.toMatch(/<pattern|<svg|fill-key|stroke-key/);
+            expect(shadowsIn(markup)).toEqual([]);
+        }
+    });
+
+    it('have their light side up, so those of routes from right to left are mirrored', () => {
+        const routes = drawnRoutes(full(1));
+        const isMirrored = ({ markup }: Drawn) =>
+            markup.includes('scale(1 -1)');
+
+        expect(
+            routes
+                .filter(isMirrored)
+                .map(({ route }) => route.id)
+                .toSorted(),
+        ).toEqual(
+            map.routes
+                .filter(
+                    ({ from, to }) =>
+                        findStation(map, to).x < findStation(map, from).x,
+                )
+                .map(({ id }) => id)
+                .toSorted(),
+        );
+        expect(
+            routes.filter(
+                (drawn) =>
+                    onScreen(drawn, { x: 0, y: isMirrored(drawn) ? 1 : -1 })
+                        .y >= 0,
+            ),
+        ).toEqual([]);
+    });
+
+    it('have shadows that fall the same way on the screen, under all pieces of the route', () => {
+        for (const scale of [0.75, 1.5]) {
+            for (const drawn of drawnRoutes(full(scale))) {
+                const { route, markup } = drawn;
+                const shadows = shadowsIn(markup);
+                const [svg] = markup.match(/<svg[^>]*>/)!;
+                const { x, y } = onScreen(drawn, {
+                    x: numberIn(shadows[0], 'x') - numberIn(svg, 'x'),
+                    y: numberIn(shadows[0], 'y') - numberIn(svg, 'y'),
+                });
+
+                expect(shadows).toHaveLength(route.length);
+                expect(markup.lastIndexOf('var(--shade)')).toBeLessThan(
+                    markup.indexOf('data-piece'),
+                );
+                // One to the right for two down, in pixels.
+                expect(x * scale).toBeCloseTo(2);
+                expect(y * scale).toBeCloseTo(4);
+            }
+        }
+    });
+
+    it.each([0.3, 0.5, 0.74])(
+        'have markers that touch no station and no other marker at scale %d, with all routes claimed',
+        (scale) => {
+            const markers = markersIn(full(scale));
+
+            expect(markers.length).toBeGreaterThan(25);
+            expect(
+                markers.filter(
+                    (one, index) =>
+                        map.stations.some(
+                            ({ x, y }) =>
+                                Math.hypot(one.x - x, one.y - y) <
+                                one.radius + 13.5,
+                        ) ||
+                        markers
+                            .slice(index + 1)
+                            .some(
+                                (other) =>
+                                    Math.hypot(
+                                        one.x - other.x,
+                                        one.y - other.y,
+                                    ) <
+                                    one.radius + other.radius,
+                            ),
+                ),
+            ).toEqual([]);
+        },
+    );
+
+    it('have a marker on every route in the detail view', () => {
+        const markers = markersIn(full(0.75));
+
+        expect(markers).toHaveLength(86);
+        expect(markers.every(({ radius }) => radius === 12)).toBe(true);
+    });
+});
+
+/** The middle and the radius of every owner's marker. */
+function markersIn(html: string): (Point & { radius: number })[] {
+    return [...signsIn(html).matchAll(/<svg viewBox="0 0 24 24"[^>]*>/g)].map(
+        ([marker]) => {
+            const radius = numberIn(marker, 'width') / 2;
+
+            return {
+                x: numberIn(marker, 'x') + radius,
+                y: numberIn(marker, 'y') + radius,
+                radius,
+            };
+        },
+    );
+}
 
 /** The part of the drawing that holds the numbers and symbols of the routes. */
 function signsIn(html: string): string {
@@ -496,6 +713,19 @@ describe('the marks of a route', () => {
                 picked: 'jarntorget-brunnsparken-a',
             }),
         ).not.toContain('data-last-move');
+    });
+
+    it.each([
+        ['the detail view', 1],
+        ['the overview', 0.5],
+    ])('has the mark of the last move as wide as its bed in %s', (_, scale) => {
+        const html = draw({ scale, claimed: [PICKED] });
+        const [mark] = html.match(/<rect[^>]*stroke-white[^>]*>/)!;
+        const [bed] = drawnRoute(html, PICKED).markup.match(
+            /<rect[^>]*stroke-game-navy[^>]*>/,
+        )!;
+
+        expect(numberIn(mark, 'height')).toBe(numberIn(bed, 'height'));
     });
 
     it('marks no other route', () => {

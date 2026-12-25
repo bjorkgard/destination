@@ -114,8 +114,10 @@ export function Piece({
     );
 }
 
-function Painted({ seat }: { seat: number }) {
+/** The paint of a piece. It fills the SVG around it, and is measured in the pixels of that. */
+export function Painted({ seat }: { seat: number }) {
     const id = useId();
+    const lightId = `${id}-light`;
     const tile = TILES[seat];
 
     return (
@@ -141,6 +143,21 @@ function Painted({ seat }: { seat: number }) {
             {seat === BAND_SEAT && (
                 <rect x="30%" width="40%" height="100%" className="fill-key" />
             )}
+            <linearGradient id={lightId} x2={0} y2={1}>
+                <stop stopColor="white" stopOpacity={0.6} />
+                <stop offset={0.35} stopColor="white" stopOpacity={0} />
+                <stop
+                    offset={0.55}
+                    stopColor="var(--color-key)"
+                    stopOpacity={0}
+                />
+                <stop
+                    offset={1}
+                    stopColor="var(--color-key)"
+                    stopOpacity={0.45}
+                />
+            </linearGradient>
+            <rect {...INSIDE} fill={`url(#${lightId})`} />
             <rect
                 {...INSIDE}
                 strokeWidth={OUTLINE}

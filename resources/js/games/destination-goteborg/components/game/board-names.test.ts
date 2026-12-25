@@ -94,6 +94,7 @@ function signs(owner?: number): { id: string; box: Box }[] {
                 parallelShift: PARALLEL_SHIFT,
                 isOverview: false,
                 owner,
+                markerSize: 24,
                 isClosed: false,
                 isShaded: false,
             }),
@@ -147,7 +148,7 @@ describe('the names of the areas', () => {
         ).toEqual([]);
     });
 
-    // A picked route is 22 units wide with its mark, and 28 when it is claimed.
+    // A picked route is 22 units wide with its mark, and 26 when it is claimed.
     it('lets no name touch a route', () => {
         const points = map.routes.flatMap((route) => {
             const line = routeLine(route, map, PARALLEL_SHIFT);

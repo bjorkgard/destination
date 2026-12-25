@@ -44,6 +44,9 @@ export const ROUTE_SHIFTS: Record<string, number> = {
     'sankt-sigfrids-plan-molndal': -4,
 };
 
+/** How far the white ring of a station reaches. */
+export const STATION_RADIUS = 13.5;
+
 export type Payment = Pick<Claim, 'type' | 'taxis'> & {
     /** The position in the list of legal actions. */
     action: number;
@@ -685,6 +688,49 @@ export function routeLine(
         y: from.y + (to.x - from.x) * shift,
         angle: (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI,
         length,
+    };
+}
+
+/** A way on the screen, as the way inside the turned group of a route with this angle. */
+export function turnedBack({ x, y }: Point, angle: number): Point {
+    const radians = (angle * Math.PI) / 180;
+
+    return {
+        x: x * Math.cos(radians) + y * Math.sin(radians),
+        y: y * Math.cos(radians) - x * Math.sin(radians),
+    };
+}
+
+/** Badges that make room for a name, as a share of the route. The others stand in the middle, or at a third on parallel routes. */
+const BADGE_PLACES: Record<string, number> = {
+    'lundbystrand-hjalmar-brantingsplatsen': 0.62,
+    'hjalmar-brantingsplatsen-brunnsparken-b': 0.52,
+    'linneplatsen-vasaplatsen': 0.36,
+    'brunnsparken-drottningtorget-a': 0.38,
+    'brunnsparken-drottningtorget-b': 0.62,
+    'jarntorget-brunnsparken-a': 0.45,
+};
+
+/** The middle of the sign or the marker of a route. */
+export function badgePlace(
+    {
+        route,
+        map,
+        parallelShift,
+    }: { route: Route; map: GameMap; parallelShift: number },
+    isOverview: boolean,
+): Point {
+    const line = routeLine(route, map, parallelShift);
+    const side = parallelSide(route);
+    const place = side === 0 ? 1 / 2 : side < 0 ? 1 / 3 : 2 / 3;
+    // The overview has no names to make room for.
+    const along =
+        line.length * (isOverview ? place : (BADGE_PLACES[route.id] ?? place));
+    const angle = (line.angle * Math.PI) / 180;
+
+    return {
+        x: line.x + along * Math.cos(angle),
+        y: line.y + along * Math.sin(angle),
     };
 }
 

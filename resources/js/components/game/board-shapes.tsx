@@ -8,7 +8,14 @@ import {
     typeColor,
 } from '@/components/game/badges';
 import { SHADE_FADE, shadeTime } from '@/components/table/marks';
-import { findStation, parallelSide, routeLine } from '@/lib/game';
+import { Painted } from '@/components/table/piece';
+import {
+    STATION_RADIUS,
+    badgePlace,
+    findStation,
+    routeLine,
+    turnedBack,
+} from '@/lib/game';
 import { LAND, PARKS, shapePath } from '@/lib/land';
 import { cn } from '@/lib/utils';
 import type { Point } from '@/lib/game';
@@ -18,6 +25,9 @@ import type { GameMap, Route, Station, Trip } from '@/types/game';
 const STATION_GAP = 12;
 
 const CAR_GAP = 4;
+
+/** Where the shadow of a piece falls on the screen, in pixels. */
+const PIECE_SHADOW: Point = { x: 2, y: 4 };
 
 /** Pins keep their size at every scale, so these are pixels. */
 const PIN_SIZE = 24;
@@ -142,11 +152,11 @@ function bedOf(line: ReturnType<typeof routeLine>, height: number) {
     };
 }
 
-/** How wide a free route is in the overview. */
+/** How wide every route is in the overview. */
 const OVERVIEW_WIDTH = 12;
 
-/** How wide a claimed route is. */
-const CLAIMED_WIDTH = 16;
+/** How wide the pieces of a claimed route are in the detail view. At its smallest scale that is 10.5 px. */
+const PIECE_WIDTH = 14;
 
 /** The mark round a bed: a whole white line for a picked route, a dashed one for the last move. */
 function BedMark({
@@ -170,12 +180,18 @@ function BedMark({
 }
 
 /** The mark of a route claimed since your last move. It goes under all routes, or it would cover a parallel one. */
-export function LastMoveMark({ route, map, parallelShift }: RouteProps) {
+export function LastMoveMark({
+    route,
+    map,
+    parallelShift,
+    isOverview,
+}: RouteProps & { isOverview: boolean }) {
     const line = routeLine(route, map, parallelShift);
+    const height = isOverview ? OVERVIEW_WIDTH : PIECE_WIDTH;
 
     return (
         <g data-last-move={route.id} transform={routeTransform(line)}>
-            <BedMark bed={bedOf(line, CLAIMED_WIDTH)} isDashed />
+            <BedMark bed={bedOf(line, height)} isDashed />
         </g>
     );
 }
@@ -198,12 +214,13 @@ export function ClaimLine({ route, map, parallelShift }: RouteProps) {
     );
 }
 
-/** A route as steps on one dark bed, its marks round the bed, and a text for the mouse. */
+/** A route as steps on one dark bed, or the pieces of its owner, its marks round the bed, and a text for the mouse. */
 export function RouteShape({
     route,
     map,
     parallelShift,
     hoverText,
+    scale,
     isOverview,
     owner,
     isClosed,
@@ -211,6 +228,7 @@ export function RouteShape({
     isSelected,
 }: RouteProps & {
     hoverText: string;
+    scale: number;
     isOverview: boolean;
     owner: number | undefined;
     isClosed: boolean;
@@ -218,11 +236,20 @@ export function RouteShape({
     isSelected: boolean;
 }) {
     const line = routeLine(route, map, parallelShift);
-    const height =
-        owner !== undefined ? CLAIMED_WIDTH : isOverview ? OVERVIEW_WIDTH : 10;
+    const height = isOverview
+        ? OVERVIEW_WIDTH
+        : owner !== undefined
+          ? PIECE_WIDTH
+          : 10;
     const bed = bedOf(line, height);
     const length = bed.width;
     const stepLength = (length - CAR_GAP * (route.length - 1)) / route.length;
+    const steps = Array.from({ length: route.length }, (_, step) => ({
+        x: step * (stepLength + CAR_GAP),
+        y: -height / 2,
+        width: stepLength,
+        height,
+    }));
 
     return (
         <g data-route={route.id} transform={routeTransform(line)}>
@@ -250,46 +277,82 @@ export function RouteShape({
                     className="fill-game-navy stroke-game-navy"
                 />
             )}
-            {owner !== undefined && (
-                <rect
-                    y={-height / 2}
-                    width={length}
-                    height={height}
-                    rx={4}
-                    fill={playerColor(owner)}
+            {owner !== undefined && !isOverview ? (
+                <PlacedPieces
+                    seat={owner}
+                    places={steps}
+                    angle={line.angle}
+                    scale={scale}
                 />
-            )}
-            {owner === undefined &&
+            ) : (
                 !isClosed &&
-                Array.from({ length: route.length }, (_, step) => (
+                steps.map((step) => (
                     <rect
-                        key={step}
-                        x={step * (stepLength + CAR_GAP)}
-                        y={-height / 2}
-                        width={stepLength}
-                        height={height}
+                        key={step.x}
+                        data-piece={owner === undefined ? undefined : ''}
+                        {...step}
                         rx={2}
-                        fill={typeColor(route.type)}
+                        fill={
+                            owner === undefined
+                                ? typeColor(route.type)
+                                : playerColor(owner)
+                        }
                         stroke={
                             isClaimable && !isOverview ? 'white' : undefined
                         }
                         strokeWidth={1.5}
                         vectorEffect="non-scaling-stroke"
                     />
-                ))}
+                ))
+            )}
         </g>
     );
 }
 
-/** Badges that make room for a name, as a share of the route. The others stand in the middle, or at a third on parallel routes. */
-const BADGE_PLACES: Record<string, number> = {
-    'lundbystrand-hjalmar-brantingsplatsen': 0.62,
-    'hjalmar-brantingsplatsen-brunnsparken-b': 0.52,
-    'linneplatsen-vasaplatsen': 0.36,
-    'brunnsparken-drottningtorget-a': 0.38,
-    'brunnsparken-drottningtorget-b': 0.62,
-    'jarntorget-brunnsparken-a': 0.45,
-};
+/** Painted pieces inside the turned group of a route, and their shadows, which stay on the board while the pieces fall. */
+function PlacedPieces({
+    seat,
+    places,
+    angle,
+    scale,
+}: {
+    seat: number;
+    places: { x: number; y: number; width: number; height: number }[];
+    angle: number;
+    scale: number;
+}) {
+    const shadow = turnedBack(PIECE_SHADOW, angle);
+    const isRightToLeft = Math.abs(angle) > 90;
+
+    return (
+        <>
+            {places.map((place) => (
+                <rect
+                    key={place.x}
+                    {...place}
+                    x={place.x + shadow.x / scale}
+                    y={place.y + shadow.y / scale}
+                    rx={4 / scale}
+                    className="fill-[rgb(var(--shade)/0.45)]"
+                />
+            ))}
+            {places.map((place) => (
+                <g key={place.x} data-piece="">
+                    {/* Upside down on the screen otherwise, with the light from below. */}
+                    <g transform={isRightToLeft ? 'scale(1 -1)' : undefined}>
+                        {/* The paint is in pixels, so its outline and pattern are the same at every scale. */}
+                        <svg
+                            {...place}
+                            viewBox={`0 0 ${place.width * scale} ${place.height * scale}`}
+                        >
+                            <Painted seat={seat} />
+                        </svg>
+                    </g>
+                </g>
+            ))}
+        </>
+    );
+}
 
 /** The type of an open route, or the owner of a claimed one. */
 export function RouteBadge({
@@ -298,29 +361,27 @@ export function RouteBadge({
     parallelShift,
     isOverview,
     owner,
+    markerSize,
     isClosed,
     isShaded,
 }: RouteProps & {
     isOverview: boolean;
     owner: number | undefined;
+    /** Undefined when there is no room for the owner's marker. */
+    markerSize: number | undefined;
     isClosed: boolean;
     isShaded: boolean;
 }) {
-    if (isClosed || (isOverview && owner === undefined)) {
+    const size = owner !== undefined ? markerSize : isOverview ? undefined : 22;
+
+    if (isClosed || size === undefined) {
         return null;
     }
 
-    const line = routeLine(route, map, parallelShift);
-    const side = parallelSide(route);
-    const place = side === 0 ? 1 / 2 : side < 0 ? 1 / 3 : 2 / 3;
-    // The overview has no names to make room for.
-    const along =
-        line.length * (isOverview ? place : (BADGE_PLACES[route.id] ?? place));
-    const angle = (line.angle * Math.PI) / 180;
-    const size = owner === undefined ? 22 : isOverview ? 32 : 24;
+    const { x, y } = badgePlace({ route, map, parallelShift }, isOverview);
     const box = {
-        x: line.x + along * Math.cos(angle) - size / 2,
-        y: line.y + along * Math.sin(angle) - size / 2,
+        x: x - size / 2,
+        y: y - size / 2,
         width: size,
         height: size,
     };
@@ -357,16 +418,16 @@ export function StationMark({
     return (
         <g data-station-mark={id} transform={`translate(${x} ${y})`}>
             {isSelected && <circle r={17.5} className="fill-game-sky" />}
-            <circle r={13.5} fill="white" />
+            <circle r={STATION_RADIUS} fill="white" />
             <circle r={12} className="fill-game-navy" />
             <circle r={9} fill="white" />
             <Shade
                 isShaded={isShaded}
-                x={-13.5}
-                y={-13.5}
-                width={27}
-                height={27}
-                rx={13.5}
+                x={-STATION_RADIUS}
+                y={-STATION_RADIUS}
+                width={2 * STATION_RADIUS}
+                height={2 * STATION_RADIUS}
+                rx={STATION_RADIUS}
             />
         </g>
     );
