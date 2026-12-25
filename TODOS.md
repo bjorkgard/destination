@@ -252,10 +252,12 @@ Design record: `docs/designs/game-room-platform.md`.
     - Route lines stay on top and stay readable (contrast checked against the map).
     - Done: `resources/art/destination-goteborg/board.py` draws the map from the game's own map data, and `components/game/board-ground.tsx` in the module lays it under the routes. The old flat map stays under it as the fallback. The edge is a plain frame until T33 prints the score track on it.
     - Left out: the names Majorna and Slottsskogen, which found no room between the routes.
-- [ ] **T29 Readable routes** [#30](https://github.com/bjorkgard/destination/issues/30)
+- [x] **T29 Readable routes** [#30](https://github.com/bjorkgard/destination/issues/30)
       Blocked by: T27, T28.
     - Routes drawn as chains of slots with a casing so they stand out from the map. Fewer always-visible labels per the T27 audit; full details (length, points, type, parallel route) in a hover/selection card.
     - Keeps a non-colour signal for every vehicle type.
+    - Done: each route is a chain of steps on one dark bed, with the shorter route on top where routes meet and five lines moved a little. Picking a route you can claim darkens the rest of the board, and one slip has its type, cars, points, parallel rule and payment. A mouse gets its name, type, cars and points as a small text.
+    - Left out: the lasting letters of the trips, which T32 does together with the tickets, and the lamp's light and the shade beside the board, which T33 does.
 - [ ] **T30 3D placed pieces** [#31](https://github.com/bjorkgard/destination/issues/31)
       Blocked by: T15, T29.
     - A claimed route shows one piece per slot in the owner's colour with depth (gradient body, top highlight, contact shadow), plus a pattern per player so colour is not the only signal and the owner's avatar marker.
@@ -271,6 +273,7 @@ Design record: `docs/designs/game-room-platform.md`.
       Blocked by: T27, T31.
     - The hand is a fan of real-looking cards with the art large enough to see; grouped by type with a count. The face-up row and draw pile sit on the table. Trip cards look like tickets with a mini map.
     - Draw animations from pile and row into the hand.
+    - From T29: each trip you hold has one lasting letter, the same on its ticket and its pins on the board (section 6 of `table-design.md`).
 - [ ] **T33 Cohesive game screen** [#34](https://github.com/bjorkgard/destination/issues/34)
       Blocked by: T27, T29, T32.
     - Rebuild `games/show` (now in the module) as one table scene: board, hand, piles, opponents' seats (avatar, name, cars left, card count, score), turn indicator and timer, all on the same surface. No dashboard panels.

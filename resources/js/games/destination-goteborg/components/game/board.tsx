@@ -4,9 +4,11 @@ import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent, Ref } from 'react';
 import {
     AreaLabels,
+    ClaimLine,
+    LastMoveMark,
     RouteBadge,
-    RouteMarks,
     RouteShape,
+    Shade,
     StationMark,
     StationName,
     TripLine,
@@ -16,11 +18,16 @@ import type { MarkedTrip } from '@/components/game/board-shapes';
 import { focusRing } from '@/components/game/controls';
 import {
     claimedRoutes,
+    endsLabel,
+    findRoute,
     fitScale,
     isClosedForAll,
     middleOf,
     newRouteIds,
+    routeFacts,
     routesNear,
+    routesToDraw,
+    takenReason,
 } from '@/lib/game';
 import type { Point, Size } from '@/lib/game';
 import { cn } from '@/lib/utils';
@@ -28,6 +35,7 @@ import type { GameData, GameMap, Route, Rules } from '@/types/game';
 import { t } from '@/lib/i18n';
 import {
     DETAIL_SCALE,
+    PARALLEL_SHIFT,
     SCALE_STEP,
     centreOf,
     fittingScales,
@@ -51,6 +59,13 @@ export type BoardHandle = {
     zoomTo: (scale: number, centre: Point) => void;
 };
 
+type TapHandlers = {
+    onTapStation: (stationId: string) => void;
+    onTapRoutes: (routes: Route[]) => void;
+    /** On the map, with no station and no route near. */
+    onTapEmpty: () => void;
+};
+
 export function Board({
     ref,
     map,
@@ -61,10 +76,9 @@ export function Board({
     selectedRouteId,
     selectedStationId,
     trips,
-    onTapStation,
-    onTapRoutes,
     className,
-}: {
+    ...tapHandlers
+}: TapHandlers & {
     ref: Ref<BoardHandle>;
     map: GameMap;
     game: GameData;
@@ -74,8 +88,6 @@ export function Board({
     selectedRouteId: string | null;
     selectedStationId: string | null;
     trips: MarkedTrip[];
-    onTapStation: (stationId: string) => void;
-    onTapRoutes: (routes: Route[]) => void;
     className?: string;
 }) {
     const scroller = useRef<HTMLDivElement>(null);
@@ -106,9 +118,6 @@ export function Board({
     const previousStep = steps.findLast((step) => step < scale - SCALE_STEP);
 
     const isOverview = scale < DETAIL_SCALE;
-    const parallelShift = isOverview ? 10 : 7;
-    const owners = claimedRoutes(game);
-    const newRoutes = new Set(newRouteIds(game));
 
     useLayoutEffect(() => {
         const observer = new ResizeObserver(([entry]) => {
@@ -204,25 +213,7 @@ export function Board({
             return;
         }
 
-        const distance = TAP_DISTANCE / scale;
-        const [nearest] = map.stations
-            .map((station) => ({
-                station,
-                distance: Math.hypot(station.x - point.x, station.y - point.y),
-            }))
-            .sort((a, b) => a.distance - b.distance);
-
-        if (nearest.distance <= distance) {
-            onTapStation(nearest.station.id);
-
-            return;
-        }
-
-        const routes = routesNear(point, distance, map, parallelShift);
-
-        if (routes.length > 0) {
-            onTapRoutes(routes);
-        }
+        reportTap(point, scale, map, tapHandlers);
     }
 
     return (
@@ -264,7 +255,7 @@ export function Board({
                             aria-label={t(
                                 'Map of Göteborg. :claimed of :count routes claimed. Use the Routes tab to choose a route.',
                                 {
-                                    claimed: owners.size,
+                                    claimed: claimedRoutes(game).size,
                                     count: map.routes.length,
                                 },
                             )}
@@ -272,76 +263,17 @@ export function Board({
                             onClick={handleTap}
                             className="relative size-full select-none"
                         >
-                            {!isOverview && <AreaLabels />}
-                            {map.routes.map((route) => (
-                                <RouteMarks
-                                    key={route.id}
-                                    route={route}
-                                    map={map}
-                                    parallelShift={parallelShift}
-                                    isSelected={route.id === selectedRouteId}
-                                    isNew={newRoutes.has(route.id)}
-                                />
-                            ))}
-                            {map.routes.map((route) => (
-                                <RouteShape
-                                    key={route.id}
-                                    route={route}
-                                    map={map}
-                                    parallelShift={parallelShift}
-                                    isOverview={isOverview}
-                                    owner={owners.get(route.id)}
-                                    isClosed={isClosedForAll(
-                                        route,
-                                        owners,
-                                        game,
-                                        rules,
-                                    )}
-                                    isClaimable={claimable.has(route.id)}
-                                />
-                            ))}
-                            {trips
-                                .filter(({ hasLine }) => hasLine)
-                                .map(({ trip }) => (
-                                    <TripLine
-                                        key={trip.id}
-                                        trip={trip}
-                                        map={map}
-                                    />
-                                ))}
-                            {map.stations.map((station) => (
-                                <StationMark
-                                    key={station.id}
-                                    station={station}
-                                    isSelected={
-                                        station.id === selectedStationId
-                                    }
-                                />
-                            ))}
-                            {!isOverview &&
-                                map.stations.map((station) => (
-                                    <StationName
-                                        key={station.id}
-                                        station={station}
-                                    />
-                                ))}
-                            {map.routes.map((route) => (
-                                <RouteBadge
-                                    key={route.id}
-                                    route={route}
-                                    map={map}
-                                    parallelShift={parallelShift}
-                                    isOverview={isOverview}
-                                    owner={owners.get(route.id)}
-                                    isClosed={isClosedForAll(
-                                        route,
-                                        owners,
-                                        game,
-                                        rules,
-                                    )}
-                                />
-                            ))}
-                            <TripPins trips={trips} map={map} scale={scale} />
+                            <BoardDrawing
+                                map={map}
+                                game={game}
+                                rules={rules}
+                                scale={scale}
+                                frame={frame}
+                                claimable={claimable}
+                                selectedRouteId={selectedRouteId}
+                                selectedStationId={selectedStationId}
+                                trips={trips}
+                            />
                         </svg>
                     </div>
                 )}
@@ -367,6 +299,172 @@ export function Board({
             </div>
         </div>
     );
+}
+
+/** Tells what a tap in the detail view is on: the nearest station, otherwise the routes, otherwise nothing. */
+export function reportTap(
+    point: Point,
+    scale: number,
+    map: GameMap,
+    { onTapStation, onTapRoutes, onTapEmpty }: TapHandlers,
+): void {
+    const distance = TAP_DISTANCE / scale;
+    const [nearest] = map.stations
+        .map((station) => ({
+            station,
+            distance: Math.hypot(station.x - point.x, station.y - point.y),
+        }))
+        .sort((a, b) => a.distance - b.distance);
+
+    if (nearest.distance <= distance) {
+        onTapStation(nearest.station.id);
+
+        return;
+    }
+
+    const routes = routesNear(point, distance, map, PARALLEL_SHIFT);
+
+    if (routes.length > 0) {
+        onTapRoutes(routes);
+    } else {
+        onTapEmpty();
+    }
+}
+
+/** All that lies on the ground of the board. The order decides what a picked route is lifted out of. */
+export function BoardDrawing({
+    map,
+    game,
+    rules,
+    scale,
+    frame,
+    claimable,
+    selectedRouteId,
+    selectedStationId,
+    trips,
+}: {
+    map: GameMap;
+    game: GameData;
+    rules: Rules;
+    scale: number;
+    frame: number;
+    claimable: Set<string>;
+    selectedRouteId: string | null;
+    selectedStationId: string | null;
+    trips: MarkedTrip[];
+}) {
+    const isOverview = scale < DETAIL_SCALE;
+    const owners = claimedRoutes(game);
+    const newRoutes = new Set(newRouteIds(game));
+    const selected =
+        selectedRouteId === null ? null : findRoute(map, selectedRouteId);
+    const isShaded = selected !== null && claimable.has(selected.id);
+
+    return (
+        <>
+            {map.routes
+                .filter(
+                    (route) => newRoutes.has(route.id) && route !== selected,
+                )
+                .map((route) => (
+                    <LastMoveMark
+                        key={route.id}
+                        route={route}
+                        map={map}
+                        parallelShift={PARALLEL_SHIFT}
+                    />
+                ))}
+            {isOverview &&
+                map.routes
+                    .filter(({ id }) => claimable.has(id))
+                    .map((route) => (
+                        <ClaimLine
+                            key={route.id}
+                            route={route}
+                            map={map}
+                            parallelShift={PARALLEL_SHIFT}
+                        />
+                    ))}
+            {routesToDraw(map)
+                .filter((route) => route !== selected)
+                .map(shapeOf)}
+            {trips
+                .filter(({ hasLine }) => hasLine)
+                .map(({ trip }) => (
+                    <TripLine key={trip.id} trip={trip} map={map} />
+                ))}
+            <Shade
+                isShaded={isShaded}
+                x={-frame}
+                y={-frame}
+                {...shownSize(frame)}
+            />
+            {selected !== null && shapeOf(selected)}
+            {map.stations.map((station) => (
+                <StationMark
+                    key={station.id}
+                    station={station}
+                    isSelected={station.id === selectedStationId}
+                    isShaded={
+                        isShaded &&
+                        ![selected.from, selected.to].includes(station.id)
+                    }
+                />
+            ))}
+            {!isOverview && (
+                <>
+                    <AreaLabels />
+                    {map.stations.map((station) => (
+                        <StationName key={station.id} station={station} />
+                    ))}
+                </>
+            )}
+            {/* The pointer finds the route under a sign. */}
+            <g data-signs="" className="pointer-events-none">
+                {map.routes.map((route) => (
+                    <RouteBadge
+                        key={route.id}
+                        route={route}
+                        map={map}
+                        parallelShift={PARALLEL_SHIFT}
+                        isOverview={isOverview}
+                        owner={owners.get(route.id)}
+                        isClosed={isClosedForAll(route, owners, game, rules)}
+                        isShaded={isShaded && route !== selected}
+                    />
+                ))}
+            </g>
+            <TripPins
+                trips={trips}
+                map={map}
+                scale={scale}
+                isOverview={isOverview}
+            />
+        </>
+    );
+
+    function shapeOf(route: Route) {
+        const taken = takenReason(route, game, rules);
+
+        return (
+            <RouteShape
+                key={route.id}
+                route={route}
+                map={map}
+                parallelShift={PARALLEL_SHIFT}
+                hoverText={[
+                    endsLabel(route, map),
+                    routeFacts(route, rules),
+                    ...(taken === null ? [] : [taken]),
+                ].join('\n')}
+                isOverview={isOverview}
+                owner={owners.get(route.id)}
+                isClosed={isClosedForAll(route, owners, game, rules)}
+                isClaimable={claimable.has(route.id)}
+                isSelected={route === selected}
+            />
+        );
+    }
 }
 
 /** How far the board is scrolled, and the size of the window on it without the scrollbars. */
