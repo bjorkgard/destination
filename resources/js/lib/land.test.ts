@@ -14,7 +14,8 @@ const map: GameMap = JSON.parse(
 /** Where cars start, as in board-shapes.tsx. Closer to a station a route may still be on the shore. */
 const STATION_GAP = 12;
 
-const PARALLEL_SHIFT = 7;
+/** PARALLEL_SHIFT of the board, written again because platform files import nothing from a game's module. */
+const PARALLEL_SHIFT = 10;
 
 function contains(shape: BoardShape, point: Point): boolean {
     if (shape.kind === 'ellipse') {
@@ -159,13 +160,14 @@ describe('land', () => {
         ).toEqual([]);
     });
 
-    // Its cars start 7u to the left of Saltholmen, which is on the shore, and the ferry to Klippan leaves on that side.
+    // Its cars start 10u to the left of Saltholmen, which is on the shore, and the ferry to Klippan leaves on that side.
+    // The limit is 7 because its farthest point off land went from 3.4 to 6.3 units when the parallel routes moved further apart.
     it('keeps the left route from Saltholmen to Kungssten on land or along the shore', () => {
         const samples = routeSamples(routeById('saltholmen-kungssten-a'));
 
         expect(
             samples.filter(
-                (point) => !isOnLand(point) && distanceToShore(point) > 4,
+                (point) => !isOnLand(point) && distanceToShore(point) > 7,
             ),
         ).toEqual([]);
     });

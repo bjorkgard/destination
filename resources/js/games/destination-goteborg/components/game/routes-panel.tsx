@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { ChevronRight, X } from 'lucide-react';
 import { useState } from 'react';
 import { PlayerMarker, TypeBadge } from '@/components/game/badges';
 import {
@@ -10,6 +10,8 @@ import {
     rowNameClass,
 } from '@/components/game/controls';
 import type { Moves } from '@/components/game/controls';
+import { FIELD } from '@/components/table/sheet-field';
+import { TactileButton } from '@/components/table/tactile-button';
 import {
     claimedRoutes,
     endsLabel,
@@ -21,6 +23,7 @@ import {
     listRoutes,
     paymentLabel,
     paymentsFor,
+    routeFacts,
     routePoints,
     routeStatus,
     typeName,
@@ -38,10 +41,6 @@ export function routeRowId(routeId: string): string {
     return `route-row-${routeId}`;
 }
 
-function routeFacts(route: Route, rules: Rules): string {
-    return `${typeName(route.type)} · ${tc(':count car|:count cars', route.length)} · ${tc(':count point|:count points', routePoints(route, rules))}`;
-}
-
 export function RoutesPanel({
     game,
     map,
@@ -51,7 +50,7 @@ export function RoutesPanel({
     routeId,
     moves,
     onOpen,
-    onBack,
+    onClose,
     onShowAll,
 }: {
     game: GameData;
@@ -63,7 +62,7 @@ export function RoutesPanel({
     routeId: string | null;
     moves: Moves;
     onOpen: (routeId: string) => void;
-    onBack: () => void;
+    onClose: () => void;
     onShowAll: () => void;
 }) {
     const [isShowingOpen, setIsShowingOpen] = useState(false);
@@ -78,7 +77,7 @@ export function RoutesPanel({
                 map={map}
                 rules={rules}
                 moves={moves}
-                onBack={onBack}
+                onClose={onClose}
             />
         );
     }
@@ -248,47 +247,76 @@ function RouteRow({
     );
 }
 
-function RouteDetail({
-    route,
-    game,
-    map,
-    rules,
-    moves,
-    onBack,
-}: {
+function RouteDetail(props: Omit<RouteSlipProps, 'chosen' | 'onChoose'>) {
+    const [chosen, setChosen] = useState<Payment | null>(null);
+
+    return <RouteSlip {...props} chosen={chosen} onChoose={setChosen} />;
+}
+
+type RouteSlipProps = {
     route: Route;
     game: GameData;
     map: GameMap;
     rules: Rules;
     moves: Moves;
-    onBack: () => void;
-}) {
+    /** The first payment counts until another is chosen, and again when that one is no longer possible. */
+    chosen: Payment | null;
+    onChoose: (payment: Payment) => void;
+    onClose: () => void;
+};
+
+/** The colours of what lies on the slip. It is the same slip in both appearances, so they do not follow the theme. */
+const SLIP_COLOURS =
+    'text-key [--color-ink:var(--color-key)] [--color-ink-soft:var(--color-game-muted)] [--color-line:var(--color-key)] [--color-sheet-soft:var(--color-game-tint)]';
+
+/** What a picked route costs and gives, and the button that claims it. */
+export function RouteSlip({
+    route,
+    game,
+    map,
+    rules,
+    moves,
+    chosen,
+    onChoose,
+    onClose,
+}: RouteSlipProps) {
     const payments = paymentsFor(game.legalActions, route.id, game.view.cards);
-    const [chosen, setChosen] = useState<Payment | null>(null);
     const selected =
         payments.find(
             (payment) => chosen !== null && isSamePayment(payment, chosen),
         ) ?? payments[0];
 
     return (
-        <div className="flex flex-col gap-3">
-            <GameButton
-                variant="ghost"
-                onClick={onBack}
-                className="-ms-2 -mt-2 -mb-2 self-start px-2 has-[>svg]:px-2"
-            >
-                <ArrowLeft className="size-5" aria-hidden />
-                {t('Back')}
-            </GameButton>
-            <div className="flex items-center gap-3">
-                <TypeBadge type={route.type} />
-                <div>
-                    <PanelHeading>{endsLabel(route, map)}</PanelHeading>
-                    <p className="text-sm text-game-muted">
-                        {routeFacts(route, rules)}
-                    </p>
+        <div
+            className={cn(
+                'flex flex-col gap-2 rounded-sheet bg-card-stock p-2 text-small shadow-above sm:px-4 sm:py-3',
+                SLIP_COLOURS,
+            )}
+        >
+            <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                    <PanelHeading className="text-label sm:text-body sm:font-semibold">
+                        {endsLabel(route, map)}
+                    </PanelHeading>
+                    <p>{routeFacts(route, rules)}</p>
                 </div>
+                <TactileButton
+                    variant="white"
+                    aria-label={t('Close')}
+                    isDisabled={moves.pending !== null}
+                    onClick={onClose}
+                    className={cn('size-11 min-h-11 shrink-0 p-0', focusRing)}
+                >
+                    <X className="size-5" aria-hidden />
+                </TactileButton>
             </div>
+            {route.parallel !== null && (
+                <p>
+                    {game.view.seats.length <= rules.closedParallelSeats
+                        ? t('Two parallel routes. Only one can be claimed.')
+                        : t('Two parallel routes. You may claim only one.')}
+                </p>
+            )}
             {payments.length === 0 ? (
                 <p>{unavailableReason(route, game, rules)}</p>
             ) : (
@@ -303,58 +331,52 @@ function RouteDetail({
                             })}
                         </p>
                     ) : (
-                        <fieldset className="min-w-0">
-                            <legend className="text-sm text-game-muted">
-                                {t('Pay with')}
-                            </legend>
+                        <select
+                            aria-label={t('Pay with')}
+                            value={paymentKey(selected)}
+                            aria-disabled={moves.pending !== null || undefined}
+                            onChange={({ target }) => {
+                                const next = payments.find(
+                                    (payment) =>
+                                        paymentKey(payment) === target.value,
+                                );
+
+                                if (
+                                    next !== undefined &&
+                                    moves.pending === null
+                                ) {
+                                    onChoose(next);
+                                }
+                            }}
+                            className={cn(FIELD, focusRing)}
+                        >
                             {payments.map((payment) => (
-                                <label
-                                    key={`${payment.type}-${payment.taxis}`}
-                                    className={cn(
-                                        rowClass,
-                                        'min-h-12 cursor-pointer',
-                                        payment === selected &&
-                                            'border-game-blue bg-game-tint',
-                                    )}
+                                <option
+                                    key={paymentKey(payment)}
+                                    value={paymentKey(payment)}
                                 >
-                                    <input
-                                        type="radio"
-                                        name="payment"
-                                        checked={payment === selected}
-                                        aria-disabled={
-                                            moves.pending !== null || undefined
-                                        }
-                                        onChange={() => {
-                                            if (moves.pending === null) {
-                                                setChosen(payment);
-                                            }
-                                        }}
-                                        className={cn(
-                                            'size-5 shrink-0 rounded-full accent-game-blue',
-                                            focusRing,
-                                        )}
-                                    />
                                     {paymentLabel(payment, route.length)}
-                                </label>
+                                </option>
                             ))}
-                        </fieldset>
+                        </select>
                     )}
-                    <StickyAction>
-                        <GameButton
+                    <StickyAction className="-mx-2 -mt-2 -mb-2 rounded-b-sheet bg-card-stock px-2 pb-2 sm:-mx-4 sm:-mb-3 sm:px-4 sm:pb-3">
+                        <TactileButton
                             data-action={selected.action}
                             isDisabled={moves.pending !== null}
                             isBusy={moves.pending === selected.action}
                             onClick={() => moves.send(selected.action)}
-                            className="w-full"
+                            className={cn('w-full', focusRing)}
                         >
-                            {tc(
-                                'Claim for :count point|Claim for :count points',
-                                routePoints(route, rules),
-                            )}
-                        </GameButton>
+                            {t('Claim the route')}
+                        </TactileButton>
                     </StickyAction>
                 </>
             )}
         </div>
     );
+}
+
+function paymentKey({ type, taxis }: Payment): string {
+    return `${type}-${taxis}`;
 }

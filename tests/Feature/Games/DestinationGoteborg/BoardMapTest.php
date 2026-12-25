@@ -7,6 +7,8 @@
 
 const BOARD_FILES = 'resources/js/games/destination-goteborg';
 const BOARD_SHAPES = 'resources/js/components/game/board-shapes.tsx';
+const BOARD_GEOMETRY = 'resources/js/lib/game.ts';
+const BOARD_VIEW = BOARD_FILES.'/lib/board-view.ts';
 
 /** @return array{stations: list<array{id: string, name: string, x: int, y: int}>, routes: list<array<string, mixed>>} */
 function boardMap(): array
@@ -51,13 +53,35 @@ function contrastOver(string $colour, float $ground): float
  *
  * @return list<string>
  */
-function writtenOnBoard(string $pattern): array
+function writtenOnBoard(string $pattern, string $file = BOARD_SHAPES): array
 {
-    if (preg_match($pattern, projectFile(BOARD_SHAPES), $match) !== 1) {
-        throw new RuntimeException(BOARD_SHAPES." no longer holds {$pattern}. Read the lettering here in its new form.");
+    if (preg_match($pattern, projectFile($file), $match) !== 1) {
+        throw new RuntimeException("{$file} no longer holds {$pattern}. Read it here in its new form.");
     }
 
     return array_slice($match, 1);
+}
+
+/**
+ * How many units further to one side the board moves some routes, by route ID. As routeLine adds them.
+ *
+ * @return array<string, int>
+ */
+function movedRoutes(): array
+{
+    [$entries] = writtenOnBoard('/export const ROUTE_SHIFTS: Record<string, number> = \{\n(.*?)\n\};/s', BOARD_GEOMETRY);
+    $lines = explode("\n", $entries);
+    $moved = [];
+
+    foreach ($lines as $line) {
+        if (preg_match("/^    '([a-z-]+)': (-?\d+),$/", $line, $entry) !== 1) {
+            throw new RuntimeException(BOARD_GEOMETRY." has a moved route that this test cannot read: {$line}");
+        }
+
+        $moved[$entry[1]] = (int) $entry[2];
+    }
+
+    return $moved;
 }
 
 /**
@@ -141,9 +165,12 @@ it('lets every route stand out from the lightest pixel along it', function (stri
     $colours = tokenBlocks(TOKEN_FILE)['@theme static'];
     ['stations' => $stations, 'routes' => $routes] = boardMap();
     $stations = array_column($stations, null, 'id');
+    [$parallelShift] = writtenOnBoard('/export const PARALLEL_SHIFT = (\d+);/', BOARD_VIEW);
+    $moved = movedRoutes();
     $failures = [];
 
     expect($routes)->toHaveCount(86);
+    expect(array_diff(array_keys($moved), array_column($routes, 'id')))->toBe([]);
 
     foreach ($routes as $route) {
         [$from, $to] = [$stations[$route['from']], $stations[$route['to']]];
@@ -155,24 +182,23 @@ it('lets every route stand out from the lightest pixel along it', function (stri
             default => 1,
         };
 
-        // Parallel routes stand this far to each side, in the detail view and in the overview.
-        foreach ($side === 0 ? [0] : [7, 10] as $shift) {
-            $x1 = $from['x'] - $dy * $side * $shift / $length;
-            $y1 = $from['y'] + $dx * $side * $shift / $length;
-            $ground = lightestIn(
-                $image,
-                min($x1, $x1 + $dx) - 16, min($y1, $y1 + $dy) - 16, max($x1, $x1 + $dx) + 16, max($y1, $y1 + $dy) + 16,
-                function (float $x, float $y) use ($x1, $y1, $dx, $dy, $length): bool {
-                    $along = max(0, min(1, (($x - $x1) * $dx + ($y - $y1) * $dy) / $length ** 2));
+        // The board draws every route in the same place in the detail view and in the overview.
+        $shift = $side * (int) $parallelShift + ($moved[$route['id']] ?? 0);
+        $x1 = $from['x'] - $dy * $shift / $length;
+        $y1 = $from['y'] + $dx * $shift / $length;
+        $ground = lightestIn(
+            $image,
+            min($x1, $x1 + $dx) - 16, min($y1, $y1 + $dy) - 16, max($x1, $x1 + $dx) + 16, max($y1, $y1 + $dy) + 16,
+            function (float $x, float $y) use ($x1, $y1, $dx, $dy, $length): bool {
+                $along = max(0, min(1, (($x - $x1) * $dx + ($y - $y1) * $dy) / $length ** 2));
 
-                    return hypot($x - $x1 - $along * $dx, $y - $y1 - $along * $dy) <= 16;
-                },
-            );
-            $measured = contrastOver($colours['--color-type-'.($route['type'] ?? 'any')], $ground);
+                return hypot($x - $x1 - $along * $dx, $y - $y1 - $along * $dy) <= 16;
+            },
+        );
+        $measured = contrastOver($colours['--color-type-'.($route['type'] ?? 'any')], $ground);
 
-            if ($measured < 3) {
-                $failures[] = sprintf('%s, %d to the side: %.2f, needs 3', $route['id'], $shift, $measured);
-            }
+        if ($measured < 3) {
+            $failures[] = sprintf('%s, %d to the side: %.2f, needs 3', $route['id'], $shift, $measured);
         }
     }
 

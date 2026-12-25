@@ -1,0 +1,759 @@
+import { readFileSync } from 'node:fs';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
+import { findRoute, findStation } from '@/lib/game';
+import type { Point } from '@/lib/game';
+import { setLocaleFrom } from '@/lib/i18n';
+import { TripPins } from '@/components/game/board-shapes';
+import type { GameData, GameMap, Route, Rules } from '@/types/game';
+import { BoardDrawing, reportTap } from './board';
+
+beforeAll(() =>
+    setLocaleFrom({ locale: 'en', translations: { locale: 'en', texts: {} } }),
+);
+
+/** The real board, because the lines are moved and ordered for its routes. */
+const map: GameMap = JSON.parse(
+    readFileSync(
+        new URL('../../../../../maps/goteborg.json', import.meta.url),
+        'utf8',
+    ),
+);
+
+const rules: Rules = {
+    routePoints: { 1: 1, 2: 2, 3: 4, 4: 7, 5: 10, 6: 15 },
+    closedParallelSeats: 3,
+    longestRouteBonus: 10,
+    lastRoundCars: 3,
+};
+
+/** Runs beside a second line, and has a sign and two stations of its own. */
+const PICKED = 'korsvagen-molndal-a';
+const BESIDE = 'korsvagen-molndal-b';
+
+/** A game for two, where the second player has these routes and took them after your last move. */
+function game(claimed: string[] = []): GameData {
+    const claims = claimed.map((routeId) => ({
+        routeId,
+        type: null,
+        taxis: 0,
+    }));
+    const seat = { carsLeft: 45, score: 0, cardCount: 4, tripCount: 2 };
+    const player = { botLevel: null, heldByBot: false, left: false };
+
+    return {
+        id: 'game',
+        channel: null,
+        isRoom: false,
+        version: 2,
+        status: 'playing',
+        deadline: null,
+        serverTime: '2026-12-14T12:00:00.000000Z',
+        missedTurns: 0,
+        isAccountSeat: false,
+        seats: [
+            { ...player, name: 'You' },
+            { ...player, name: 'Birgitta' },
+        ],
+        legalActions: [],
+        completedTripIds: [],
+        events: claims.map((claim, index) => ({
+            sequence: index + 1,
+            type: 'route_claimed',
+            data: { seat: 1, points: 1, ...claim },
+        })),
+        results: null,
+        flight: null,
+        flightToken: null,
+        view: {
+            seat: 0,
+            phase: 'choose_action',
+            activeSeat: 0,
+            turnOrder: [0, 1],
+            turnsLeft: null,
+            faceUp: [],
+            deckCount: 10,
+            discardCount: 0,
+            tripDeckCount: 10,
+            cards: [],
+            trips: [],
+            offeredTrips: [],
+            seats: [
+                { ...seat, claims: [] },
+                { ...seat, claims },
+            ],
+        },
+    };
+}
+
+function draw({
+    scale = 1,
+    claimed,
+    claimable = [],
+    picked = null,
+    boardRules = rules,
+}: {
+    scale?: number;
+    claimed?: string[];
+    claimable?: string[];
+    picked?: string | null;
+    boardRules?: Rules;
+} = {}): string {
+    return renderToStaticMarkup(
+        createElement(
+            'svg',
+            null,
+            createElement(BoardDrawing, {
+                map,
+                game: game(claimed),
+                rules: boardRules,
+                scale,
+                frame: 0,
+                claimable: new Set(claimable),
+                selectedRouteId: picked,
+                selectedStationId: null,
+                trips: [],
+            }),
+        ),
+    );
+}
+
+type Drawn = {
+    route: Route;
+    markup: string;
+    start: Point;
+    angle: number;
+    steps: { x: number; width: number; height: number }[];
+};
+
+function numberIn(tag: string, name: string): number {
+    return Number(tag.match(new RegExp(` ${name}="([^"]*)"`))![1]);
+}
+
+/** Every route in the order it is drawn, read from the markup. */
+function drawnRoutes(html: string): Drawn[] {
+    return [...html.matchAll(/<g data-route="([^"]*)".*?<\/g>/gs)].map(
+        ([markup, id]) => {
+            const [x, y, angle, gap] = markup
+                .match(
+                    /translate\((\S+) (\S+)\) rotate\((\S+)\) translate\((\S+) 0\)/,
+                )!
+                .slice(1)
+                .map(Number);
+            const radians = (angle * Math.PI) / 180;
+
+            return {
+                route: findRoute(map, id),
+                markup,
+                start: {
+                    x: x + gap * Math.cos(radians),
+                    y: y + gap * Math.sin(radians),
+                },
+                angle: radians,
+                steps: [
+                    ...markup.matchAll(/<rect[^>]* fill="var\(--color-type-/g),
+                ].map(([step]) => ({
+                    x: numberIn(step, 'x'),
+                    width: numberIn(step, 'width'),
+                    height: numberIn(step, 'height'),
+                })),
+            };
+        },
+    );
+}
+
+function drawnRoute(html: string, id: string): Drawn {
+    return drawnRoutes(html).find(({ route }) => route.id === id)!;
+}
+
+/** The place of a point seen from the first step: along the route and across it. */
+function alongAndAcross({ start, angle }: Drawn, { x, y }: Point): Point {
+    const [dx, dy] = [x - start.x, y - start.y];
+
+    return {
+        x: dx * Math.cos(angle) + dy * Math.sin(angle),
+        y: dy * Math.cos(angle) - dx * Math.sin(angle),
+    };
+}
+
+/** What shows of the bed outside the steps, in pixels, which is also units at scale 1. */
+const CASING = 2;
+
+/** The middle of the drawn line of a route. */
+function middleOfLine({ start, angle, steps }: Drawn): Point {
+    const half = (steps.at(-1)!.x + steps.at(-1)!.width) / 2;
+
+    return {
+        x: start.x + half * Math.cos(angle),
+        y: start.y + half * Math.sin(angle),
+    };
+}
+
+/** What the board tells its page after a tap on this place. */
+function tapAt(point: Point, scale: number) {
+    const told = {
+        onTapStation: vi.fn(),
+        onTapRoutes: vi.fn(),
+        onTapEmpty: vi.fn(),
+    };
+
+    reportTap(point, scale, map, told);
+
+    return told;
+}
+
+function covers(drawn: Drawn, point: Point, casing: number): boolean {
+    const { x, y } = alongAndAcross(drawn, point);
+    const last = drawn.steps.at(-1)!;
+
+    return (
+        x > -casing &&
+        x < last.x + last.width + casing &&
+        Math.abs(y) < last.height / 2 + casing
+    );
+}
+
+/** The share of each step that no later route covers, the least visible first. */
+function visibleSteps(
+    routes: Drawn[],
+    scale = 1,
+): { step: string; share: number }[] {
+    return routes
+        .flatMap((drawn, index) =>
+            drawn.steps.map(({ x, width, height }, step) => {
+                const points = Array.from({ length: 12 * 6 }, (_, cell) => {
+                    const along = x + ((cell % 12) + 0.5) * (width / 12);
+                    const across =
+                        (Math.floor(cell / 12) + 0.5) * (height / 6) -
+                        height / 2;
+
+                    return {
+                        x:
+                            drawn.start.x +
+                            along * Math.cos(drawn.angle) -
+                            across * Math.sin(drawn.angle),
+                        y:
+                            drawn.start.y +
+                            along * Math.sin(drawn.angle) +
+                            across * Math.cos(drawn.angle),
+                    };
+                });
+                const seen = points.filter(
+                    (point) =>
+                        !routes
+                            .slice(index + 1)
+                            .some((later) =>
+                                covers(later, point, CASING / scale),
+                            ),
+                );
+
+                return {
+                    step: `${drawn.route.id} ${step + 1}`,
+                    share: seen.length / points.length,
+                };
+            }),
+        )
+        .sort((a, b) => a.share - b.share);
+}
+
+describe('where the routes lie', () => {
+    /** How far a line is from the straight one between its stations. Positive is the side of a -b line. */
+    function across(id: string): number {
+        const route = findRoute(map, id);
+        const { x, y } = findStation(map, route.from);
+
+        return -alongAndAcross(drawnRoute(draw(), id), { x, y }).y;
+    }
+
+    it.each([
+        ['jarntorget-brunnsparken-a', -2],
+        ['jarntorget-brunnsparken-b', 18],
+        ['korsvagen-molndal-a', -6],
+        ['korsvagen-molndal-b', 14],
+        ['sankt-sigfrids-plan-molndal', -4],
+    ])('moves %s, so that it stands %d to the side', (id, side) => {
+        expect(across(id)).toBeCloseTo(side);
+    });
+
+    it('moves no other route', () => {
+        const isMoved = (id: string) =>
+            /^(jarntorget-brunnsparken|korsvagen-molndal|sankt-sigfrids-plan-molndal)/.test(
+                id,
+            );
+        const others = map.routes.filter(({ id }) => !isMoved(id));
+
+        expect(others).toHaveLength(81);
+        expect(
+            others
+                .filter(({ id, parallel }) => {
+                    const side =
+                        parallel === null ? 0 : id.endsWith('-a') ? -10 : 10;
+
+                    return Math.abs(across(id) - side) > 0.001;
+                })
+                .map(({ id }) => id),
+        ).toEqual([]);
+    });
+
+    it('has every line in the same place in both views', () => {
+        const places = (scale: number) =>
+            drawnRoutes(draw({ scale })).map(({ start, angle }) => ({
+                start,
+                angle,
+            }));
+
+        expect(places(0.5)).toHaveLength(86);
+        expect(places(0.5)).toEqual(places(1));
+    });
+
+    it.each([
+        'jarntorget-brunnsparken-a',
+        'jarntorget-brunnsparken-b',
+        'korsvagen-molndal-a',
+        'korsvagen-molndal-b',
+        'sankt-sigfrids-plan-molndal',
+    ])('finds %s with a tap on the middle of its drawn line', (id) => {
+        // At this scale a tap reaches one unit, which is nearer than any other line.
+        const { onTapRoutes, onTapEmpty } = tapAt(
+            middleOfLine(drawnRoute(draw(), id)),
+            22,
+        );
+
+        expect(onTapRoutes).toHaveBeenCalledExactlyOnceWith([
+            findRoute(map, id),
+        ]);
+        expect(onTapEmpty).not.toHaveBeenCalled();
+    });
+});
+
+describe('a tap on the board', () => {
+    it('on a station names only that, although its routes are near too', () => {
+        const told = tapAt(findStation(map, 'molndal'), 1);
+
+        expect(told.onTapStation).toHaveBeenCalledExactlyOnceWith('molndal');
+        expect(told.onTapRoutes).not.toHaveBeenCalled();
+        expect(told.onTapEmpty).not.toHaveBeenCalled();
+    });
+
+    it('on the empty map says so, and names no route', () => {
+        const told = tapAt({ x: 1190, y: 790 }, 1);
+
+        expect(told.onTapEmpty).toHaveBeenCalledOnce();
+        expect(told.onTapStation).not.toHaveBeenCalled();
+        expect(told.onTapRoutes).not.toHaveBeenCalled();
+    });
+});
+
+describe('the steps of the routes', () => {
+    it('shows at least a quarter of every step in the detail view, measured at scale 1', () => {
+        const steps = visibleSteps(drawnRoutes(draw()));
+
+        expect(steps).toHaveLength(
+            map.routes.reduce((sum, { length }) => sum + length, 0),
+        );
+        expect(steps.filter(({ share }) => share < 0.25)).toEqual([]);
+    });
+
+    // Shows that the measure above sees a hidden step.
+    it('would hide a step in the order of the data file', () => {
+        const routes = drawnRoutes(draw());
+        const [{ step, share }] = visibleSteps(
+            map.routes.map(({ id }) =>
+                routes.find(({ route }) => route.id === id)!,
+            ),
+        );
+
+        expect(step).toBe('saltholmen-kungssten-a 1');
+        expect(share).toBeLessThan(0.25);
+    });
+
+    it.each([
+        ['the detail view', 1, 10],
+        ['the overview', 0.5, 12],
+    ])(
+        'lays as many steps as the route is long on one bed in %s',
+        (_, scale, height) => {
+            const routes = drawnRoutes(draw({ scale }));
+
+            expect(routes).toHaveLength(86);
+
+            for (const { route, markup, steps } of routes) {
+                expect(markup.match(/stroke-game-navy/g)).toHaveLength(1);
+                expect(steps).toHaveLength(route.length);
+                expect(steps.every((step) => step.height === height)).toBe(
+                    true,
+                );
+                expect(markup.indexOf('stroke-game-navy')).toBeLessThan(
+                    markup.indexOf('--color-type-'),
+                );
+            }
+        },
+    );
+
+    it.each([
+        ['the detail view', 1],
+        ['the overview', 0.27],
+    ])('shows 2 px of the bed round the steps in %s', (_, scale) => {
+        const routes = drawnRoutes(draw({ scale }));
+
+        expect(routes).toHaveLength(86);
+
+        for (const { markup, steps } of routes) {
+            const [bed] = markup.match(/<rect[^>]*stroke-game-navy[^>]*>/)!;
+
+            // The line lies half inside the edge of the bed, which is also the edge of the steps.
+            expect(numberIn(bed, 'height')).toBe(steps[0].height);
+            expect(numberIn(bed, 'stroke-width')).toBe(2 * CASING);
+            expect(bed).toContain('vector-effect="non-scaling-stroke"');
+        }
+    });
+
+    it('lays a claimed route on a bed, and leaves a closed one without', () => {
+        const html = draw({ claimed: [PICKED] });
+        const claimed = drawnRoute(html, PICKED);
+        const closed = drawnRoute(html, BESIDE);
+
+        expect(claimed.steps).toEqual([]);
+        expect(claimed.markup).toContain('stroke-game-navy');
+        expect(claimed.markup).toContain('fill="var(--color-player-1)"');
+        expect(closed.steps).toEqual([]);
+        expect(closed.markup).not.toContain('stroke-game-navy');
+        expect(closed.markup).toContain('stroke-dasharray="6 6"');
+    });
+});
+
+/** The part of the drawing that holds the numbers and symbols of the routes. */
+function signsIn(html: string): string {
+    return html.match(/<g data-signs="".*?<\/g>/)![0];
+}
+
+describe('the signs of the routes', () => {
+    it('gives every free route its sign in the detail view and none in the overview', () => {
+        const signs = (scale: number) =>
+            signsIn(draw({ scale })).match(/<svg viewBox="0 0 22 22"/g) ?? [];
+
+        expect(signs(1)).toHaveLength(86);
+        expect(signs(0.5)).toHaveLength(0);
+    });
+
+    it('stands on the drawn line of its route', () => {
+        const html = draw();
+        const signs = [
+            ...signsIn(html).matchAll(/<svg viewBox="0 0 22 22"[^>]*>/g),
+        ];
+        const away = map.routes.map(({ id }, index) => {
+            const [sign] = signs[index];
+
+            return alongAndAcross(drawnRoute(html, id), {
+                x: numberIn(sign, 'x') + 11,
+                y: numberIn(sign, 'y') + 11,
+            }).y;
+        });
+
+        expect(away).toHaveLength(86);
+        expect(away.filter((y) => Math.abs(y) > 0.001)).toEqual([]);
+    });
+
+    it('lets the pointer through to the route under a sign', () => {
+        expect(signsIn(draw())).toMatch(/^<g[^>]*pointer-events-none/);
+    });
+});
+
+describe('the marks of a route', () => {
+    it('gives a picked route a whole white line, and one that was just claimed a dashed one', () => {
+        const html = draw({ claimed: ['jarntorget-brunnsparken-a'] });
+        const [newMarkup] = html.match(
+            /<g data-last-move="jarntorget-brunnsparken-a".*?<\/g>/,
+        )!;
+        const pickedMarkup = drawnRoute(
+            draw({ picked: PICKED }),
+            PICKED,
+        ).markup;
+        const lines = (markup: string) =>
+            markup.match(/<rect[^>]*stroke-white[^>]*>/g)!;
+
+        expect(lines(newMarkup)).toHaveLength(1);
+        expect(lines(newMarkup)[0]).toContain('stroke-dasharray');
+        expect(lines(pickedMarkup)).toHaveLength(1);
+        expect(lines(pickedMarkup)[0]).not.toContain('stroke-dasharray');
+
+        for (const markup of [newMarkup, pickedMarkup]) {
+            expect(markup.indexOf('stroke-white')).toBeLessThan(
+                markup.indexOf('stroke-key'),
+            );
+        }
+
+        expect(pickedMarkup.indexOf('stroke-key')).toBeLessThan(
+            pickedMarkup.indexOf('stroke-game-navy'),
+        );
+        expect(html.indexOf(newMarkup)).toBeLessThan(
+            html.indexOf('data-route'),
+        );
+        expect(
+            draw({
+                claimed: ['jarntorget-brunnsparken-a'],
+                picked: 'jarntorget-brunnsparken-a',
+            }),
+        ).not.toContain('data-last-move');
+    });
+
+    it('marks no other route', () => {
+        expect(draw()).not.toContain('stroke-key');
+    });
+
+    it('never draws the last-move mark over the steps of a parallel route', () => {
+        const pairs = map.routes.filter(({ parallel }) => parallel !== null);
+        // Both lines of a pair stay open.
+        const open = { ...rules, closedParallelSeats: 1 };
+
+        expect(pairs.length).toBeGreaterThan(0);
+
+        for (const { id } of pairs) {
+            const free = id.replace(/.$/, (end) => (end === 'a' ? 'b' : 'a'));
+            const html = draw({ scale: 0.27, claimed: [id], boardRules: open });
+            const { route, markup, steps } = drawnRoute(html, free);
+            const firstStep =
+                html.indexOf(markup) + markup.indexOf('--color-type-');
+
+            expect(steps).toHaveLength(route.length);
+            expect(html).toContain('stroke-key');
+            expect(html.lastIndexOf('stroke-key')).toBeLessThan(firstStep);
+        }
+    });
+});
+
+describe('the routes you can claim', () => {
+    const claimable = [PICKED, BESIDE];
+    /** The smallest board, on a phone. */
+    const PHONE = 0.27;
+
+    /** The white lines round whole routes: the route, where its bed starts, and the line. */
+    function claimLines(
+        html: string,
+    ): [id: string, place: string, line: string][] {
+        return [
+            ...html.matchAll(
+                /<g data-claim-line="([^"]*)" (transform="[^"]*")>(<rect[^>]*>)<\/rect><\/g>/g,
+            ),
+        ].map(([, id, place, line]) => [id, place, line]);
+    }
+
+    const whiteSteps = (html: string, id: string) =>
+        drawnRoute(html, id).markup.match(
+            /<rect[^>]* fill="var\(--color-type-[^>]* stroke="white"/g,
+        ) ?? [];
+
+    it('have a white line round each step in the detail view', () => {
+        const html = draw({ claimable });
+
+        expect(whiteSteps(html, PICKED)).toHaveLength(6);
+        expect(whiteSteps(html, 'sankt-sigfrids-plan-molndal')).toEqual([]);
+        expect(claimLines(html)).toEqual([]);
+    });
+
+    it('have one white line round the bed in the overview, and none round the steps', () => {
+        const html = draw({ scale: PHONE, claimable });
+        const lines = claimLines(html);
+
+        expect(lines.map(([id]) => id).toSorted()).toEqual(claimable);
+
+        for (const [id, place, line] of lines) {
+            const { markup } = drawnRoute(html, id);
+            const [bed] = markup.match(/<rect[^>]*stroke-game-navy[^>]*>/)!;
+
+            expect(whiteSteps(html, id)).toEqual([]);
+            expect(markup).toContain(place);
+            expect(line).toContain('stroke-white');
+            expect(line).toContain('vector-effect="non-scaling-stroke"');
+            // Half of each stroke lies outside the bed, so this is what shows outside the dark edge.
+            expect(
+                (numberIn(line, 'stroke-width') -
+                    numberIn(bed, 'stroke-width')) /
+                    2,
+            ).toBe(1.5);
+
+            for (const side of ['y', 'width', 'height']) {
+                expect(numberIn(line, side)).toBe(numberIn(bed, side));
+            }
+        }
+    });
+
+    it('do not cover the steps of each other in the overview', () => {
+        const html = draw({ scale: PHONE, claimable });
+        const pair = drawnRoutes(html).filter(({ route }) =>
+            claimable.includes(route.id),
+        );
+
+        const marked = draw({
+            scale: PHONE,
+            claimable,
+            claimed: ['jarntorget-brunnsparken-a'],
+        });
+
+        expect(marked.lastIndexOf('data-last-move')).toBeLessThan(
+            marked.indexOf('data-claim-line'),
+        );
+        // Under every route, so only a bed can cover a step.
+        expect(html.lastIndexOf('data-claim-line')).toBeLessThan(
+            html.indexOf('data-route'),
+        );
+        expect(
+            visibleSteps(pair, PHONE).filter(({ share }) => share < 1),
+        ).toEqual([]);
+    });
+
+    it('have another mark in the overview than a picked route and one that was just claimed', () => {
+        const [[, , line]] = claimLines(
+            draw({ scale: PHONE, claimable: [PICKED] }),
+        );
+        const { markup } = drawnRoute(
+            draw({ scale: PHONE, claimable: [PICKED], picked: PICKED }),
+            PICKED,
+        );
+        const [pickedLine] = markup.match(/<rect[^>]*stroke-white[^>]*>/)!;
+
+        // The picked mark lies outside this line and hides it. The last-move mark is dashed.
+        expect(numberIn(line, 'stroke-width')).toBeLessThan(
+            numberIn(
+                markup.match(/<rect[^>]*stroke-key[^>]*>/)![0],
+                'stroke-width',
+            ),
+        );
+        expect(numberIn(pickedLine, 'stroke-width')).toBeGreaterThan(
+            numberIn(line, 'stroke-width'),
+        );
+        expect(line).not.toContain('stroke-dasharray');
+    });
+});
+
+describe('the shade over the board', () => {
+    /** The one shade that is as large as the map. */
+    function boardShade(html: string): { tag: string; at: number } {
+        const { 0: tag, index } = html.match(
+            /<rect[^>]*width="1200"[^>]*fill-shade-down[^>]*>/,
+        )!;
+
+        return { tag, at: index! };
+    }
+
+    const isSeen = (tag: string) => !tag.includes('opacity-0');
+
+    /** The routes and stations whose own shade is seen. */
+    function clearStations(html: string): string[] {
+        return [...html.matchAll(/<g data-station-mark="([^"]*)".*?<\/g>/g)]
+            .filter(([markup]) => !isSeen(markup))
+            .map(([, id]) => id);
+    }
+
+    it.each([
+        ['no route is picked', null, [PICKED]],
+        ['the picked route cannot be claimed', PICKED, [BESIDE]],
+    ])('is not seen while %s', (_, picked, claimable) => {
+        const html = draw({ picked, claimable });
+
+        expect(isSeen(boardShade(html).tag)).toBe(false);
+        expect(clearStations(html)).toHaveLength(34);
+        expect(
+            signsIn(html)
+                .match(/<rect[^>]*fill-shade-down[^>]*>/g)!
+                .some(isSeen),
+        ).toBe(false);
+    });
+
+    it('lies over the other routes and under the picked one, when that can be claimed', () => {
+        const html = draw({ picked: PICKED, claimable: [PICKED, BESIDE] });
+        const shade = boardShade(html);
+        const routes = drawnRoutes(html);
+
+        expect(isSeen(shade.tag)).toBe(true);
+        // A tap or the pointer goes on to what lies under it.
+        expect(shade.tag).toContain('pointer-events-none');
+        expect(routes.at(-1)!.route.id).toBe(PICKED);
+        expect(html.indexOf(routes.at(-2)!.markup)).toBeLessThan(shade.at);
+        expect(html.indexOf(routes.at(-1)!.markup)).toBeGreaterThan(shade.at);
+    });
+
+    it('leaves the two stations and the sign of the picked route clear', () => {
+        const html = draw({ picked: PICKED, claimable: [PICKED] });
+        const signs = signsIn(html).match(/<rect[^>]*fill-shade-down[^>]*>/g)!;
+
+        expect(html.indexOf('data-station-mark')).toBeGreaterThan(
+            boardShade(html).at,
+        );
+        expect(clearStations(html)).toEqual(['korsvagen', 'molndal']);
+        expect(signs).toHaveLength(86);
+        expect(signs.filter((tag) => !isSeen(tag))).toHaveLength(1);
+    });
+
+    it('leaves the names clear', () => {
+        const html = draw({ picked: PICKED, claimable: [PICKED] });
+
+        expect(html.indexOf('HISINGEN')).toBeGreaterThan(boardShade(html).at);
+        expect(html.indexOf('data-station="korsvagen"')).toBeGreaterThan(
+            html.lastIndexOf('data-station-mark'),
+        );
+    });
+});
+
+describe('the hover text of a route', () => {
+    const textOf = (html: string, id: string) =>
+        drawnRoute(html, id).markup.match(/<title>(.*?)<\/title>/s)![1];
+
+    it('has the name, type, cars and points of a free route', () => {
+        expect(textOf(draw(), PICKED)).toBe(
+            'Korsvägen – Mölndal\nLine 4 · 6 cars · 15 points',
+        );
+    });
+
+    it('says who claimed a route, and why the one beside it is closed', () => {
+        const html = draw({ claimed: [PICKED] });
+
+        expect(textOf(html, PICKED)).toMatch(/\nClaimed by Birgitta\.$/);
+        expect(textOf(html, BESIDE)).toMatch(
+            /\nClosed because Birgitta has the parallel route\.$/,
+        );
+    });
+});
+
+describe('the pins of the trips', () => {
+    /** Where the pins of these trips stand, in pixels from the centre of the station they share. */
+    function pins(from: string, count: number, isOverview: boolean): Point[] {
+        const trips = Array.from({ length: count }, (_, index) => ({
+            // The other end is no station, so only one end has pins.
+            trip: { id: `t${index}`, from, to: 'nowhere', points: 5 },
+            letter: 'A',
+            hasLine: false,
+        }));
+        const { x, y } = findStation(map, from);
+
+        return [
+            ...renderToStaticMarkup(
+                createElement(TripPins, { trips, map, scale: 1, isOverview }),
+            ).matchAll(/translate\((\S+) (\S+)\)/g),
+        ].map(([, left, top]) => ({ x: Number(left) - x, y: Number(top) - y }));
+    }
+
+    it.each([
+        ['above', 'brunnsparken', 0, -20],
+        ['below', 'klippan', 0, 20],
+        ['to the right', 'jarntorget', 20, 0],
+        ['to the left', 'stenpiren', -20, 0],
+        ['down to the right', 'korsvagen', 15, 15],
+    ])(
+        'stand %s %s in the detail view, and above it in the overview',
+        (_, station, x, y) => {
+            expect(pins(station, 1, false)).toEqual([{ x, y }]);
+            expect(pins(station, 1, true)).toEqual([{ x: 0, y: -20 }]);
+        },
+    );
+
+    it('go outwards from the station when there are several', () => {
+        expect(pins('brunnsparken', 2, false).map(({ x }) => x)).toEqual([
+            -12, 12,
+        ]);
+        expect(pins('stenpiren', 2, false).map(({ x }) => x)).toEqual([
+            -20, -44,
+        ]);
+    });
+});

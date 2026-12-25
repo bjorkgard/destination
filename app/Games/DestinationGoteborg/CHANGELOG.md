@@ -2,6 +2,24 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.9.0] - 2026-12-25
+
+### Added
+
+- When you pick a route you can claim, the rest of the board goes darker and your route stays bright.
+- The slip of a route tells the rule for parallel routes: with two or three players only one of them can be claimed, with more players you may claim only one.
+- With a mouse, rest on a route to read its name, type, cars and points, and who claimed it or why it is closed.
+- A tap on the empty map lets go of the picked route when you are zoomed in.
+
+### Changed
+
+- Every free route is a chain of steps on a dark bed, so that it stands out from the map and its steps can be counted. Where routes meet, the shorter one lies on top.
+- Parallel routes stand equally far apart at every zoom, and five routes have moved a little to keep clear of a station or another route.
+- When the board is zoomed out, a route you can claim has one white line round the whole route. Zoomed in, it still has one round each step.
+- A picked route has a dark and white edge instead of a light blue bar. A route claimed since your last move has the same edge, dashed.
+- What a route costs and gives is on one slip, with the button "Claim the route". If you can pay in several ways, you choose in a field.
+- Some line signs and trip pins have moved, so that they do not cover the names of stations.
+
 ## [1.8.0] - 2026-12-25
 
 ### Added

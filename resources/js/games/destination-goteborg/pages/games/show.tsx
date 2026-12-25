@@ -665,12 +665,14 @@ export function GameTable({
         setFocusIds([PANEL_HEADING_ID]);
     }
 
+    /** Lets go of the picked route, but not while a move is being sent. */
     function closeRoute() {
+        if (routeId === null || pending !== null) {
+            return;
+        }
+
         setRouteId(null);
-        setFocusIds([
-            ...(routeId === null ? [] : [routeRowId(routeId)]),
-            PANEL_HEADING_ID,
-        ]);
+        setFocusIds([routeRowId(routeId), PANEL_HEADING_ID]);
     }
 
     function handleEscape(event: KeyboardEvent) {
@@ -828,6 +830,7 @@ export function GameTable({
                                       null,
                                   )
                         }
+                        onTapEmpty={closeRoute}
                     />
                     {isDesktop && (
                         <section className="bg-white p-4">
@@ -932,7 +935,7 @@ export function GameTable({
                             showOnBoard(findRoute(map, id));
                             setFocusIds([PANEL_HEADING_ID]);
                         }}
-                        onBack={closeRoute}
+                        onClose={closeRoute}
                         onShowAll={() => openRoutes(null, null)}
                     />
                 );

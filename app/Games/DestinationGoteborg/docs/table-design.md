@@ -170,18 +170,20 @@ In the last case a press on the map opens the detail view there, and so does pic
 
 ## 6. What the board shows
 
-| Information                                                    | Overview                                 | Detail                  | Picked              |
-| -------------------------------------------------------------- | ---------------------------------------- | ----------------------- | ------------------- |
-| Colour of the route                                            | Yes                                      | Yes                     | Yes                 |
-| Line number or vehicle sign                                    | No; the detail view and the list have it | On every free route     | On the slip         |
-| Length, as steps                                               | Yes                                      | Yes                     | Also as a number    |
-| Owner                                                          | Colour, and marker where it fits         | Colour, pattern, marker | Name                |
-| Routes you can claim now: white line round each step, as today | Yes                                      | Yes                     |                     |
-| Closed for everyone: thin dashed line, as today                | Yes                                      | Yes                     | Why, on the slip    |
-| Claimed by others since your last move: "last move" mark       | Yes                                      | Yes                     |                     |
-| End stations of your trips                                     | Pins                                     | Pins and names          | Names on the ticket |
-| Station names                                                  | No                                       | All 34                  | Yes                 |
-| Points, parallel route and its rule, what to pay with          | No                                       | No                      | On the slip         |
+| Information                                              | Overview                                 | Detail                  | Picked              |
+| -------------------------------------------------------- | ---------------------------------------- | ----------------------- | ------------------- |
+| Colour of the route                                      | Yes                                      | Yes                     | Yes                 |
+| Line number or vehicle sign                              | No; the detail view and the list have it | On every free route     | On the slip         |
+| Length, as steps                                         | Yes                                      | Yes                     | Also as a number    |
+| Owner                                                    | Colour, and marker where it fits         | Colour, pattern, marker | Name                |
+| Routes you can claim now: white line                     | One round the whole route                | Round each step         |                     |
+| Closed for everyone: thin dashed line, as today          | Yes                                      | Yes                     | Why, on the slip    |
+| Claimed by others since your last move: "last move" mark | Yes                                      | Yes                     |                     |
+| End stations of your trips                               | Pins                                     | Pins and names          | Names on the ticket |
+| Station names                                            | No                                       | All 34                  | Yes                 |
+| Points, parallel route and its rule, what to pay with    | No                                       | No                      | On the slip         |
+
+With a mouse, a small text on each route has its name, type, cars and points, and who claimed it or why it is closed.
 
 **Trip letters.** A trip you hold has one letter, on its ticket and its pins. It is set when you keep the trip and stays as long as you hold it.
 
@@ -196,7 +198,7 @@ Units, unless it says px.
 | Part                                   | Detail                                    | Overview                                                                   |
 | -------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------- |
 | Step of a free route                   | 10 wide                                   | 12 wide                                                                    |
-| Casing                                 | 2 px on each side                         | The same                                                                   |
+| Casing: one bed for the whole route    | 2 px on each side                         | The same                                                                   |
 | Between parallel routes                | 20, so 10 to each side                    | The same                                                                   |
 | Between steps; free space at a station | 4; 12, as today                           | The same                                                                   |
 | Pieces                                 | 10 wide, never under 10 px                | 12 wide                                                                    |
@@ -207,10 +209,12 @@ Units, unless it says px.
 | Trip pin                               | 24 px, centre 20 px from the station      | The same, always above                                                     |
 
 - **The shortest step** is 19.4 (Saltholmen – Kungssten): 14.6 px at 0.75. Pieces must work there.
-- **Järntorget – Brunnsparken:** move both lines 8 away from Stenpiren, or line `a` runs into it.
-- **The closest stations** are 63 apart. At 0.75 no name meets a name, station or sign. Names keep today's `NAME_PLACES`.
+- **Lines that are moved:** both Järntorget – Brunnsparken 8 away from Stenpiren, or line `a` runs into it. Both Korsvägen – Mölndal 4 west and Sankt Sigfrids plan – Mölndal 4 east, or the last step of Korsvägen – Mölndal `a` is 92% hidden. The stations do not move. `ROUTE_SHIFTS` in `lib/game.ts` has them.
+- **One bed for each route,** not one for each step: at small scales the bed of a step would cover the step before it. A claimed route has a bar 16 wide on its bed until T30 lays the pieces. A route that is closed for everyone has no bed.
+- **The white line of a route you can claim** is 1.5 px wide. In the detail view it goes round each step. In the overview it would fill the gaps between the steps, so there it goes once round the bed, outside the dark casing. It lies under all routes: two parallel ones share the space between them, and no line covers a step. The picked route's line is wider and further out, and the "last move" line is dashed and also lies under all routes.
+- **The closest stations** are 63 apart. At 0.75 no letter of a name meets a name, station or sign; one sign covers 0.4 of the outline of Vasaplatsen. Names keep today's `NAME_PLACES`.
 - **What gives way** if something new collides: first the name moves, then the sign, along its route. The owner's marker never does in the detail view.
-- 39 pairs of routes overlap where they meet at a station, worst Mariaplan – Järntorget `a` on Klippan – Järntorget. T29 decides which lies on top.
+- **The order of drawing:** the longest route first, so that the shorter one lies on top, since it loses more when a step is hidden. 39 pairs of routes overlap where they meet at a station. At scale 1 at least 26% of every step shows, and at 0.75 at least 20%. The least is the first step of Drottningtorget – Gamlestads Torg.
 
 **Signs and markers** stand at the middle of the route, or at a third on `a` and two thirds on `b`. Exceptions, as a share of the route:
 
@@ -230,7 +234,7 @@ Units, unless it says px.
 | Left           | Lundbystrand, Stenpiren, Vasaplatsen, Linnéplatsen                     |
 | 15 px each way | Chalmers up left, Korsvägen down right, Olskrokstorget up right        |
 
-**Taps** search within 22 px, stations first, as today. One route is picked. A station, or several routes, open "Routes" with only those.
+**Taps** search within 22 px, stations first, as today. One route is picked. A station, or several routes, open "Routes" with only those. With nothing near, the tap lets go of the picked route. In the overview a tap only opens the detail view there.
 
 ## 8. The lamp in this game
 
@@ -273,7 +277,7 @@ Two parallel routes. You may claim only one.  small, if parallel
 
 - The name is `label` on phones, elsewhere the size of `body` at weight 600.
 - One way to pay is plain text. Several are a select field, 48 px high, in the same place, in the order of `paymentsFor` with the first chosen. In the 296 px column the field and the button have a row each. A change moves the light to the other cards. At the other sizes to be measured in T33.
-- The cross is a white 44 px button. The cross, Escape and a tap on the empty table let go.
+- The cross is a white 44 px button. The cross, Escape and a tap on the empty table let go, but not while a move is sent. Until T33 only the empty map in the detail view counts as the table.
 - After a refused move the reason comes first on the slip, with a warning icon.
 
 | Slip                     | English / Swedish                                                                                                                                               | Button                                                                                                                        |
@@ -391,15 +395,15 @@ Tab moves between the groups in this order. In every group except the board, arr
 
 ## 12. What each task takes from here
 
-| Task                | Takes                                                                            |
-| ------------------- | -------------------------------------------------------------------------------- |
-| T28 Board map       | 3 (edge), 6, 7. Stations keep their coordinates. Names and pins need calm ground |
-| T29 Readable routes | 6, 7, 8, and the slip in 9                                                       |
-| T30 Pieces          | 7. It decides if patterns can be told apart on a 14.6 px step                    |
-| T31 Card art        | Cards 120, 96, 64 and 44 px wide. A 48 px strip must say which card it is        |
-| T32 Cards           | Hand, piles and tickets in 3 to 5, choosing trips in 10                          |
-| T33 Game screen     | Everything else, and all of section 2                                            |
-| T34 Effects         | 8 and 10                                                                         |
+| Task                | Takes                                                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| T28 Board map       | 3 (edge), 6, 7. Stations keep their coordinates. Names and pins need calm ground                                      |
+| T29 Readable routes | 6 without the trip letters, 7 without pieces and marker sizes, the shade on the board in 8, and the route's slip in 9 |
+| T30 Pieces          | Pieces and marker sizes in 7. It decides if patterns can be told apart on a 14.6 px step                              |
+| T31 Card art        | Cards 120, 96, 64 and 44 px wide. A 48 px strip must say which card it is                                             |
+| T32 Cards           | Hand, piles and tickets in 3 to 5, the trip letters in 6, choosing trips in 10                                        |
+| T33 Game screen     | Everything else, and all of section 2. From 8 the lamp's light, and the shade beside the board                        |
+| T34 Effects         | 8 and 10                                                                                                              |
 
 **Known limits**
 
@@ -407,10 +411,10 @@ Tab moves between the groups in this order. In every group except the board, arr
 | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------- |
 | At 768 x 1024 and 640 x 360 the open cards look as strong as the hand when nothing is picked       | Not accepted until it passes the squint test                                                   | T32, T33  |
 | In a phone overview with 30 claimed routes, 9 show only the owner's colour                         | Allowed by section 4 of the design language. The detail view has the marker, the list the name | Settled   |
-| Free steps are 7.5 px wide at 0.75                                                                 | Claimed ones are drawn at 10 px                                                                | T29, T30  |
+| Free steps are 7.5 px wide at 0.75                                                                 | The bed sets them off from the map. Pieces are never under 10 px                               | T30       |
 | At 1280 x 720, Köpstadsö, Opaltorget, Frölunda Torg, Asperö and Mölndal are outside the first view | The board scrolls, and "Show whole map" shows them                                             | Settled   |
 | Windows 560 to 661 px high, and choosing trips from 1024 px wide, are not laid out                 | Sections 3 and 10                                                                              | T32, T33  |
-| Several pins on one station, and pins close to each other in the phone's overview                  | Side by side, centred on the pin's place, as today                                             | T33       |
+| Several pins on one station, and pins close to each other in the phone's overview                  | Side by side. Above or below a station they are centred, beside it they go outwards            | T33       |
 | At 0.75 the pin at Stenpiren covers 6 px of a claimed route's marker                               | The pin lies on top                                                                            | T33       |
 | Several scores on one space                                                                        | Markers fan out along the track so that each shape shows. Distance to be measured              | T33       |
 | Evening                                                                                            | Board, cards and slip keep their colours. Table, felt and sheets change                        | T33       |

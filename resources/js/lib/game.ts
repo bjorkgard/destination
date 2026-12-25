@@ -32,6 +32,18 @@ const STRAY_PRESS_TIME = 400;
 /** Free space around what is shown on the board, in pixels. Enough for a trip pin above its station. */
 const FIT_MARGIN = 36;
 
+/**
+ * How much further to one side some routes of Göteborg stand, in board units, so that they keep clear of a station or
+ * another route. Positive is the side of a -b line. The stations do not move.
+ */
+export const ROUTE_SHIFTS: Record<string, number> = {
+    'jarntorget-brunnsparken-a': 8,
+    'jarntorget-brunnsparken-b': 8,
+    'korsvagen-molndal-a': 4,
+    'korsvagen-molndal-b': 4,
+    'sankt-sigfrids-plan-molndal': -4,
+};
+
 export type Payment = Pick<Claim, 'type' | 'taxis'> & {
     /** The position in the list of legal actions. */
     action: number;
@@ -80,6 +92,11 @@ export function typeNameInSentence(type: VehicleType | null): string {
 
 export function routePoints(route: Route, rules: Rules): number {
     return rules.routePoints[route.length];
+}
+
+/** The type, the cars and the points of a route on one line. */
+export function routeFacts(route: Route, rules: Rules): string {
+    return `${typeName(route.type)} · ${tc(':count car|:count cars', route.length)} · ${tc(':count point|:count points', routePoints(route, rules))}`;
 }
 
 /** Whether the person can only watch in a room game. The phase is then about someone else. */
@@ -526,19 +543,14 @@ export function routeStatus(
     return isClosedForAll(route, owners, game, rules) ? 'closed' : 'open';
 }
 
-/** Why the person cannot claim a route that has no payment among the legal actions. */
-export function unavailableReason(
+/** Who has the route, or why nobody or not the person can take it any more. Null while it is open. */
+export function takenReason(
     route: Route,
     game: GameData,
     rules: Rules,
-): string {
+): string | null {
     const { view, seats } = game;
     const owners = claimedRoutes(game);
-    const { carsLeft } = view.seats[view.seat];
-
-    if (view.phase === 'finished') {
-        return t('The game is over.');
-    }
 
     switch (routeStatus(route, owners, game, rules)) {
         case 'claimed':
@@ -553,6 +565,28 @@ export function unavailableReason(
             return t('Closed because :name has the parallel route.', {
                 name: seats[owners.get(route.parallel!)!].name,
             });
+        case 'open':
+            return null;
+    }
+}
+
+/** Why the person cannot claim a route that has no payment among the legal actions. */
+export function unavailableReason(
+    route: Route,
+    game: GameData,
+    rules: Rules,
+): string {
+    const { view } = game;
+    const { carsLeft } = view.seats[view.seat];
+
+    if (view.phase === 'finished') {
+        return t('The game is over.');
+    }
+
+    const taken = takenReason(route, game, rules);
+
+    if (taken !== null) {
+        return taken;
     }
 
     if (isWaiting(game)) {
@@ -642,7 +676,9 @@ export function routeLine(
     const from = findStation(map, route.from);
     const to = findStation(map, route.to);
     const length = Math.hypot(to.x - from.x, to.y - from.y);
-    const shift = (parallelSide(route) * parallelShift) / length;
+    const shift =
+        (parallelSide(route) * parallelShift + (ROUTE_SHIFTS[route.id] ?? 0)) /
+        length;
 
     return {
         x: from.x - (to.y - from.y) * shift,
@@ -650,6 +686,13 @@ export function routeLine(
         angle: (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI,
         length,
     };
+}
+
+/** The order to draw in: the longest first, so that a shorter one lies on top. A short route loses more when one of its steps is hidden. */
+export function routesToDraw(map: GameMap): Route[] {
+    const lengthOf = (route: Route) => routeLine(route, map, 0).length;
+
+    return map.routes.toSorted((a, b) => lengthOf(b) - lengthOf(a));
 }
 
 export function routesNear(

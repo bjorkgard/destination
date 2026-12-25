@@ -9,6 +9,9 @@ export const FRAME = 28;
 /** Under this scale the board is an overview, without names and types. */
 export const DETAIL_SCALE = 0.75;
 
+/** How far each of two parallel routes stands from the line between its stations, in board units. The same at every scale. */
+export const PARALLEL_SHIFT = 10;
+
 /** Two zoom steps that are closer than this count as one. */
 export const SCALE_STEP = 0.05;
 
