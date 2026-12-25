@@ -246,10 +246,12 @@ Design record: `docs/designs/game-room-platform.md`.
     - Desktop and phone layouts.
     - Decided: the line badge does not move to hover. The line number or vehicle sign stays on every free route in the detail view, since colour must never be the only signal. Points and the parallel rule move to the picked route.
     - Also: the game went back to closed beta (1.7.0).
-- [ ] **T28 Illustrated board map of Göteborg** [#29](https://github.com/bjorkgard/destination/issues/29)
+- [x] **T28 Illustrated board map of Göteborg** [#29](https://github.com/bjorkgard/destination/issues/29)
       Blocked by: T27.
     - Replace the hand-drawn `Land` and `PARKS` background with a board-game style illustrated map: Göta älv and the harbour, islands, hills, parks, districts lettered like a printed board, compass rose, cartouche with the game name, paper texture and a printed board edge.
     - Route lines stay on top and stay readable (contrast checked against the map).
+    - Done: `resources/art/destination-goteborg/board.py` draws the map from the game's own map data, and `components/game/board-ground.tsx` in the module lays it under the routes. The old flat map stays under it as the fallback. The edge is a plain frame until T33 prints the score track on it.
+    - Left out: the names Majorna and Slottsskogen, which found no room between the routes.
 - [ ] **T29 Readable routes** [#30](https://github.com/bjorkgard/destination/issues/30)
       Blocked by: T27, T28.
     - Routes drawn as chains of slots with a casing so they stand out from the map. Fewer always-visible labels per the T27 audit; full details (length, points, type, parallel route) in a hover/selection card.

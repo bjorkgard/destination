@@ -140,25 +140,31 @@ def distance_to_line(point, start, end):
 # --- Things on the map --------------------------------------------------------
 
 
-def house(x, y, rng):
+WALLS = ['#f1dcae', '#eccf9b', '#f4e6cb', '#e6c3a0']
+ROOFS = ['#b9694b', '#c07a55', '#a85c46', '#8c7f7a']
+LEAVES = ['#8fa36c', '#7d9665', '#a3ab72', '#6f8a63']
+
+
+def house(x, y, rng, walls=WALLS, side='#cfae8a', roofs=ROOFS, windows=''):
+    """Windows is more attributes for the windows, which else have the colour of the line around them."""
     width, depth, height = rng.uniform(9, 14), rng.uniform(5, 7), rng.uniform(6, 10)
-    wall = rng.choice(['#f1dcae', '#eccf9b', '#f4e6cb', '#e6c3a0'])
-    roof = rng.choice(['#b9694b', '#c07a55', '#a85c46', '#8c7f7a'])
+    wall = rng.choice(walls)
+    roof = rng.choice(roofs)
     x -= width / 2
     lift = 5
 
     return (
         f'<path d="M{x} {y}v{-height}h{width}v{height}Z" fill="{wall}"/>'
-        f'<path d="M{x + width} {y}v{-height}l{depth / 2} {-lift}l{depth / 2} {lift - 2}v{height - 1}Z" fill="#cfae8a"/>'
+        f'<path d="M{x + width} {y}v{-height}l{depth / 2} {-lift}l{depth / 2} {lift - 2}v{height - 1}Z" fill="{side}"/>'
         f'<path d="M{x - 1} {y - height}l{depth / 2} {-lift}h{width}l{-depth / 2 + 1} {lift}Z" fill="{roof}"/>'
         f'<path d="M{x + width * 0.25} {y - height + 2.5}v2.5M{x + width * 0.5} {y - height + 2.5}v2.5'
-        f'M{x + width * 0.75} {y - height + 2.5}v2.5" stroke-width="1.1"/>'
+        f'M{x + width * 0.75} {y - height + 2.5}v2.5" stroke-width="1.1"{windows}/>'
     )
 
 
-def tree(x, y, rng):
+def tree(x, y, rng, leaves=LEAVES):
     size = rng.uniform(4, 6.5)
-    leaf = rng.choice(['#8fa36c', '#7d9665', '#a3ab72', '#6f8a63'])
+    leaf = rng.choice(leaves)
     crown = [
         (x + math.cos(turn) * size * rng.uniform(0.85, 1.1), y - size * 1.5 + math.sin(turn) * size * rng.uniform(0.85, 1.1))
         for turn in (math.tau * step / 9 for step in range(9))
@@ -170,27 +176,26 @@ def tree(x, y, rng):
     )
 
 
-def sailing_boat(x, y, size, sail):
+def sailing_boat(x, y, size, sail, hull='#a8653f', jib='#f7efdc'):
     return (
         f'<g transform="translate({x} {y}) scale({size})">'
-        '<path d="M-13 0h26q-3 7-8 7h-11q-5 0-7-7Z" fill="#a8653f"/>'
-        f'<path d="M1-2V-31Q13-15 14-3Z" fill="{sail}"/><path d="M-2-3V-26Q-10-12-11-3Z" fill="#f7efdc"/>'
+        f'<path d="M-13 0h26q-3 7-8 7h-11q-5 0-7-7Z" fill="{hull}"/>'
+        f'<path d="M1-2V-31Q13-15 14-3Z" fill="{sail}"/><path d="M-2-3V-26Q-10-12-11-3Z" fill="{jib}"/>'
         '<path d="M0 0V-33M-20 9q5-3 10 0t10 0t10 0t10 0" fill="none"/></g>'
     )
 
 
-def steamer(x, y):
+def steamer(x, y, hull='#3f6b6a', cabin='#f7efdc', bridge_deck='#e9d6ae', funnel='#b9523c', windows=''):
     return (
         f'<g transform="translate({x} {y})">'
-        '<path d="M-24-6H25L19 5H-20Z" fill="#3f6b6a"/><path d="M-16-6v-6h30v6Z" fill="#f7efdc"/><path d="M-10-12v-5h18v5Z" fill="#e9d6ae"/>'
-        '<path d="M-3-17v-9h6v9Z" fill="#b9523c"/><path d="M-12-9H11M17-6V-22M-18-6V-20" stroke-width="1.1"/></g>'
+        f'<path d="M-24-6H25L19 5H-20Z" fill="{hull}"/><path d="M-16-6v-6h30v6Z" fill="{cabin}"/><path d="M-10-12v-5h18v5Z" fill="{bridge_deck}"/>'
+        f'<path d="M-3-17v-9h6v9Z" fill="{funnel}"/><path d="M-12-9H11M17-6V-22M-18-6V-20" stroke-width="1.1"{windows}/></g>'
     )
 
 
-def bridge():
+def bridge(pier='#d9ccb4', leg_light='#efe4cd', leg_shade='#b9a68c', road_top='#d8c8ab', road_side='#a9523c', beam='#d2c0a2', foot='#cbbb9e', towers=(0.3, 0.77)):
     """The Älvsborg bridge over the mouth of the river, seen from above at an angle, so that its outline is clear."""
     start, end = (158, 346), (352, 494)
-    towers = [0.3, 0.77]
     tower_height, clearance, deck_depth = 76, 26, 7
 
     def deck(t):
@@ -220,7 +225,7 @@ def bridge():
 
     for t in (0.06, 0.15, 0.24, 0.88, 0.96):
         x, y = deck(t)
-        parts.append(f'<path d="M{x - 2} {y}v{clearance * 0.75}h7v{-clearance * 0.75}Z" fill="#d9ccb4"/>')
+        parts.append(f'<path d="M{x - 2} {y}v{clearance * 0.75}h7v{-clearance * 0.75}Z" fill="{pier}"/>')
 
     def cable_line(dx, dy):
         return path([(deck(t)[0] + dx, deck(t)[1] + dy - cable(t)) for t in steps], closed=False)
@@ -235,26 +240,26 @@ def bridge():
         x, y = x + dx, y + dy
 
         return (
-            f'<path d="M{x - 4.5} {y + clearance}L{x - 3} {y - tower_height - 3}h6L{x + 4.5} {y + clearance}Z" fill="#efe4cd"/>'
-            f'<path d="M{x + 1} {y + clearance}V{y - tower_height - 3}h2L{x + 4.5} {y + clearance}Z" fill="#b9a68c" stroke="none"/>'
+            f'<path d="M{x - 4.5} {y + clearance}L{x - 3} {y - tower_height - 3}h6L{x + 4.5} {y + clearance}Z" fill="{leg_light}"/>'
+            f'<path d="M{x + 1} {y + clearance}V{y - tower_height - 3}h2L{x + 4.5} {y + clearance}Z" fill="{leg_shade}" stroke="none"/>'
         )
 
     parts.append(f'<path d="{cable_line(*far)}" fill="none" stroke-width="1.6"/>')
     parts.append(f'<path d="{hangers(*far)}" stroke-width="0.5"/>')
     parts += [leg(t, *far) for t in towers]
-    parts.append(f'<path d="{path(road + [(x + far[0], y + far[1]) for x, y in reversed(road)])}" fill="#d8c8ab"/>')
-    parts.append(f'<path d="{path(road + [(x, y + deck_depth) for x, y in reversed(road)])}" fill="#a9523c"/>')
+    parts.append(f'<path d="{path(road + [(x + far[0], y + far[1]) for x, y in reversed(road)])}" fill="{road_top}"/>')
+    parts.append(f'<path d="{path(road + [(x, y + deck_depth) for x, y in reversed(road)])}" fill="{road_side}"/>')
 
     for t in towers:
         x, y = deck(t)
 
         for height in (tower_height - 3, tower_height * 0.55):
             parts.append(
-                f'<path d="M{x} {y - height}l{far[0]} {far[1]}v6l{-far[0]} {-far[1]}Z" fill="#d2c0a2"/>'
+                f'<path d="M{x} {y - height}l{far[0]} {far[1]}v6l{-far[0]} {-far[1]}Z" fill="{beam}"/>'
             )
 
         # Its foot in the water.
-        parts.append(f'<ellipse cx="{x + 4}" cy="{y + clearance - 2}" rx="15" ry="6" fill="#cbbb9e"/>')
+        parts.append(f'<ellipse cx="{x + 4}" cy="{y + clearance - 2}" rx="15" ry="6" fill="{foot}"/>')
         parts.append(leg(t, 0, 0))
 
     parts.append(f'<path d="{hangers(0, 0)}" stroke-width="0.8"/>')

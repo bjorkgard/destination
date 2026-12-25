@@ -1,0 +1,80 @@
+import type { Point, Size } from '@/lib/game';
+
+/** The map in board units. Stations stand in these with and without the frame. */
+const MAP: Size = { width: 1200, height: 800 };
+
+/** How wide the printed frame is on each side of the map, in board units. Without a frame it is 0. */
+export const FRAME = 28;
+
+/** Under this scale the board is an overview, without names and types. */
+export const DETAIL_SCALE = 0.75;
+
+/** Two zoom steps that are closer than this count as one. */
+export const SCALE_STEP = 0.05;
+
+/** The map and its frame, in board units. */
+export function shownSize(frame: number): Size {
+    return { width: MAP.width + 2 * frame, height: MAP.height + 2 * frame };
+}
+
+/**
+ * The scales that show the whole board and its full width, and if the wide view shows the whole board too.
+ * That choice reads only the outer size: the inner one is without the scrollbar, and the choice decides if there is one.
+ */
+export function fittingScales(
+    outer: Size,
+    inner: Size,
+    frame: number,
+): { whole: number; wide: number; isWholeWide: boolean } {
+    const shown = shownSize(frame);
+    const fullWidth = outer.width / shown.width;
+    const whole = Math.min(fullWidth, outer.height / shown.height);
+    const isWholeWide =
+        whole === fullWidth ||
+        (whole >= DETAIL_SCALE && whole > fullWidth - SCALE_STEP);
+
+    return {
+        whole,
+        wide: isWholeWide ? whole : inner.width / shown.width,
+        isWholeWide,
+    };
+}
+
+/** The place on the map of a pixel, counted from the corner of what is shown. On the frame it lies outside the map. */
+export function pointAt(pixel: Point, scale: number, frame: number): Point {
+    return { x: pixel.x / scale - frame, y: pixel.y / scale - frame };
+}
+
+/** How far to scroll so that a place on the map is in the middle of the window on it. */
+export function scrollTo(
+    centre: Point,
+    view: Size,
+    scale: number,
+    frame: number,
+): { left: number; top: number } {
+    return {
+        left: (centre.x + frame) * scale - view.width / 2,
+        top: (centre.y + frame) * scale - view.height / 2,
+    };
+}
+
+/** The place on the map in the middle of the window on it. A side that shows whole has its own middle there. */
+export function centreOf(
+    scroll: Point,
+    view: Size,
+    scale: number,
+    frame: number,
+): Point {
+    const shown = shownSize(frame);
+    const middle = (from: number, visible: number, total: number) =>
+        total <= visible ? total / 2 : from + visible / 2;
+
+    return pointAt(
+        {
+            x: middle(scroll.x, view.width, shown.width * scale),
+            y: middle(scroll.y, view.height, shown.height * scale),
+        },
+        scale,
+        frame,
+    );
+}

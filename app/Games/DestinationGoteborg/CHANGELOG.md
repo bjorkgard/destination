@@ -2,6 +2,18 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.8.0] - 2026-12-25
+
+### Added
+
+- The board is a drawn map of Göteborg at night: the river and the harbour, islands, hills, woods, houses, Älvsborgsbron, boats, a compass rose and a sign with the game's name. If the picture does not load, or if you ask your device for more contrast, you see the plain map from before.
+- Five more places are named when you zoom in: Lundby, Örgryte, Västra Frölunda, Södra skärgården and Delsjön.
+- The board has a printed frame in windows from 1435 px wide.
+
+### Fixed
+
+- In some window sizes, on a computer that always shows scrollbars, the board flickered between two sizes. It now stands still.
+
 ## [1.7.0] - 2026-12-25
 
 ### Added
