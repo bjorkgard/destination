@@ -50,6 +50,7 @@ function moment(knowledge: Partial<Knowledge> = {}) {
         isMovePending: false,
         secondsLeft: null,
         isResultClosed: false,
+        isWide: true,
         ...knowledge,
     });
 }
@@ -274,6 +275,26 @@ describe('the message', () => {
             { kind: 'over' },
         ],
         ['nothing over the result', { game: over }, null],
+        [
+            'a notice beside the result',
+            { game: over, banners: outdated, isWide: true },
+            { kind: 'notice', notice: 'outdated' },
+        ],
+        [
+            'nothing where the result would cover it',
+            { game: over, banners: { failure, notice: null }, isWide: false },
+            null,
+        ],
+        [
+            'a notice in a narrow window when the result is closed',
+            {
+                game: over,
+                banners: outdated,
+                isResultClosed: true,
+                isWide: false,
+            },
+            { kind: 'notice', notice: 'outdated' },
+        ],
         [
             'no seat that a bot has after the end',
             { game: { ...over, seats: heldByBot.seats } },

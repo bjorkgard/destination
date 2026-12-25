@@ -68,6 +68,24 @@ describe('the places on the table', () => {
         expect(html('result').match(/ inert=""/g)).toHaveLength(3);
     });
 
+    it('can be pressed beside the result', () => {
+        const html = renderToStaticMarkup(
+            createElement(TableGrid, {
+                status: 'status',
+                menu: 'menu',
+                seats: 'seats',
+                board: 'board',
+                piles: 'piles',
+                tickets: 'tickets',
+                hand: 'hand',
+                slip: 'slip',
+                result: 'result',
+            }),
+        );
+
+        expect(html).toMatch(/pointer-events-none[^"]*"[^>]*>result</);
+    });
+
     it('leave out what does not lie there now', () => {
         expect(orderOf({})).toEqual([
             'status',

@@ -49,15 +49,17 @@ export function YourFlight({
     game,
     flight,
     map,
+    onToken,
 }: {
     game: GameData;
     flight: Flight;
     map: GameMap;
+    /** The link was made or deleted. The game of the page keeps it, because the result can be put away. */
+    onToken: (token: string | null) => void;
 }) {
     const { auth } = usePage<{ auth: Auth | { user: null } }>().props;
     const { view, fallBack } = useFlightView(flight);
     const [isOpen, setIsOpen] = useState(false);
-    const [token, setToken] = useState(game.flightToken);
     const watch = useRef<HTMLButtonElement>(null);
     const name = auth.user?.handle ?? game.seats[game.view.seat].name;
     const profileMap = {
@@ -65,7 +67,11 @@ export function YourFlight({
         routes: map.routes.map((route) => ({ ...route, retired: false })),
     };
     const share = game.isAccountSeat ? (
-        <ShareFlight gameId={game.id} token={token} onToken={setToken} />
+        <ShareFlight
+            gameId={game.id}
+            token={game.flightToken}
+            onToken={onToken}
+        />
     ) : (
         <Link
             href={register(game.id)}

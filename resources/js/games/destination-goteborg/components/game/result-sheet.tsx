@@ -30,6 +30,7 @@ export function ResultSheet({
     map,
     rules,
     onLookAtBoard,
+    onFlightToken,
 }: {
     game: GameData;
     results: SeatResult[];
@@ -37,6 +38,7 @@ export function ResultSheet({
     rules: Rules;
     /** Puts the sheet away. The message on the table brings it back. */
     onLookAtBoard: () => void;
+    onFlightToken: (token: string | null) => void;
 }) {
     const { start, isStarting, error } = useStartGame();
     const longest = Math.max(
@@ -95,7 +97,12 @@ export function ResultSheet({
                 )}
                 {/* Null with a longest route of 0 cars. */}
                 {game.flight !== null && (
-                    <YourFlight game={game} flight={game.flight} map={map} />
+                    <YourFlight
+                        game={game}
+                        flight={game.flight}
+                        map={map}
+                        onToken={onFlightToken}
+                    />
                 )}
                 {error !== null && <StartErrorBanner error={error} />}
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2">

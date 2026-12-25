@@ -43,6 +43,8 @@ type Knowledge = {
     secondsLeft: number | null;
     /** The person looks at the board after the end. */
     isResultClosed: boolean;
+    /** The message lies beside the result, and not under it. */
+    isWide: boolean;
 };
 
 /** What shows on the table now, and what the lamp is told. Section 8 of the game's table-design.md. */
@@ -103,8 +105,14 @@ function messageOf({
     banners: { failure, notice },
     isLost,
     isResultClosed,
+    isWide,
 }: Knowledge): Message | null {
     const isOver = game.results !== null;
+
+    // It waits until the result is put away. Under it, it could still take the focus.
+    if (isOver && !isResultClosed && !isWide) {
+        return null;
+    }
 
     if (failure !== null) {
         return { kind: 'failure', failure };

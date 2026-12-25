@@ -17,7 +17,7 @@ import {
 } from '@/lib/game';
 import { LAND, PARKS, shapePath } from '@/lib/land';
 import { cn } from '@/lib/utils';
-import type { Point } from '@/lib/game';
+import type { Point, Size } from '@/lib/game';
 import type { GameMap, MarkedTrip, Route, Station, Trip } from '@/types/game';
 
 /** The space that a route leaves free at each station, in board units like everything here. */
@@ -31,6 +31,9 @@ const PIECE_SHADOW: Point = { x: 2, y: 4 };
 /** Pins keep their size at every scale, so these are pixels. */
 const PIN_SIZE = 24;
 const PIN_DISTANCE = 20;
+
+/** In board units. Pins never stand beside it. */
+const MAP: Size = { width: 1200, height: 800 };
 
 type RouteProps = {
     route: Route;
@@ -547,7 +550,7 @@ const PIN_PLACES: Record<string, Point> = {
 const PIN_ABOVE: Point = { x: 0, y: -PIN_DISTANCE };
 
 /** Where a pin may stand when its own place is taken, in pixels from the station, the nearest first and clockwise from above. */
-const OTHER_PIN_PLACES: Point[] = [PIN_DISTANCE, 28, 36, 44].flatMap(
+const OTHER_PIN_PLACES: Point[] = [PIN_DISTANCE, 28, 36, 44, 52, 60].flatMap(
     (distance) =>
         Array.from({ length: 12 }, (_, hour) => ({
             x: distance * Math.sin((hour * Math.PI) / 6),
@@ -565,6 +568,9 @@ function placedPins(
     isOverview: boolean,
 ): Pin[] {
     const placed: Pin[] = [];
+    const least = PIN_SIZE / 2;
+    const right = MAP.width * scale - least;
+    const bottom = MAP.height * scale - least;
 
     for (const station of stations) {
         const pins = trips.filter(({ trip }) =>
@@ -584,12 +590,13 @@ function placedPins(
             const [first, ...others] = [wished, ...OTHER_PIN_PLACES].map(
                 ({ x, y }) => ({
                     x: station.x * scale + x,
-                    // Kept on the board at stations near its top edge.
-                    y: Math.max(station.y * scale + y, PIN_SIZE / 2),
+                    // Kept on the board at stations near its top or bottom edge.
+                    y: Math.min(Math.max(station.y * scale + y, least), bottom),
                 }),
             );
             const isFree = ({ x, y }: Point) =>
-                x >= PIN_SIZE / 2 &&
+                x >= least &&
+                x <= right &&
                 placed.every(
                     (pin) => Math.hypot(pin.x - x, pin.y - y) > PIN_SIZE - 0.1,
                 );
@@ -598,7 +605,11 @@ function placedPins(
                 trip,
                 letter,
                 station,
-                ...([first, ...others].find(isFree) ?? first),
+                // With no room at all it covers another pin, but stays on the board.
+                ...([first, ...others].find(isFree) ?? {
+                    x: Math.min(Math.max(first.x, least), right),
+                    y: first.y,
+                }),
             });
         });
     }

@@ -88,6 +88,7 @@ import {
     NO_BANNERS,
     PATIENCE,
     bannersAfter,
+    bannersAfterPick,
     clockDifference,
     gameNews,
     hasMovedOn,
@@ -196,7 +197,10 @@ export function GameTable({
     // Remembered for the browser's back button, which brings back the position of the first load. The newest one counts.
     const [rememberedGame, setGame] = useRemember(loadedGame, rememberKey);
     const game =
-        rememberedGame.version > loadedGame.version
+        rememberedGame.version > loadedGame.version ||
+        // The link of the flight changes without a new version.
+        (rememberedGame.version === loadedGame.version &&
+            rememberedGame.flightToken !== loadedGame.flightToken)
             ? rememberedGame
             : loadedGame;
     const [drawn, setDrawn] = useState<VehicleType[]>(() =>
@@ -238,6 +242,8 @@ export function GameTable({
     const held = useRef<GameData | null>(null);
     /** When the controls for a move last changed under the pointer, or a stray press was ignored. */
     const quietSince = useRef(-Infinity);
+    /** How many moves have been sent. An answer to a question from before the last one is old. */
+    const sentMoves = useRef(0);
     /** What the focus goes back to after the open sheet, and after the slip. */
     const sheetOpener = useRef<Element | null>(null);
     const slipOpener = useRef<Element | string | null>(null);
@@ -307,6 +313,7 @@ export function GameTable({
         isMovePending: pending !== null,
         secondsLeft: isLastSeconds ? LAST_SECONDS : null,
         isResultClosed,
+        isWide: isWideLayout(layout),
     });
     const aim = lampTarget(lamp);
     const payments =
@@ -505,6 +512,11 @@ export function GameTable({
         announce(gameNews(before, after, map, rules));
     }
 
+    function keepFlightToken(flightToken: string | null) {
+        shown.current = { ...shown.current, flightToken };
+        setGame(shown.current);
+    }
+
     function takeBackSeat() {
         if (isTakingBack) {
             return;
@@ -592,6 +604,7 @@ export function GameTable({
             return;
         }
 
+        sentMoves.current += 1;
         setPending(action);
         setBanners(NO_BANNERS);
 
@@ -669,12 +682,13 @@ export function GameTable({
 
         setIsChecking(true);
 
+        const { current: sent } = sentMoves;
         const latest = await fetchPosition(null);
 
         setIsChecking(false);
 
-        // The message stays, or fetching has found a worse one.
-        if (latest === null) {
+        // The message stays, or fetching has found a worse one. A move sent since then tells the position itself.
+        if (latest === null || sent !== sentMoves.current) {
             return;
         }
 
@@ -830,6 +844,9 @@ export function GameTable({
             return;
         }
 
+        // What the sheet covered is now right under the pointer.
+        quietSince.current = performance.now();
+
         if (
             opener instanceof HTMLElement &&
             opener.isConnected &&
@@ -852,6 +869,7 @@ export function GameTable({
 
         // The button that confirms can appear right under the pointer.
         quietSince.current = performance.now();
+        setBanners(bannersAfterPick);
 
         // From one choice to another the way back stays.
         if (opener !== undefined) {
@@ -916,6 +934,8 @@ export function GameTable({
             return;
         }
 
+        // A card that the slip covered is now right under the pointer.
+        quietSince.current = performance.now();
         setRouteId(null);
         setIsDrawingTrips(false);
         setFocusOn([slipOpener.current, `#${STATUS_TITLE_ID}`]);
@@ -948,7 +968,14 @@ export function GameTable({
         }
     }
 
+    function choosePayment(next: Payment) {
+        setChosenPayment(next);
+        setBanners(bannersAfterPick);
+    }
+
     function toggleOfferedTrip(tripId: string) {
+        setBanners(bannersAfterPick);
+
         if (selectedTripIds.includes(tripId)) {
             setSelectedTripIds(selectedTripIds.filter((id) => id !== tripId));
         } else {
@@ -1198,6 +1225,7 @@ export function GameTable({
                                 setIsResultClosed(true);
                                 setFocusOn([`#${MESSAGE_ACTION_ID}`]);
                             }}
+                            onFlightToken={keepFlightToken}
                         />
                     ) : undefined
                 }
@@ -1299,7 +1327,7 @@ export function GameTable({
                         moves={moves}
                         payments={payments}
                         payment={payment}
-                        onChoose={setChosenPayment}
+                        onChoose={choosePayment}
                         onClose={letGo}
                     />
                 );

@@ -1009,7 +1009,7 @@ describe('the pins of the trips', () => {
             ).matchAll(/translate\((\S+) (\S+)\)/g),
         ].map(([, x, y]) => ({ x: Number(x), y: Number(y) }));
 
-    it.each([0.3, 0.6, 0.75])(
+    it.each([0.249, 0.3, 0.6, 0.75])(
         'never cover each other with five trips at scale %d',
         (scale) => {
             // Every five trips in a row, and every five that lie seven apart.
@@ -1033,6 +1033,8 @@ describe('the pins of the trips', () => {
                     (one, index) =>
                         one.x < 12 ||
                         one.y < 12 ||
+                        one.x > 1200 * scale - 12 ||
+                        one.y > 800 * scale - 12 ||
                         places
                             .slice(index + 1)
                             .some(
@@ -1048,6 +1050,16 @@ describe('the pins of the trips', () => {
             expect(covering).toEqual([]);
         },
     );
+
+    it('stay on the map where they all stand close together', () => {
+        const trips = ['t28', 't31', 't34'].map((id) =>
+            map.trips.find((trip) => trip.id === id)!,
+        );
+        const places = allPins(trips, 0.3);
+
+        expect(Math.max(...places.map(({ x }) => x))).toBeLessThanOrEqual(348);
+        expect(Math.max(...places.map(({ y }) => y))).toBeLessThanOrEqual(228);
+    });
 
     it('have a line to their station when they had to stand further away', () => {
         const markup = (trips: Trip[]) =>

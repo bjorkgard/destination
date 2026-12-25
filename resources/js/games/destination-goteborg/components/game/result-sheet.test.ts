@@ -52,6 +52,7 @@ function markup(isRoom: boolean): string {
             map,
             rules,
             onLookAtBoard: () => {},
+            onFlightToken: () => {},
         }),
     );
 }

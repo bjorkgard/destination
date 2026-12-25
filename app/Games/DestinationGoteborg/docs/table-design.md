@@ -319,6 +319,8 @@ One sheet for what was a banner before T33, with the same order, texts and butto
 
 One button changes. After a move without an answer it is "Check the table" / "Kolla bordet" **new**, not "Try again". It fetches the position, and if the move was not made, the choice is open again.
 
+"Try again" goes when you pick something else, as it would send the old choice. "Check the table" stays. Beside the result there is a message only from 1024 px wide; in other layouts it waits until the result is put away.
+
 ### Edge marker and "Show move"
 
 Shown in the detail view when another player claims a route outside the picture, nothing is picked and no message shows. A claim that has been in the picture once, in either view, is not marked later.

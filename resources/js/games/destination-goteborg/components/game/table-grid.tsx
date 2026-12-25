@@ -110,8 +110,8 @@ export function TableGrid({
                 </div>
             )}
             {result && (
-                // Its content never decides its size, so it scrolls inside.
-                <div className="z-2 -mx-2 flex min-h-45 items-center justify-center contain-size [grid-area:board-start/1/-1/-1] table-side:mx-0 table-tablet-low:mx-0 table-tablet-low:pb-6 table-tablet:mx-0 table-tablet:pb-6 table-wide:mx-0 table-wide:pb-6">
+                // Its content never decides its size, so it scrolls inside. Beside it the message can be pressed.
+                <div className="pointer-events-none z-2 -mx-2 flex min-h-45 items-center justify-center contain-size [grid-area:board-start/1/-1/-1] *:pointer-events-auto table-side:mx-0 table-tablet-low:mx-0 table-tablet-low:pb-6 table-tablet:mx-0 table-tablet:pb-6 table-wide:mx-0 table-wide:pb-6">
                     {result}
                 </div>
             )}
