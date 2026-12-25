@@ -2,6 +2,13 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.24.0] - 2026-12-25
+
+### Changed
+
+- **A match of Destination Göteborg is played on one table,** without tabs: the board, your hand, your trips, the decks, the players and whose turn it is. A lamp lights what matters now, and the result lies on the same table. The game is still in closed beta.
+- **Other players at your table see your avatar.**
+
 ## [0.5.23.0] - 2026-12-25
 
 ### Changed
