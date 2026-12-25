@@ -35,12 +35,12 @@ class DestinationGoteborg implements GameManifest, ShowsProfileDetails
 
     public function version(): string
     {
-        return '1.6.0';
+        return '1.7.0';
     }
 
     public function isBeta(): bool
     {
-        return false;
+        return true;
     }
 
     /**

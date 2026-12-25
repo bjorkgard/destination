@@ -2,6 +2,16 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.7.0] - 2026-12-25
+
+### Added
+
+- A design document for the game's table, `docs/table-design.md` in the module's folder. Nothing on screen has changed by it.
+
+### Changed
+
+- Destination Göteborg is in closed beta while its screen is redesigned. Only signed-in players with beta access see and play it. For everyone else its pages, rooms, matches and shared flights answer "page not found". Nothing is deleted.
+
 ## [1.6.0] - 2026-12-24
 
 ### Added
