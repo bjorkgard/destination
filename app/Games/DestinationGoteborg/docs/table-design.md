@@ -24,7 +24,7 @@ Files in `resources/js/games/destination-goteborg/components/game/`, and the pag
 | `board`                        | Board, with a printed edge from 1435 px                                                                                                                             |
 | `draw-panel`                   | Piles: two decks, five open cards. The question before drawing trips, and "Pass", become slips                                                                      |
 | `hand`                         | Fan at the bottom edge                                                                                                                                              |
-| `card-art/*` (all 11 files)    | Pictures on hand and open cards, until T31 replaces them. `WashFilters` goes with them                                                                              |
+| `card-art`                     | Pictures on hand and open cards, nine drawings since T31. They stay, and T32 uses `CardArt` as the face of a card                                                   |
 | `trips-panel`                  | Your tickets, a stack at the left end of the hand. Pressed: a sheet with today's heading "Your trips (:completed of :count completed)", here called the trips sheet |
 | `trip-chooser`                 | Offered tickets on the table with a slip, for the first choice and later ones                                                                                       |
 | `routes-panel`                 | The list: sheet "Routes". One route: the slip                                                                                                                       |
@@ -395,15 +395,15 @@ Tab moves between the groups in this order. In every group except the board, arr
 
 ## 12. What each task takes from here
 
-| Task                | Takes                                                                                                                           |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| T28 Board map       | 3 (edge), 6, 7. Stations keep their coordinates. Names and pins need calm ground                                                |
-| T29 Readable routes | 6 without the trip letters, 7 without pieces and marker sizes, the shade on the board in 8, and the route's slip in 9           |
-| T30 Pieces          | Pieces and marker sizes in 7. Decided: patterns can be told apart on a 14.6 px step, so all pieces in the detail view have them |
-| T31 Card art        | Cards 120, 96, 64 and 44 px wide. A 48 px strip must say which card it is                                                       |
-| T32 Cards           | Hand, piles and tickets in 3 to 5, the trip letters in 6, choosing trips in 10                                                  |
-| T33 Game screen     | Everything else, and all of section 2. From 8 the lamp's light, and the shade beside the board                                  |
-| T34 Effects         | 8 and 10                                                                                                                        |
+| Task                | Takes                                                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| T28 Board map       | 3 (edge), 6, 7. Stations keep their coordinates. Names and pins need calm ground                                                    |
+| T29 Readable routes | 6 without the trip letters, 7 without pieces and marker sizes, the shade on the board in 8, and the route's slip in 9               |
+| T30 Pieces          | Pieces and marker sizes in 7. Decided: patterns can be told apart on a 14.6 px step, so all pieces in the detail view have them     |
+| T31 Card art        | Done: the drawings and `CardArt`. T32 shows them on cards 120, 96, 64 and 44 px wide, where a 48 px strip must say which card it is |
+| T32 Cards           | Hand, piles and tickets in 3 to 5, the trip letters in 6, choosing trips in 10                                                      |
+| T33 Game screen     | Everything else, and all of section 2. From 8 the lamp's light, and the shade beside the board                                      |
+| T34 Effects         | 8 and 10                                                                                                                            |
 
 **Known limits**
 

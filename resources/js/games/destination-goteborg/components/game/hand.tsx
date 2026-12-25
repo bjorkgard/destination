@@ -38,7 +38,7 @@ export function Hand({
                         <CardArt
                             type={type}
                             className={cn(
-                                'h-[24px] w-full',
+                                'h-[44px] w-full',
                                 count === 0 && 'opacity-50',
                             )}
                         />

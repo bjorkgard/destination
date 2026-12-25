@@ -50,6 +50,7 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 - Play on an illustrated night map of Göteborg, with the harbour, the islands and Älvsborgsbron.
 - Open a room, share the link, and play with up to five in all. The host can give free seats to bots, and a bot plays your turn if your time runs out.
 - See your games and your statistics in the lobby, and go back to a match you have not finished.
+- Hold your cards as ink and watercolour drawings: six trams, a ferry, a bike and a taxi.
 - Watch the flight after a match, and share it as a link. For now, only people with beta access can open the link.
 - Create an account to keep your results. Your profile stays private until you choose to show it. You can log in with a passkey and turn on two-factor authentication.
 - Pick one of 12 avatars for your account, such as a pawn, a crown or a knight, and change it in the settings. Beta access adds two from Destination Göteborg, one of them a herring gull.
@@ -57,7 +58,6 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 
 ### What is coming
 
-- [New watercolour cards for the trams, the ferry, the bike and the taxi](https://github.com/bjorkgard/destination/issues/32)
 - [The whole match on one table, instead of panels around a map](https://github.com/bjorkgard/destination/issues/34)
 
 ## Under the hood

@@ -30,6 +30,12 @@ The picture is our own 3D scene. This is what it is made of:
 
 Our own pictures may not be used without our permission. All rights reserved.
 
+## The cards of Destination Göteborg
+
+The nine drawings on the cards, of the six trams, the ferry, the bike and the taxi, were made with OpenAI's image generation. Under [OpenAI's terms](https://openai.com/policies/services-agreement/), we own the output. The tram of line 1 and the ferry are also in the picture of the game table.
+
+Our own pictures may not be used without our permission. All rights reserved.
+
 ## Wood, felt and paper
 
 Our three materials are made from these textures:

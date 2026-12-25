@@ -2,6 +2,13 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.11.0] - 2026-12-25
+
+### Changed
+
+- The cards show ink and watercolour drawings: one for each of the six tram lines, the ferry, the bike and the taxi. The yellow tram and the ferry are the ones on the first page.
+- The pictures in your hand are taller, so that you can see which vehicle each card shows.
+
 ## [1.10.0] - 2026-12-25
 
 ### Added

@@ -2,6 +2,13 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.22.0] - 2026-12-25
+
+### Changed
+
+- **The cards in Destination Göteborg are ink and watercolour drawings,** one for each of the six tram lines, the ferry, the bike and the taxi, instead of flat shapes. The game is still in closed beta.
+- **The pictures in your hand are taller,** so that you can see which vehicle each card shows.
+
 ## [0.5.21.0] - 2026-12-25
 
 ### Added
