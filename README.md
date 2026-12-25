@@ -21,7 +21,7 @@ Then you take turns. On yours, you do one thing: draw cards, claim a route with 
 
 Finish a trip and you score its points. Miss it and you lose just as many. Everyone starts with 45 cars to lay on the board. When somebody has fewer than three left, each player gets one last turn. The longest unbroken line earns ten extra points.
 
-<img src="docs/images/match.webp" alt="A match in progress. A dark map of Göteborg is crossed by coloured routes with tram numbers. A thick white line runs from the island Köpstadsö through the harbour to the city centre. Four players and their points are listed on the right, and the player's hand of cards lies along the bottom." width="100%">
+<img src="docs/images/match.webp" alt="A match in progress. An illustrated night map of Göteborg, with lit houses, boats, a compass rose and a suspension bridge, is crossed by coloured routes with tram numbers. A thick white line runs from the island Asperö to Järntorget in the city centre. Four players and their points are listed on the right, and the player's hand of cards lies along the bottom." width="100%">
 
 _Your turn. The white line is yours, from the islands to the middle of town. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)._
 
@@ -47,6 +47,7 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 - With beta access, open the game's own front page from the lobby, over Göteborg in 3D. There you can also go straight to a friend's room with its code.
 - Learn by playing: a short guided match against two bots.
 - Play one to four bots, easy or normal.
+- Play on an illustrated night map of Göteborg, with the harbour, the islands and Älvsborgsbron.
 - Open a room, share the link, and play with up to five in all. The host can give free seats to bots, and a bot plays your turn if your time runs out.
 - See your games and your statistics in the lobby, and go back to a match you have not finished.
 - Watch the flight after a match, and share it as a link. For now, only people with beta access can open the link.
@@ -56,7 +57,6 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 
 ### What is coming
 
-- [An illustrated board map of Göteborg](https://github.com/bjorkgard/destination/issues/29)
 - [Placed pieces in 3D, one for every step of a route](https://github.com/bjorkgard/destination/issues/31)
 - [New watercolour cards for the trams, the ferry, the bike and the taxi](https://github.com/bjorkgard/destination/issues/32)
 - [The whole match on one table, instead of panels around a map](https://github.com/bjorkgard/destination/issues/34)
