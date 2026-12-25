@@ -2,6 +2,21 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.20.0] - 2026-12-25
+
+### Added
+
+- **Pick a route and the rest of the board goes darker,** so that you see which one you are about to claim in Destination Göteborg. A tap on the empty map lets go of it when you are zoomed in. The game is still in closed beta.
+- **The route's slip tells the rule for parallel routes:** with two or three players only one of them can be claimed, with more players you may claim only one.
+- **Rest the mouse on a route** to read its name, type, cars and points, and who claimed it or why it is closed.
+
+### Changed
+
+- **You can count the steps of every free route on the board.** Each route is a chain of steps on a dark bed, which stands out from the map. Where routes meet, the shorter one lies on top.
+- **Parallel routes are easier to tell apart.** They stand equally far apart at every zoom, and five routes have moved a little to keep clear of a station or another route.
+- **What a route costs and gives is on one slip.** If you can pay in several ways, you choose in a field and press "Claim the route".
+- **Clearer marks:** a white line shows a route you can claim, a dark and white edge the one you picked, and a dashed edge the ones claimed since your last move.
+
 ## [0.5.19.0] - 2026-12-25
 
 ### Added
