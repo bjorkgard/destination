@@ -2,6 +2,16 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.18.0] - 2026-12-25
+
+### Changed
+
+- **Destination Göteborg is in closed beta while its screen is redesigned.** Only signed-in players with beta access see and play it. For everyone else its pages, rooms, matches and shared flights answer "page not found", and the lobby has no games for now. No match, result or flight is deleted.
+
+### Added
+
+- **A design for the game's new table:** where the board, your hand, the piles, the other players and the score track lie, on a computer and on a phone. Nothing on screen has changed yet.
+
 ## [0.5.17.0] - 2026-12-24
 
 ### Changed
