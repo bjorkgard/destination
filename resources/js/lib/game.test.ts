@@ -544,7 +544,7 @@ describe('waiting in a room game', () => {
                 { seats: seats.with(0, { ...seats[0], heldByBot: true }) },
             ),
             'A bot has your seat',
-            'Take it back to play from your next turn.',
+            'Take it back for your next turn.',
         ],
         [
             'a bot finishes the turn after the seat was taken back',

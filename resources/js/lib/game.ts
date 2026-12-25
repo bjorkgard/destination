@@ -419,7 +419,7 @@ function waitingStatus({ view, seats }: GameData): {
     if (seats[view.seat].heldByBot) {
         return {
             title: t('A bot has your seat'),
-            line: t('Take it back to play from your next turn.'),
+            line: t('Take it back for your next turn.'),
         };
     }
 

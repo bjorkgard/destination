@@ -9,23 +9,17 @@ import {
     rowNameClass,
 } from '@/components/game/controls';
 import { LeaveGame } from '@/games/destination-goteborg/components/game/leave-game';
+import {
+    FEW_CARS,
+    botLevelName,
+    seatsFromOwn,
+} from '@/games/destination-goteborg/components/game/seats';
+import { newGameHref } from '@/games/destination-goteborg/components/game/table-menu';
 import { LanguageSwitch } from '@/components/language-switch';
 import { describeEvent, isChoosing, scoreOf } from '@/lib/game';
 import { cn } from '@/lib/utils';
-import { create } from '@/routes/destination-goteborg/play';
-import { create as createRoom } from '@/routes/destination-goteborg/rooms';
 import type { GameData, GameMap, Rules } from '@/types/game';
 import { t, tc } from '@/lib/i18n';
-
-/** From this many cars on, another player is close to ending the game. */
-const FEW_CARS = 5;
-
-/** Everyone in turn order, starting with the person. */
-function seatsFromOwn({ view: { seat, turnOrder } }: GameData): number[] {
-    const start = turnOrder.indexOf(seat);
-
-    return [...turnOrder.slice(start), ...turnOrder.slice(0, start)];
-}
 
 export function PlayerList({ game }: { game: GameData }) {
     const { seat: person, seats, activeSeat } = game.view;
@@ -110,14 +104,6 @@ function SeatPlayer({ game, seat }: { game: GameData; seat: number }) {
             </span>
         )
     );
-}
-
-function botLevelName(level: 'easy' | 'normal', isRoom: boolean): string {
-    if (level === 'easy') {
-        return isRoom ? t('Easy bot') : t('Easy');
-    }
-
-    return isRoom ? t('Normal bot') : t('Normal');
 }
 
 /** Who is still choosing, for a person who has chosen their starting trips. */
@@ -242,7 +228,7 @@ export function NewGameLink({
     return (
         <Link
             id={id}
-            href={isRoom ? createRoom() : create()}
+            href={newGameHref(isRoom)}
             className={cn(
                 'inline-flex min-h-11 items-center rounded-md text-base font-medium text-game-blue underline underline-offset-4',
                 focusRing,

@@ -1,18 +1,12 @@
-import {
-    Bot,
-    Check,
-    Flag,
-    History,
-    TriangleAlert,
-    WifiOff,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { Bot, Flag, TriangleAlert, WifiOff } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { Banner, BannerButton } from '@/components/game/banner';
 import { GameButton } from '@/components/game/controls';
+import { noticeContent } from '@/games/destination-goteborg/components/game/message';
 import { NewGameLink } from '@/games/destination-goteborg/components/game/players';
-import { describeEvent, hasTurnLeft, isWaiting, recapEvent } from '@/lib/game';
-import type { Banners, Failure, Notice } from '@/lib/live';
+import { lastTurnText } from '@/games/destination-goteborg/components/game/status-line';
+import { describeEvent, recapEvent } from '@/lib/game';
+import type { Banners, Failure } from '@/lib/live';
 import type { GameData, GameMap, Rules } from '@/types/game';
 import { t } from '@/lib/i18n';
 
@@ -106,13 +100,13 @@ export function Recap({
     }
 
     if (notice !== null) {
-        const [Icon, text] = noticeOf(notice);
+        const { icon, text } = noticeContent(notice);
 
         return (
             <Banner
                 key={notice}
                 tone="warning"
-                icon={Icon}
+                icon={icon}
                 action={
                     <ActionButton onClick={onDismiss}>{t('OK')}</ActionButton>
                 }
@@ -171,41 +165,6 @@ export function Recap({
             )}
         </div>
     );
-}
-
-function noticeOf(notice: Notice): [LucideIcon, string] {
-    switch (notice) {
-        case 'outdated':
-            return [
-                History,
-                t('The game had moved on. This is the latest position.'),
-            ];
-        case 'missed_turn':
-            return [
-                History,
-                t(
-                    'Time ran out, so a bot finished your turn. If you miss the next one, a bot takes your seat.',
-                ),
-            ];
-        case 'kept_trips':
-            return [History, t('Time ran out, so you kept trips A and B.')];
-        case 'taken_back':
-            return [
-                Check,
-                t('Your seat is yours again. You play from your next turn.'),
-            ];
-    }
-}
-
-function lastTurnText(game: GameData): string {
-    if (!isWaiting(game)) {
-        return t('This is your last turn.');
-    }
-
-    // While a bot finishes the own turn, no turn is left after it.
-    return game.view.activeSeat !== game.view.seat && hasTurnLeft(game.view)
-        ? t('You have one turn left.')
-        : t('You have no more turns.');
 }
 
 function FailureBanner({

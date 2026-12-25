@@ -3,6 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { VisitErrorBanner } from '@/components/game/banner';
 import { GameButton, focusRing } from '@/components/game/controls';
+import {
+    SheetDialog,
+    SheetDialogClose,
+    SheetDialogContent,
+} from '@/components/table/sheet-dialog';
+import { TactileButton } from '@/components/table/tactile-button';
 import { useVisit } from '@/hooks/use-visit';
 import type { VisitError } from '@/hooks/use-visit';
 import { isStrayPress } from '@/lib/game';
@@ -13,6 +19,7 @@ import { destroy } from '@/routes/destination-goteborg/matches/seat';
 import { show } from '@/routes/destination-goteborg/matches/state';
 import { create } from '@/routes/destination-goteborg/rooms';
 import { t } from '@/lib/i18n';
+import { focusTableMenu } from './table-menu';
 
 const errors = () => ({
     offline: t('No connection. You are still in the game. Try again.'),
@@ -23,6 +30,8 @@ const errors = () => ({
     gone: t('You have left the game.'),
 });
 
+type OnLeave = (isLeaving: boolean, isUnknown?: boolean) => void;
+
 /** Asks in place, because a person who leaves cannot come back. */
 export function LeaveGame({
     gameId,
@@ -30,7 +39,7 @@ export function LeaveGame({
 }: {
     gameId: string;
     /** Tells when the person is on the way out, and when that failed. Then it tells whether the server may have done it anyway. */
-    onLeave: (isLeaving: boolean, isUnknown?: boolean) => void;
+    onLeave: OnLeave;
 }) {
     const [question, setQuestion] = useState<'asked' | 'answered' | null>(null);
 
@@ -53,32 +62,74 @@ export function LeaveGame({
     );
 }
 
-function LeaveQuestion({
+/** The same question on a sheet, opened from the menu of the table. It stays until the server has answered. */
+export function LeaveSheet({
     gameId,
+    isOpen,
+    onClose,
     onLeave,
-    onStay,
 }: {
     gameId: string;
-    onLeave: (isLeaving: boolean, isUnknown?: boolean) => void;
-    onStay: () => void;
+    isOpen: boolean;
+    onClose: () => void;
+    /** As for LeaveGame. */
+    onLeave: OnLeave;
 }) {
-    const { visit, pending, error } = useVisit();
+    const { leave, isLeaving, error, clearError } = useLeave(
+        gameId,
+        onLeave,
+        isOpen,
+    );
+
+    function handleOpenChange() {
+        if (!isLeaving) {
+            clearError();
+            onClose();
+        }
+    }
+
+    return (
+        <SheetDialog open={isOpen} onOpenChange={handleOpenChange}>
+            <SheetDialogContent
+                title={t('Leave game')}
+                description={t(
+                    'Leave this game? A bot takes your seat for good, and you cannot come back.',
+                )}
+                onCloseAutoFocus={focusTableMenu}
+            >
+                {error !== null && (
+                    <VisitErrorBanner error={error} texts={errors()} />
+                )}
+                <div className="flex flex-wrap gap-3">
+                    <SheetDialogClose asChild>
+                        <TactileButton variant="white" isDisabled={isLeaving}>
+                            {t('Stay')}
+                        </TactileButton>
+                    </SheetDialogClose>
+                    <TactileButton
+                        variant="red"
+                        isBusy={isLeaving}
+                        onClick={leave}
+                    >
+                        {isLeaving ? t('Leaving…') : t('Leave game')}
+                    </TactileButton>
+                </div>
+            </SheetDialogContent>
+        </SheetDialog>
+    );
+}
+
+function useLeave(gameId: string, onLeave: OnLeave, isAsked = true) {
+    const { visit, pending, error, clearError } = useVisit();
     const position = useHttp({});
-    const container = useRef<HTMLDivElement>(null);
-    const text = useRef<HTMLParagraphElement>(null);
     /** The button that leaves can appear right under the pointer. */
     const askedAt = useRef(-Infinity);
-    const isLeaving = pending !== null;
 
     useEffect(() => {
-        askedAt.current = performance.now();
-        text.current?.focus();
-        container.current?.scrollIntoView({ block: 'nearest' });
-    }, []);
-
-    useEffect(() => {
-        container.current?.scrollIntoView({ block: 'nearest' });
-    }, [error]);
+        if (isAsked) {
+            askedAt.current = performance.now();
+        }
+    }, [isAsked]);
 
     function leave() {
         if (isStrayPress(performance.now(), askedAt.current)) {
@@ -119,6 +170,31 @@ function LeaveQuestion({
 
         return { kind: answer === null ? 'unconfirmed' : 'offline' };
     }
+
+    return { leave, isLeaving: pending !== null, error, clearError };
+}
+
+function LeaveQuestion({
+    gameId,
+    onLeave,
+    onStay,
+}: {
+    gameId: string;
+    onLeave: OnLeave;
+    onStay: () => void;
+}) {
+    const { leave, isLeaving, error } = useLeave(gameId, onLeave);
+    const container = useRef<HTMLDivElement>(null);
+    const text = useRef<HTMLParagraphElement>(null);
+
+    useEffect(() => {
+        text.current?.focus();
+        container.current?.scrollIntoView({ block: 'nearest' });
+    }, []);
+
+    useEffect(() => {
+        container.current?.scrollIntoView({ block: 'nearest' });
+    }, [error]);
 
     function handleEscape(event: KeyboardEvent) {
         if (event.key === 'Escape' && !isLeaving) {
