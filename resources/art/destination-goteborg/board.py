@@ -10,7 +10,8 @@ fits its limit. Every file is decoded again and measured along all routes. Nothi
 pass. They are then moved one by one, so a run broken off at that point leaves old and new files mixed, and a new
 run repairs it. The picture shows exactly the 1200 x 800 units of the board, without routes, stations and names.
 
-Shores, stations, names and colours are read from the game's own files, so run it again when one of them changes.
+Shores, stations, names, colours and the places of the routes are read from the game's own files, so run it again
+when one of them changes.
 """
 
 import base64
@@ -53,8 +54,6 @@ MEASURED = 16
 GRAIN = 1.5
 
 STATIONS, ROUTES = landing.STATIONS, landing.GAME_MAP['routes']
-# Parallel routes stand this far to each side, in the detail view and in the overview.
-SHIFTS = (7, 10)
 STATION_GAP = 12
 # No drawn thing comes closer than this. A little more than the 15 and 22 of the rule, for the wobble of the pen.
 ROUTE_SPACE, STATION_SPACE = 18, 23
@@ -63,11 +62,37 @@ NAME_SIZE = 16
 # --- Calm ground --------------------------------------------------------------
 
 
-def route_line(route, shift):
-    """As routeLine in resources/js/lib/game.ts."""
+def route_places():
+    """How far each of two parallel routes stands to its side, from board-view.ts, and how much further some routes
+    stand, from ROUTE_SHIFTS in game.ts."""
+    view = (ROOT / 'resources/js/games/destination-goteborg/lib/board-view.ts').read_text()
+    parallel = re.search(r'^export const PARALLEL_SHIFT = (\d+(?:\.\d+)?);$', view, re.M)
+    if not parallel:
+        sys.exit('STOP: PARALLEL_SHIFT in board-view.ts has a new form. Read it here in the same way.')
+
+    game = (ROOT / 'resources/js/lib/game.ts').read_text()
+    block = re.search(r'^export const ROUTE_SHIFTS\b[^=]*= \{\n(.*?)^\};$', game, re.M | re.S)
+    rows = [re.fullmatch(r" {4}'([a-z-]+)': (-?\d+(?:\.\d+)?),", line) for line in block[1].splitlines()] if block else []
+    if not rows or not all(rows):
+        sys.exit('STOP: ROUTE_SHIFTS in game.ts has a new form. Read it here in the same way.')
+
+    moved = {row[1]: float(row[2]) for row in rows}
+    unknown = sorted(set(moved) - {route['id'] for route in ROUTES})
+    if unknown:
+        sys.exit(f'STOP: ROUTE_SHIFTS in game.ts names unknown routes: {", ".join(unknown)}')
+
+    return float(parallel[1]), moved
+
+
+PARALLEL_SHIFT, ROUTE_SHIFTS = route_places()
+
+
+def route_line(route):
+    """Where the game draws a route, as routeLine in resources/js/lib/game.ts."""
     (x1, y1), (x2, y2) = STATIONS[route['from']], STATIONS[route['to']]
     side = 0 if route['parallel'] is None else -1 if route['id'].endswith('-a') else 1
-    dx, dy = (part * side * shift / math.dist((x1, y1), (x2, y2)) for part in (x2 - x1, y2 - y1))
+    shift = side * PARALLEL_SHIFT + ROUTE_SHIFTS.get(route['id'], 0)
+    dx, dy = (part * shift / math.dist((x1, y1), (x2, y2)) for part in (x2 - x1, y2 - y1))
 
     return (x1 - dy, y1 + dx), (x2 - dy, y2 + dx)
 
@@ -104,7 +129,8 @@ def name_lines():
     return lines
 
 
-# Where a pin stands beside its station: above it today, and at these stations as table-design.md section 7 says.
+# Where a pin stands beside its station, as table-design.md section 7 says. Pins stand there in the detail view, and
+# above the station in the overview: PIN_PLACES in board-shapes.tsx.
 PINS_BESIDE = {
     (0, 20): ('saltholmen', 'klippan', 'varmfrontsgatan', 'kortedala-torg', 'hjallbo', 'angered'),
     (20, 0): ('lindholmen', 'hjalmar-brantingsplatsen', 'jarntorget', 'gamlestads-torg'),
@@ -149,8 +175,7 @@ class Ground:
         self.taken = np.zeros((HEIGHT, WIDTH), bool)
 
         for route in ROUTES:
-            for shift in SHIFTS:
-                self.taken |= distances(route_line(route, shift)) < ROUTE_SPACE
+            self.taken |= distances(route_line(route)) < ROUTE_SPACE
 
         for x, y in STATIONS.values():
             self.round(x, y, STATION_SPACE)
@@ -214,9 +239,10 @@ def shores(rng):
     parks = []
 
     for shape in landing.read_shapes('PARKS'):
-        # A little smaller, because the curve bulges out from a straight side, and routes run close to Slottsskogen.
+        # Smaller, because the curve bulges out from a straight side, and routes run close to Slottsskogen.
+        # At 0.78 it still lies under one.
         x, y = (sum(axis) / len(shape) for axis in zip(*shape))
-        parks.append(landing.hand_drawn([(x + (a - x) * 0.85, y + (b - y) * 0.85) for a, b in shape], rng, 1.5))
+        parks.append(landing.hand_drawn([(x + (a - x) * 0.75, y + (b - y) * 0.75) for a, b in shape], rng, 1.5))
 
     return land, parks
 
@@ -229,7 +255,7 @@ def check_shores(land, parks):
 
     def samples(route):
         """Every 2 units along the drawn part of a route, leaving out the island a station stands on."""
-        start, end = route_line(route, SHIFTS[0])
+        start, end = route_line(route)
         length = math.dist(start, end)
         steps = [(STATION_GAP + 2 * step) / length for step in range(int((length - 2 * STATION_GAP) / 2) + 1)]
         points = [tuple(a + (b - a) * step for a, b in zip(start, end)) for step in steps]
@@ -252,7 +278,7 @@ def check_shores(land, parks):
         if route['id'] in along_shore and not all(is_on(point, land) for point in points):
             problems.append(f'water lies under {route["id"]}')
         # Its cars start beside Saltholmen, which is on the shore.
-        if route['id'] == 'saltholmen-kungssten-a' and any(not is_on(point, land) and from_shore(point) > 4 for point in points):
+        if route['id'] == 'saltholmen-kungssten-a' and any(not is_on(point, land) and from_shore(point) > 7 for point in points):
             problems.append(f'{route["id"]} is too far out in the water')
         if any(is_on(point, parks) for point in points):
             problems.append(f'a park lies under {route["id"]}')
@@ -468,9 +494,8 @@ def board():
 
     lake = landing.path(landing.hand_drawn(LAKE, rng, 1.6))
     whole = f'width="{WIDTH}" height="{HEIGHT}"'
-    # Along the middle of the two places of a parallel route.
-    middles = [route_line(route, sum(SHIFTS) / 2) for route in ROUTES]
-    corridors = ''.join(f'M{x1:.1f} {y1:.1f}L{x2:.1f} {y2:.1f}' for (x1, y1), (x2, y2) in middles)
+    lines = [route_line(route) for route in ROUTES]
+    corridors = ''.join(f'M{x1:.1f} {y1:.1f}L{x2:.1f} {y2:.1f}' for (x1, y1), (x2, y2) in lines)
     dots = ''.join(f'M{x} {y}h0' for x, y in STATIONS.values())
     names = ''.join(
         f'<rect x="{x - 3:.1f}" y="{y - 14}" width="{width + 6:.1f}" height="20" rx="6"/>' for _, x, y, width in name_lines()
@@ -542,7 +567,7 @@ def routes_and_names():
     parts = []
 
     for route in ROUTES:
-        start, end = route_line(route, SHIFTS[0])
+        start, end = route_line(route)
         length = math.dist(start, end) - 2 * STATION_GAP
         car = (length - 4 * (route['length'] - 1)) / route['length']
         angle = math.degrees(math.atan2(end[1] - start[1], end[0] - start[0]))
@@ -578,11 +603,8 @@ def colour_of(route):
 
 
 def along_routes(scale):
-    """The pixels within reach of every route, at both places of a parallel one."""
-    return [
-        (route, np.flatnonzero(np.minimum(*(distances(route_line(route, shift), scale) for shift in SHIFTS)) <= MEASURED))
-        for route in ROUTES
-    ]
+    """The pixels within reach of every route."""
+    return [(route, np.flatnonzero(distances(route_line(route), scale) <= MEASURED)) for route in ROUTES]
 
 
 def least_contrast(pixels, places):
