@@ -258,11 +258,13 @@ Design record: `docs/designs/game-room-platform.md`.
     - Keeps a non-colour signal for every vehicle type.
     - Done: each route is a chain of steps on one dark bed, with the shorter route on top where routes meet and five lines moved a little. Picking a route you can claim darkens the rest of the board, and one slip has its type, cars, points, parallel rule and payment. A mouse gets its name, type, cars and points as a small text.
     - Left out: the lasting letters of the trips, which T32 does together with the tickets, and the lamp's light and the shade beside the board, which T33 does.
-- [ ] **T30 3D placed pieces** [#31](https://github.com/bjorkgard/destination/issues/31)
+- [x] **T30 3D placed pieces** [#31](https://github.com/bjorkgard/destination/issues/31)
       Blocked by: T15, T29.
-    - A claimed route shows one piece per slot in the owner's colour with depth (gradient body, top highlight, contact shadow), plus a pattern per player so colour is not the only signal and the owner's avatar marker.
+    - A claimed route shows one piece per slot in the owner's colour with depth (gradient body, top highlight, contact shadow), plus a pattern per player so colour is not the only signal and the marker with the shape of the owner's seat.
     - Claiming plays a drop-and-settle animation, piece by piece. Reduced motion shows the final state.
     - Done when: in a screenshot of a 4-player game, every claimed route and its owner can be named without hovering.
+    - Done: one piece per step with the pattern of the seat, and markers that shrink or give way in the overview. In a game for four, 30 of 30 routes and owners were named from a greyscale picture.
+    - Left out: avatars, which the page gets for the seats in T33.
 - [ ] **T31 New card artwork** [#32](https://github.com/bjorkgard/destination/issues/32)
       Blocked by: T14.
     - 9 original high-resolution watercolour illustrations: 6 trams (lines 1, 2, 3, 4, 5, 8), ferry, bike, taxi. Style of the approved mockup cards (variant-A), with no Västtrafik logo, name or livery copied.

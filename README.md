@@ -57,7 +57,6 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 
 ### What is coming
 
-- [Placed pieces in 3D, one for every step of a route](https://github.com/bjorkgard/destination/issues/31)
 - [New watercolour cards for the trams, the ferry, the bike and the taxi](https://github.com/bjorkgard/destination/issues/32)
 - [The whole match on one table, instead of panels around a map](https://github.com/bjorkgard/destination/issues/34)
 
