@@ -383,12 +383,12 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Done when: 1,000 matches from a fixed seed finish without an illegal position, and no role is far better or worse than the rest.
 - [ ] **T53 Shared wins and losses in the platform** [#114](https://github.com/bjorkgard/destination/issues/114)
     - Let Game Room record and show a match that everyone wins or everyone loses.
-    - A win is `placement` 1 in `game_seats`. Proposal: a co-op win gives every seat 1, a loss gives every seat 2, and `score` is null.
-    - Texts that rank players, such as "2nd place" when guest games are attached to an account, say won or lost instead for such a game. The manifest says whether a game is co-op.
+    - A win is `placement` 1 in `game_seats`. A co-op win gives every seat 1, a loss gives every seat 2, and `score` is null.
+    - Texts that rank players, such as "2nd place" when guest games are attached to an account, say won or lost instead for such a game.
     - Check every reader of `placement` and `score`: the profile, the lobby and `attach-games`.
     - Done when: tests cover a co-op win and loss in each of them, and Destination Göteborg shows the same as before.
-    - **Changes Game Room**, needs the owner's yes. The platform assumes that players are ranked. A match that everyone loses has no rule, and some texts would be wrong.
-    - Open question: A flag on the manifest, or a separate contract as `ShowsProfileDetails` is? Proposal: a separate contract, so existing manifests do not change.
+    - **Changes Game Room**, approved by the owner 2026-12-26. The platform assumes that players are ranked. A match that everyone loses has no rule, and some texts would be wrong.
+    - Decided: a co-op game says so with a separate, optional contract on its manifest, as `ShowsProfileDetails` works. Existing manifests do not change.
 - [ ] **T54 Solo match on the server** [#115](https://github.com/bjorkgard/destination/issues/115)
       Blocked by: T52, T53.
     - Save a match, play it through the server and let bots take their turns, for guests and signed-in players.
@@ -429,8 +429,8 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Add hard next to easy and normal, for the games that offer it.
     - A third case in `App\Enums\BotLevel` with its texts. Each game says which levels it offers.
     - Done when: Destination Göteborg still offers and accepts only easy and normal, and a test proves it.
-    - **Changes Game Room**, needs the owner's yes. The platform has only easy and normal, and this game needs hard.
-    - Open question: In a co-op game, does "hard" mean a stronger partner or a harder match? Proposal: a stronger partner. How hard the match is stays a separate choice.
+    - **Changes Game Room**, approved by the owner 2026-12-26. The platform has only easy and normal, and this game needs hard.
+    - Decided: hard means a more skilled bot in every game, so in a co-op game a stronger partner. How hard the match is stays a separate choice, and the start screen labels the two so they are not mixed up.
 - [ ] **T60 Hard bot** [#121](https://github.com/bjorkgard/destination/issues/121)
       Blocked by: T58, T59.
     - Add a bot that looks several moves ahead and uses its role to the full.
@@ -477,9 +477,9 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Change "No sound for now" in section 10 of `docs/design/design-language.md` into rules for sound. The rule that no design may depend on sound stays.
     - One small player for sounds, with the choice saved in the browser. Sounds load after the first paint, and nothing plays before the visitor has pressed something.
     - Done when: the switch works by keyboard, the choice lasts, and a page without sounds loads nothing more than before.
-    - **Changes Game Room**, needs the owner's yes. The design language says "No sound for now", and there is no code for sound.
-    - Open question: On or off from the start? Proposal: on at a low volume, with the switch in view in every match.
-    - Open question: Where do sounds come from: made for us, or a library with a free licence? Each source goes in the credits.
+    - **Changes Game Room**, approved by the owner 2026-12-26. The design language says "No sound for now", and there is no code for sound.
+    - Decided: sound is on from the start at a low volume, and the switch is in view in every match.
+    - Decided: sounds come from libraries first, and custom ones for the big moments may follow later. Each licence must allow the file to lie in a public repository, and each source goes in the credits.
 - [ ] **T67 Sounds of the game** [#128](https://github.com/bjorkgard/destination/issues/128)
       Blocked by: T64, T65, T66.
     - Add sounds for moves, cards, treating, outbreaks, epidemics, cures, your turn, the win and the loss.
@@ -489,12 +489,12 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Build a chat that any game can switch on, for guests and signed-in players in the same match.
     - Messages belong to a match. Only people with a seat in it can read and write, and the server checks it every time.
     - An overlay with messages, typing dots, a mark for unread messages when it is closed, and keyboard and screen reader support.
-    - Plain text with a limit on length and on speed. Messages are removed with the match, and the privacy text says so.
+    - Plain text with a limit on length and on speed. The privacy text says what is stored and for how long.
     - Done when: tests cover a guest, a user, a stranger, a person who left, the limits, and a public channel that carries no text.
-    - **Changes Game Room**, needs the owner's yes. There is no chat. The match channel carries only a version number, is public for a released game, and private channels do not know guests.
-    - Open question: How do guests get live messages? Proposal: the public channel says only that there is news, and each browser fetches the messages over its own seat, as match positions work today. Typing dots then need a small signal without names or text.
-    - Open question: How long are messages kept? Proposal: until 24 hours after the match.
-    - Open question: Is hiding a player's messages enough, or is reporting needed too? Strangers can meet through a shared link. Proposal: hiding in the first version.
+    - **Changes Game Room**, approved by the owner 2026-12-26. There is no chat. The match channel carries only a version number, is public for a released game, and private channels do not know guests.
+    - Decided: the channel of a match says only that there is news, and each browser fetches the messages over its own seat. The signal for typing dots holds no name and no text.
+    - Decided: messages are deleted 24 hours after the match ends. Those of an abandoned match go when `game:clean` removes it.
+    - Decided: a player can hide another player's messages. There is no reporting in the first version. It must be added before Game Room ever matches strangers with each other.
 - [ ] **T69 Chat in the match** [#130](https://github.com/bjorkgard/destination/issues/130)
       Blocked by: T57, T63, T68.
     - Switch on the shared chat in this game and fit it to the table.
@@ -513,8 +513,8 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
 - [ ] **T71 Split and isolate each game's profile part** [#132](https://github.com/bjorkgard/destination/issues/132)
     - Load a game's part of the profile only when it is needed, and keep a broken one from breaking the page.
     - Today every visitor to a profile downloads every game's `profile.tsx`, and one that fails breaks the page (`resources/js/components/players/game-parts.ts`).
-    - Done when: a profile loads only the parts of the games it shows, a part that throws leaves the rest of the page standing, and the profile of Destination Göteborg looks as before.
-    - **Changes Game Room**, needs the owner's yes. `docs/adding-a-game.md` asks for this before a second game has a part of its own.
+    - Done when: a profile loads only the parts of the games it shows, a part that throws leaves the rest of the page standing, a part that comes late does not make the page jump, tests cover a failing part and a profile without games, and the profile of Destination Göteborg looks as before.
+    - **Changes Game Room**, approved by the owner 2026-12-26. `docs/adding-a-game.md` asks for this before a second game has a part of its own.
 - [ ] **T72 Results and statistics on the profile** [#133](https://github.com/bjorkgard/destination/issues/133)
       Blocked by: T54, T71.
     - Show this game on the profile of everyone who has played it.
