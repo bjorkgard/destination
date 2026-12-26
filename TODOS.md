@@ -2,7 +2,7 @@
 
 This file is the source of truth for planned work (see `.ai/rules/todos-and-issues.md`). Every task has a GitHub issue with a short description. Tick a task when its pull request is merged.
 
-Design record: `docs/designs/game-room-platform.md`.
+Design record: `docs/designs/game-room-platform.md`. For Four Fevers: `docs/designs/four-fevers.md`.
 
 ## Decisions already made
 
@@ -309,3 +309,251 @@ Design record: `docs/designs/game-room-platform.md`.
 
 - [ ] **T36 Rename the repository, folder and local domain** [#37](https://github.com/bjorkgard/destination/issues/37)
       Manual, optional. Rename the GitHub repository to `game-room` (Settings > General > Repository name), update the git remote (`git remote set-url origin git@github.com:bjorkgard/game-room.git`), rename the Herd folder, and update `APP_URL`. Update the issue links in this file.
+
+## Phase 7: Four Fevers, decisions
+
+An original co-op game: name Four Fevers, slug `four-fevers`, folder `FourFevers`. Design record: `docs/designs/four-fevers.md`. Rules: `docs/designs/four-fevers-rules.md`.
+
+For every task from T46 on: the game stays in closed beta, a change to the module bumps its version and changelog, new text exists in Swedish and English, tests cover the behaviour, and a visual change is looked at on computer and phone. A task marked **Changes Game Room** does not start before the owner has said yes in its issue. Open questions are answered before the task starts, and the answer is written here.
+
+- [ ] **T44 Rules, cities and roles of Four Fevers** [#105](https://github.com/bjorkgard/destination/issues/105)
+    - Settle the rules in our own words: the turn, the seven roles, the city network, the ways to win and lose, and the levels of difficulty.
+    - Draft: `docs/designs/four-fevers-rules.md`. T46 moves it to `app/Games/FourFevers/docs/rules.md`.
+    - Decided by the owner 2026-12-26: the name Four Fevers, real cities of our own choice, all seven roles in the first release, and 60%, 40% and 20% wins for four normal bots on easy, normal and hard. Outbreak was dropped as a name, since other games and trademarks use it.
+    - Everything is original: names, numbers, network, role abilities and wording. Nothing is taken from another game's board, cards, role texts or rulebook.
+    - Approved by the owner 2026-12-26: the rules as written in the draft.
+    - Left before this is done: two people play a round on paper from the rules alone, and the search of the trademark registers below.
+    - Open question: Is Four Fevers free as a trademark? A web search on 2026-12-26 found no game or app with the name. The registers (EUIPO, PRV, USPTO) are still to be searched, before T46 makes the slug permanent.
+- [ ] **T45 Table and board design spec** [#106](https://github.com/bjorkgard/destination/issues/106)
+      Blocked by: T44.
+    - Design the whole match screen for computer and phone before anything is drawn.
+    - `app/Games/FourFevers/docs/table-design.md`: the board, the open hands, the role cards, the turn with its checklist, the outbreak and infection tracks, the decks, the chat and the sound switch, on a wide screen and at 375 px.
+    - What a player must always see, and what waits for a press. Colour is never the only signal: each disease also has a shape and a symbol.
+    - The disease pieces: translucent, sick and dangerous, lit by the table's lamp. The look of pawns, cards, vehicles and effects, each with its version for reduced motion.
+    - Follows `docs/design/design-language.md`, section 12 for what a game may change.
+    - Done when: the owner has approved a picture of the board for each width, and every later design task can take its answers from the document.
+    - Open question: The disease pieces: real 3D with three.js, or pre-rendered 3D pictures moved with CSS? Pictures are lighter on phones and work without WebGL. Real 3D allows free light and movement. Proposal: pictures, as on the start page.
+    - Open question: Day and evening, or only evening as the mood asks for?
+
+## Phase 8: Four Fevers, playable core
+
+- [ ] **T46 Module skeleton, registered as beta** [#107](https://github.com/bjorkgard/destination/issues/107)
+      Blocked by: T44.
+    - Add the empty game module with manifest, routes, a simple front page and the beta check, so every later step can be merged safely.
+    - The quickstart in `docs/adding-a-game.md`: manifest (2 to 4 players, `isBeta()` true, `1.0.0`), match rules that do nothing yet, changelog, routes, front page, Swedish description, and the line in `config/games.php`.
+    - Tests: a guest and a user without beta access get 404, a user with access gets the page.
+    - Note where the guide was unclear or wrong. T75 uses the notes.
+    - Done when: `games:sync --check` and `games:check-versions` pass, and the game is in the lobby for a beta user only.
+- [ ] **T47 City network as checked data** [#108](https://github.com/bjorkgard/destination/issues/108)
+      Blocked by: T46.
+    - Put the cities, land and sea links, regions, ports and airfields in a data file that the server and the page both read.
+    - `resources/games/four-fevers/map.json` and the classes that read it.
+    - Tests: every city can be reached, every link goes both ways, each sea link joins two ports, every port has a sea link, each region has at least two airfields, and the four regions are equally large.
+    - Done when: the tests pass and the data matches the approved rules.
+- [ ] **T48 Engine: setup, turns and movement** [#109](https://github.com/bjorkgard/destination/issues/109)
+      Blocked by: T47.
+    - Start a match and take turns with a fixed number of actions, moving by land, sea and air.
+    - An engine without a database: a position and a move give a new position and the events that happened. It lists every legal move, as Destination Göteborg's does.
+    - Setup from a seed, the actions of a turn, the three kinds of movement, passing, and the change of player.
+    - Each event says how the pawn moved, since T64 picks its vehicle from that.
+    - Done when: unit tests cover each move, each refusal and the count of actions, and the same seed always gives the same match.
+- [ ] **T49 Engine: decks, infection, outbreaks and epidemics** [#110](https://github.com/bjorkgard/destination/issues/110)
+      Blocked by: T48.
+    - Let the diseases spread: both decks, the infection step, chains of outbreaks, epidemics and every way to lose.
+    - Drawing cards, the card limit, the infection step and its rising speed, epidemics, outbreaks and chains, and each loss.
+    - One event for each step of a chain, in order, so T65 can show it.
+    - Done when: unit tests cover a chain that comes back to its start, two outbreaks at once, an epidemic in a full city, the last card and each loss.
+- [ ] **T50 Engine: treating, labs, cures, eradication and winning** [#111](https://github.com/bjorkgard/destination/issues/111)
+      Blocked by: T49.
+    - Let the team fight back: treat, collect samples, build labs, share cards, find cures, eradicate and win.
+    - Every remaining action in the rules, a cured disease, an eradicated one, and the win.
+    - Done when: unit tests cover each action and refusal, a whole match can be won and lost in a test, and a saved position reads back unchanged.
+- [ ] **T51 Engine: roles and their abilities** [#112](https://github.com/bjorkgard/destination/issues/112)
+      Blocked by: T50.
+    - Give each player a role whose ability changes what the engine allows.
+    - Each ability lives in one place and adds or changes legal moves. No role is named elsewhere in the engine.
+    - Moving another player's pawn is an event of its own, since the helicopter shows it.
+    - Done when: each ability has tests for use, limit and refusal, and for each pair of roles that touch the same rule.
+- [ ] **T52 Easy bot and match simulator** [#113](https://github.com/bjorkgard/destination/issues/113)
+      Blocked by: T51.
+    - Add the first bot and a command that plays thousands of matches, to prove the rules and set the numbers.
+    - An easy bot that picks sensible legal moves and sees only what a person in its seat sees.
+    - A command with a name of its own that prints win rate, reasons for losing, length and the win rate of each role.
+    - Set the numbers marked as starting values in the rules from the results, and write them there. T58 checks them again with the normal bot, which the win rates are set for.
+    - Done when: 1,000 matches from a fixed seed finish without an illegal position, and no role is far better or worse than the rest.
+- [ ] **T53 Shared wins and losses in the platform** [#114](https://github.com/bjorkgard/destination/issues/114)
+    - Let Game Room record and show a match that everyone wins or everyone loses.
+    - A win is `placement` 1 in `game_seats`. Proposal: a co-op win gives every seat 1, a loss gives every seat 2, and `score` is null.
+    - Texts that rank players, such as "2nd place" when guest games are attached to an account, say won or lost instead for such a game. The manifest says whether a game is co-op.
+    - Check every reader of `placement` and `score`: the profile, the lobby and `attach-games`.
+    - Done when: tests cover a co-op win and loss in each of them, and Destination Göteborg shows the same as before.
+    - **Changes Game Room**, needs the owner's yes. The platform assumes that players are ranked. A match that everyone loses has no rule, and some texts would be wrong.
+    - Open question: A flag on the manifest, or a separate contract as `ShowsProfileDetails` is? Proposal: a separate contract, so existing manifests do not change.
+- [ ] **T54 Solo match on the server** [#115](https://github.com/bjorkgard/destination/issues/115)
+      Blocked by: T52, T53.
+    - Save a match, play it through the server and let bots take their turns, for guests and signed-in players.
+    - Create a solo match with one to three bots, a role each and a difficulty. Send a move, fetch the position, resume later, and store the result.
+    - Two moves at once never break a match. The page gets only legal moves.
+    - Done when: feature tests play a whole match as a guest and as a user, and cover a stranger, a stale move and beta access.
+- [ ] **T55 Plain playable board** [#116](https://github.com/bjorkgard/destination/issues/116)
+      Blocked by: T45, T54.
+    - Show the match on a simple but clear board where a whole solo match can be played.
+    - Cities, links, disease counts, pawns, labs, tracks, decks and all open hands, drawn simply with the shared table primitives. No illustrations yet.
+    - Every move works with mouse, touch and keyboard, and each change is read out for screen readers.
+    - Done when: a person plays a whole solo match on a computer and at 375 px, and it was looked at in both.
+- [ ] **T56 Turn checklist and role cards** [#117](https://github.com/bjorkgard/destination/issues/117)
+      Blocked by: T55.
+    - Show which actions are open on your turn, tick each one off when it is done, and let everyone read every role.
+    - The checklist shows the actions left, those that can be used now, and why the others cannot. A finished action is ticked with what it was.
+    - Every player's role is always in view. Pressing a role card shows its actions and abilities, on anyone's turn.
+    - Done when: a tester who has not read the rules can say what they may do now and what each role does.
+    - Open question: May a player undo an action before the turn ends? Proposal: yes, until a hidden card is turned over.
+- [ ] **T57 Rooms: play together, with bots** [#118](https://github.com/bjorkgard/destination/issues/118)
+      Blocked by: T56.
+    - Let guests and players open a room, share the link, play live and add bots.
+    - Create, join with a code or a link, seats, roles, difficulty, start, leave and come back, a turn limit, and a bot that takes over when time runs out.
+    - The host adds and removes bots in the room. During a match a bot can take the seat of someone who left, and the person can take it back.
+    - Done when: feature tests cover two browsers in one match, a guest, a lost connection, a missed turn and a bot that is added during the match. **This ends the playable core.**
+    - **Changes Game Room**, needs the owner's yes. Only if the owner chooses to move the shared parts of rooms to the platform, see the question.
+    - Open question: Rooms today belong to Destination Göteborg's module, and a game may not import from another. Copy the pattern, or move the shared parts to the platform? Proposal: copy now, and move them when both games show what is truly the same.
+    - Open question: May a bot join as an extra player in a match that has begun? It changes the balance. Proposal: a bot takes over a seat at any time, but new seats are added only before the start.
+
+## Phase 9: Four Fevers, better bots
+
+- [ ] **T58 Normal bot** [#119](https://github.com/bjorkgard/destination/issues/119)
+      Blocked by: T57.
+    - Add a bot that plans with the team and is a good partner.
+    - It weighs threats, cures and its role, and says in a few words why it did what it did.
+    - Done when: over 1,000 simulated matches it wins clearly more often than the easy bot, inside the band from T44, and a turn takes under a second.
+- [ ] **T59 A hard bot level in the platform** [#120](https://github.com/bjorkgard/destination/issues/120)
+    - Add hard next to easy and normal, for the games that offer it.
+    - A third case in `App\Enums\BotLevel` with its texts. Each game says which levels it offers.
+    - Done when: Destination Göteborg still offers and accepts only easy and normal, and a test proves it.
+    - **Changes Game Room**, needs the owner's yes. The platform has only easy and normal, and this game needs hard.
+    - Open question: In a co-op game, does "hard" mean a stronger partner or a harder match? Proposal: a stronger partner. How hard the match is stays a separate choice.
+- [ ] **T60 Hard bot** [#121](https://github.com/bjorkgard/destination/issues/121)
+      Blocked by: T58, T59.
+    - Add a bot that looks several moves ahead and uses its role to the full.
+    - It uses only what players may know: the cards seen so far, never the order of a deck.
+    - Done when: it beats the normal bot over 1,000 simulated matches, inside the band from T44, and never slows a match down.
+
+## Phase 10: Four Fevers, look and feel
+
+- [ ] **T61 Illustrated world map** [#122](https://github.com/bjorkgard/destination/issues/122)
+      Blocked by: T55.
+    - Replace the plain board with an original illustrated map.
+    - Our own drawing of land, sea, regions, shipping lanes and airfields, made from the network's data, with sources in `resources/art/`.
+    - AVIF and WebP in two sizes, with the plain board as the fallback. Not public while the game is beta if a file would announce it.
+    - Done when: every city, link and kind of link can be read at 375, 768 and 1440 px, and contrast is checked.
+- [ ] **T62 Disease pieces in 3D** [#123](https://github.com/bjorkgard/destination/issues/123)
+      Blocked by: T45, T55.
+    - Draw the disease pieces as dangerous, poisoned objects in 3D.
+    - Four diseases with their own colour, shape and inner movement: translucent, glowing faintly and unpleasant. Three in one city look like a warning.
+    - A piece drops, settles and dissolves when it is treated. Cured and eradicated diseases look different.
+    - Done when: the counts in every city can be named from a greyscale picture, and a full board runs smoothly on a mid-range phone.
+- [ ] **T63 Cards, pawns and one table** [#124](https://github.com/bjorkgard/destination/issues/124)
+      Blocked by: T56, T61, T62.
+    - Draw the cards, role cards, pawns and labs, and lay everything on one table.
+    - Original art for the city cards, the event and epidemic cards, both backs, and one portrait and one pawn for each role.
+    - The whole match is one scene under the lamp, without dashboard panels, as `table-design.md` says.
+    - Done when: the owner has approved it at 375, 768 and 1440 px, by day and in the evening if T45 keeps both.
+- [ ] **T64 Plane, boat and helicopter** [#125](https://github.com/bjorkgard/destination/issues/125)
+      Blocked by: T63.
+    - Show how a pawn travels: a plane for flights, a boat at sea and a helicopter when one player moves another.
+    - The vehicle follows from the event of the engine, never from a guess in the page. A land move is a plain step.
+    - Short enough never to hold up play, can be skipped, and with reduced motion the pawn is simply there.
+    - Done when: each kind of move shows the right vehicle for every player in the match, also after a lost connection.
+- [ ] **T65 Outbreaks and other big moments** [#126](https://github.com/bjorkgard/destination/issues/126)
+      Blocked by: T63.
+    - Make outbreaks, epidemics, cures, eradication, the win and the loss felt on the board.
+    - An outbreak spreads from its city along the links, step by step in a chain, so everyone sees why the board changed.
+    - Every effect has a version for reduced motion and a text for screen readers. No fast flashes.
+    - Done when: a tester can explain a chain of three outbreaks after seeing it once.
+
+## Phase 11: Sound and chat
+
+- [ ] **T66 Sound in the platform** [#127](https://github.com/bjorkgard/destination/issues/127)
+    - Give Game Room one way to play sounds, with a volume and an off switch that every game shares.
+    - Change "No sound for now" in section 10 of `docs/design/design-language.md` into rules for sound. The rule that no design may depend on sound stays.
+    - One small player for sounds, with the choice saved in the browser. Sounds load after the first paint, and nothing plays before the visitor has pressed something.
+    - Done when: the switch works by keyboard, the choice lasts, and a page without sounds loads nothing more than before.
+    - **Changes Game Room**, needs the owner's yes. The design language says "No sound for now", and there is no code for sound.
+    - Open question: On or off from the start? Proposal: on at a low volume, with the switch in view in every match.
+    - Open question: Where do sounds come from: made for us, or a library with a free licence? Each source goes in the credits.
+- [ ] **T67 Sounds of the game** [#128](https://github.com/bjorkgard/destination/issues/128)
+      Blocked by: T64, T65, T66.
+    - Add sounds for moves, cards, treating, outbreaks, epidemics, cures, your turn, the win and the loss.
+    - Every sound follows an event that is also seen. A chain of outbreaks builds up without getting loud.
+    - Done when: the sources and licences are in the credits, and a whole match was played with sound on a computer and a phone.
+- [ ] **T68 Shared chat for matches** [#129](https://github.com/bjorkgard/destination/issues/129)
+    - Build a chat that any game can switch on, for guests and signed-in players in the same match.
+    - Messages belong to a match. Only people with a seat in it can read and write, and the server checks it every time.
+    - An overlay with messages, typing dots, a mark for unread messages when it is closed, and keyboard and screen reader support.
+    - Plain text with a limit on length and on speed. Messages are removed with the match, and the privacy text says so.
+    - Done when: tests cover a guest, a user, a stranger, a person who left, the limits, and a public channel that carries no text.
+    - **Changes Game Room**, needs the owner's yes. There is no chat. The match channel carries only a version number, is public for a released game, and private channels do not know guests.
+    - Open question: How do guests get live messages? Proposal: the public channel says only that there is news, and each browser fetches the messages over its own seat, as match positions work today. Typing dots then need a small signal without names or text.
+    - Open question: How long are messages kept? Proposal: until 24 hours after the match.
+    - Open question: Is hiding a player's messages enough, or is reporting needed too? Strangers can meet through a shared link. Proposal: hiding in the first version.
+- [ ] **T69 Chat in the match** [#130](https://github.com/bjorkgard/destination/issues/130)
+      Blocked by: T57, T63, T68.
+    - Switch on the shared chat in this game and fit it to the table.
+    - Open to all players during the whole match and on the result page. On a phone it never covers the turn checklist without a press.
+    - Bots do not chat. Their short reasons stay in the match log.
+    - Done when: two guests and one user chat through a whole match, with typing dots and the unread mark.
+
+## Phase 12: Four Fevers, learning, profile, start page and release
+
+- [ ] **T70 How to play: a guided match** [#131](https://github.com/bjorkgard/destination/issues/131)
+      Blocked by: T58, T63.
+    - Teach the game with a short guided match that starts from "How to play".
+    - A fixed match with bots where each step teaches one thing: move, treat, share, cure, outbreak and roles. It can be left and started again at any time.
+    - The page `/games/four-fevers/how-to-play` also has the short rules as text. Reachable from the front page and from a match, for guests too.
+    - Done when: a test plays the guide to its end, and three people who do not know the game finish it without help.
+- [ ] **T71 Split and isolate each game's profile part** [#132](https://github.com/bjorkgard/destination/issues/132)
+    - Load a game's part of the profile only when it is needed, and keep a broken one from breaking the page.
+    - Today every visitor to a profile downloads every game's `profile.tsx`, and one that fails breaks the page (`resources/js/components/players/game-parts.ts`).
+    - Done when: a profile loads only the parts of the games it shows, a part that throws leaves the rest of the page standing, and the profile of Destination Göteborg looks as before.
+    - **Changes Game Room**, needs the owner's yes. `docs/adding-a-game.md` asks for this before a second game has a part of its own.
+- [ ] **T72 Results and statistics on the profile** [#133](https://github.com/bjorkgard/destination/issues/133)
+      Blocked by: T54, T71.
+    - Show this game on the profile of everyone who has played it.
+    - Matches, wins and win rate come from the platform. The game adds cures, eradicated diseases, outbreaks, the difficulty and the roles played.
+    - What it needs is stored in a table of the game's own when a match ends, not in `game_seats`. The page is public: no names of others and no IDs.
+    - Done when: tests cover a win, a loss, a match that was left early, a guest who later makes an account, and a player who never played it.
+- [ ] **T73 Front page, lid picture and avatars** [#134](https://github.com/bjorkgard/destination/issues/134)
+      Blocked by: T57, T63.
+    - Give the game its own front page, the picture on its box in the lobby and at most two avatars.
+    - The front page has everything under "Before release" in `docs/adding-a-game.md`: play with bots, open a room, join with a code, how to play, version and Open Graph picture. Guests can start from it.
+    - The lid pictures and avatars are made and approved here, and added by T77, since built files are public.
+    - Done when: the page passes the checklist at 375, 768 and 1440 px, and the sizes in the guide are met.
+- [ ] **T74 Landing page table** [#135](https://github.com/bjorkgard/destination/issues/135)
+      Blocked by: T63.
+    - Make this game's table for the start page, with the same feel as Destination Göteborg's.
+    - A photoreal table in the evening under one lamp with this game's own objects: pawns, a piece of the map, disease pieces, a boat, a plane and a helicopter. Some answer the visitor, and the light leans.
+    - The files, sizes and limits are under "Landing page" in `docs/adding-a-game.md`, and the method is in `resources/art/landing/`. The server then shows it at random (T42), with no change to the start page.
+    - Looked at on `/dev/landing?game=four-fevers`. The files are kept out of the repository until T77, since they would announce a beta game.
+    - Done when: the owner has approved the wide and the tall picture, `LandingArtTest` passes with the files in place, and the phone limits of T18 are met.
+    - Open question: The disease pieces on the first page: clearly in view, or only hinted at? They are the most striking objects, and also the least pleasant for a first visit.
+- [ ] **T75 The guide to building any game** [#136](https://github.com/bjorkgard/destination/issues/136)
+      Blocked by: T57, T60, T67, T69, T70, T72, T74.
+    - Update the guide so the next game can be built from it without repeating these requirements.
+    - `docs/adding-a-game.md` gets what is missing: a list of what every game needs (start page table, front page, how to play, easy, normal and hard bots, guests, rooms, results and profile, chat, sound, reduced motion, its document), and a section for each of bots, how to play, chat, sound and co-op results.
+    - A list of tasks in order that can be copied into `TODOS.md` for a new game, with their blockers.
+    - Uses the notes from T46. Update `.ai/rules/game-modules.md` where a rule changed.
+    - Done when: someone who has not seen this game can list every step for a third one from the guide alone, and `AddingAGameGuideTest` passes.
+    - Open question: Must every game have hard bots, chat and sound, or are they recommended? Destination Göteborg has none of them. Proposal: how to play, bots, the start page and the profile are required, chat and sound are recommended.
+- [ ] **T76 A document for each game** [#137](https://github.com/bjorkgard/destination/issues/137)
+      Blocked by: T70.
+    - Give each game a document of its own, linked from the README, with a "Go back" link to it.
+    - `docs/games/destination-goteborg.md` takes the long text about that game from the README, which keeps a short presentation and the link.
+    - This game's document is written in its module's `docs/` folder and moves to `docs/games/` in T77. The README may not name a game before its release (rule 2 of `.ai/rules/documentation.md`).
+    - Every game document starts with "Go back" to the README, and has what the game is, how to play, the bots, pictures and its changelog.
+    - Done when: every link works on GitHub, and `.ai/rules/documentation.md` says where a game's document lives.
+- [ ] **T77 Release Four Fevers** [#138](https://github.com/bjorkgard/destination/issues/138)
+      Blocked by: T67, T69, T72, T73, T74, T75, T76.
+    - Turn off beta and publish the game with everything that had to wait for it.
+    - In one pull request: `isBeta()` false, the version and changelog, the landing files, lid pictures, avatars, `public/robots.txt`, the game's document, and the README with one real picture of a match.
+    - Checked first: a whole match with four people, a guest, bots at each level, keyboard only, a screen reader, reduced motion, and 375, 768 and 1440 px. The full test suite passes.
+    - Done when: a visitor who is not signed in can find it on `/`, start it and finish a match, and it is on the profile of a player who finished one.
+    - Open question: Release before or after Destination Göteborg leaves closed beta (T35)? The first published game gives `/` its link preview.
