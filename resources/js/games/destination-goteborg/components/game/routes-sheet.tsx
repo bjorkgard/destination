@@ -34,6 +34,17 @@ export function routeRowId(routeId: string): string {
     return `route-row-${routeId}`;
 }
 
+/** Whether the list has this route. Without a filter it has at least those that you can claim. */
+export function isListed(route: Route, filter: RouteFilter): boolean {
+    if (filter === null) {
+        return true;
+    }
+
+    return 'stationId' in filter
+        ? [route.from, route.to].includes(filter.stationId)
+        : filter.routeIds.includes(route.id);
+}
+
 type Knowledge = {
     game: GameData;
     map: GameMap;
@@ -116,16 +127,14 @@ function RouteList({
     const owners = claimedRoutes(game);
 
     if (filter !== null) {
-        const routes = map.routes.filter((route) =>
-            'stationId' in filter
-                ? [route.from, route.to].includes(filter.stationId)
-                : filter.routeIds.includes(route.id),
-        );
+        const routes = map.routes.filter((route) => isListed(route, filter));
 
         return (
             <>
                 {list(routes)}
                 <TactileButton
+                    // The guide points at it.
+                    data-show-all=""
                     variant="white"
                     onClick={onShowAll}
                     className="self-start"

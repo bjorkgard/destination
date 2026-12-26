@@ -4,6 +4,7 @@ import {
     isFullLayout,
     isSmallLayout,
     isWideLayout,
+    needsTripRows,
     tableLayout,
 } from './table-layout';
 import type { TableLayout } from './table-layout';
@@ -97,6 +98,22 @@ function limitsOf(query: string) {
         };
     });
 }
+
+describe('offered trips', () => {
+    it.each<[TableLayout, boolean, boolean]>([
+        // The slip lies below the tickets.
+        ['wide', false, true],
+        // The slip lies on the board.
+        ['tablet', false, false],
+        ['wide-low', true, true],
+        ['tablet-low', true, true],
+        ['side', true, true],
+        ['phone', true, true],
+    ])('in %s are rows: %s, and with a message: %s', (layout, alone, both) => {
+        expect(needsTripRows(layout, false)).toBe(alone);
+        expect(needsTripRows(layout, true)).toBe(both);
+    });
+});
 
 describe('the layouts that go together', () => {
     it.each<[string, (layout: TableLayout) => boolean, TableLayout[]]>([

@@ -25,8 +25,9 @@ export const COACH_START: Coach = { step: 1, shown: 0, hasHint: false };
 
 /** What the pointer marks, in the order the person reaches it. */
 export type PointerTarget =
-    /** The button that opens the list of routes, or the cross of what lies in the way. */
+    /** The button that opens the list of routes, the one that shows all in it, or the cross of what lies in the way. */
     | 'routes'
+    | 'show-all'
     | 'close-sheet'
     | 'close-slip'
     | { trip: string }
@@ -99,6 +100,8 @@ export function pointerTargets(
     position: GameData,
     ui: {
         sheet: string | null;
+        /** Whether the list of routes, as it is filtered now, has this one. */
+        isRouteListed: (routeId: string) => boolean;
         routeId: string | null;
         selectedTripIds: string[];
     },
@@ -112,7 +115,11 @@ export function pointerTargets(
     }
 
     if (action.kind === 'claim_route' && ui.sheet === 'routes') {
-        return [{ routeRow: action.routeId }];
+        return [
+            ui.isRouteListed(action.routeId)
+                ? { routeRow: action.routeId }
+                : 'show-all',
+        ];
     }
 
     if (ui.sheet !== null) {

@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
 import type { GameData, GameMap, Phase, Rules } from '@/types/game';
-import { RoutesSheet } from './routes-sheet';
+import { RoutesSheet, isListed } from './routes-sheet';
 import type { RouteFilter } from './routes-sheet';
 
 // A portal needs a page. Here the sheet is drawn in place.
@@ -206,6 +206,9 @@ describe('the sheet of routes', () => {
         expect(rows(html).toSorted()).toEqual(['a-b', 'b-g']);
         expect(html).toContain('claimed by Anna');
         expect(html).toContain('>Show all<');
+        // The guide points at it.
+        expect(html).toContain('data-show-all');
+        expect(markup()).not.toContain('data-show-all');
     });
 
     it('lists the routes that lie close to each other', () => {
@@ -213,6 +216,18 @@ describe('the sheet of routes', () => {
 
         expect(html).toContain('Routes here');
         expect(rows(html).toSorted()).toEqual(['a-b', 'a-g']);
+    });
+
+    it.each<[string, RouteFilter, string[]]>([
+        ['without a filter', null, ['a-b', 'b-g', 'a-g']],
+        ['for a station', { stationId: 'g' }, ['b-g', 'a-g']],
+        ['for some routes', { routeIds: ['a-b'] }, ['a-b']],
+    ])('knows which routes it has %s', (_, filter, ids) => {
+        expect(
+            map.routes
+                .filter((route) => isListed(route, filter))
+                .map(({ id }) => id),
+        ).toEqual(ids);
     });
 
     it('only tells the facts while nothing can be picked', () => {

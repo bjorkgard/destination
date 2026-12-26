@@ -113,7 +113,12 @@ describe('readOn', () => {
 });
 
 describe('pointerTargets', () => {
-    const ui = { sheet: null, routeId: null, selectedTripIds: [] };
+    const ui = {
+        sheet: null,
+        isRouteListed: () => true,
+        routeId: null,
+        selectedTripIds: [],
+    };
 
     it('points at the trips to tick or untick, then at the button', () => {
         expect(pointerTargets(at(2), script, script.start, ui)).toEqual([
@@ -145,6 +150,15 @@ describe('pointerTargets', () => {
             expect(targets({})).toEqual(['routes']);
             expect(targets({ sheet: 'routes' })).toEqual([{ routeRow: 'a' }]);
             expect(targets({ routeId: 'a' })).toEqual([{ action: 2 }]);
+        });
+
+        it('points at "Show all" when the open list leaves the route out', () => {
+            const isRouteListed = (id: string) => id !== 'a';
+
+            expect(targets({ sheet: 'routes', isRouteListed })).toEqual([
+                'show-all',
+            ]);
+            expect(targets({ isRouteListed })).toEqual(['routes']);
         });
 
         it('points at the cross of another open sheet', () => {

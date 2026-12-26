@@ -471,4 +471,20 @@ describe('the paper', () => {
         expect(html('slip')).toContain('data-lamp="slip"');
         expect(html(null)).not.toContain('data-lamp="slip"');
     });
+
+    it('is marked with what the slip is about, so that another slip is a change', () => {
+        const mark = (about?: string | null) =>
+            /data-slip="([^"]*)"/.exec(
+                renderToStaticMarkup(
+                    createElement(SlipPaper, {
+                        about,
+                        message: 'message',
+                        children: null,
+                    }),
+                ),
+            )?.[1];
+
+        expect(mark('a-b')).toBe('a-b');
+        expect(mark(null)).toBe('');
+    });
 });

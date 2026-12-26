@@ -11,9 +11,13 @@ export function openSheetHeading(): HTMLElement | null {
 /**
  * Moves the focus to a heading when an update removes the element that has it, or makes it inert: the one of an open
  * sheet, else the given one. React sends no blur event for a removed element, so a press beside every control is not
- * mistaken for one. Nothing happens without an ID.
+ * mistaken for one. Nothing happens without an ID. What is drawn again in another place keeps the focus, if `findAgain`
+ * finds it there.
  */
-export function useFocusFallback(headingId: string | null) {
+export function useFocusFallback(
+    headingId: string | null,
+    findAgain: (gone: Element) => HTMLElement | null = () => null,
+) {
     const focused = useRef<Element | null>(null);
 
     // Before the browser takes the focus from what is inert, and before a sheet takes it itself from what is gone.
@@ -34,7 +38,11 @@ export function useFocusFallback(headingId: string | null) {
             (document.activeElement === document.body ||
                 document.activeElement === element)
         ) {
-            (openSheetHeading() ?? document.getElementById(headingId))?.focus();
+            (
+                openSheetHeading() ??
+                findAgain(element) ??
+                document.getElementById(headingId)
+            )?.focus();
         }
     });
 

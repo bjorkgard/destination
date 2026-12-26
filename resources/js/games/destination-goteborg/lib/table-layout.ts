@@ -39,6 +39,14 @@ export function isFullLayout(layout: TableLayout): boolean {
     return layout === 'wide' || layout === 'tablet';
 }
 
+/** Offered trips are rows on the slip. In a wide layout the tickets share a column with the slip, which has no room for a message too. */
+export function needsTripRows(
+    layout: TableLayout,
+    hasMessage: boolean,
+): boolean {
+    return !isFullLayout(layout) || (hasMessage && isWideLayout(layout));
+}
+
 /** Places of 44 px for the piles, small cards in the hand, and little of the board left while trips are chosen. */
 export function isSmallLayout(layout: TableLayout): boolean {
     return layout === 'tablet-low' || layout === 'side' || layout === 'phone';

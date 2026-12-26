@@ -33,17 +33,20 @@ const SLIP_COLOURS =
 /** The one paper on which a message, a slip or both lie, the message on top. Scrolls where it has no room. */
 export function SlipPaper({
     ref,
+    about,
     message,
     children,
 }: {
     ref?: Ref<HTMLDivElement>;
+    /** What the slip is about. Another value is another slip. */
+    about?: string | null;
     message: ReactNode;
     children: ReactNode;
 }) {
     return (
         <div
             ref={ref}
-            data-slip=""
+            data-slip={about ?? ''}
             className={cn(
                 'flex min-h-0 flex-col overflow-y-auto rounded-sheet bg-card-stock text-small shadow-above [--slip-x:8px] [--slip-y:8px] table-side:leading-tight',
                 'table-tablet-low:[--slip-x:16px] table-tablet-low:[--slip-y:12px] table-tablet:[--slip-x:16px] table-tablet:[--slip-y:12px] table-wide:[--slip-x:16px] table-wide:[--slip-y:12px]',

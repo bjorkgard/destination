@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
 import type { GameData, LegalAction, VehicleType } from '@/types/game';
 import type { TableLayout } from '../../lib/table-layout';
-import { Piles } from './piles';
+import { Piles, tabStopOf } from './piles';
 
 beforeAll(() =>
     setLocaleFrom({ locale: 'en', translations: { locale: 'en', texts: {} } }),
@@ -190,6 +190,64 @@ it('is one stop for Tab', () => {
     expect(
         markup(game(FIRST_CARD)).match(/<button[^>]*tabindex="-1"/g),
     ).toHaveLength(6);
+});
+
+describe('the stop for Tab', () => {
+    const OPEN_CARDS = FIRST_CARD.slice(0, 5);
+
+    /** The names of the piles and cards that Tab reaches. */
+    const stops = (html: string) =>
+        [...html.matchAll(/<button[^>]*tabindex="0"[^>]*>/g)].map(
+            ([button]) => /aria-label="([^"]*)"/.exec(button)![1],
+        );
+
+    it('is an open card when both decks are empty', () => {
+        const html = markup(
+            game(OPEN_CARDS, {
+                deckCount: 0,
+                discardCount: 0,
+                tripDeckCount: 0,
+            }),
+        );
+
+        expect(stops(html)).toEqual(['Line 5. Can be played']);
+    });
+
+    it('is a card that can be taken, and not the trips before it', () => {
+        const html = markup(
+            game(SECOND_CARD.slice(0, 4), {
+                phase: 'choose_second_card',
+                deckCount: 0,
+                discardCount: 0,
+            }),
+        );
+
+        expect(stops(html)).toEqual(['Line 5. Can be played']);
+    });
+
+    const piles = [
+        { name: 'cards', isAllowed: true },
+        { name: 'trips', isAllowed: false },
+        { name: '0', isAllowed: true },
+        { name: '1', isAllowed: false },
+    ];
+
+    it.each([
+        ['stays on the card that had the focus', '0', '0'],
+        ['leaves one that cannot be taken', '1', 'cards'],
+        ['leaves one that is gone', '4', 'cards'],
+        ['starts at the first one', null, 'cards'],
+    ])('%s', (_, focused, stop) => {
+        expect(tabStopOf(piles, focused)).toBe(stop);
+    });
+
+    it('stays where the focus was while nothing can be taken', () => {
+        const closed = piles.map((pile) => ({ ...pile, isAllowed: false }));
+
+        expect(tabStopOf(closed, '1')).toBe('1');
+        expect(tabStopOf(closed, '4')).toBe('cards');
+        expect(tabStopOf([], '1')).toBeUndefined();
+    });
 });
 
 it('has the button for the routes only where the board has none', () => {

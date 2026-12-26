@@ -321,6 +321,8 @@ One button changes. After a move without an answer it is "Check the table" / "Ko
 
 "Try again" goes when you pick something else, as it would send the old choice. "Check the table" stays. Beside the result there is a message only from 1024 px wide; in other layouts it waits until the result is put away.
 
+For 400 ms after a message, a slip or a sheet comes, changes or goes, for whatever cause, a press makes no move. It may be the second of a double press, meant for what lay there before.
+
 ### Edge marker and "Show move"
 
 Shown in the detail view when another player claims a route outside the picture, nothing is picked and no message shows. A claim that has been in the picture once, in either view, is not marked later.
@@ -345,7 +347,7 @@ How they look is in section 9 of the design language.
 | State                               | What lies where                                                                                                                                                                                                                                                                                                                                                                                |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | First load                          | Seats, board, piles and hand as flat shapes at their final size. No lamp                                                                                                                                                                                                                                                                                                                       |
-| Choosing trips, wide                | Three tickets over the piles, the slip below. Ticked ones have a line on the map. Fits from 662 px high. In lower windows the phone's rows, on a slip 264 px high                                                                                                                                                                                                                              |
+| Choosing trips, wide                | Three tickets over the piles, the slip below. Ticked ones have a line on the map. Fits from 662 px high. In lower windows the phone's rows, on a slip 264 px high. Also the rows once a message has come, up to 378 of 410 px high at 1024 x 662, until the trips are chosen                                                                                                                   |
 | Choosing trips, 640 to 1023 px      | Three tickets side by side over the piles, the slip on the board                                                                                                                                                                                                                                                                                                                               |
 | Choosing trips, phone               | Three rows of 44 px on the slip, under them the text beside the button. The slip is 211 px high, lies over the piles and grows up over the board. 199 px of the board stay free, at scale 0.25. The board buttons are hidden meanwhile, or they cover a pin. Only "Show whole map", 44 px, stays while the board is zoomed in, above the slip. The same on low tablets. The hand stays visible |
 | Choosing trips, phone on its side   | The same rows over the piles. They scroll with the text after them, and only the button stays, so that 2.7 rows show at 640 x 360. Board buttons as on a phone                                                                                                                                                                                                                                 |
@@ -369,7 +371,7 @@ How they look is in section 9 of the design language.
 
 **The guide's card** is a sheet between the seats and the board at every size. It covers nothing. The board gives it height but keeps 180 px, as today on phones; if that is not enough, the page scrolls. Measured in Swedish: 11 px at 960 x 600, 23 px at 360 x 640 and at most 67 px at 640 x 360. No other size scrolls. "Next" stands beside "Leave guide". On phones the two buttons of the last step stand under the text.
 
-- The guide's mark stands on "Routes", then on the row, then on the slip's button. The cross of an open sheet takes the place of today's first tab.
+- The guide's mark stands on "Routes", then on the row, or on "Show all" when a press on the board opened a list without it, then on the slip's button. The cross of an open sheet takes the place of today's first tab.
 - While "Routes" is open in steps 5 and 6 it covers the guide's card, so the sheet repeats the card's text above its list.
 - **Step 7** opens no dialog. The trip that was completed is shown on the board with its line, as today. Your two tickets lie open where the slip lies, below or beside the card and never over it: A completed, with brass, and B not completed. No move is asked for, so the slip's place is free. The focus stays on the card's text, and the tickets go back to their stack with "Next".
 
@@ -386,14 +388,14 @@ How they look is in section 9 of the design language.
 
 Tab moves between the groups in this order. In every group except the board, arrow keys move inside it.
 
-| Group  | Name                               | File                        | Inside                                                                                                                               |
-| ------ | ---------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Status | Its title is the page's `h1`       | `status-line`, `table-menu` | Menu button. The time is a `timer`, announced at 30 and 10 seconds as today                                                          |
-| Seats  | "Players"                          | `seats`                     | Each name says all the seat shows, and "Choosing" for the active one                                                                 |
-| Board  | "Map. Use the arrow keys to move." | `board`                     | The map, each board button, "Routes" when it is on the board, and "Show move" are tab stops of their own. On the map, arrow keys pan |
-| Piles  | "Draw cards"                       | `piles`                     | Cards deck, trips deck, open cards. "Routes", when it lies here, is a tab stop of its own after them                                 |
-| Hand   | "Your cards (:count)"              | `ticket`, `hand`            | Tickets button, then the list of cards with counts. On phones arrow keys scroll it                                                   |
-| Slip   | The route, or what it asks         | `slip`, `trip-chooser`      | Payment, button, cross                                                                                                               |
+| Group  | Name                               | File                        | Inside                                                                                                                                                              |
+| ------ | ---------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status | Its title is the page's `h1`       | `status-line`, `table-menu` | Menu button. The time is a `timer`, announced at 30 and 10 seconds as today                                                                                         |
+| Seats  | "Players"                          | `seats`                     | Each name says all the seat shows, and "Choosing" for the active one                                                                                                |
+| Board  | "Map. Use the arrow keys to move." | `board`                     | The map, each board button, "Routes" when it is on the board, and "Show move" are tab stops of their own. On the map, arrow keys pan                                |
+| Piles  | "Draw cards"                       | `piles`                     | Cards deck, trips deck, open cards. Tab reaches the last used one, or the first that can be taken. "Routes", when it lies here, is a tab stop of its own after them |
+| Hand   | "Your cards (:count)"              | `ticket`, `hand`            | Tickets button, then the list of cards with counts. On phones arrow keys scroll it                                                                                  |
+| Slip   | The route, or what it asks         | `slip`, `trip-chooser`      | Payment, button, cross                                                                                                                                              |
 
 - Picking a route moves the focus to the slip's heading. Letting go returns it to where it was, or to "Routes" if the route came from that sheet.
 - After your own move the focus goes to the status title. Another player's move never moves it, except when what had it goes or the result comes over it: then it goes to the status title, or to the result's heading.

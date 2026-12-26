@@ -69,15 +69,22 @@ export function Piles({
         ),
     );
     const hasCards = view.deckCount + view.discardCount > 0;
-    const names = [
-        ...(hasCards ? ['cards'] : []),
-        ...(view.tripDeckCount > 0 ? ['trips'] : []),
-        ...view.faceUp.map(String),
-    ];
     const [focused, setFocused] = useState<string | null>(null);
-    /** The one that Tab reaches. */
-    const tabStop =
-        focused !== null && names.includes(focused) ? focused : names[0];
+    const tabStop = tabStopOf(
+        [
+            ...(hasCards
+                ? [{ name: 'cards', isAllowed: blindAction !== -1 }]
+                : []),
+            ...(view.tripDeckCount > 0
+                ? [{ name: 'trips', isAllowed: tripsAction !== -1 }]
+                : []),
+            ...faceUpActions.map((action, place) => ({
+                name: String(place),
+                isAllowed: action !== -1,
+            })),
+        ],
+        focused,
+    );
     const placeClass = cn('w-full', hasSquares && 'aspect-square');
 
     /** Why a card cannot be taken now, or null when it can. */
@@ -272,6 +279,20 @@ export function Piles({
             </div>
         </section>
     );
+}
+
+/**
+ * The pile or open card that Tab reaches: the one that last had the focus, or else the first. One that cannot be taken
+ * only counts while none can.
+ */
+export function tabStopOf(
+    piles: { name: string; isAllowed: boolean }[],
+    focused: string | null,
+): string | undefined {
+    const allowed = piles.filter(({ isAllowed }) => isAllowed);
+    const stops = allowed.length > 0 ? allowed : piles;
+
+    return (stops.find(({ name }) => name === focused) ?? stops[0])?.name;
 }
 
 /** The top card, over the edge of those under it. */

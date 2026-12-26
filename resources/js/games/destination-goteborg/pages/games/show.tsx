@@ -28,6 +28,7 @@ import {
 import {
     ROUTES_BUTTON_ID,
     RoutesSheet,
+    isListed,
     routeRowId,
 } from '@/games/destination-goteborg/components/game/routes-sheet';
 import type { RouteFilter } from '@/games/destination-goteborg/components/game/routes-sheet';
@@ -59,10 +60,11 @@ import { OfferedTrips } from '@/games/destination-goteborg/components/game/trip-
 import { TripsSheet } from '@/games/destination-goteborg/components/game/trips-sheet';
 import { useCardFlight } from '@/games/destination-goteborg/components/game/use-card-flight';
 import { useCoveredHeight } from '@/games/destination-goteborg/components/game/use-covered-height';
+import { usePaperChange } from '@/games/destination-goteborg/components/game/use-paper-change';
 import { useTableLayout } from '@/games/destination-goteborg/components/game/use-table-layout';
 import {
-    isFullLayout,
     isWideLayout,
+    needsTripRows,
 } from '@/games/destination-goteborg/lib/table-layout';
 import { tableMoment } from '@/games/destination-goteborg/lib/table-moment';
 import { useAnnouncements } from '@/hooks/use-announcements';
@@ -147,6 +149,8 @@ function pointerSelector(target: PointerTarget): string {
     switch (target) {
         case 'routes':
             return `#${ROUTES_BUTTON_ID}`;
+        case 'show-all':
+            return '[data-show-all]';
         case 'close-sheet':
             return '[role="dialog"] [data-close]';
         case 'close-slip':
@@ -160,6 +164,15 @@ function pointerSelector(target: PointerTarget): string {
     return 'routeRow' in target
         ? `#${routeRowId(target.routeRow)}`
         : `[data-action="${target.action}"]`;
+}
+
+/** An offered trip is a ticket or a row, and has the same box in both. */
+function findTripBox(gone: Element): HTMLElement | null {
+    const id = gone.getAttribute('data-trip');
+
+    return id === null
+        ? null
+        : document.querySelector<HTMLElement>(`[data-trip="${id}"]`);
 }
 
 function noticeOnly(notice: Notice): Banners {
@@ -227,6 +240,8 @@ export function GameTable({
     const [selectedTripIds, setSelectedTripIds] = useState<string[]>([]);
     const [shownTripId, setShownTripId] = useState<string | null>(null);
     const [isResultClosed, setIsResultClosed] = useState(false);
+    /** A message has come while trips are offered. */
+    const [wasOfferCrowded, setWasOfferCrowded] = useState(false);
     /** The position is being fetched after a move without an answer. */
     const [isChecking, setIsChecking] = useState(false);
     /** What is to get the focus: selectors, or an element that had it before. */
@@ -240,7 +255,7 @@ export function GameTable({
     const shown = useRef(game);
     /** A position that arrived while a move was being sent. */
     const held = useRef<GameData | null>(null);
-    /** When the controls for a move last changed under the pointer, or a stray press was ignored. */
+    /** When something else last came under the pointer, or a stray press was ignored. */
     const quietSince = useRef(-Infinity);
     /** How many moves have been sent. An answer to a question from before the last one is old. */
     const sentMoves = useRef(0);
@@ -322,7 +337,16 @@ export function GameTable({
             : paymentsFor(game.legalActions, routeId, view.cards);
     const payment = selectedPayment(payments, chosenPayment);
     const isPicked = lamp.picked !== null;
-    const hasTripRows = slip === 'keep_trips' && !isFullLayout(layout);
+    // Also after the message has gone, so that the trips do not move while they are being ticked.
+    const isOfferCrowded =
+        slip === 'keep_trips' && (message !== null || wasOfferCrowded);
+    const hasTripRows =
+        slip === 'keep_trips' && needsTripRows(layout, isOfferCrowded);
+
+    if (isOfferCrowded !== wasOfferCrowded) {
+        setWasOfferCrowded(isOfferCrowded);
+    }
+
     /** The guide shows both tickets where the slip lies, one of them completed. */
     const isShowingTickets =
         guide !== undefined &&
@@ -355,7 +379,7 @@ export function GameTable({
     /** Where the focus goes when what had it is gone, or lies under the result. */
     const fallbackId =
         isOver && !isResultClosed ? RESULT_HEADING_ID : STATUS_TITLE_ID;
-    const focusFallback = useFocusFallback(fallbackId);
+    const focusFallback = useFocusFallback(fallbackId, findTripBox);
 
     // The result is news, so a sheet that is open now does not lead back to where it was opened.
     useEffect(() => {
@@ -364,12 +388,16 @@ export function GameTable({
         }
     }, [isOver]);
 
-    // Everyone in the lobby comes here when the host starts the game, perhaps in the middle of a press.
+    // The second press of a double one must not make a move that comes under the pointer after the first. Everyone in the
+    // lobby also comes here when the host starts the game, perhaps in the middle of a press.
+    usePaperChange(() => {
+        quietSince.current = performance.now();
+    });
+
     useArrival(() => {
         if (guide !== undefined) {
             setFocusOn([`#${COACH_TEXT_ID}`]);
         } else if (game.isRoom) {
-            quietSince.current = performance.now();
             focusStatus();
         }
     });
@@ -787,6 +815,7 @@ export function GameTable({
 
         const selector = pointerTargets(coach, guide, game, {
             sheet,
+            isRouteListed: (id) => isListed(findRoute(map, id), filter),
             routeId,
             selectedTripIds,
         })
@@ -844,9 +873,6 @@ export function GameTable({
             return;
         }
 
-        // What the sheet covered is now right under the pointer.
-        quietSince.current = performance.now();
-
         if (
             opener instanceof HTMLElement &&
             opener.isConnected &&
@@ -867,8 +893,6 @@ export function GameTable({
     function openSlip(opener?: string) {
         const { activeElement } = document;
 
-        // The button that confirms can appear right under the pointer.
-        quietSince.current = performance.now();
         setBanners(bannersAfterPick);
 
         // From one choice to another the way back stays.
@@ -934,8 +958,6 @@ export function GameTable({
             return;
         }
 
-        // A card that the slip covered is now right under the pointer.
-        quietSince.current = performance.now();
         setRouteId(null);
         setIsDrawingTrips(false);
         setFocusOn([slipOpener.current, `#${STATUS_TITLE_ID}`]);
@@ -1168,6 +1190,7 @@ export function GameTable({
                     message !== null || shownSlip !== null ? (
                         <SlipPaper
                             ref={setSlipPaper}
+                            about={slip === 'route' ? routeId : slip}
                             message={
                                 message !== null && (
                                     <TableMessage
