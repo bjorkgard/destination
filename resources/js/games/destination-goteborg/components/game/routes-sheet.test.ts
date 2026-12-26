@@ -1,5 +1,5 @@
-import { createElement } from 'react';
-import type { ReactNode } from 'react';
+import { createElement, isValidElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
@@ -62,8 +62,41 @@ function markup({
     note?: string;
     isOpen?: boolean;
     /** Null while nothing can be picked. */
-    onSelect?: (() => void) | null;
+    onSelect?: ((routeId: string) => void) | null;
 } = {}): string {
+    return renderToStaticMarkup(
+        createElement(
+            RoutesSheet,
+            sheetProps({
+                claimable,
+                filter,
+                phase,
+                isRoom,
+                note,
+                isOpen,
+                onSelect,
+            }),
+        ),
+    );
+}
+
+function sheetProps({
+    claimable,
+    filter,
+    phase,
+    isRoom,
+    note,
+    isOpen,
+    onSelect,
+}: {
+    claimable: string[];
+    filter: RouteFilter;
+    phase: Phase;
+    isRoom: boolean;
+    note?: string;
+    isOpen: boolean;
+    onSelect: ((routeId: string) => void) | null;
+}): Parameters<typeof RoutesSheet>[0] {
     const game = {
         isRoom,
         results: null,
@@ -80,20 +113,51 @@ function markup({
         },
     } as unknown as GameData;
 
-    return renderToStaticMarkup(
-        createElement(RoutesSheet, {
-            game,
-            map,
-            rules,
-            claimable: new Set(claimable),
-            filter,
-            deadline: null,
-            note,
-            isOpen,
-            onSelect: onSelect ?? undefined,
-            onShowAll: () => {},
-            onClose: () => {},
-            onCloseAutoFocus: () => {},
+    return {
+        game,
+        map,
+        rules,
+        claimable: new Set(claimable),
+        filter,
+        deadline: null,
+        note,
+        isOpen,
+        onSelect: onSelect ?? undefined,
+        onShowAll: () => {},
+        onClose: () => {},
+        onCloseAutoFocus: () => {},
+    };
+}
+
+/** Presses the first row. The parts that are given `onSelect` are called as they are, inside a render for their state. */
+function pressRow(props: Parameters<typeof RoutesSheet>[0]): void {
+    const find = (node: ReactNode): ReactElement | undefined => {
+        if (Array.isArray(node)) {
+            return node.map(find).find((found) => found !== undefined);
+        }
+
+        if (!isValidElement<{ children?: ReactNode }>(node)) {
+            return undefined;
+        }
+
+        if (node.type === 'button') {
+            return node;
+        }
+
+        return typeof node.type === 'function' && 'onSelect' in node.props
+            ? find((node.type as (props: object) => ReactNode)(node.props))
+            : find(node.props.children);
+    };
+
+    renderToStaticMarkup(
+        createElement(() => {
+            (
+                find(RoutesSheet(props)) as ReactElement<{
+                    onClick: () => void;
+                }>
+            ).props.onClick();
+
+            return null;
         }),
     );
 }
@@ -164,6 +228,23 @@ describe('the sheet of routes', () => {
         expect(html).not.toContain('Beta – Gamma');
         // "Show all" and the cross.
         expect(html.match(/<button/g)).toHaveLength(2);
+    });
+
+    it('tells the page which route was pressed', () => {
+        const onSelect = vi.fn();
+
+        pressRow(
+            sheetProps({
+                claimable: ['a-b'],
+                filter: null,
+                phase: 'choose_action',
+                isRoom: false,
+                isOpen: true,
+                onSelect,
+            }),
+        );
+
+        expect(onSelect).toHaveBeenCalledExactlyOnceWith('a-b');
     });
 
     it('repeats what the guide says, which it covers', () => {

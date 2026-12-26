@@ -1,5 +1,5 @@
-import { createElement } from 'react';
-import type { ReactNode } from 'react';
+import { createElement, isValidElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, expect, it, vi } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
@@ -76,3 +76,51 @@ it('starts with the second line of the status on a phone on its side', () => {
         /<p class="hidden [^"]*table-side:block[^"]*">Draw cards\.<\/p>/,
     );
 });
+
+it('tells the page which route was pressed, and closes', () => {
+    const onClose = vi.fn();
+    const onSelectRoute = vi.fn();
+    const sheet = LogSheet({
+        game: {
+            events: [
+                {
+                    sequence: 1,
+                    type: 'route_claimed',
+                    data: { seat: 1, routeId: 'a-b', points: 1 },
+                },
+            ],
+            seats: [{ name: 'Sven' }, { name: 'Anna' }],
+            view: { seat: 0 },
+        } as unknown as GameData,
+        map,
+        rules: {} as Rules,
+        deadline: null,
+        isSending: false,
+        isOpen: true,
+        onClose,
+        onSelectRoute,
+        onCloseAutoFocus: () => {},
+    });
+
+    pressRow(sheet);
+
+    expect(onSelectRoute).toHaveBeenCalledExactlyOnceWith('a-b');
+    expect(onClose).toHaveBeenCalledOnce();
+});
+
+/** Presses the first button in the tree. */
+function pressRow(tree: ReactNode): void {
+    const find = (node: ReactNode): ReactElement | undefined => {
+        if (Array.isArray(node)) {
+            return node.map(find).find((found) => found !== undefined);
+        }
+
+        if (!isValidElement<{ children?: ReactNode }>(node)) {
+            return undefined;
+        }
+
+        return node.type === 'button' ? node : find(node.props.children);
+    };
+
+    (find(tree) as ReactElement<{ onClick: () => void }>).props.onClick();
+}
