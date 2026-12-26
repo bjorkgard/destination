@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 import type { VehicleType } from '@/types/game';
 import { isSmallLayout } from '../../lib/table-layout';
 import type { TableLayout } from '../../lib/table-layout';
-import { bringIntoHand } from './use-card-flight';
+import { bringIntoHand } from './card-flight';
 
 /** The width of a count and a number beside each other, in pixels. */
 const COUNT_AND_NUMBER = 72;

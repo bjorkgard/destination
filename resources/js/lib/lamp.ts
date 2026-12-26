@@ -21,6 +21,8 @@ export type LampState<Target extends string> = {
     picked: Target | null;
     /** What just happened. */
     lastEvent: Target | null;
+    /** What lights the whole table for a moment: something that concerns everyone. */
+    moment: Target | null;
     /** The seats that the table waits for. */
     actingSeats: Target[];
     /** A move is sent and the server has not answered. */
@@ -42,6 +44,7 @@ export function lampTarget<Target extends string>({
     deciding,
     picked,
     lastEvent,
+    moment,
     actingSeats,
     isMovePending,
     isOver,
@@ -62,12 +65,21 @@ export function lampTarget<Target extends string>({
         return on(picked);
     }
 
+    if (
+        deciding !== null &&
+        !isMovePending &&
+        secondsLeft !== null &&
+        secondsLeft <= LAST_SECONDS
+    ) {
+        return on(names.clock);
+    }
+
+    if (moment !== null) {
+        return on(moment, 'page');
+    }
+
     if (deciding !== null) {
-        return !isMovePending &&
-            secondsLeft !== null &&
-            secondsLeft <= LAST_SECONDS
-            ? on(names.clock)
-            : on(deciding, 'area');
+        return on(deciding, 'area');
     }
 
     if (actingSeats.length > 0) {

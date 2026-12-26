@@ -66,6 +66,7 @@ import { ScoreEdge } from './score-edge';
 import { Shade as ObjectShade } from './shade';
 import { useFrame } from './use-frame';
 import { usePieceDrop } from './use-piece-drop';
+import type { FallingPiece } from './use-piece-drop';
 
 /** How far from a station or a route a tap still counts, in pixels. */
 const TAP_DISTANCE = 22;
@@ -112,6 +113,7 @@ export function Board({
     coveredHeight = 0,
     className,
     onOpenRoutes,
+    onDrop,
     ...tapHandlers
 }: TapHandlers &
     Pick<TableMoment, 'slip' | 'message'> & {
@@ -130,6 +132,8 @@ export function Board({
         coveredHeight?: number;
         className?: string;
         onOpenRoutes: () => void;
+        /** New pieces are on the board, and are to fall. */
+        onDrop: (pieces: FallingPiece[]) => void;
     }) {
     const scroller = useRef<HTMLDivElement>(null);
     const shownScale = useRef(0);
@@ -273,7 +277,7 @@ export function Board({
         showPicked();
     }, [selectedRouteId, covered]);
 
-    usePieceDrop(scroller, game, map, scale);
+    usePieceDrop(scroller, game, map, scale, onDrop);
 
     useImperativeHandle(ref, () => ({
         show(points) {

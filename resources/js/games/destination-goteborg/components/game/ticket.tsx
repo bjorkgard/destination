@@ -155,12 +155,14 @@ export function TicketStack({
                 count: tickets.length,
             })}
             onClick={onOpen}
+            data-tickets=""
             className="relative flex min-h-11 w-full cursor-pointer flex-col justify-end rounded-sheet text-start text-small text-key outline-none focus-visible:focus-table"
         >
             {tickets.slice(0, edges).map(({ trip, letter, isCompleted }) => (
                 <span
                     key={trip.id}
-                    className="flex h-8.5 w-full items-center justify-center gap-2 rounded-sheet bg-card-stock px-1 shadow-raised not-first:-mt-1.5 table-side:h-11 table-tablet:px-2 table-wide:px-2"
+                    data-ticket={trip.id}
+                    className="relative flex h-8.5 w-full items-center justify-center gap-2 rounded-sheet bg-card-stock px-1 shadow-raised not-first:-mt-1.5 table-side:h-11 table-tablet:px-2 table-wide:px-2"
                 >
                     <Letter isCompleted={isCompleted}>{letter}</Letter>
                     <span className="hidden min-w-0 flex-1 truncate font-medium table-wide:block">
@@ -172,7 +174,10 @@ export function TicketStack({
                 </span>
             ))}
             {hidden > 0 && (
-                <span className="absolute -end-2 -bottom-2 grid h-6 min-w-6 place-items-center rounded-full border border-key bg-enamel-white px-1 text-xs font-semibold tabular-nums table-side:-end-1 table-side:-bottom-1 table-side:h-5 table-side:min-w-5">
+                <span
+                    data-more=""
+                    className="absolute -end-2 -bottom-2 grid h-6 min-w-6 place-items-center rounded-full border border-key bg-enamel-white px-1 text-xs font-semibold tabular-nums table-side:-end-1 table-side:-bottom-1 table-side:h-5 table-side:min-w-5"
+                >
                     +{hidden}
                 </span>
             )}

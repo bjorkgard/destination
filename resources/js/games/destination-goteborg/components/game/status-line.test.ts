@@ -302,6 +302,32 @@ describe('the status line', () => {
     });
 });
 
+describe('the sign of the last round, on a phone on its side', () => {
+    const sign =
+        /<span aria-hidden="true" class="hidden [^"]*table-side:[^"]*"[^>]*>Last round<\/span>/;
+    const inLastRound = (view: Partial<GameData['view']> = {}) =>
+        game({ view: { turnsLeft: 2, activeSeat: 2, ...view } });
+
+    it('is there while another player acts, and stays while you send a move', () => {
+        expect(render({ game: inLastRound() })).toMatch(sign);
+        expect(render({ game: inLastRound(), isSending: true })).toMatch(sign);
+    });
+
+    it('is not there before the last round, nor after the end', () => {
+        expect(render({ game: game() })).not.toMatch(sign);
+        expect(
+            render({
+                game: {
+                    ...inLastRound({ activeSeat: null, turnsLeft: 0 }),
+                    results: [1, 2, 3].map((placement) => ({
+                        placement,
+                    })) as GameData['results'],
+                },
+            }),
+        ).not.toMatch(sign);
+    });
+});
+
 describe('the hidden status texts', () => {
     // An open dialog hides everything from a screen reader but what has aria-live.
     const live = /<div role="status" aria-live="polite"[^>]*>(.*?)<\/div>/;

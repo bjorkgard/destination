@@ -45,6 +45,7 @@ export function CardBack({
                 {kind === 'cards' ? <Tracks /> : <Lines />}
             </svg>
             <span
+                data-count=""
                 className={cn(
                     'relative flex flex-col items-center rounded-piece bg-game-navy py-0.5 text-xs/4 font-medium text-white',
                     isCompact ? 'px-0.5' : 'border border-board-line px-1',

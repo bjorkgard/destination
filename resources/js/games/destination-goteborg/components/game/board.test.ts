@@ -63,6 +63,7 @@ function board(layout: TableLayout, slip: Slip | null = null): string {
                 onTapRoutes: () => {},
                 onTapEmpty: () => {},
                 onOpenRoutes: () => {},
+                onDrop: () => {},
             }),
         ),
     );

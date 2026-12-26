@@ -62,6 +62,15 @@ export function StatusLine({
                 >
                     <Told text={title} game={game} />
                 </h1>
+                {game.view.turnsLeft !== null && game.results === null && (
+                    // On a phone on its side only screen readers get the line that says it.
+                    <span
+                        aria-hidden
+                        className="hidden shrink-0 rounded-piece border border-key bg-brass px-1 text-xs/4 font-medium text-key table-side:inline-block"
+                    >
+                        {t('Last round')}
+                    </span>
+                )}
                 {secondsLeft !== null && (
                     <Countdown
                         // Each deadline has announcements of its own.

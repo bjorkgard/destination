@@ -295,9 +295,12 @@ Design record: `docs/designs/game-room-platform.md`. For Four Fevers: `docs/desi
     - Done: others' routes are thin, plain and at 60%, yours are bright, and every line stops before the station. Stations are at least 85 units apart, no drawn lines cross, each line keeps 40 units from stations it does not serve, no name lies on a line, and every name is nearest its own station, by at least 3 units and for Brunnsparken by 6. The smallest angle between two lines is 14.4 degrees, against 19.3 before, and 11 pairs are under 30, against 13. At the smallest scale of the detail view at least 49% of every step shows while all routes are free, and at least 60% of all but four. In the worst mix of owners it is at least 45%, whether the step is free, yours or another player's.
     - Also done (owner, 2026-12-26): free routes have no number and no icon on the board.
     - Left out: the start page pictures, which show the older layout.
-- [ ] **T34 Effects pass** [#35](https://github.com/bjorkgard/destination/issues/35)
+- [x] **T34 Effects pass** [#35](https://github.com/bjorkgard/destination/issues/35)
       Blocked by: T30, T33.
     - Turn change, card draw, route claim, trip completed, last round and final scoring effects, linked to the end-of-game flight. Every effect has a reduced-motion version.
+    - Done: the turn's ring lands and your hand rises, the cards that others draw and the points for a route travel to their seats, a completed trip lights its ticket and is told in a toast, the last round lights the table, and at the end brass lands on the winner, everyone else is told their best thing and the trip points travel into the scores. With reduced motion the results and texts show without movement. Plan: `docs/designs/t34-effects-pass.md`.
+    - Measured at 59.8 frames a second with the processor slowed four times, in a production build with software graphics. Never tried on a real phone.
+    - Left out: sound, playback, sliding score markers, "Anna is here" and the personal record.
 - [ ] **T35 Release Destination Göteborg 2.0.0** [#36](https://github.com/bjorkgard/destination/issues/36)
       Blocked by: T10, T34.
     - Bump the manifest to `2.0.0`, write the changelog entry, run `games:sync`.

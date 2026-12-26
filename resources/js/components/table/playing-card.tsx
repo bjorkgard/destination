@@ -225,7 +225,7 @@ export function PlayingCard({
                 )}
                 style={{ translate: look.isRaised ? RAISED : RESTING }}
             >
-                <span ref={entering} className={sideClass}>
+                <span ref={entering} data-side="" className={sideClass}>
                     {side}
                 </span>
                 {leavingSide !== null && (
@@ -243,6 +243,7 @@ export function PlayingCard({
                     </span>
                 )}
                 <span
+                    data-shade=""
                     className={cn(
                         'pointer-events-none absolute inset-0 rounded-card bg-shade-down transition-opacity duration-(--shade-time) ease-in-out',
                         !look.isShaded && 'opacity-0',

@@ -226,6 +226,22 @@ describe('the stack', () => {
             }),
         );
 
+    it('names each ticket that shows, and the number of the others, for the light of a completed trip', () => {
+        expect(
+            [...markup(5).matchAll(/data-ticket="([^"]*)"/g)].map(
+                ([, id]) => id,
+            ),
+        ).toEqual(
+            IDS.slice(0, 5)
+                .toSorted(
+                    (a, b) => findTrip(map, b).points - findTrip(map, a).points,
+                )
+                .slice(0, 3),
+        );
+        expect(markup(5)).toMatch(/data-tickets="".*data-more=""/s);
+        expect(markup(3)).not.toContain('data-more');
+    });
+
     it('shows three edges and counts the rest', () => {
         expect(lettersIn(markup(3))).toHaveLength(3);
         expect(markup(3)).not.toContain('>+');
