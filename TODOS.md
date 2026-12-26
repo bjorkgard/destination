@@ -315,18 +315,18 @@ Design record: `docs/designs/game-room-platform.md`. For Four Fevers: `docs/desi
 
 ## Phase 7: Four Fevers, decisions
 
-An original co-op game: name Four Fevers, slug `four-fevers`, folder `FourFevers`. Design record: `docs/designs/four-fevers.md`. Rules: `docs/designs/four-fevers-rules.md`.
+A co-op game with our own map, words and art: name Four Fevers, slug `four-fevers`, folder `FourFevers`. Design record: `docs/designs/four-fevers.md`. Rules: `docs/designs/four-fevers-rules.md`.
 
 For every task from T46 on: the game stays in closed beta, a change to the module bumps its version and changelog, new text exists in Swedish and English, tests cover the behaviour, and a visual change is looked at on computer and phone. A task marked **Changes Game Room** does not start before the owner has said yes in its issue. Open questions are answered before the task starts, and the answer is written here.
 
-- [ ] **T44 Rules, cities and roles of Four Fevers** [#105](https://github.com/bjorkgard/destination/issues/105)
-    - Settle the rules in our own words: the turn, the seven roles, the city network, the ways to win and lose, and the levels of difficulty.
-    - Draft: `docs/designs/four-fevers-rules.md`. T46 moves it to `app/Games/FourFevers/docs/rules.md`.
-    - Decided by the owner 2026-12-26: the name Four Fevers, real cities of our own choice, all seven roles in the first release, and 60%, 40% and 20% wins for four normal bots on easy, normal and hard. Outbreak was dropped as a name, since other games and trademarks use it.
-    - Everything is original: names, numbers, network, role abilities and wording. Nothing is taken from another game's board, cards, role texts or rulebook.
-    - Approved by the owner 2026-12-26: the rules as written in the draft.
-    - Left before this is done: two people play a round on paper from the rules alone, and the search of the trademark registers below.
-    - Open question: Is Four Fevers free as a trademark? A web search on 2026-12-26 found no game or app with the name. The registers (EUIPO, PRV, USPTO) are still to be searched, before T46 makes the slug permanent.
+- [x] **T44 Rules, cities and roles of Four Fevers** [#105](https://github.com/bjorkgard/destination/issues/105)
+    - Settle the rules in our own words: the turn, the seven roles, the events and Epidemic cards, the city network, the ways to win and lose, and the levels of difficulty.
+    - The rules: `docs/designs/four-fevers-rules.md`. The plan: `docs/designs/t44-four-fevers-rules.md`. T46 moves the rules to `app/Games/FourFevers/docs/rules.md`.
+    - Decided by the owner 2026-12-26: the name Four Fevers, real cities of our own choice, and all seven roles in the first release. Outbreak was dropped as a name, since other games and trademarks use it.
+    - Decided by the owner 2026-12-27, after a round on paper: the game follows the printed rulebook they supplied, with its roles, events and Epidemic cards. This replaces the draft of 2026-12-26, its own roles and its win rates of 60%, 40% and 20%.
+    - Our own: the wording, the city network and the art. No text, picture or board is taken from another game, and the rulebook and photos of its cards are never added to this repository.
+    - Decided by the owner 2026-12-27: the name stays. They found no other game with it. The search of the trademark registers moved to T46.
+    - Every rule has a number, and T48 to T51 name each one in a test.
 - [ ] **T45 Table and board design spec** [#106](https://github.com/bjorkgard/destination/issues/106)
       Blocked by: T44.
     - Design the whole match screen for computer and phone before anything is drawn.
@@ -343,47 +343,54 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
 - [ ] **T46 Module skeleton, registered as beta** [#107](https://github.com/bjorkgard/destination/issues/107)
       Blocked by: T44.
     - Add the empty game module with manifest, routes, a simple front page and the beta check, so every later step can be merged safely.
+    - First: search the trademark registers (EUIPO, PRV and USPTO) for Four Fevers, before the slug becomes permanent. A web search on 2026-12-26 and the owner's own search found no game with the name.
     - The quickstart in `docs/adding-a-game.md`: manifest (2 to 4 players, `isBeta()` true, `1.0.0`), match rules that do nothing yet, changelog, routes, front page, Swedish description, and the line in `config/games.php`.
     - Tests: a guest and a user without beta access get 404, a user with access gets the page.
     - Note where the guide was unclear or wrong. T75 uses the notes.
     - Done when: `games:sync --check` and `games:check-versions` pass, and the game is in the lobby for a beta user only.
 - [ ] **T47 City network as checked data** [#108](https://github.com/bjorkgard/destination/issues/108)
       Blocked by: T46.
-    - Put the cities, land and sea links, regions, ports and airfields in a data file that the server and the page both read.
+    - Put the cities, links, regions and populations in a data file that the server and the page both read.
     - `resources/games/four-fevers/map.json` and the classes that read it.
-    - Tests: every city can be reached, every link goes both ways, each sea link joins two ports, every port has a sea link, each region has at least two airfields, and the four regions are equally large.
+    - Each link is land or sea, which only decides how it looks. The populations and their source are in the rules.
+    - Tests: 48 cities, twelve in each region, no two populations alike, every link goes both ways, every city has 2 to 6 links, and every city can still be reached when any one link is taken away.
     - Done when: the tests pass and the data matches the approved rules.
 - [ ] **T48 Engine: setup, turns and movement** [#109](https://github.com/bjorkgard/destination/issues/109)
       Blocked by: T47.
-    - Start a match and take turns with a fixed number of actions, moving by land, sea and air.
+    - Start a match and take turns with up to four actions, moving by drive or ferry, direct flight, charter flight and shuttle flight.
     - An engine without a database: a position and a move give a new position and the events that happened. It lists every legal move, as Destination Göteborg's does.
-    - Setup from a seed, the actions of a turn, the three kinds of movement, passing, and the change of player.
-    - Each event says how the pawn moved, since T64 picks its vehicle from that.
-    - Done when: unit tests cover each move, each refusal and the count of actions, and the same seed always gives the same match.
+    - Setup from a seed with the start in Göteborg, the hands for two, three and four players, and the first player by population. The actions of a turn, the four kinds of movement, passing, and the change of player.
+    - Each event says how the pawn moved and if the link was land or sea, since T64 picks its vehicle from that.
+    - Done when: every rule number in sections 2 to 4 and R5.1 to R5.4 is named by a test, unit tests cover each move, each refusal and the count of actions, and the same seed always gives the same match.
 - [ ] **T49 Engine: decks, infection, outbreaks and epidemics** [#110](https://github.com/bjorkgard/destination/issues/110)
       Blocked by: T48.
     - Let the diseases spread: both decks, the infection step, chains of outbreaks, epidemics and every way to lose.
-    - Drawing cards, the card limit, the infection step and its rising speed, epidemics, outbreaks and chains, and each loss.
+    - Drawing two cards together, the limit of 7, the infection step and its rate, outbreaks and chains, and each loss: the 8th outbreak, a missing piece, and fewer than two cards to draw.
+    - The Epidemic card and its three steps: Increase, Infect and Intensify. 4, 5 or 6 of them, in piles as R3.7 says.
+    - The pauses in section 13 of the rules, where T51 lets events be played.
     - One event for each step of a chain, in order, so T65 can show it.
-    - Done when: unit tests cover a chain that comes back to its start, two outbreaks at once, an epidemic in a full city, the last card and each loss.
-- [ ] **T50 Engine: treating, labs, cures, eradication and winning** [#111](https://github.com/bjorkgard/destination/issues/111)
+    - Done when: every rule number in sections 6 to 9 and R1.3 to R1.5 is named by a test, and unit tests cover a chain that comes back to its start, two outbreaks at once, an epidemic in a full city, the last card and each loss.
+- [ ] **T50 Engine: treating, research stations, cures, eradication and winning** [#111](https://github.com/bjorkgard/destination/issues/111)
       Blocked by: T49.
-    - Let the team fight back: treat, collect samples, build labs, share cards, find cures, eradicate and win.
-    - Every remaining action in the rules, a cured disease, an eradicated one, and the win.
-    - Done when: unit tests cover each action and refusal, a whole match can be won and lost in a test, and a saved position reads back unchanged.
-- [ ] **T51 Engine: roles and their abilities** [#112](https://github.com/bjorkgard/destination/issues/112)
+    - Let the team fight back: treat, build research stations, share knowledge, find cures, eradicate and win.
+    - Every remaining action in the rules, a cured disease, an eradicated one, and the win. A cure takes five cards of one colour, and there are six research stations.
+    - Sharing knowledge asks the other player, and waits for the answer (R13.4).
+    - Done when: R1.1, R1.2 and R5.5 to R5.10 are each named by a test, unit tests cover each action and refusal, a whole match can be won and lost in a test, and a saved position reads back unchanged.
+- [ ] **T51 Engine: roles and events** [#112](https://github.com/bjorkgard/destination/issues/112)
       Blocked by: T50.
-    - Give each player a role whose ability changes what the engine allows.
+    - Give each player a role whose ability changes what the engine allows, and let the five events be played.
+    - Roles: Contingency Planner, Dispatcher, Medic, Operations Expert, Quarantine Specialist, Researcher and Scientist. Events: Airlift, Forecast, Government Grant, One Quiet Night and Resilient Population.
     - Each ability lives in one place and adds or changes legal moves. No role is named elsewhere in the engine.
-    - Moving another player's pawn is an event of its own, since the helicopter shows it.
-    - Done when: each ability has tests for use, limit and refusal, and for each pair of roles that touch the same rule.
+    - Moving another player's pawn needs that player's yes. It is an event of its own, since the helicopter shows it.
+    - A small test reads the rule numbers from the rules document and fails if one that belongs to the engine has no test. R12.8, R13.5 and R13.6 belong to T57.
+    - Done when: that test passes, and each ability and each event has tests for use, limit and refusal, and for each pair of roles that touch the same rule.
 - [ ] **T52 Easy bot and match simulator** [#113](https://github.com/bjorkgard/destination/issues/113)
       Blocked by: T51.
-    - Add the first bot and a command that plays thousands of matches, to prove the rules and set the numbers.
+    - Add the first bot and a command that plays thousands of matches, to prove the rules and measure our map.
     - An easy bot that picks sensible legal moves and sees only what a person in its seat sees.
     - A command with a name of its own that prints win rate, reasons for losing, length and the win rate of each role.
-    - Set the numbers marked as starting values in the rules from the results, and write them there. T58 checks them again with the normal bot, which the win rates are set for.
-    - Done when: 1,000 matches from a fixed seed finish without an illegal position, and no role is far better or worse than the rest.
+    - The rulebook sets the numbers, so nothing is tuned and there is no win rate to reach. Report the result for 4, 5 and 6 Epidemic cards. It says nothing about how our map compares with another. If the map plays badly, change links and never rules.
+    - Done when: 1,000 matches from a fixed seed finish without an illegal position or an empty infection deck, and the results are written down for the owner.
 - [ ] **T53 Shared wins and losses in the platform** [#114](https://github.com/bjorkgard/destination/issues/114)
     - Let Game Room record and show a match that everyone wins or everyone loses.
     - A win is `placement` 1 in `game_seats`. A co-op win gives every seat 1, a loss gives every seat 2, and `score` is null.
@@ -397,17 +404,20 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Save a match, play it through the server and let bots take their turns, for guests and signed-in players.
     - Create a solo match with one to three bots, a role each and a difficulty. Send a move, fetch the position, resume later, and store the result.
     - Two moves at once never break a match. The page gets only legal moves.
-    - Done when: feature tests play a whole match as a guest and as a user, and cover a stranger, a stale move and beta access.
+    - The server saves the match and hands it back at each pause where a person can play an event or must answer, also in a bot's turn (R13.3). Destination Göteborg's runner plays all bot moves in one go, so that part cannot be copied as it is.
+    - Done when: feature tests play a whole match as a guest and as a user, and cover a stranger, a stale move, beta access, and a person who plays Resilient Population between Infect and Intensify in a bot's turn.
 - [ ] **T55 Plain playable board** [#116](https://github.com/bjorkgard/destination/issues/116)
       Blocked by: T45, T54.
     - Show the match on a simple but clear board where a whole solo match can be played.
-    - Cities, links, disease counts, pawns, labs, tracks, decks and all open hands, drawn simply with the shared table primitives. No illustrations yet.
+    - Plain buttons to play an event, wait, go on, discard down to 7 and answer a question.
+    - Cities, links, disease counts, pawns, research stations, tracks, decks and all open hands, drawn simply with the shared table primitives. No illustrations yet.
     - Every move works with mouse, touch and keyboard, and each change is read out for screen readers.
     - Done when: a person plays a whole solo match on a computer and at 375 px, and it was looked at in both.
 - [ ] **T56 Turn checklist and role cards** [#117](https://github.com/bjorkgard/destination/issues/117)
       Blocked by: T55.
     - Show which actions are open on your turn, tick each one off when it is done, and let everyone read every role.
     - The checklist shows the actions left, those that can be used now, and why the others cannot. A finished action is ticked with what it was.
+    - The finished look of the question for consent, of "Wait" and of discarding.
     - Every player's role is always in view. Pressing a role card shows its actions and abilities, on anyone's turn.
     - Done when: a tester who has not read the rules can say what they may do now and what each role does.
     - Open question: May a player undo an action before the turn ends? Proposal: yes, until a hidden card is turned over.
@@ -415,6 +425,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
       Blocked by: T56.
     - Let guests and players open a room, share the link, play live and add bots.
     - Create, join with a code or a link, seats, roles, difficulty, start, leave and come back, a turn limit, and a bot that takes over when time runs out.
+    - Who the match waits for, and what happens when that player is gone (R13.5 and R13.6). A bot that takes over a seat keeps what was there (R12.8). Tests: the receiver of an eighth card loses the connection, a late answer, and a turn that goes on exactly once.
     - The host adds and removes bots in the room. During a match a bot can take the seat of someone who left, and the person can take it back.
     - Done when: feature tests cover two browsers in one match, a guest, a lost connection, a missed turn and a bot that is added during the match. **This ends the playable core.**
     - **Changes Game Room**, needs the owner's yes. Only if the owner chooses to move the shared parts of rooms to the platform, see the question.
@@ -427,7 +438,8 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
       Blocked by: T57.
     - Add a bot that plans with the team and is a good partner.
     - It weighs threats, cures and its role, and says in a few words why it did what it did.
-    - Done when: over 1,000 simulated matches it wins clearly more often than the easy bot, inside the band from T44, and a turn takes under a second.
+    - Bots in one match share the result, so whole teams are compared: normal against easy, on the same shuffles, roles and difficulty.
+    - Done when: over 1,000 simulated matches a normal team wins clearly more often than an easy one, and a turn takes under a second.
 - [ ] **T59 A hard bot level in the platform** [#120](https://github.com/bjorkgard/destination/issues/120)
     - Add hard next to easy and normal, for the games that offer it.
     - A third case in `App\Enums\BotLevel` with its texts. Each game says which levels it offers.
@@ -438,14 +450,14 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
       Blocked by: T58, T59.
     - Add a bot that looks several moves ahead and uses its role to the full.
     - It uses only what players may know: the cards seen so far, never the order of a deck.
-    - Done when: it beats the normal bot over 1,000 simulated matches, inside the band from T44, and never slows a match down.
+    - Done when: over 1,000 simulated matches a hard team wins more often than a normal one on the same shuffles, roles and difficulty, and it never slows a match down.
 
 ## Phase 10: Four Fevers, look and feel
 
 - [ ] **T61 Illustrated world map** [#122](https://github.com/bjorkgard/destination/issues/122)
       Blocked by: T55.
     - Replace the plain board with an original illustrated map.
-    - Our own drawing of land, sea, regions, shipping lanes and airfields, made from the network's data, with sources in `resources/art/`.
+    - Our own drawing of land, sea, regions and shipping lanes, made from the network's data, with sources in `resources/art/`.
     - AVIF and WebP in two sizes, with the plain board as the fallback. Not public while the game is beta if a file would announce it.
     - Done when: every city, link and kind of link can be read at 375, 768 and 1440 px, and contrast is checked.
 - [ ] **T62 Disease pieces in 3D** [#123](https://github.com/bjorkgard/destination/issues/123)
@@ -456,13 +468,13 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Done when: the counts in every city can be named from a greyscale picture, and a full board runs smoothly on a mid-range phone.
 - [ ] **T63 Cards, pawns and one table** [#124](https://github.com/bjorkgard/destination/issues/124)
       Blocked by: T56, T61, T62.
-    - Draw the cards, role cards, pawns and labs, and lay everything on one table.
+    - Draw the cards, role cards, pawns and research stations, and lay everything on one table.
     - Original art for the city cards, the event and epidemic cards, both backs, and one portrait and one pawn for each role.
     - The whole match is one scene under the lamp, without dashboard panels, as `table-design.md` says.
     - Done when: the owner has approved it at 375, 768 and 1440 px, by day and in the evening if T45 keeps both.
 - [ ] **T64 Plane, boat and helicopter** [#125](https://github.com/bjorkgard/destination/issues/125)
       Blocked by: T63.
-    - Show how a pawn travels: a plane for flights, a boat at sea and a helicopter when one player moves another.
+    - Show how a pawn travels: a plane for the direct, charter and shuttle flight and the Operations Expert's own, a boat on a sea link, and a helicopter for Airlift and when the Dispatcher moves a pawn to another pawn.
     - The vehicle follows from the event of the engine, never from a guess in the page. A land move is a plain step.
     - Short enough never to hold up play, can be skipped, and with reduced motion the pawn is simply there.
     - Done when: each kind of move shows the right vehicle for every player in the match, also after a lost connection.
