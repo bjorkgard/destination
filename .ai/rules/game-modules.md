@@ -9,7 +9,7 @@ Game Room hosts many board games. Adding a game must be a self-contained, repeat
 1. **One game, one module.** Platform code never imports from a game module. A game module may use platform code. All code for a game lives in its own folders, named by its slug:
     - `app/Games/<StudlyName>/` (manifest, rules engine, actions, bots, controllers, routes file)
     - `resources/js/games/<slug>/` (pages, components, art)
-    - `resources/games/<slug>/` (maps, data files)
+    - `resources/games/<slug>/` (maps, data files, and in `landing/` its table on the start page)
     - `tests/Feature/Games/<StudlyName>/` and `tests/Unit/Games/<StudlyName>/`
 
     Inertia page names of the form `<x>/pages/...` are reserved for games. A manifest may also declare extra versioned paths outside these folders (`versionedPaths()`), such as a data file the platform loads for the game.
@@ -29,8 +29,10 @@ Game Room hosts many board games. Adding a game must be a self-contained, repeat
     - It has the same feel as the first one, Destination Göteborg's: a photoreal table in the evening under one lamp, with the game's own objects on it, never a general deck of cards. Some of them answer the visitor by touch or pointer, and the light leans. `docs/design/design-language.md` (sections 2 to 11 and 14) and T18 in `TODOS.md` hold the look, the movements and the limits.
     - Only the scene differs. The heading, the ways in, the list of games, the accessibility and the speed limits are the same in every version, and each one is whole as a still picture.
     - It is made before the game is released and goes public in the pull request that releases it. A beta game's version is never shown and none of its files are public, since they would announce the game. The exception is a released game that the owner has taken back to beta (rule 4).
-    - The server chooses, because the first screen is in the HTML, and only among games that every visitor may see.
-    - Today `/` has one fixed version. The random choice (T42 in `TODOS.md`) must be built before a second game is released.
+    - The server chooses on every page load, because the first screen is in the HTML, and only among games that every visitor may see. `app/Http/LandingScenes.php` finds them by their files.
+    - A link preview of `/` always has the table of the first published game.
+    - While no game is published, `/` shows the one scene whose `stills.json` says `"isFallback": true`. Exactly one says so.
+    - No file of the start page names a game. A new game adds its files, listed under "Landing page" in `docs/adding-a-game.md`, and changes no page.
 
 ## Match rules
 
