@@ -3,7 +3,7 @@ import { useId } from 'react';
 import { LandingGameBox } from '@/components/landing/game-box';
 import type { LandingGame } from '@/components/landing/game-box';
 import { LandingHero } from '@/components/landing/hero';
-import type { LandingVisitor } from '@/components/landing/hero';
+import type { LandingScene, LandingVisitor } from '@/components/landing/hero';
 import { shownName } from '@/components/shell/menu-rows';
 import { SHELL_COLUMN } from '@/components/shell/platform-bar';
 import { PaperPanel } from '@/components/table/paper-panel';
@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 
 export type LandingProps = Omit<LandingVisitor, 'name'> & {
     games: LandingGame[];
+    scene: LandingScene;
 };
 
 /** The front door: the table with the ways in, what Game Room is and the public games. */
@@ -20,6 +21,7 @@ export default function Landing({
     games,
     isReturningGuest,
     playAddress,
+    scene,
 }: LandingProps) {
     const { user } = usePage().props.auth;
     const gamesHeading = useId();
@@ -30,6 +32,7 @@ export default function Landing({
         <>
             <Head title={t('Play board games online')} />
             <LandingHero
+                scene={scene}
                 name={user && shownName(user)}
                 isReturningGuest={isReturningGuest}
                 playAddress={playAddress}

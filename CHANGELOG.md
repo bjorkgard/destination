@@ -2,6 +2,17 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.27.0] - 2026-12-26
+
+### Added
+
+- **Developers can look at one game's table** at `/dev/landing?game=<slug>`.
+
+### Changed
+
+- **The start page is ready for more games.** Each published game brings its own table, and every page load shows one of them at random. There is one table so far, so the page looks the same. A shared link to the start page always shows the first game's table. A new game adds its table as files in its own folders, and no page changes.
+- **The credits name the picture on the start page after its game.**
+
 ## [0.5.26.0] - 2026-12-26
 
 ### Changed

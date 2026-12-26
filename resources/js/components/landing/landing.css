@@ -1,8 +1,8 @@
 /*
  * The hero of the landing page, for the page, its preview and the first screen that the server writes. Unlayered, so that
- * it goes before the utilities. The places in the stills come from crops.json, in the style of the hero, as
- * --<still>-<zone>-<edge>. stills.json repeats the media conditions, and in its sizes the widths, for the picture, and
- * stills.test.ts compares them. The heights of the bar are those of PlatformBar.
+ * it goes before the utilities. The places in the stills come from the crops.json of the game whose table is shown, in the
+ * style of the hero, as --<still>-<zone>-<edge>. The stills.json of every game repeats the media conditions, and in its
+ * sizes the widths, for the picture, and stills.test.ts compares them. The heights of the bar are those of PlatformBar.
  */
 .landing-hero {
     --bar: 3.5rem;

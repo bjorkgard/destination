@@ -2,6 +2,7 @@
 
 use App\Games\Contracts\GameManifest;
 use App\Games\DestinationGoteborg\DestinationGoteborg;
+use App\Http\LandingScenes;
 use App\Http\Middleware\HandleLocale;
 use App\Http\Middleware\IdentifyGuest;
 use App\Models\BoardGame;
@@ -11,6 +12,7 @@ use Dom\HTMLDocument;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Ssr\Gateway;
 use Inertia\Ssr\Response;
@@ -23,6 +25,29 @@ use Tests\Fixtures\Games\PublicCounterGame;
 beforeEach(function () {
     landingGames(DestinationGoteborg::class);
 });
+
+afterEach(function () {
+    File::deleteDirectory($this->scenesFolder ?? '');
+});
+
+/** Give each game with these slugs the invented scene, beside the real scenes. */
+function inventedScenes(string ...$slugs): void
+{
+    test()->scenesFolder = $folder = sys_get_temp_dir().'/landing-scenes-'.Str::random(10);
+    File::copyDirectory(resource_path('games'), $folder);
+
+    foreach ($slugs as $slug) {
+        File::copyDirectory(base_path('tests/Fixtures/landing/public-counter'), "{$folder}/{$slug}/landing");
+    }
+
+    app()->instance(LandingScenes::class, new LandingScenes($folder));
+}
+
+/** @return array<string, mixed> The scene that the page gets, from the file that the tests of the page draw from. */
+function sceneFixture(string $file = 'scene.json'): array
+{
+    return File::json(base_path("tests/Fixtures/landing/{$file}"));
+}
 
 /**
  * Register the games and put each in the catalog, as games:sync does. The broken one cannot give its name.
@@ -157,18 +182,23 @@ it('never tells about a game that is not public or cannot be opened', function (
     BoardGame::factory()->retired()->create(['key' => PublicCounterGame::KEY, 'slug' => 'retired-game', 'name' => 'Retired Game', 'description' => 'Gone since long.']);
     // Each can be opened, so that only the rule for its kind hides it.
     landingFrontPages('counter-game', 'broken-game', 'retired-game');
+    inventedScenes('counter-game', 'no-front-page', 'broken-game', 'retired-game');
 
     if ($hasBetaAccess !== null) {
         $this->actingAs(User::factory()->create(['has_beta_access' => $hasBetaAccess]));
     }
 
-    $response = $this->get(route('home'))->assertOk()->assertInertia(fn (Assert $page) => $page->has('games', 1));
+    // Many visits, since the scene is random.
+    for ($visit = 0; $visit < 10; $visit++) {
+        $response = $this->get(route('home'))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->has('games', 1)->where('scene.slug', 'destination-goteborg'));
 
-    foreach ([
-        'counter-game', 'Counter Game', 'Count together', 'no-front-page', 'No Front Page', 'Has no address',
-        'broken-game', 'Broken Game', 'Throws when', 'retired-game', 'Retired Game', 'Gone since',
-    ] as $hidden) {
-        $response->assertDontSee($hidden);
+        foreach ([
+            'counter-game', 'Counter Game', 'Count together', 'no-front-page', 'No Front Page', 'Has no address',
+            'broken-game', 'Broken Game', 'Throws when', 'retired-game', 'Retired Game', 'Gone since',
+        ] as $hidden) {
+            $response->assertDontSee($hidden);
+        }
     }
 })->with(['a guest' => [null], 'a player with beta access' => [true]]);
 
@@ -216,13 +246,90 @@ it('greets a player without a handle by the whole name of the account', function
     expect(waysIn($response))->toBe([['text' => "Play as {$name}", 'address' => '/lobby']]);
 })->with(['Anna <b>Andersson</b>', 'of 255 characters' => [str_repeat('Anna-', 51)]]);
 
-it('writes the picture of the shared file, once, and preloads no still', function () {
-    ['version' => $version, 'sources' => $sources] = File::json(resource_path('art/landing/stills.json'));
+it('shows the table of each published game at random, and always the first one in a link preview', function () {
+    secondLandingGame();
+    inventedScenes('public-counter');
+    $scenes = ['destination-goteborg' => sceneFixture(), 'public-counter' => sceneFixture('public-counter/scene.json')];
+    $seen = [];
+
+    for ($visit = 0; $visit < 64 && count($seen) < 2; $visit++) {
+        $response = $this->get(route('home'))->assertOk()
+            ->assertSee('<meta property="og:image" content="'.url($scenes['destination-goteborg']['image']).'">', false);
+        $scene = $response->inertiaProps('scene');
+        $seen[$scene['slug']] = true;
+
+        // The HTML and the page itself show the same one.
+        expect($scene)->toBe($scenes[$scene['slug']])
+            ->and(array_map(fn (Element $source) => $source->getAttribute('srcset'), inFirstScreen($response, 'picture source')))->toBe(array_column($scene['sources'], 'srcset'))
+            ->and(array_map(fn (Element $image) => $image->getAttribute('src'), inFirstScreen($response, 'img')))->toBe([$scene['image']])
+            ->and(inFirstScreen($response, '.landing-hero')[0]->getAttribute('style'))->toBe(styleOf($scene['places']));
+    }
+
+    expect($seen)->toHaveKeys(['destination-goteborg', 'public-counter']);
+});
+
+it('falls back to the marked scene while no game is published, and names no hidden game', function () {
+    landingGames(CounterGame::class);
+    landingFrontPages('counter-game');
+    // Before the marked one in the alphabet.
+    inventedScenes('counter-game');
+
+    foreach (['/', '/dev/landing'] as $address) {
+        $this->get($address)->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('scene', sceneFixture()))
+            ->assertDontSee('counter-game')->assertDontSee('Public Counter');
+    }
+
+    foreach (['sv' => 'Bilden av Destination Göteborgs bord', 'en' => "The picture of Destination Göteborg's table"] as $locale => $heading) {
+        $content = $this->withCookie(HandleLocale::COOKIE, $locale)->get(route('legal.credits'))->assertOk()->inertiaProps('content');
+
+        expect($content)->toContain($heading)->not->toContain('Public Counter');
+    }
+});
+
+it('credits the picture of every published game once', function (string $locale, string $first, string $second) {
+    secondLandingGame();
+    inventedScenes('public-counter');
+
+    $content = $this->withCookie(HandleLocale::COOKIE, $locale)->get(route('legal.credits'))->assertOk()->inertiaProps('content');
+
+    expect(substr_count($content, $first))->toBe(1)
+        ->and(substr_count($content, $second))->toBe(1);
+})->with([
+    'Swedish' => ['sv', 'Bilden av Destination Göteborgs bord', 'Bilden av Public Counters bord'],
+    'English' => ['en', "The picture of Destination Göteborg's table", "The picture of Public Counter's table"],
+]);
+
+it('credits also the fallback while its game is hidden and another scene is public', function () {
+    landingGames(PublicCounterGame::class);
+    landingFrontPages('public-counter');
+    inventedScenes('public-counter');
+
+    $content = $this->withCookie(HandleLocale::COOKIE, 'en')->get(route('legal.credits'))->assertOk()->inertiaProps('content');
+
+    expect($content)->toContain("The picture of Public Counter's table", "The picture of Destination Göteborg's table");
+});
+
+it('previews the scene of the game in the address, also of a hidden game, or else the first', function (string $query, string $file) {
+    inventedScenes('public-counter');
+
+    $this->get("/dev/landing{$query}")->assertOk()->assertInertia(fn (Assert $page) => $page->where('scene', sceneFixture($file)));
+})->with([
+    'a game' => ['?game=public-counter', 'public-counter/scene.json'],
+    'no game' => ['', 'scene.json'],
+    'an unknown game' => ['?game=harbour-lights', 'scene.json'],
+    'not a word' => ['?game[]=public-counter', 'scene.json'],
+    'another folder' => ['?game=../destination-goteborg', 'scene.json'],
+]);
+
+it("writes the picture of the game's stills, once, and preloads no still", function () {
+    ['version' => $version, 'sources' => $sources] = File::json(resource_path('games/destination-goteborg/landing/stills.json'));
+    $folder = '/landing/destination-goteborg';
     $expected = [];
 
     foreach ($sources as ['media' => $media, 'still' => $still, 'widths' => $widths, 'sizes' => $sizes]) {
         foreach (['avif', 'webp'] as $format) {
-            $expected[] = [$media, "image/{$format}", implode(', ', array_map(fn (int $width) => "/landing/table-{$still}-{$width}.{$format}?v={$version} {$width}w", $widths)), $sizes];
+            $expected[] = [$media, "image/{$format}", implode(', ', array_map(fn (int $width) => "{$folder}/table-{$still}-{$width}.{$format}?v={$version} {$width}w", $widths)), $sizes];
         }
     }
 
@@ -230,15 +337,20 @@ it('writes the picture of the shared file, once, and preloads no still', functio
 
     expect(array_map(fn (Element $source) => [$source->getAttribute('media'), $source->getAttribute('type'), $source->getAttribute('srcset'), $source->getAttribute('sizes')], inFirstScreen($response, 'picture source')))->toBe($expected)
         ->and(array_map(fn (Element $image) => [$image->getAttribute('src'), $image->getAttribute('alt'), $image->getAttribute('fetchpriority')], inFirstScreen($response, 'img')))
-        ->toBe([["/landing/table-wide-1280.webp?v={$version}", '', 'high']]);
+        ->toBe([["{$folder}/table-wide-1280.webp?v={$version}", '', 'high']]);
 });
 
-// resources/js/components/landing/stills.test.ts compares the style that the page itself has with the same file.
-it('gives the CSS the places that the page itself gives it', function () {
-    $places = File::json(base_path('tests/Fixtures/landing/places.json'));
-    $style = implode(array_map(fn (string $name, string $share) => "{$name}:{$share};", array_keys($places), $places));
+/** @param array<string, int|float> $places */
+function styleOf(array $places): string
+{
+    return implode(array_map(fn (string $name, int|float $share) => "{$name}:{$share};", array_keys($places), $places));
+}
 
-    expect(inFirstScreen($this->get(route('home'))->assertOk(), '.landing-hero')[0]->getAttribute('style'))->toBe($style);
+// The tests of the page, in resources/js/components/landing/, draw from the same file.
+it('gives the CSS and the page the places of the scene', function () {
+    $response = $this->get(route('home'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('scene', sceneFixture()));
+
+    expect(inFirstScreen($response, '.landing-hero')[0]->getAttribute('style'))->toBe(styleOf(sceneFixture()['places']));
 });
 
 it('holds the scripts back until the picture has come, in the tags and in the header', function () {

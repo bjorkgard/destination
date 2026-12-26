@@ -435,15 +435,38 @@ The front page has:
 ## Landing page
 
 Every new game brings its own version of the start page, `/`: a table with the game's objects, some of which move when the
-visitor touches them. A visit shows one published game's version at random. Rule 7 in `.ai/rules/game-modules.md` says what
-it must have.
+visitor touches them. Every page load shows one published game's table at random. Rule 7 in `.ai/rules/game-modules.md`
+says what it must have. The start page finds the files by their names, so there is no page to change.
 
-- **Not while the game is beta.** The pictures are public, so they would announce the game. Add them in the pull request
-  that releases it.
-- **How the first one is made:** `resources/art/landing/` has the scene, the scripts and the sources, and
-  `resources/js/components/landing/` the page.
-- **Not built yet:** `/` has one fixed version today. The random choice
-  (T42 in `TODOS.md`) must be there before a second game is released.
+In `resources/games/<slug>/landing/`:
+
+| File                             | What it holds                                                                                                                                                                                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stills.json`                    | The version of the stills, and for each window shape its media condition, still, widths and `sizes`. Copy the media conditions and the order. The `sizes` follow `landing.css` and the places                                                     |
+| `crops.json`                     | Where the objects and the text are in the `wide` and the `tall` still: left, top, right and bottom, as shares of the picture                                                                                                                      |
+| `layer.json`                     | The pieces of the moving layer in the order they are laid, with their places in each size. One with a `roll` rolls when it is pressed, and one with only an `outline` lifts. `measure` names the piece that tells how large the objects are drawn |
+| `credits.en.md`, `credits.sv.md` | A section for `/credits`, headed "The picture of <game>'s table"                                                                                                                                                                                  |
+
+In `public/landing/<slug>/`:
+
+| File                                                  | Size                 | At most, AVIF                              | At most, WebP |
+| ----------------------------------------------------- | -------------------- | ------------------------------------------ | ------------- |
+| `table-wide-1280.avif` and `.webp`                    | 1280 x 720 px        | 130,000 bytes                              | 162,500 bytes |
+| `table-wide-2560.avif` and `.webp`                    | 2560 x 1440 px       | 260,000 bytes                              | 325,000 bytes |
+| `table-tall-720.avif` and `.webp`                     | 720 x 1280 px        | 90,000 bytes                               | 112,500 bytes |
+| `table-tall-1080.avif` and `.webp`                    | 1080 x 1920 px       | 160,000 bytes                              | 200,000 bytes |
+| `layer/<size>-<piece>.avif`, all of one size together | as `layer.json` says | 400,000 bytes, and 550,000 for `wide-2560` | none          |
+
+- **Not while the game is beta.** The pictures and the built `layer.json` are public, so they would announce the game. Add
+  the files in the pull request that releases it.
+- **Leave out `isFallback`.** One scene has it, the one that `/` shows while no game is published.
+- **How the first one is made:** `resources/art/landing/` has the scene, the scripts and the sources. `encode.py` and
+  `layer.py` write the pictures, the versions and `layer.json`; the slug is `GAME` in `encode.py`.
+- **Look at it** at `/dev/landing?game=<slug>` (local and testing only), also while the game is beta. Without `game` it
+  shows the first one of the start page.
+
+`tests/Feature/LandingArtTest.php` checks the files, the sizes, the bytes, the versions, the contrast of the text and that
+no beta game has them. `resources/js/components/landing/stills.test.ts` compares every `stills.json` with `landing.css`.
 
 <a id="lid-picture"></a>
 
@@ -546,7 +569,7 @@ is not in `config/games.php`.
 `tests/Feature/Games/ModuleBoundaryTest.php` checks only the `App\Games\DestinationGoteborg` namespace: platform files
 under `app`, `bootstrap`, `config`, `routes` and `database` may not name it unless allowlisted. That check
 does not look for imports of any other module. The test also checks that `resources/js/pages/players/` and the lobby import nothing from a
-game's folder or routes.
+game's folder or routes, and that no file of the start page names a game's slug.
 
 <a id="player-profile"></a>
 

@@ -154,7 +154,7 @@ Design record: `docs/designs/game-room-platform.md`.
 - [x] **T17 Landing page art** [#18](https://github.com/bjorkgard/destination/issues/18)
       Blocked by: T14.
     - Photoreal stills of a wooden game table in warm light with Destination Göteborg's own objects: a tram card, a ferry card, a ticket, a piece of route board and a painted wooden tram. Stills in wide and tall crops, AVIF and WebP, 2 sizes each.
-    - Done, the stills: `public/landing/`, with the scene script, its sources and the two card drawings in `resources/art/landing/`. The preview is `/dev/landing` (local and testing only).
+    - Done, the stills: `public/landing/destination-goteborg/`, with the scene script, its sources and the two card drawings in `resources/art/landing/`. The preview is `/dev/landing` (local and testing only).
     - Done, the tiles: wood, felt and paper for the whole platform in `public/materials/`, with their script and sources in `resources/art/materials/`. Section 2 of `docs/design/design-language.md` says how to lay them. T40 lays wood and felt.
     - Original art only. Record its source and licence in the credits page.
 - [x] **T40 Lay the wood and felt tiles on `TableSurface`** [#73](https://github.com/bjorkgard/destination/issues/73)
@@ -166,7 +166,7 @@ Design record: `docs/designs/game-room-platform.md`.
       Blocked by: T15, T17, T21.
     - Done, the still page: `/` with the hero, **Play as guest**, **Log in**, the sign up line, what Game Room is and the public games. `welcome.tsx` is gone. The first screen is in the HTML (`resources/views/landing.blade.php`), and the scripts wait for the picture.
     - Done, the moving layer: the four green trams in front roll, the two cards lift, and the light leans towards the pointer. It is cutouts moved with CSS (`resources/js/components/landing/layer.tsx`), without three.js. Its rules:
-        - **Pictures:** nine pieces for each of the four sizes of the stills, in `public/landing/layer/`: the empty table, each card, each card's shadow, and each tram with its shadow. A card's shadow is a piece of its own that stays on the table. AVIF only, since the still under them has the WebP. At most 400 KB for one visitor, and 550 KB for the 2560 pictures. `scene.py` renders them, `layer.py` cuts and measures them, and `SOURCES.md` has their row. A change of the still means making them again.
+        - **Pictures:** nine pieces for each of the four sizes of the stills, in `public/landing/destination-goteborg/layer/`: the empty table, each card, each card's shadow, and each tram with its shadow. A card's shadow is a piece of its own that stays on the table. AVIF only, since the still under them has the WebP. At most 400 KB for one visitor, and 550 KB for the 2560 pictures. `scene.py` renders them, `layer.py` cuts and measures them, and `SOURCES.md` has their row. A change of the still means making them again.
         - **Movement:** a tram rolls a quarter of its own length with the time `move` when it is pressed, and back at the next press. Three of them roll away from the cards, and the third towards them, or it would run into the second. A card rises 18 px (for a still drawn 1280 px wide, else to scale) with the time `lift` and goes back when the pointer leaves. The light shifts at most 4% of the table's width; no object or shadow moves with it, and it never reaches the text zones of `crops.json`.
         - **Answers:** what can be pressed is at least 44 px. The text and its links win where they overlap an object. A lifted ferry card stays under the tram card, which answers where they overlap. On touch only the trams answer, and a press never stops scrolling.
         - **Decoration:** hidden from screen readers and out of reach of the keyboard. No action depends on it.
@@ -215,7 +215,7 @@ Design record: `docs/designs/game-room-platform.md`.
     - Done: each topic is a sheet of its own on the plain table (`SettingsTopic`), and the lamp follows the keyboard focus between them (`resources/js/layouts/settings/layout.tsx`). "Saved." stands beside the button instead of in a corner message.
     - Done, and also: removing a passkey can be tried again after a failure, the QR code is dark on white in the evening too, the setup key and its copy button have names, and what could not be loaded for two-factor has "Try again".
     - For other pages: `SheetDialog` is the dialog and `SheetChoice` the choice between a few, both in `resources/js/components/table/`.
-- [ ] **T42 A landing page for each game, shown at random** [#84](https://github.com/bjorkgard/destination/issues/84)
+- [x] **T42 A landing page for each game, shown at random** [#84](https://github.com/bjorkgard/destination/issues/84)
       Blocked by: T18. Before a second game is released.
     - `/` has one version for each published game, and every page load shows one of them at random. Rule 7 in `.ai/rules/game-modules.md` says what a version must have. Destination Göteborg's (T17, T18) is the first.
     - The server chooses, and the first screen in the HTML and the page itself show the same version. Only games that every visitor may see take part. With one such game the page is as today.
@@ -225,6 +225,8 @@ Design record: `docs/designs/game-room-platform.md`.
     - Decide: which picture a shared link to `/` shows, since a preview is fetched once and kept.
     - Tests: only published games are chosen, each of them can be, the server and the page agree, and a beta game leaves no trace.
     - While Destination Göteborg is in beta (until T35) there may be no published game.
+    - Plan: `docs/designs/t42-landing-per-game.md`.
+    - Done: a game's table is files in its own folders, listed in `docs/adding-a-game.md`. The server picks one of the published games' and sends it as a prop, which the HTML and the page both print. A shared link always shows the first published game's. While none is published, `/` shows the scene marked as the fallback, Destination Göteborg's.
 
 ## Phase 4: Avatars
 

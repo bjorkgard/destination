@@ -1,5 +1,6 @@
 {
     "version": "7a4852d6",
+    "measure": "tram-card",
     "sizes": {
         "wide-1280": {
             "size": [1280, 720],

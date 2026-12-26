@@ -12,6 +12,7 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\PlayAsGuestController;
 use App\Http\Controllers\Players\PlayerController;
 use App\Http\Controllers\SitePasswordController;
+use App\Http\LandingScenes;
 use App\Http\Middleware\EnsureChallengeMatchesPassword;
 use App\Http\Middleware\EnsureHasHandle;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -65,18 +66,29 @@ Route::get('integritet', '\\'.RedirectController::class)->defaults('destination'
 Route::get('villkor', '\\'.RedirectController::class)->defaults('destination', '/terms')->defaults('status', 301);
 Route::get('kallor', '\\'.RedirectController::class)->defaults('destination', '/credits')->defaults('status', 301);
 
+// The former address of the landing page's picture in link previews that people already shared. Here and not with the game's
+// routes, which answer 404 while the game is beta.
+Route::get('landing/table-wide-1280.webp', '\\'.RedirectController::class)
+    ->defaults('destination', '/landing/destination-goteborg/table-wide-1280.webp')->defaults('status', 301);
+
 // The previews of the table and its parts, of the lobby and of the landing page's picture, for those who build them. No page links to them.
 if (app()->environment('local', 'testing')) {
     Route::get('dev/table', fn () => Inertia::render('dev/table'))->name('dev.table');
     Route::get('dev/lobby', fn () => Inertia::render('dev/lobby'))->name('dev.lobby');
     // Evening, as the landing page is. A language in the address goes before the visitor's own, so what the middleware shared is shared again in it.
-    Route::get('dev/landing', function (Request $request) {
+    Route::get('dev/landing', function (Request $request, GameRegistry $registry, LandingScenes $landingScenes) {
         if (in_array($request->query('language'), HandleLocale::LOCALES, true)) {
             app()->setLocale($request->query('language'));
             Inertia::share(app(HandleInertiaRequests::class)->share($request));
         }
 
-        return Inertia::render('dev/landing', ['pageAppearance' => 'dark']);
+        // A game in the address goes first, also a hidden one: it is for those who build that game.
+        $slugs = array_filter([$request->query('game'), ...$registry->publicGames()->pluck('slug')], is_string(...));
+
+        return Inertia::render('dev/landing', [
+            'pageAppearance' => 'dark',
+            'scene' => $landingScenes->props($landingScenes->of($slugs)[0]),
+        ]);
     })->name('dev.landing');
 }
 

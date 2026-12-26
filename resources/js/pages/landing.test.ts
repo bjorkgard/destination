@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, expect, it, vi } from 'vite-plus/test';
 import type { LandingGame } from '@/components/landing/game-box';
 import type { User } from '@/types';
+import scene from '../../../tests/Fixtures/landing/scene.json';
 import Landing from './landing';
 import type { LandingProps } from './landing';
 
@@ -56,6 +57,7 @@ function markup(props: Partial<LandingProps> = {}): string {
             games: [harbour],
             isReturningGuest: false,
             playAddress: '/lobby',
+            scene,
             ...props,
         }),
     );

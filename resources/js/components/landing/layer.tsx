@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { cn } from '@/lib/utils';
+import type { LandingScene } from './hero';
 import { STILL_QUERIES } from './layer-gates';
 import {
     createSlowWatch,
@@ -10,15 +11,26 @@ import {
     lightOf,
     riseOf,
     scaleOf,
-    SIZES,
     sizeNameOf,
     tramArea,
 } from './layer-rules';
+import type { Layer, LayerFile } from './layer-rules';
+
+/** Loaded one by one, so that a visitor gets only the file of the game that is shown. */
+const layerFiles = import.meta.glob<LayerFile>(
+    '../../../games/*/landing/layer.json',
+    { import: 'default' },
+);
+
+/** Get the loader of a game's layer.json, which a game without a layer does not have. */
+export const layerFileOf = (slug: string) =>
+    layerFiles[`../../../games/${slug}/landing/layer.json`];
 
 /** How long the window must have kept its size before the layer comes back, in ms. */
 const PAUSE = 200;
 
 type Laid = {
+    layer: Layer;
     sizeName: string;
     /** Across and down. */
     scale: [number, number];
@@ -33,11 +45,14 @@ type Laid = {
  */
 export function MovingLayer({
     still,
+    scene,
 }: {
     still: RefObject<HTMLImageElement | null>;
+    scene: LandingScene;
 }) {
     const [laid, setLaid] = useState<Laid | null>(null);
     const [isGone, setIsGone] = useState(false);
+    const loadLayer = useEffectEvent(() => layerOf(scene));
 
     useEffect(() => {
         const image = still.current;
@@ -62,23 +77,25 @@ export function MovingLayer({
             }
 
             const mine = ++round;
-            const sizeName = sizeNameOf(image);
-
-            // A still that is about to change tells it with its load event.
-            if (sizeName === null) {
-                return;
-            }
 
             try {
-                const files = await decodedFiles(sizeName);
+                const layer = await loadLayer();
+                const sizeName = sizeNameOf(layer, image);
+
+                // A still that is about to change tells it with its load event.
+                if (mine !== round || sizeName === null) {
+                    return;
+                }
+
+                const files = await decodedFiles(layer, sizeName);
 
                 if (mine === round) {
                     const scale = scaleOf(
                         edgesOnPage(image),
-                        SIZES[sizeName].size,
+                        layer.sizes[sizeName].size,
                         devicePixelRatio,
                     );
-                    setLaid({ sizeName, scale, files });
+                    setLaid({ layer, sizeName, scale, files });
                 }
             } catch {
                 if (mine === round) {
@@ -130,6 +147,7 @@ export function MovingLayer({
         laid !== null &&
         !isGone && (
             <Pieces
+                layer={laid.layer}
                 sizeName={laid.sizeName}
                 scale={laid.scale}
                 onSlow={() => setIsGone(true)}
@@ -150,12 +168,22 @@ function edgesOnPage(element: Element) {
     };
 }
 
+/** The pieces of the game's table. A game without them throws. */
+async function layerOf({ slug, places }: LandingScene): Promise<Layer> {
+    const file = await layerFileOf(slug)();
+
+    return { slug, places, ...file };
+}
+
 /** Every file of a size, loaded and ready to be drawn. One that is missing throws. */
-function decodedFiles(sizeName: string): Promise<HTMLImageElement[]> {
+function decodedFiles(
+    layer: Layer,
+    sizeName: string,
+): Promise<HTMLImageElement[]> {
     return Promise.all(
-        Object.keys(SIZES[sizeName].pieces).map(async (piece) => {
+        Object.keys(layer.sizes[sizeName].pieces).map(async (piece) => {
             const file = new Image();
-            file.src = fileAddress(sizeName, piece);
+            file.src = fileAddress(layer, sizeName, piece);
             await file.decode();
 
             return file;
@@ -169,6 +197,7 @@ function decodedFiles(sizeName: string): Promise<HTMLImageElement[]> {
  * words (z-1) and under the words (z-2 in classes.json). Paper gets the still, which fits its width.
  */
 function Pieces({
+    layer,
     sizeName,
     scale,
     onSlow,
@@ -179,10 +208,10 @@ function Pieces({
     const {
         size: [width, height],
         pieces,
-    } = SIZES[sizeName];
-    const { edges, mask, reach, background } = lightOf(sizeName);
+    } = layer.sizes[sizeName];
+    const { edges, mask, reach, background } = lightOf(layer, sizeName);
 
-    useLean(box, light, sizeName);
+    useLean(box, light, layer, sizeName);
     useSlowWatch(box, onSlow);
 
     const move = (name: string, isMoved: boolean) =>
@@ -204,7 +233,7 @@ function Pieces({
                         <img
                             key={name}
                             alt=""
-                            src={fileAddress(sizeName, name)}
+                            src={fileAddress(layer, sizeName, name)}
                             decoding="sync"
                             width={piece.width}
                             height={piece.height}
@@ -225,7 +254,7 @@ function Pieces({
                                     ? undefined
                                     : roll
                                       ? `translate(${roll[0]}px, ${roll[1]}px)`
-                                      : `translateY(${-riseOf(sizeName)}px)`,
+                                      : `translateY(${-riseOf(layer, sizeName)}px)`,
                             }}
                         />
                     ),
@@ -279,6 +308,7 @@ function Pieces({
 function useLean(
     box: RefObject<HTMLDivElement | null>,
     light: RefObject<HTMLDivElement | null>,
+    layer: Layer,
     sizeName: string,
 ) {
     useEffect(() => {
@@ -286,7 +316,7 @@ function useLean(
 
         const lean = (amount: number) => {
             if (light.current !== null) {
-                const { reach } = lightOf(sizeName);
+                const { reach } = lightOf(layer, sizeName);
                 light.current.style.transform = `translateX(${amount * reach}px)`;
                 light.current.style.opacity = String(Math.abs(amount));
             }
@@ -298,7 +328,7 @@ function useLean(
                 const {
                     size: [own],
                     pool: [middle],
-                } = SIZES[sizeName];
+                } = layer.sizes[sizeName];
 
                 lean(leanOf(((clientX - left) / width) * own, middle, own));
             }
@@ -313,7 +343,7 @@ function useLean(
             hero?.removeEventListener('pointermove', follow);
             hero?.removeEventListener('pointerleave', rest);
         };
-    }, [box, light, sizeName]);
+    }, [box, light, layer, sizeName]);
 }
 
 /** Counts frames from the start of a movement until nothing moves, and tells when the device is too slow for them. */

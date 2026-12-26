@@ -17,6 +17,7 @@ A pull request that makes a document untrue also updates that document. Do not l
     | How a game is added, tested or released                                    | `docs/adding-a-game.md`                                                                         |
     | Look, materials, components or the logo                                    | `docs/design/design-language.md`                                                                |
     | A new source of data, art or sound                                         | Both files `resources/markdown/credits.*.md`, and "Credits and licence" in `README.md`          |
+    | What a game's table on the start page is made of                           | Both files `resources/games/<slug>/landing/credits.*.md`, which `/credits` shows                |
     | An issue that "What is coming" links to is closed                          | Remove it there. If players can use the result, add it to "What you can do today"               |
 
 2. **The README names only complete and published games.** A game is published when its manifest's `isBeta()` returns false on `main` and people can play it from start to end. Never name, picture or hint at a beta game, a planned game or a game idea in the README, not under "What is coming" either. The exception is a released game that the owner has taken back to beta (rule 4 of `game-modules.md`): what the README keeps about it needs a note that it is in closed beta.

@@ -1,0 +1,42 @@
+{
+    "version": "1a7e4000",
+    "measure": "counter",
+    "sizes": {
+        "wide-1280": {
+            "size": [1280, 720],
+            "pool": [900, 360],
+            "pieces": {
+                "table": { "left": 0, "top": 0, "width": 1280, "height": 720 },
+                "counter": {
+                    "left": 798,
+                    "top": 298,
+                    "width": 104,
+                    "height": 64,
+                    "outline": [
+                        [800, 300],
+                        [900, 300],
+                        [900, 360]
+                    ]
+                }
+            }
+        },
+        "tall-720": {
+            "size": [720, 1280],
+            "pool": [360, 320],
+            "pieces": {
+                "table": { "left": 0, "top": 0, "width": 720, "height": 1280 },
+                "counter": {
+                    "left": 298,
+                    "top": 298,
+                    "width": 54,
+                    "height": 34,
+                    "outline": [
+                        [300, 300],
+                        [350, 300],
+                        [350, 330]
+                    ]
+                }
+            }
+        }
+    }
+}

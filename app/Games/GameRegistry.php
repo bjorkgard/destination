@@ -7,6 +7,7 @@ use App\Http\Middleware\EnsureGameIsVisible;
 use App\Models\BoardGame;
 use App\Models\User;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Routing\Exceptions\UrlGenerationException;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Log;
@@ -152,6 +153,18 @@ class GameRegistry
 
         // PHP turns an array key of digits into an integer.
         return array_map(strval(...), array_keys(array_filter($isVisible)));
+    }
+
+    /**
+     * Get the games that every visitor may see and open, in the order of the catalog.
+     *
+     * @return Collection<int, BoardGame>
+     */
+    public function publicGames(): Collection
+    {
+        return BoardGame::query()->visibleTo(null)->orderBy('id')->get()
+            ->filter(fn (BoardGame $game) => $this->frontPage($game) !== null)
+            ->values();
     }
 
     /**

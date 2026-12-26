@@ -1,5 +1,6 @@
 {
     "version": "d1a53595",
+    "isFallback": true,
     "sources": [
         {
             "media": "(max-aspect-ratio: 7/10) and (min-width: 22em) and (min-height: 35em) and (max-width: 39.99em)",

@@ -2,6 +2,12 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.15.1] - 2026-12-26
+
+### Changed
+
+- The game's table on the start page, with its pictures, places and credits, lies in the game's own folders. It looks the same.
+
 ## [1.15.0] - 2026-12-26
 
 ### Changed

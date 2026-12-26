@@ -1,0 +1,48 @@
+{
+    "slug": "public-counter",
+    "sources": [
+        {
+            "media": "(max-aspect-ratio: 7/10)",
+            "type": "image/avif",
+            "srcset": "/landing/public-counter/table-tall-720.avif?v=c0a57e12 720w",
+            "sizes": "80vw"
+        },
+        {
+            "media": "(max-aspect-ratio: 7/10)",
+            "type": "image/webp",
+            "srcset": "/landing/public-counter/table-tall-720.webp?v=c0a57e12 720w",
+            "sizes": "80vw"
+        },
+        {
+            "media": null,
+            "type": "image/avif",
+            "srcset": "/landing/public-counter/table-wide-1280.avif?v=c0a57e12 1280w, /landing/public-counter/table-wide-2560.avif?v=c0a57e12 2560w",
+            "sizes": "90vw"
+        },
+        {
+            "media": null,
+            "type": "image/webp",
+            "srcset": "/landing/public-counter/table-wide-1280.webp?v=c0a57e12 1280w, /landing/public-counter/table-wide-2560.webp?v=c0a57e12 2560w",
+            "sizes": "90vw"
+        }
+    ],
+    "image": "/landing/public-counter/table-wide-1280.webp?v=c0a57e12",
+    "places": {
+        "--wide-objects-left": 0.5,
+        "--wide-objects-top": 0.2,
+        "--wide-objects-right": 0.9,
+        "--wide-objects-bottom": 0.8,
+        "--wide-text-left": 0,
+        "--wide-text-top": 0,
+        "--wide-text-right": 0.4,
+        "--wide-text-bottom": 1,
+        "--tall-objects-left": 0,
+        "--tall-objects-top": 0,
+        "--tall-objects-right": 1,
+        "--tall-objects-bottom": 0.5,
+        "--tall-text-left": 0,
+        "--tall-text-top": 0.6,
+        "--tall-text-right": 1,
+        "--tall-text-bottom": 1
+    }
+}

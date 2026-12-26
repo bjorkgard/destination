@@ -6,10 +6,11 @@ Run from anywhere, with avifenc, avifdec and magick installed, and numpy and Pil
         --python-exit-code 1 --python resources/art/landing/scene.py -- layer final <renders>
     python3 resources/art/landing/layer.py <renders>
 
-It writes public/landing/layer/<still>-<width>-<piece>.avif, nine for each size of the stills, and
-layer.json with the place of each piece, its outline and its roll, in pixels of that size, and the version
-that every address of a piece carries. The table is the lowest piece. Each of the others is the difference
-between what lies there already and the next render, so all of them at rest give the still.
+It writes public/landing/<game>/layer/<still>-<width>-<piece>.avif, nine for each size of the stills, and the
+game's layer.json with the place of each piece, its outline and its roll, in pixels of that size, the version
+that every address of a piece carries, and the piece that tells how large the objects are drawn. The table is
+the lowest piece. Each of the others is the difference between what lies there already and the next render, so
+all of them at rest give the still.
 
 Two renders also differ by noise, all over the picture. So a piece only holds what hangs together with its
 object, and where no later piece lies, every render first takes its pixels from the last one.
@@ -37,6 +38,8 @@ import encode as site
 OUTPUT = site.OUTPUT / "layer"
 
 CARDS = ("ferry-card", "tram-card")
+# The piece whose outline tells the page how large the objects are drawn in each size.
+MEASURE = "tram-card"
 PIECES = ("ferry-card-shadow", "ferry-card", "tram-card-shadow", "tram-card", "tram-1", "tram-2", "tram-3", "tram-4")
 
 # In levels of 8 bits: the largest difference, as a mean of 3 x 3 pixels, that counts as render noise.
@@ -321,9 +324,9 @@ def make(size, most, zone, renders, places, folder):
 def write_layer(sizes):
     """The version is made as in encode.py. A point stays on one line, as the repository formats it."""
     version = sha256(b"".join(file.read_bytes() for file in sorted(OUTPUT.glob("*.avif")))).hexdigest()[:8]
-    text = json.dumps({"version": version, "sizes": sizes}, indent=4)
+    text = json.dumps({"version": version, "measure": MEASURE, "sizes": sizes}, indent=4)
     text = re.sub(r"\[\s+([-.\d]+),\s+([-.\d]+)\s+\]", r"[\1, \2]", text)
-    (site.HERE / "layer.json").write_text(text + "\n")
+    (site.SCENE / "layer.json").write_text(text + "\n")
 
 
 def main():
@@ -333,7 +336,7 @@ def main():
     if not (renders / "places.json").is_file():
         sys.exit(f"STOP: {renders / 'places.json'} is missing. Run scene.py with the mode layer first.")
     known = json.loads((renders / "places.json").read_text())
-    crops = json.loads((site.HERE / "crops.json").read_text())
+    crops = json.loads((site.SCENE / "crops.json").read_text())
     for still, size in site.SOURCES.items():
         for name in ("table", *PIECES):
             site.check_source(renders / f"{still}-{name}.png", size)

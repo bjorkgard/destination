@@ -13,7 +13,7 @@ function pageEntryOf(string $component): string
     File::put($hot, 'http://vite.test');
     Vite::useHotFile($hot);
 
-    $html = view('app', ['page' => ['component' => $component, 'props' => ['lightPhase' => 'day', 'name' => 'Game Room', 'auth' => ['user' => null], 'isReturningGuest' => false, 'playAddress' => '/lobby'], 'url' => '/', 'version' => '']])->render();
+    $html = view('app', ['page' => ['component' => $component, 'props' => ['lightPhase' => 'day', 'name' => 'Game Room', 'auth' => ['user' => null], 'isReturningGuest' => false, 'playAddress' => '/lobby', 'scene' => File::json(base_path('tests/Fixtures/landing/scene.json'))], 'url' => '/', 'version' => '']])->render();
     File::delete($hot);
 
     preg_match('#http://vite\.test/(resources/js/(?:pages|games)/[^"]+\.tsx)#', $html, $match);

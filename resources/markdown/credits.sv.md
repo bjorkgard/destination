@@ -22,19 +22,9 @@ På svenska: De organisationer som enligt lag eller genom delegering ansvarar f�
 
 Spårvagnarnas och båtarnas positioner kommer från regional kollektivtrafiks öppna data (CC0).
 
-## Bilden av spelbordet
-
-Bilden är vår egen 3D-scen. Så här är den gjord:
-
-- Träet är texturen [Wood Table Worn](https://polyhaven.com/a/wood_table_worn) av Dimitrios Savva och Rico Cilliers, från Poly Haven (CC0).
-- Teckningarna på de två korten är gjorda med OpenAI:s bildgenerering. Enligt [OpenAI:s villkor](https://openai.com/policies/services-agreement/) äger vi resultatet. Spårvagnen finns också på locket till Destination Göteborg i lobbyn.
-- Spelplanen är ritad efter data från OpenStreetMap, se Karta ovan.
-
-Våra egna bilder får inte användas utan vårt tillstånd. Alla rättigheter förbehållna.
-
 ## Korten i Destination Göteborg
 
-De nio teckningarna på korten, med de sex spårvagnarna, färjan, cykeln och taxin, är gjorda med OpenAI:s bildgenerering. Enligt [OpenAI:s villkor](https://openai.com/policies/services-agreement/) äger vi resultatet. Spårvagnen på linje 1 och färjan finns också på bilden av spelbordet.
+De nio teckningarna på korten, med de sex spårvagnarna, färjan, cykeln och taxin, är gjorda med OpenAI:s bildgenerering. Enligt [OpenAI:s villkor](https://openai.com/policies/services-agreement/) äger vi resultatet. Spårvagnen på linje 1 och färjan finns också på bilden av Destination Göteborgs bord.
 
 Våra egna bilder får inte användas utan vårt tillstånd. Alla rättigheter förbehållna.
 

@@ -1,13 +1,13 @@
 {{--
     The first screen of the landing page, to see and to use before the scripts have run. React clears it when it draws the
-    page in the same places (resources/js/components/landing/hero.tsx). The classes, the stills and the addresses are shared
-    with it, and tests/Fixtures/landing/first-screen.json holds the ways in that both must have.
+    page in the same places (resources/js/components/landing/hero.tsx). The classes and the scene are shared with it, and
+    tests/Fixtures/landing/first-screen.json holds the ways in that both must have.
 --}}
 @php
-    use App\Http\LandingStills;
     use Illuminate\Support\Facades\File;
 
     $classes = File::json(resource_path('js/components/landing/classes.json'), JSON_THROW_ON_ERROR);
+    $scene = $page['props']['scene'];
     $user = $page['props']['auth']['user'];
     $name = $user === null ? null : $user['handle'] ?? $user['name'];
 @endphp
@@ -33,14 +33,14 @@
         </span>
     </div>
     <main>
-        <div class="{{ $classes['hero'] }}" style="{{ LandingStills::places() }}">
+        <div class="{{ $classes['hero'] }}" style="@foreach ($scene['places'] as $place => $share){{ $place }}:{{ $share }};@endforeach">
             <div aria-hidden="true" class="{{ $classes['art'] }}">
                 <div class="{{ $classes['still'] }}">
                     <picture>
-                        @foreach (LandingStills::sources() as $source)
+                        @foreach ($scene['sources'] as $source)
                         <source @if ($source['media'] !== null) media="{{ $source['media'] }}" @endif type="{{ $source['type'] }}" srcset="{{ $source['srcset'] }}" sizes="{{ $source['sizes'] }}">
                         @endforeach
-                        <img src="{{ LandingStills::address('wide', 1280, 'webp') }}" alt="" fetchpriority="high" onerror="this.hidden = true" class="{{ $classes['image'] }}">
+                        <img src="{{ $scene['image'] }}" alt="" fetchpriority="high" onerror="this.hidden = true" class="{{ $classes['image'] }}">
                     </picture>
                 </div>
             </div>
