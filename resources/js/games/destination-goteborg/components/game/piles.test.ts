@@ -288,3 +288,13 @@ describe('with the lamp down', () => {
         expect(piles(html)[1][0]).toContain('Selected');
     });
 });
+
+it('names the decks and the places of the row, also while no card can be taken', () => {
+    for (const actions of [FIRST_CARD, []]) {
+        expect(
+            [...markup(game(actions)).matchAll(/data-pile="([^"]*)"/g)].map(
+                ([, name]) => name,
+            ),
+        ).toEqual(['cards', 'trips', '0', '1', '2', '3', '4']);
+    }
+});

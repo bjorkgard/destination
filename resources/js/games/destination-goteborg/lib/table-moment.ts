@@ -10,6 +10,7 @@ export type LampName =
     | 'route'
     | 'trips-deck'
     | 'piles'
+    | 'board'
     | 'slip'
     | 'status'
     | 'clock'
@@ -40,6 +41,8 @@ type Knowledge = {
     banners: Banners;
     isLost: boolean;
     isMovePending: boolean;
+    /** The last round has just begun. */
+    isLastRoundLit: boolean;
     secondsLeft: number | null;
     /** The person looks at the board after the end. */
     isResultClosed: boolean;
@@ -49,7 +52,8 @@ type Knowledge = {
 
 /** What shows on the table now, and what the lamp is told. Section 8 of the game's table-design.md. */
 export function tableMoment(knowledge: Knowledge): TableMoment {
-    const { game, isMovePending, secondsLeft, isResultClosed } = knowledge;
+    const { game, isMovePending, isLastRoundLit, secondsLeft, isResultClosed } =
+        knowledge;
     const slip = slipOf(knowledge);
     const message = messageOf(knowledge);
 
@@ -66,6 +70,7 @@ export function tableMoment(knowledge: Knowledge): TableMoment {
             picked: pickedOf(slip, knowledge),
             // Someone acts until the game is over.
             lastEvent: null,
+            moment: isLastRoundLit ? 'board' : null,
             actingSeats: actingSeats(game),
             isMovePending,
             // A closed result is not there to be lit, and the whole board is what the person looks at.

@@ -35,7 +35,7 @@ import type { Auth } from '@/types';
 import type { GameData, GameMap } from '@/types/game';
 
 /** How long after the results appear the flight opens by itself, once per game. */
-const AUTO_OPEN = 1500;
+export const AUTO_OPEN = 1500;
 
 function subscribeToNothing() {
     return () => {};

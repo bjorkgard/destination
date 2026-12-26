@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffectEvent, useLayoutEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import {
     claimedRoutes,
@@ -7,20 +7,26 @@ import {
     routeLine,
     turnedBack,
 } from '@/lib/game';
-import { RAISED_BY, settleInTurn } from '@/lib/motion';
+import { RAISED_BY } from '@/lib/motion';
 import type { GameData, GameMap } from '@/types/game';
 import { PARALLEL_SHIFT } from '../../lib/board-view';
 
+/** A piece that is new on the board, and where it falls from. */
+export type FallingPiece = { element: Element; from: Keyframe };
+
 /**
- * Drops the pieces of each route that was claimed since the board was last drawn. It remembers routes and not elements,
- * so nothing drops when the page opens, on a zoom, or when a route is picked. At scale 0 there is no board yet.
+ * Hands over the pieces of each route that was claimed since the board was last drawn. It remembers routes and not elements,
+ * so nothing drops when the page opens, on a zoom, or when a route is picked. At scale 0 there is no board yet. The
+ * page drops them, in one order with everything else that moves.
  */
 export function usePieceDrop(
     board: RefObject<Element | null>,
     game: GameData,
     map: GameMap,
     scale: number,
+    onDrop: (pieces: FallingPiece[]) => void,
 ): void {
+    const drop = useEffectEvent(onDrop);
     const drawnIds = useRef<string[] | null>(null);
 
     useLayoutEffect(() => {
@@ -30,7 +36,7 @@ export function usePieceDrop(
 
         const routeIds = routesToDrop(drawnIds.current, game);
         drawnIds.current = [...claimedRoutes(game).keys()];
-        dropPieces(board.current!, routeIds, map, scale);
+        drop(fallingPieces(board.current!, routeIds, map, scale));
     }, [board, game, map, scale]);
 }
 
@@ -52,26 +58,20 @@ export function routesToDrop(
 }
 
 /** The pieces fall straight down on the screen, whatever way their route runs. */
-export function dropPieces(
+export function fallingPieces(
     board: Element,
     routeIds: string[],
     map: GameMap,
     scale: number,
-): void {
-    settleInTurn(
-        routeIds.flatMap((id) => {
-            const { angle } = routeLine(
-                findRoute(map, id),
-                map,
-                PARALLEL_SHIFT,
-            );
-            const { x, y } = turnedBack({ x: 0, y: -RAISED_BY / scale }, angle);
-            const from = { translate: `${x}px ${y}px`, opacity: 0 };
+): FallingPiece[] {
+    return routeIds.flatMap((id) => {
+        const { angle } = routeLine(findRoute(map, id), map, PARALLEL_SHIFT);
+        const { x, y } = turnedBack({ x: 0, y: -RAISED_BY / scale }, angle);
+        const from = { translate: `${x}px ${y}px`, opacity: 0 };
 
-            return Array.from(
-                board.querySelectorAll(`[data-route="${id}"] [data-piece]`),
-                (element) => ({ element, from }),
-            );
-        }),
-    );
+        return Array.from(
+            board.querySelectorAll(`[data-route="${id}"] [data-piece]`),
+            (element) => ({ element, from }),
+        );
+    });
 }

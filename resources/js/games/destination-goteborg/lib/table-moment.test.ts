@@ -48,6 +48,7 @@ function moment(knowledge: Partial<Knowledge> = {}) {
         banners: NO_BANNERS,
         isLost: false,
         isMovePending: false,
+        isLastRoundLit: false,
         secondsLeft: null,
         isResultClosed: false,
         isWide: true,
@@ -313,5 +314,25 @@ describe('the message', () => {
         expect(slip).toBe('route');
         expect(message).toEqual({ kind: 'failure', failure });
         expect(lampTarget(lamp)?.target).toBe('message');
+    });
+});
+
+describe('the light of the last round', () => {
+    const lit = (knowledge: Partial<Knowledge> = {}) =>
+        lampTarget(moment({ isLastRoundLit: true, ...knowledge }).lamp);
+
+    it('takes in the whole table, on your turn and on that of another', () => {
+        const onTable = { target: 'board', pool: 'page', isDown: false };
+
+        expect(lit()).toEqual(onTable);
+        expect(lit({ game: annasTurn })).toEqual(onTable);
+    });
+
+    it.each<[string, Partial<Knowledge>, string]>([
+        ['a problem', { banners: { failure, notice: null } }, 'message'],
+        ['a picked route', { routeId: 'a-b' }, 'route'],
+        ['your last ten seconds', { secondsLeft: 10 }, 'clock'],
+    ])('gives way to %s', (_, knowledge, target) => {
+        expect(lit(knowledge)?.target).toBe(target);
     });
 });

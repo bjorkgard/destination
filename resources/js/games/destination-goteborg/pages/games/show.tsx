@@ -1,6 +1,7 @@
 import { Head, router, useHttp, useRemember } from '@inertiajs/react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
+import { toast } from 'sonner';
 import { ignoreHeldEnter } from '@/components/game/controls';
 import { Board } from '@/games/destination-goteborg/components/game/board';
 import type { BoardHandle } from '@/games/destination-goteborg/components/game/board';
@@ -58,10 +59,11 @@ import {
 } from '@/games/destination-goteborg/components/game/ticket';
 import { OfferedTrips } from '@/games/destination-goteborg/components/game/trip-chooser';
 import { TripsSheet } from '@/games/destination-goteborg/components/game/trips-sheet';
-import { useCardFlight } from '@/games/destination-goteborg/components/game/use-card-flight';
 import { useCoveredHeight } from '@/games/destination-goteborg/components/game/use-covered-height';
 import { usePaperChange } from '@/games/destination-goteborg/components/game/use-paper-change';
+import { useTableEffects } from '@/games/destination-goteborg/components/game/use-table-effects';
 import { useTableLayout } from '@/games/destination-goteborg/components/game/use-table-layout';
+import { completedTripsText } from '@/games/destination-goteborg/lib/table-effects';
 import {
     isWideLayout,
     needsTripRows,
@@ -272,6 +274,7 @@ export function GameTable({
     const position = useHttp<Record<string, never>, GameData>({});
     const seat = useHttp<Record<string, never>, GameData>({});
     const { announcements, announce } = useAnnouncements();
+    const effects = useTableEffects(page);
 
     const { view } = game;
     const isOver = game.results !== null;
@@ -326,6 +329,7 @@ export function GameTable({
         banners,
         isLost,
         isMovePending: pending !== null,
+        isLastRoundLit: effects.isLastRoundLit,
         secondsLeft: isLastSeconds ? LAST_SECONDS : null,
         isResultClosed,
         isWide: isWideLayout(layout),
@@ -373,9 +377,6 @@ export function GameTable({
             ?.focus();
     }, [focusOn]);
 
-    // After the effect above, which can scroll the hand.
-    const followCard = useCardFlight(page);
-
     /** Where the focus goes when what had it is gone, or lies under the result. */
     const fallbackId =
         isOver && !isResultClosed ? RESULT_HEADING_ID : STATUS_TITLE_ID;
@@ -406,6 +407,20 @@ export function GameTable({
         setFocusOn([`#${STATUS_TITLE_ID}`]);
     }
 
+    /** Plays what led to the new position, just before it shows. The action is the person's own move. */
+    function playEffects(next: GameData, action?: number) {
+        const { tripIds } = effects.play(shown.current, next, action);
+
+        // The guide's own text says it.
+        if (tripIds.length > 0 && guide === undefined) {
+            toast(completedTripsText(next, map, tripIds), {
+                className: 'whitespace-pre-line',
+                // At the bottom it would cover the hand. On wide tables it takes only the end of it.
+                position: isWideLayout(layout) ? undefined : 'top-center',
+            });
+        }
+    }
+
     function showPosition(next: GameData, nextDrawn: VehicleType[]) {
         announce(gameNews(shown.current, next, map, rules));
         shown.current = next;
@@ -419,7 +434,7 @@ export function GameTable({
     }
 
     function handleAccepted(next: GameData, action: number) {
-        followCard(game, action, next);
+        playEffects(next, action);
 
         const newlyDrawn = drawnTypes(next.events, view.seat);
 
@@ -437,6 +452,7 @@ export function GameTable({
 
     /** Shows a position that is not only the result of the person's own move. */
     function showLatest(latest: GameData) {
+        playEffects(latest);
         showPosition(latest, drawnTypes(latest.events, view.seat));
         setBanners(noticeOnly('outdated'));
     }
@@ -524,6 +540,7 @@ export function GameTable({
             quietSince.current = performance.now();
         }
 
+        playEffects(after);
         shown.current = after;
         setGame(after);
         setDrawn((earlier) => [
@@ -632,6 +649,7 @@ export function GameTable({
             return;
         }
 
+        effects.end();
         sentMoves.current += 1;
         setPending(action);
         setBanners(NO_BANNERS);
@@ -763,6 +781,7 @@ export function GameTable({
     }
 
     function restartGuide(script: GuideScript) {
+        effects.end();
         showPosition(
             script.start,
             drawnTypes(script.start.events, script.start.view.seat),
@@ -1143,6 +1162,7 @@ export function GameTable({
                         }
                         onTapEmpty={letGo}
                         onOpenRoutes={() => openRoutes(null)}
+                        onDrop={effects.drop}
                     />
                 }
                 piles={

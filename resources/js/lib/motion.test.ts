@@ -8,12 +8,14 @@ import {
 } from 'vite-plus/test';
 import {
     fly,
+    flyAway,
     glow,
     lift,
     move,
+    nudge,
     roll,
     settle,
-    settleInTurn,
+    startsInTurn,
     turn,
 } from './motion';
 
@@ -131,34 +133,76 @@ it('waits at its start when it settles later, and not at all with reduced motion
     expect(animate).toHaveBeenCalledOnce();
 });
 
-describe('things that land in turn', () => {
-    /** When each of them starts, in the order they were given. */
-    function startsOf(count: number): number[] {
-        const things = Array.from({ length: count }, fakeElement);
+it('can be ended before it has settled', () => {
+    const { element, running } = fakeElement();
+    const end = settle(element, FROM, 180);
+    const [animation] = running;
 
-        settleInTurn(things.map(({ element }) => ({ element, from: FROM })));
+    end();
 
-        return things.map(({ animate }) => {
-            const [, options] = animate.mock.calls[0];
+    expect(animation.finish).toHaveBeenCalledOnce();
+});
 
-            return (options as { delay?: number }).delay ?? 0;
-        });
-    }
+describe('a nudge', () => {
+    it('goes up 6 px and back once, and can be ended', () => {
+        const { element, animate, running } = fakeElement();
+        const end = nudge(element);
+
+        expect(animate.mock.calls).toEqual([
+            [
+                { translate: ['0 0', '0 -6px', '0 0'] },
+                { duration: 420, easing: 'ease-in-out' },
+            ],
+        ]);
+
+        end();
+
+        expect(running).toHaveLength(0);
+    });
+
+    it('does not come with reduced motion', () => {
+        const { element, animate } = fakeElement();
+        isReduced = true;
+        nudge(element)();
+
+        expect(animate).not.toHaveBeenCalled();
+    });
+});
+
+describe('things that start in turn', () => {
+    const { element } = fakeElement();
+    const lands = { moves: '--time-settle' } as const;
+    /** Leaves when the one before it has landed. */
+    const leaves = { waits: '--time-settle', moves: '--time-move' } as const;
 
     it('start 60 ms apart', () => {
-        expect(startsOf(0)).toEqual([]);
-        expect(startsOf(1)).toEqual([0]);
-        expect(startsOf(6)).toEqual([0, 60, 120, 180, 240, 300]);
+        expect(startsInTurn(element, [])).toEqual([]);
+        expect(startsInTurn(element, [lands])).toEqual([0]);
+        expect(startsInTurn(element, Array(6).fill(lands))).toEqual([
+            0, 60, 120, 180, 240, 300,
+        ]);
     });
 
-    it('come closer when they are many, so that the last one has landed within 1200 ms', () => {
-        const starts = startsOf(278);
-
-        expect(starts.at(-1)! + 420).toBeLessThanOrEqual(1200);
-        expect(starts.at(-1)! + 420).toBeGreaterThan(1190);
-        expect(new Set(starts).size).toBe(278);
-        expect(starts).toEqual(starts.toSorted((a, b) => a - b));
+    it('can wait for what came before them to land', () => {
+        expect(startsInTurn(element, [lands, lands, leaves, lands])).toEqual([
+            0, 60, 540, 180,
+        ]);
     });
+
+    it.each([
+        ['that land', lands, 420],
+        ['that leave after others', leaves, 320],
+    ])(
+        'come closer when %s are many, so that all has ended within 1200 ms',
+        (_, thing, time) => {
+            const starts = startsInTurn(element, Array(278).fill(thing));
+
+            expect(starts.at(-1)! + time).toBeLessThanOrEqual(1200.001);
+            expect(starts.at(-1)! + time).toBeGreaterThan(1190);
+            expect(new Set(starts).size).toBe(278);
+            expect(starts).toEqual(starts.toSorted((a, b) => a - b));
+        },
+    );
 });
 
 it('turns both sides around the vertical axis', () => {
@@ -254,6 +298,12 @@ describe('glow', () => {
         expect(lights).toHaveLength(0);
     });
 
+    it('can be ended early', () => {
+        glow(object)();
+
+        expect(lights).toHaveLength(0);
+    });
+
     it('does nothing on an object that has left the page', () => {
         glow({ isConnected: false } as Element);
 
@@ -294,6 +344,8 @@ describe('a copy that flies', () => {
             };
         };
         const child = part(['id', 'data-action', 'class']);
+        const front = Object.assign(fakeElement(), { after: vi.fn() });
+        Object.assign(front, front.element);
         const copy = Object.assign(
             element,
             part(['id', 'data-card', 'style']),
@@ -302,21 +354,25 @@ describe('a copy that flies', () => {
                 inert: false,
                 setAttribute: vi.fn(),
                 querySelectorAll: () => [child],
+                querySelector: (selector: string) =>
+                    selector === '[data-side]' ? front : null,
                 remove: () => laid.splice(laid.indexOf(copy), 1),
             },
         );
 
-        return { copy, child, animate, running };
+        return { copy, child, front, animate, running };
     }
 
     let laid: unknown[] = [];
 
+    const tab = { hidden: false };
     const layer = {
         append: (copy: unknown) => laid.push(copy),
+        ownerDocument: tab,
     } as unknown as Element;
 
     /** 120 x 168 px, with its middle at 160, 684. */
-    function start() {
+    function start(back?: Element) {
         const fake = fakeCopy();
         const end = fly(
             {
@@ -332,6 +388,7 @@ describe('a copy that flies', () => {
             } as unknown as HTMLElement,
             FROM_BOX,
             layer,
+            back,
         );
 
         return { ...fake, end };
@@ -339,6 +396,7 @@ describe('a copy that flies', () => {
 
     beforeEach(() => {
         laid = [];
+        tab.hidden = false;
     });
 
     it('goes from the middle of one place to the middle of the other, at the size of each', () => {
@@ -386,10 +444,110 @@ describe('a copy that flies', () => {
         expect(laid).toHaveLength(0);
     });
 
-    it('never comes with reduced motion', () => {
+    it('never comes with reduced motion, nor in a hidden tab', () => {
         isReduced = true;
+        start().end();
+        isReduced = false;
+        tab.hidden = true;
         start().end();
 
         expect(laid).toHaveLength(0);
+    });
+
+    it('turns over on the way when it brings a back, and shows its face when it lands', () => {
+        const back = fakeElement();
+        const { front, animate } = start(back.element);
+        const [[turning, options]] = front.animate.mock.calls;
+        const [[leaving]] = back.animate.mock.calls;
+        const last = (keyframes: unknown) =>
+            (keyframes as { transform: string[] }).transform.at(-1);
+
+        expect(front.after).toHaveBeenCalledWith(back.element);
+        expect(last(turning)).toContain('rotateY(0deg)');
+        expect(last(leaving)).toContain('rotateY(180deg)');
+        expect(options).toMatchObject({ duration: 320 });
+        expect(animate.mock.calls[0][1]).toMatchObject({ duration: 320 });
+    });
+
+    it('does not turn without a back', () => {
+        expect(start().front.animate).not.toHaveBeenCalled();
+    });
+
+    describe('away', () => {
+        const TO_BOX = { x: 300, y: 20, width: 30, height: 60 } as DOMRect;
+
+        /** 60 x 84 px. */
+        function leave(delay?: number) {
+            const fake = fakeCopy();
+            const thing = Object.assign(fake.copy, {
+                offsetWidth: 60,
+                offsetHeight: 84,
+            });
+
+            return {
+                ...fake,
+                end: flyAway(
+                    thing as unknown as HTMLElement,
+                    FROM_BOX,
+                    TO_BOX,
+                    layer,
+                    delay,
+                ),
+            };
+        }
+
+        it('goes from the middle of one place to the middle of the other, where it fits', () => {
+            const { copy, animate } = leave(240);
+
+            expect(copy.style).toMatchObject({
+                position: 'fixed',
+                left: '900px',
+                top: '100px',
+                pointerEvents: 'none',
+            });
+            expect(animate.mock.calls).toEqual([
+                [
+                    {
+                        translate: ['0 0', '-615px -92px'],
+                        scale: [1, 0.5],
+                        opacity: [1, 1, 1, 0],
+                    },
+                    { duration: 320, easing: 'ease-in-out', delay: 240 },
+                ],
+            ]);
+        });
+
+        it('is not seen while it waits, and hidden from screen readers and the keyboard', () => {
+            const { copy, child } = leave(240);
+
+            expect(copy.style.opacity).toBe('0');
+            expect(copy.setAttribute).toHaveBeenCalledWith(
+                'aria-hidden',
+                'true',
+            );
+            expect(copy.inert).toBe(true);
+            expect([...child.left]).toEqual(['class']);
+        });
+
+        it('is taken away when it has come there, and when it is ended before that', () => {
+            const { running } = leave();
+
+            expect(laid).toHaveLength(1);
+            (running[0] as unknown as { onfinish: () => void }).onfinish();
+            expect(laid).toHaveLength(0);
+
+            leave(240).end();
+            expect(laid).toHaveLength(0);
+        });
+
+        it('never comes with reduced motion, nor in a hidden tab', () => {
+            isReduced = true;
+            leave().end();
+            isReduced = false;
+            tab.hidden = true;
+            leave().end();
+
+            expect(laid).toHaveLength(0);
+        });
     });
 });

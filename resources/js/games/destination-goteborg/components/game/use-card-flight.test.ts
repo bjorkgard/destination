@@ -113,10 +113,19 @@ describe('the flight', () => {
     it('goes to the card of that type in the hand', () => {
         const { element, card, asked } = page(true);
 
-        flyToHand(element, '5', from);
+        flyToHand(element, '5', from, null);
 
         expect(asked).toEqual([[160, 684]]);
-        expect(fly.mock.calls).toEqual([[card, from, element]]);
+        expect(fly.mock.calls).toEqual([[card, from, element, null]]);
+    });
+
+    it('brings the back of a card from the deck', () => {
+        const { element, card } = page(true);
+        const back = {} as Element;
+
+        flyToHand(element, '5', from, back);
+
+        expect(fly.mock.calls).toEqual([[card, from, element, back]]);
     });
 
     it.each([
@@ -127,7 +136,7 @@ describe('the flight', () => {
         (_side, x, left, middle) => {
             const { element, hand, asked } = page(true, x);
 
-            flyToHand(element, '5', from);
+            flyToHand(element, '5', from, null);
 
             expect(hand.scrollBy.mock.calls).toEqual([
                 [{ left, behavior: 'instant' }],
@@ -139,14 +148,14 @@ describe('the flight', () => {
     it('leaves the hand where it is when the whole card is in it', () => {
         const { element, hand } = page(true);
 
-        flyToHand(element, '5', from);
+        flyToHand(element, '5', from, null);
 
         expect(hand.scrollBy).not.toHaveBeenCalled();
     });
 
     it('does not start when the hand is not on the screen, or not on the page', () => {
-        flyToHand(page(false).element, '5', from);
-        flyToHand(page(true).element, 'taxi', from);
+        flyToHand(page(false).element, '5', from, null);
+        flyToHand(page(true).element, 'taxi', from, null);
 
         expect(fly).not.toHaveBeenCalled();
     });

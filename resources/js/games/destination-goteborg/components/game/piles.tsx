@@ -107,6 +107,8 @@ export function Piles({
         return {
             // On the control itself, because the guide points at it.
             'data-action': action === -1 ? undefined : action,
+            // A card that another player draws leaves from here.
+            'data-pile': name,
             isCompact,
             isShaded,
             isSelected: action !== -1 && moves.pending === action,

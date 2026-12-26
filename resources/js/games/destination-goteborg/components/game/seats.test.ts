@@ -140,6 +140,14 @@ describe('the seats', () => {
         expect(seatIn(game(), 0)).not.toContain('data-acting="true"');
     });
 
+    it('have the brass ring as an object of its own, only on who is to act', () => {
+        expect(
+            seatsIn(game())
+                .filter(({ html }) => html.includes('data-ring'))
+                .map(({ seat }) => seat),
+        ).toEqual([1]);
+    });
+
     it('mark who is choosing and who is ready while first trips are chosen', () => {
         const position = starting(2, 0, 3, 0);
 

@@ -71,6 +71,7 @@ export function TableGrid({
                 {/* Its content never decides its size. */}
                 <div
                     data-board=""
+                    data-lamp="board"
                     inert={inert}
                     className="relative -mx-2 min-h-45 flex-1 contain-size table-side:mx-0 table-tablet:mx-0 table-wide:mx-0"
                 >

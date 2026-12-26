@@ -8,6 +8,7 @@ const quiet: LampState<string> = {
     deciding: null,
     picked: null,
     lastEvent: null,
+    moment: null,
     actingSeats: [],
     isMovePending: false,
     isOver: false,
@@ -162,4 +163,30 @@ it('needs no history when a page opens in the middle of a turn', () => {
 
 it('is off when nothing at all has happened', () => {
     expect(lampTarget(quiet)).toBeNull();
+});
+
+describe('a moment that takes in the whole table', () => {
+    const lit = { ...yourTurn, moment: 'board' };
+    const onTable: LampAim = { target: 'board', pool: 'page', isDown: false };
+
+    it.each([
+        ['your own turn', lit],
+        ["another player's turn", { ...lit, deciding: null }],
+        ['more than ten seconds of your own time', { ...lit, secondsLeft: 11 }],
+        [
+            'the last seconds of another',
+            { ...lit, deciding: null, secondsLeft: 3 },
+        ],
+        ['the result', { ...quiet, moment: 'board', isOver: true }],
+    ])('comes before %s', (_, state) => {
+        expect(lampTarget(state)).toEqual(onTable);
+    });
+
+    it.each([
+        ['a problem', { ...lit, problem: 'message' }, 'message'],
+        ['a picked route', { ...lit, picked: 'route' }, 'route'],
+        ['your own last ten seconds', { ...lit, secondsLeft: 10 }, 'clock'],
+    ])('gives way to %s', (_, state, target) => {
+        expect(lampTarget(state)?.target).toBe(target);
+    });
 });

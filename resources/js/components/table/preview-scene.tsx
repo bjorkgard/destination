@@ -159,6 +159,7 @@ export function lampOver({ seat, picked, sent, taken }: Turn): LampAim | null {
         deciding: isDeciding ? 'hand' : null,
         picked: picked === null ? null : `open-${picked}`,
         lastEvent: taken === null ? null : 'hand',
+        moment: null,
         actingSeats: taken === null ? [`seat-${seat}`] : [],
         isMovePending: sent !== null,
         isOver: false,

@@ -54,7 +54,7 @@ export function Seats({ game }: { game: GameData }) {
                             material="felt"
                             data-lamp={`seat-${seat}`}
                             data-acting={isActing(game, seat) || undefined}
-                            className="@container rounded-piece shadow-rest focus-within:z-1 data-acting:shadow-[0_0_0_1px_var(--color-key),0_0_0_4px_var(--color-brass),0_0_0_5px_var(--color-key)]"
+                            className="@container rounded-piece shadow-rest focus-within:z-1"
                         >
                             <SheetDialog>
                                 <SheetDialogTrigger
@@ -77,6 +77,14 @@ export function Seats({ game }: { game: GameData }) {
                                     <SeatFacts game={game} seat={seat} />
                                 </SheetDialogContent>
                             </SheetDialog>
+                            {/* An object of its own, so that it can land. */}
+                            {isActing(game, seat) && (
+                                <span
+                                    aria-hidden
+                                    data-ring=""
+                                    className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_0_0_1px_var(--color-key),0_0_0_4px_var(--color-brass),0_0_0_5px_var(--color-key)]"
+                                />
+                            )}
                         </TableSurface>
                     </li>
                 ))}
@@ -190,7 +198,10 @@ function SeatFace({ game, seat }: { game: GameData; seat: number }) {
                 </Count>
             </span>
             <span className="text-end text-score tabular-nums [grid-area:score]">
-                {signed(scoreOf(game, seat))}
+                {/* Points for a route travel here. */}
+                <span data-score="" className="inline-block">
+                    {signed(scoreOf(game, seat))}
+                </span>
             </span>
         </>
     );

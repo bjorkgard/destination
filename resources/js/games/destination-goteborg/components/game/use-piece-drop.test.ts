@@ -1,16 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { describe, expect, it } from 'vite-plus/test';
 import { findRoute, routeLine } from '@/lib/game';
 import type { GameData, GameMap } from '@/types/game';
 import { PARALLEL_SHIFT } from '../../lib/board-view';
-import { dropPieces, routesToDrop } from './use-piece-drop';
-
-const { settleInTurn } = vi.hoisted(() => ({ settleInTurn: vi.fn() }));
-
-vi.mock('@/lib/motion', async (importOriginal) => ({
-    ...(await importOriginal<object>()),
-    settleInTurn,
-}));
+import { fallingPieces, routesToDrop } from './use-piece-drop';
 
 const map: GameMap = JSON.parse(
     readFileSync(
@@ -67,16 +60,12 @@ describe('the fall', () => {
         ],
     } as unknown as Element;
 
-    beforeEach(() => settleInTurn.mockClear());
-
     it.each([0.3, 1, 1.5])(
         'is 18 px straight down on the screen for every route at scale %d',
         (scale) => {
             const ids = map.routes.map(({ id }) => id);
 
-            dropPieces(board, ids, map, scale);
-
-            const [drops] = settleInTurn.mock.calls[0];
+            const drops = fallingPieces(board, ids, map, scale);
 
             expect(drops).toHaveLength(2 * 86);
 
@@ -88,7 +77,9 @@ describe('the fall', () => {
                     PARALLEL_SHIFT,
                 );
                 const radians = (angle * Math.PI) / 180;
-                const [x, y] = from.translate.split(' ').map(parseFloat);
+                const [x, y] = String(from.translate)
+                    .split(' ')
+                    .map(parseFloat);
 
                 expect(element).toBe(`[data-route="${id}"] [data-piece] 1`);
                 expect(from.opacity).toBe(0);

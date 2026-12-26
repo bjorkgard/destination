@@ -16,9 +16,14 @@ import {
 } from '@/components/ui/collapsible';
 import { useStartGame } from '@/hooks/use-start-game';
 import { endsLabel, findTrip, ordinal, signed } from '@/lib/game';
+import {
+    bestThing,
+    bestThingText,
+} from '@/games/destination-goteborg/lib/table-effects';
 import { cn } from '@/lib/utils';
 import { create } from '@/routes/destination-goteborg/rooms';
 import type { GameData, GameMap, Rules, SeatResult } from '@/types/game';
+import type { BestThing } from '@/games/destination-goteborg/lib/table-effects';
 import { t, tc } from '@/lib/i18n';
 
 export const RESULT_HEADING_ID = 'result-heading';
@@ -81,6 +86,14 @@ export function ResultSheet({
                             game={game}
                             map={map}
                             rules={rules}
+                            best={bestThing(
+                                results,
+                                result.seat,
+                                game.view.seats.map(
+                                    ({ claims }) => claims.length,
+                                ),
+                                map,
+                            )}
                             hasLongestRoute={
                                 longest > 0 &&
                                 result.longestRoute.length === longest
@@ -138,18 +151,22 @@ function SeatBlock({
     game,
     map,
     rules,
+    best,
     hasLongestRoute,
 }: {
     result: SeatResult;
     game: GameData;
     map: GameMap;
     rules: Rules;
+    /** What a player who did not win did best. */
+    best: BestThing | null;
     hasLongestRoute: boolean;
 }) {
     const [isOpen, setIsOpen] = useState(false);
     const { seat, completedTripIds, missedTripIds } = result;
     const points = (tripIds: string[]) =>
         tripIds.reduce((sum, id) => sum + findTrip(map, id).points, 0);
+    const completedPoints = points(completedTripIds);
 
     return (
         <li
@@ -159,17 +176,32 @@ function SeatBlock({
             )}
         >
             <div className="flex flex-wrap items-center gap-2">
-                <span className="text-body font-semibold">
-                    {ordinal(result.placement)}
-                </span>
+                {result.placement === 1 ? (
+                    <span
+                        data-brass=""
+                        className="inline-block rounded-piece border border-key bg-brass px-1.5 text-body font-semibold text-key"
+                    >
+                        {ordinal(1)}
+                    </span>
+                ) : (
+                    <span className="text-body font-semibold">
+                        {ordinal(result.placement)}
+                    </span>
+                )}
                 <PlayerMarker seat={seat} className="size-6" />
                 <span className={cn(rowNameClass, 'text-label')}>
                     {game.seats[seat].name}
                 </span>
-                <span className="text-heading">
+                <span data-total="" className="text-heading">
                     {tc(':count point|:count points', result.score)}
                 </span>
             </div>
+            {best !== null && (
+                <p data-best="" className="mt-1 text-label">
+                    {bestThingText(best, map)}
+                </p>
+            )}
+            {/* What has points in data-points sends them into the score when the game ends. */}
             <div className="mt-1 text-small">
                 <p>
                     {tc(
@@ -178,9 +210,9 @@ function SeatBlock({
                     )}
                 </p>
                 <p className="flex flex-wrap justify-between gap-x-2">
-                    <span>
+                    <span data-points={completedPoints || undefined}>
                         {t('Trips +:completed / −:missed points', {
-                            completed: points(completedTripIds),
+                            completed: completedPoints,
                             missed: points(missedTripIds),
                         })}
                     </span>
@@ -199,7 +231,10 @@ function SeatBlock({
                         )}
                     </span>
                     {hasLongestRoute && (
-                        <span className="font-medium">
+                        <span
+                            data-points={rules.longestRouteBonus}
+                            className="font-medium"
+                        >
                             {t('+:bonus points', {
                                 bonus: rules.longestRouteBonus,
                             })}
