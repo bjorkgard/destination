@@ -33,7 +33,9 @@ The rules are in [`four-fevers-rules.md`](four-fevers-rules.md).
 | Start page             | One table for each published game, at random (T42)           | Adds its own files. No page changes        |
 | Profile                | Wins and games for every game, `ShowsProfileDetails`         | Adds its own part, after T71               |
 
-## Changes to Game Room that need the owner's yes
+## Changes to Game Room
+
+All five were approved by the owner 2026-12-26. The decisions are under each task in `TODOS.md`.
 
 | Task | Change                                      | Why                                                                                                                       |
 | ---- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -60,7 +62,7 @@ T57 also asks a question that may lead to a change: whether rooms stay in each g
 5. **Sound and chat:** T66 to T69.
 6. **Learn, profile, start page, documents, release:** T70 to T77.
 
-T53, T59, T66, T68 and T71 do not depend on the game's art, so they can start as soon as they are approved.
+T53, T59, T66, T68 and T71 do not depend on the game's art, so they can start at any time.
 
 ## Success
 
