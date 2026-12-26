@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { GameData, GameEvent, VehicleType } from '@/types/game';
-import { cardToFly, flyToHand } from './use-card-flight';
+import { cardToFly, flyToHand } from './card-flight';
 
 const { fly } = vi.hoisted(() => ({ fly: vi.fn(() => () => {}) }));
 

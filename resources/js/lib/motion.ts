@@ -13,6 +13,12 @@ export const RAISED = `0 -${RAISED_BY}px`;
 /** How long after each other several things start, in milliseconds. */
 const TURN_GAP = 60;
 
+/**
+ * How a copy travels. It stays where it comes until it is taken away, since WebKit can else begin the movement again in
+ * the last picture, and the copy shows once more where it left.
+ */
+const FLIGHT = { easing: 'ease-in-out', fill: 'forwards' } as const;
+
 /** How far a nudge goes up, in pixels. */
 const NUDGED_BY = 6;
 
@@ -59,15 +65,18 @@ export function fly(
     layer.append(copy);
 
     const end = () => copy.remove();
-    const animation = move(copy, {
-        translate: `${start.x - to.x}px ${start.y - to.y}px`,
-        scale: from.width / width,
-        rotate: '0deg',
-    });
 
-    if (animation !== null) {
-        animation.onfinish = end;
-    }
+    copy.animate(
+        [
+            {
+                translate: `${start.x - to.x}px ${start.y - to.y}px`,
+                scale: from.width / width,
+                rotate: '0deg',
+                offset: 0,
+            },
+        ],
+        { ...FLIGHT, duration: milliseconds(copy, '--time-move') },
+    ).onfinish = end;
 
     if (front && back) {
         // A frame around the whole card would stand still while its sides turn.
@@ -112,8 +121,8 @@ export function flyAway(
             opacity: [1, 1, 1, 0],
         },
         {
+            ...FLIGHT,
             duration: milliseconds(copy, '--time-move'),
-            easing: 'ease-in-out',
             delay,
         },
     ).onfinish = end;
@@ -238,9 +247,9 @@ export function roll(
 /**
  * Lamp light around one object, for one moment. The object is positioned and has its own corner, which the light
  * follows. An SVG, such as a Piece, cannot hold the light: give it to an element around it. With reduced motion there is
- * none, so it is never the only message. The answer ends it.
+ * none, so it is never the only message. Where others lie close, the light can stay on the object. The answer ends it.
  */
-export function glow(element: Element): () => void {
+export function glow(element: Element, staysOnIt = false): () => void {
     // It may have left the page before its moment came.
     if (!element.isConnected) {
         return () => {};
@@ -256,8 +265,12 @@ export function glow(element: Element): () => void {
 
     light.dataset.glow = '';
     // The lamp of the evening, also in the day, where the lamp is white and would not show.
-    light.className =
-        'pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_0_24px_rgb(var(--lamp-light))]';
+    light.className = `pointer-events-none absolute inset-0 rounded-[inherit] ${
+        staysOnIt
+            ? // Its text stays as dark as it is.
+              'mix-blend-multiply shadow-[inset_0_0_24px_rgb(var(--lamp-light))]'
+            : 'shadow-[0_0_24px_rgb(var(--lamp-light))]'
+    }`;
     element.append(light);
 
     const end = () => light.remove();

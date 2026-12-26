@@ -255,6 +255,7 @@ it('shows the side at once with reduced motion', () => {
 
 describe('glow', () => {
     type Light = {
+        className?: string;
         animate: ReturnType<typeof vi.fn>;
         animation: { onfinish?: () => void };
         remove: () => void;
@@ -284,6 +285,14 @@ describe('glow', () => {
                 return light;
             },
         });
+    });
+
+    it('lies around an object, or on it when others lie close', () => {
+        glow(object);
+        expect(lights[0].className).toContain('shadow-[0_0_24px');
+
+        glow(object, true);
+        expect(lights[0].className).toContain('shadow-[inset_0_0_24px');
     });
 
     it('comes and goes within one moment, and leaves nothing behind', () => {
@@ -419,7 +428,7 @@ describe('a copy that flies', () => {
                         offset: 0,
                     },
                 ],
-                { duration: 320, easing: 'ease-in-out' },
+                { duration: 320, easing: 'ease-in-out', fill: 'forwards' },
             ],
         ]);
     });
@@ -512,7 +521,12 @@ describe('a copy that flies', () => {
                         scale: [1, 0.5],
                         opacity: [1, 1, 1, 0],
                     },
-                    { duration: 320, easing: 'ease-in-out', delay: 240 },
+                    {
+                        duration: 320,
+                        easing: 'ease-in-out',
+                        fill: 'forwards',
+                        delay: 240,
+                    },
                 ],
             ]);
         });

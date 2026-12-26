@@ -209,20 +209,85 @@ describe('the cards of others', () => {
         ]);
     });
 
-    it('never leave the place that you took yours from', () => {
-        const before = game({ view: { faceUp: ['5', '1', '5', '2', '3'] } });
-
+    it('leave the last of two alike when the row is filled around the first', () => {
         expect(
             cards(
-                before,
+                game({ view: { faceUp: ['3', 'taxi', 'bike', '3', 'ferry'] } }),
                 after([
-                    took(0, '5'),
-                    filled('1', '5', '2', '3', '4'),
-                    took(1, '5'),
+                    took(1, '3'),
+                    filled('3', 'taxi', 'bike', 'ferry', 'taxi'),
+                    took(2, '3'),
                 ]),
-                0,
             ),
-        ).toEqual([{ kind: 'card', seat: 1, place: 2 }]);
+        ).toEqual([
+            { kind: 'card', seat: 1, place: 3 },
+            { kind: 'card', seat: 2, place: 0 },
+        ]);
+    });
+
+    it('do not fly when two alike lay side by side, but later ones do', () => {
+        expect(
+            cards(
+                game({ view: { faceUp: ['5', '5', '1', '2', '3'] } }),
+                after([
+                    took(1, '5'),
+                    filled('5', '1', '2', '3', '4'),
+                    took(1, '5'),
+                    filled('1', '2', '3', '4', '8'),
+                    took(2, '2'),
+                ]),
+            ),
+        ).toEqual([{ kind: 'card', seat: 2, place: 3 }]);
+    });
+
+    it('do not fly when nothing fills the row to tell which of two alike went, but others do', () => {
+        expect(
+            cards(
+                game({ view: { faceUp: ['5', '1', '5', '2', '3'] } }),
+                after([took(1, '5'), took(1, '5'), took(2, '2')]),
+            ),
+        ).toEqual([{ kind: 'card', seat: 2, place: 3 }]);
+    });
+
+    it('do not fly when events are missing before the first new one', () => {
+        const next = after([
+            took(1, '3'),
+            drewBlind(1),
+            claimed(1, 'a-b', 7),
+            lastRound(1),
+        ]);
+        const late = {
+            ...next,
+            completedTripIds: ['t1'],
+            events: next.events.slice(1).map((one) => ({
+                ...one,
+                sequence: one.sequence + 1,
+            })),
+        };
+
+        expect(tableEffects(game(), late)).toMatchObject({
+            steps: [{ kind: 'claim', routeId: 'a-b', points: 7 }],
+            isYourTurn: true,
+            tripIds: ['t1'],
+            moment: 'last_round',
+        });
+    });
+
+    it('never leave the place that you took yours from', () => {
+        // Side by side, so only your own action tells which of them you took.
+        const before = game({ view: { faceUp: ['1', '5', '5', '2', '3'] } });
+        const both = after([
+            took(0, '5'),
+            filled('1', '5', '2', '3', '4'),
+            took(1, '5'),
+        ]);
+
+        expect(cards(before, both, 1)).toEqual([
+            { kind: 'card', seat: 1, place: 2 },
+        ]);
+        expect(cards(before, both, 2)).toEqual([
+            { kind: 'card', seat: 1, place: 1 },
+        ]);
         expect(
             cards(
                 game(),
@@ -236,15 +301,17 @@ describe('the cards of others', () => {
         ).toEqual([]);
     });
 
-    it('do not fly when a new card of the same type has come, nor does the next of that type', () => {
+    it('leave the place that you saw, and not that of a new card of the same type', () => {
         expect(
             cards(
                 game(),
                 after([
                     took(1, '1'),
                     filled('2', '3', '4', '5', '2'),
+                    // The new one.
                     took(1, '2'),
-                    filled('3', '4', '5', '2', '8'),
+                    filled('2', '3', '4', '5', '8'),
+                    // The one that you saw.
                     took(2, '2'),
                     filled('3', '4', '5', '8', '8'),
                     took(2, '4'),
@@ -252,6 +319,7 @@ describe('the cards of others', () => {
             ),
         ).toEqual([
             { kind: 'card', seat: 1, place: 0 },
+            { kind: 'card', seat: 2, place: 1 },
             { kind: 'card', seat: 2, place: 3 },
         ]);
     });
@@ -265,7 +333,6 @@ describe('the cards of others', () => {
                     filled('taxi', 'taxi', '4', '5', 'taxi'),
                     replaced('4', '1', '1', '2', '2'),
                     took(1, '4'),
-                    filled('1', '1', '2', '2', '8'),
                     took(2, '5'),
                 ]),
             ),

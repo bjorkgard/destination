@@ -1,4 +1,4 @@
-import { endsLabel, findTrip, heldTrips } from '@/lib/game';
+import { endsLabel, findTrip, heldTrips, tripPoints } from '@/lib/game';
 import { t, tc } from '@/lib/i18n';
 import type {
     GameData,
@@ -54,6 +54,8 @@ export function tableEffects(
             events,
             before,
             action === null ? undefined : before.legalActions[action],
+            // Without your own last moves the server sends only what came after them.
+            events.length > 0 && events[0].sequence !== last + 1,
         ),
         turn,
         isYourTurn: turn === after.view.seat && canChoose(after),
@@ -97,21 +99,48 @@ function newTripIds(before: GameData, after: GameData): string[] {
     return completed.filter((id) => !before.completedTripIds.includes(id));
 }
 
+type Row = { type: VehicleType; place: number | null }[];
+
 /**
  * Follows the row event by event, since a card can only leave a place that still holds a card you saw. A new card has no
- * place. When one of the same type has come, nobody knows which of them was taken, and none of them has a place after that.
+ * place. Two alike can lie in the row, so all rows that the events allow are followed, and a card flies only when they
+ * agree on its place. With events missing nobody knows the row, and no card of others flies.
  */
 function stepsOf(
     events: GameEvent[],
     { view }: GameData,
     ownMove: LegalAction | undefined,
+    hasGap: boolean,
 ): EffectStep[] {
-    let row: { type: VehicleType; place: number | null }[] = view.faceUp.map(
-        (type, place) => ({ type, place }),
-    );
+    let rows: Row[] = [view.faceUp.map((type, place) => ({ type, place }))];
     let ownPlace = ownMove?.kind === 'draw_face_up' ? ownMove.index : null;
 
-    return events.flatMap((event): EffectStep[] => {
+    /** Takes a card of this type out of the row, and tells where it lay if that is certain. */
+    function take(
+        type: VehicleType,
+        known: number | null,
+        index: number,
+    ): number | null {
+        const left = rowAfter(events, index);
+        const taken = rows
+            .flatMap((row) =>
+                row.map((card, at) => ({ card, rest: row.toSpliced(at, 1) })),
+            )
+            .filter(
+                ({ card, rest }) =>
+                    card.type === type &&
+                    (known === null || card.place === known) &&
+                    (left === null ||
+                        rest.every((one, at) => one.type === left[at])),
+            );
+        const places = new Set(taken.map(({ card }) => card.place));
+
+        rows = taken.map(({ rest }) => rest);
+
+        return places.size === 1 ? [...places][0] : null;
+    }
+
+    return events.flatMap((event, index): EffectStep[] => {
         switch (event.type) {
             case 'route_claimed': {
                 const { seat, routeId, points } = event.data;
@@ -119,56 +148,49 @@ function stepsOf(
                 return [{ kind: 'claim', seat, routeId, points }];
             }
             case 'blind_card_drawn':
-                return event.data.seat === view.seat
+                return event.data.seat === view.seat || hasGap
                     ? []
                     : [{ kind: 'card', seat: event.data.seat, place: null }];
             case 'face_up_card_drawn': {
                 const { seat, type } = event.data;
                 const isOwn = seat === view.seat;
-                const place = take(type, isOwn ? ownPlace : null);
+                const place = take(type, isOwn ? ownPlace : null, index);
 
                 if (isOwn) {
                     ownPlace = null;
                 }
 
-                return isOwn || place === null
+                return isOwn || place === null || hasGap
                     ? []
                     : [{ kind: 'card', seat, place }];
             }
-            // The cards that are left move together, and the new ones lie last.
             case 'row_filled':
-                row = [
+                rows = rows.map((row) => [
                     ...row,
                     ...event.data.faceUp.slice(row.length).map(withoutPlace),
-                ];
+                ]);
 
                 return [];
             case 'row_replaced':
-                row = event.data.faceUp.map(withoutPlace);
+                rows = [event.data.faceUp.map(withoutPlace)];
 
                 return [];
             default:
                 return [];
         }
     });
+}
 
-    /** Takes a card of this type out of the row, and tells where it lay if that is certain. */
-    function take(type: VehicleType, known: number | null): number | null {
-        const alike = row.filter((card) => card.type === type);
-        const isCertain =
-            known !== null || alike.every(({ place }) => place !== null);
-        const taken =
-            alike.find(({ place }) => known !== null && place === known) ??
-            alike[0];
+/** The row that is filled after this draw, if it is before the next one: the cards that were left, in order, and then the new ones. */
+function rowAfter(events: GameEvent[], index: number): VehicleType[] | null {
+    const next = events
+        .slice(index + 1)
+        .find(
+            ({ type }) =>
+                type === 'row_filled' || type === 'face_up_card_drawn',
+        );
 
-        row = row
-            .filter((card) => card !== taken)
-            .map((card) =>
-                isCertain || card.type !== type ? card : withoutPlace(type),
-            );
-
-        return isCertain ? (taken?.place ?? null) : null;
-    }
+    return next?.type === 'row_filled' ? next.data.faceUp : null;
 }
 
 function withoutPlace(type: VehicleType) {
@@ -196,18 +218,15 @@ export function bestThing(
         return null;
     }
 
-    const tripPoints = results.map((result) =>
-        result.completedTripIds.reduce(
-            (sum, id) => sum + findTrip(map, id).points,
-            0,
-        ),
+    const completedPoints = results.map((result) =>
+        tripPoints(map, result.completedTripIds),
     );
     const lengths = results.map(({ longestRoute }) => longestRoute.length);
     const isMost = (counts: number[]) =>
         counts[seat] > 0 && counts[seat] === Math.max(...counts);
 
-    if (isMost(tripPoints)) {
-        return { kind: 'most_trip_points', points: tripPoints[seat] };
+    if (isMost(completedPoints)) {
+        return { kind: 'most_trip_points', points: completedPoints[seat] };
     }
 
     if (isMost(lengths)) {

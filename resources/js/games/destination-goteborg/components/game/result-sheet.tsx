@@ -15,7 +15,7 @@ import {
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { useStartGame } from '@/hooks/use-start-game';
-import { endsLabel, findTrip, ordinal, signed } from '@/lib/game';
+import { endsLabel, findTrip, ordinal, signed, tripPoints } from '@/lib/game';
 import {
     bestThing,
     bestThingText,
@@ -164,9 +164,8 @@ function SeatBlock({
 }) {
     const [isOpen, setIsOpen] = useState(false);
     const { seat, completedTripIds, missedTripIds } = result;
-    const points = (tripIds: string[]) =>
-        tripIds.reduce((sum, id) => sum + findTrip(map, id).points, 0);
-    const completedPoints = points(completedTripIds);
+    const completedPoints = tripPoints(map, completedTripIds);
+    const isFirst = result.placement === 1;
 
     return (
         <li
@@ -176,18 +175,16 @@ function SeatBlock({
             )}
         >
             <div className="flex flex-wrap items-center gap-2">
-                {result.placement === 1 ? (
-                    <span
-                        data-brass=""
-                        className="inline-block rounded-piece border border-key bg-brass px-1.5 text-body font-semibold text-key"
-                    >
-                        {ordinal(1)}
-                    </span>
-                ) : (
-                    <span className="text-body font-semibold">
-                        {ordinal(result.placement)}
-                    </span>
-                )}
+                <span
+                    data-brass={isFirst ? '' : undefined}
+                    className={cn(
+                        'text-body font-semibold',
+                        isFirst &&
+                            'inline-block rounded-piece border border-key bg-brass px-1.5 text-key',
+                    )}
+                >
+                    {ordinal(result.placement)}
+                </span>
                 <PlayerMarker seat={seat} className="size-6" />
                 <span className={cn(rowNameClass, 'text-label')}>
                     {game.seats[seat].name}
@@ -197,9 +194,7 @@ function SeatBlock({
                 </span>
             </div>
             {best !== null && (
-                <p data-best="" className="mt-1 text-label">
-                    {bestThingText(best, map)}
-                </p>
+                <p className="mt-1 text-label">{bestThingText(best, map)}</p>
             )}
             {/* What has points in data-points sends them into the score when the game ends. */}
             <div className="mt-1 text-small">
@@ -213,7 +208,7 @@ function SeatBlock({
                     <span data-points={completedPoints || undefined}>
                         {t('Trips +:completed / −:missed points', {
                             completed: completedPoints,
-                            missed: points(missedTripIds),
+                            missed: tripPoints(map, missedTripIds),
                         })}
                     </span>
                     <span className="text-ink-soft">

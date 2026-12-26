@@ -174,7 +174,10 @@ export function TicketStack({
                 </span>
             ))}
             {hidden > 0 && (
-                <span className="absolute -end-2 -bottom-2 grid h-6 min-w-6 place-items-center rounded-full border border-key bg-enamel-white px-1 text-xs font-semibold tabular-nums table-side:-end-1 table-side:-bottom-1 table-side:h-5 table-side:min-w-5">
+                <span
+                    data-more=""
+                    className="absolute -end-2 -bottom-2 grid h-6 min-w-6 place-items-center rounded-full border border-key bg-enamel-white px-1 text-xs font-semibold tabular-nums table-side:-end-1 table-side:-bottom-1 table-side:h-5 table-side:min-w-5"
+                >
                     +{hidden}
                 </span>
             )}

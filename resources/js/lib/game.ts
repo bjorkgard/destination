@@ -130,6 +130,10 @@ export function findTrip(map: GameMap, id: string): Trip {
     return map.trips.find((trip) => trip.id === id)!;
 }
 
+export function tripPoints(map: GameMap, tripIds: string[]): number {
+    return tripIds.reduce((sum, id) => sum + findTrip(map, id).points, 0);
+}
+
 export type HeldTrip = { trip: Trip; letter: string; isCompleted: boolean };
 
 /** The letter of a trip by its place: A to Z, and then A1, B1 and so on. */

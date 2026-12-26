@@ -172,7 +172,7 @@
     "Longest route :count car|Longest route :count cars": "Längsta vägen :count vagn|Längsta vägen :count vagnar",
     "+:bonus points": "+:bonus poäng",
     "Most points for trips: :points": "Flest poäng för resor: :points",
-    "Longest route of all: :count car|Longest route of all: :count cars": "Längst väg av alla: :count vagn|Längst väg av alla: :count vagnar",
+    "Longest route of all: :count car|Longest route of all: :count cars": "Längsta vägen av alla: :count vagn|Längsta vägen av alla: :count vagnar",
     "Most routes: :count": "Flest sträckor: :count",
     "Best trip: :trip, :count point|Best trip: :trip, :count points": "Bästa resan: :trip, :count poäng|Bästa resan: :trip, :count poäng",
     ":count route claimed|:count routes claimed": "Tog :count sträcka|Tog :count sträckor",

@@ -142,7 +142,9 @@ describe('the result', () => {
         expect(
             markup(false, undefined, 3).match(/Most routes: 3/g),
         ).toHaveLength(1);
-        expect(markup(false)).not.toContain('data-best');
+        expect(markup(false)).not.toMatch(
+            /Most points|Longest route of all|Most routes|Best trip|claimed/,
+        );
     });
 
     it('ends with a new game, against the same bots or in another room', () => {

@@ -15,7 +15,7 @@ import type { InTurn } from '@/lib/motion';
 import type { GameData, VehicleType } from '@/types/game';
 import { tableEffects } from '../../lib/table-effects';
 import type { TableEffects } from '../../lib/table-effects';
-import { cardToFly, flyToHand } from './use-card-flight';
+import { cardToFly, flyToHand } from './card-flight';
 import type { FallingPiece } from './use-piece-drop';
 
 const LANDS: InTurn = { moves: '--time-settle' };
@@ -31,6 +31,9 @@ type Taken = { copy: HTMLElement; from: DOMRect };
 
 /** What is to move when the new position has been drawn. */
 type Plan = TableEffects & {
+    /** What the page shows until then, and your own move from there. */
+    before: GameData;
+    action: number | null;
     ownCard: { type: VehicleType; from: DOMRect; back: Element | null } | null;
     /** By the step. */
     cards: (Taken | null)[];
@@ -54,7 +57,7 @@ export function useTableEffects(page: RefObject<HTMLElement | null>) {
             return;
         }
 
-        const { turn, moment } = waiting.current;
+        const { turn, moment, tripIds } = waiting.current;
 
         drawn.current = waiting.current;
         waiting.current = null;
@@ -65,6 +68,12 @@ export function useTableEffects(page: RefObject<HTMLElement | null>) {
         const landing = [
             ...(ring === null ? [] : [{ element: ring, start: 0 }]),
             ...(moment === 'result' ? resultMoves(page.current!).brass : []),
+            ...(moment === 'trip'
+                ? ticketsInSight(page.current!, tripIds).map((ticket) => ({
+                      element: ticket.querySelector('[data-letter]')!,
+                      start: 0,
+                  }))
+                : []),
         ];
 
         hold(
@@ -103,20 +112,23 @@ export function useTableEffects(page: RefObject<HTMLElement | null>) {
         setIsLastRoundLit(false);
     }
 
-    /** The action is your own move, when that is what led to the new position. */
+    /** The action is your own move, when that is what led to the new position. Tells what is new since the one before. */
     function play(
         before: GameData,
         after: GameData,
         action: number | null = null,
     ): TableEffects {
-        end();
-
-        const effects = tableEffects(before, after, action);
+        // Two can come before React draws. The page then still shows what was before the first, so they are played as one.
+        const from = waiting.current ?? { before, action };
+        const effects = tableEffects(from.before, after, from.action);
         const table = page.current!;
 
+        end();
         waiting.current = {
             ...effects,
-            ownCard: findOwnCard(table, before, after, action),
+            before: from.before,
+            action: from.action,
+            ownCard: findOwnCard(table, from.before, after, from.action),
             cards: effects.steps.map((step) =>
                 step.kind === 'card' ? takeCard(table, step.place) : null,
             ),
@@ -132,7 +144,7 @@ export function useTableEffects(page: RefObject<HTMLElement | null>) {
             hold(() => clearTimeout(timer));
         }
 
-        return effects;
+        return tableEffects(before, after, action);
     }
 
     /** The board tells which pieces are new, before the browser shows them. */
@@ -166,26 +178,26 @@ function scheduleOf(
     { steps, ownCard }: Plan,
 ): { steps: number[]; pieces: Map<Element, number> } {
     const things: InTurn[] = ownCard === null ? [] : [TRAVELS];
-    const places = steps.map((step) => {
+    const planned = steps.map((step) => {
         if (step.kind === 'card') {
-            return { place: things.push(TRAVELS) - 1, pieces: [] };
+            return { index: things.push(TRAVELS) - 1, pieces: [] };
         }
 
         const pieces = [
             ...page.querySelectorAll(
                 `[data-route="${step.routeId}"] [data-piece]`,
             ),
-        ].map((piece) => ({ piece, place: things.push(LANDS) - 1 }));
+        ].map((piece) => ({ piece, index: things.push(LANDS) - 1 }));
 
-        return { place: things.push(FOLLOWS) - 1, pieces };
+        return { index: things.push(FOLLOWS) - 1, pieces };
     });
     const starts = startsInTurn(page, things);
 
     return {
-        steps: places.map(({ place }) => starts[place]),
+        steps: planned.map(({ index }) => starts[index]),
         pieces: new Map(
-            places.flatMap(({ pieces }) =>
-                pieces.map(({ piece, place }) => [piece, starts[place]]),
+            planned.flatMap(({ pieces }) =>
+                pieces.map(({ piece, index }) => [piece, starts[index]]),
             ),
         ),
     };
@@ -262,20 +274,25 @@ function isSeen(element: Element, frame: Element): boolean {
     return x >= left && x <= right && y >= top && y <= bottom;
 }
 
-/** The stack shows only some of the tickets. All of it is lit for one that it hides. */
+/** The light stays on the tickets, which lie against each other. For one that the stack hides it is on their number. */
 function glowTickets(page: Element, tripIds: string[]): (() => void)[] {
-    const tickets = tripIds.flatMap(
-        (id) => page.querySelector(`[data-ticket="${id}"]`) ?? [],
-    );
+    const tickets = ticketsInSight(page, tripIds);
+    const hidden =
+        tickets.length < tripIds.length
+            ? page.querySelectorAll('[data-tickets] [data-more]')
+            : [];
 
-    return (
-        tickets.length === tripIds.length
-            ? tickets
-            : [...page.querySelectorAll('[data-tickets]')]
-    ).map(glow);
+    return [...tickets, ...hidden].map((thing) => glow(thing, true));
 }
 
-/** The brass that lands, and the points that go into the scores after it. Only what the sheet shows without scrolling. */
+/** The stack shows only some of the tickets. */
+function ticketsInSight(page: Element, tripIds: string[]): Element[] {
+    return tripIds.flatMap(
+        (id) => page.querySelector(`[data-ticket="${id}"]`) ?? [],
+    );
+}
+
+/** The brass that lands, and the points that go into the scores after it. Only points that the sheet shows without scrolling. */
 function resultMoves(page: Element) {
     const sheet = page.querySelector('[data-lamp="result"]');
 

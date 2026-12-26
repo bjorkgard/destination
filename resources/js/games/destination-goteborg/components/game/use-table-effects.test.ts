@@ -160,8 +160,10 @@ const ROUTE = at(300, 300, {}, { '[data-board]': BOARD });
 const PIECES = [at(300, 300), at(310, 300), at(320, 300)];
 const RINGS = [at(0, 0), at(100, 0), at(200, 0)];
 const HELD = [at(200, 700), at(240, 700)];
-const STACK = at(0, 700);
-const TICKET = at(0, 700);
+/** How many tickets the stack hides. */
+const MORE = at(0, 700);
+const LETTER = at(0, 700);
+const TICKET = at(0, 700, { '[data-letter]': LETTER });
 
 /** A page on which everything is seen. */
 const everything = () => ({
@@ -177,7 +179,7 @@ const everything = () => ({
     '[data-pile="cards"]': at(900, 200),
     '[data-route="a-b"]': ROUTE,
     '[data-route="a-b"] [data-piece]': PIECES,
-    '[data-tickets]': STACK,
+    '[data-tickets] [data-more]': MORE,
     '[data-ticket="t1"]': TICKET,
 });
 
@@ -185,7 +187,7 @@ let page: Thing;
 let hook: ReturnType<typeof useTableEffects>;
 
 /** What React does when something has changed. The board hands over its falling pieces before the effects of the page. */
-function draw(falling: Thing[] = []) {
+function draw(falling: Thing[] = [], isSettled = true) {
     react.next = 0;
     react.layoutEffects = [];
     react.effects = [];
@@ -203,7 +205,10 @@ function draw(falling: Thing[] = []) {
         // Effects without dependencies run every time, and the others only when the page comes.
         .filter(({ deps }) => deps === undefined)
         .forEach(({ run }) => run());
-    vi.advanceTimersByTime(0);
+
+    if (isSettled) {
+        vi.advanceTimersByTime(0);
+    }
 }
 
 const seated = {
@@ -284,7 +289,7 @@ afterEach(() => {
 });
 
 describe('the turn', () => {
-    it('lands the ring on the seat that is to act, and leaves your hand', () => {
+    it('lands the ring on the seat that is to act, and does not move your hand', () => {
         hook.play(game(), after([], seated));
         draw();
 
@@ -373,34 +378,43 @@ describe('what others did', () => {
 
 describe('a completed trip', () => {
     const completed = { completedTripIds: ['t1'] };
-    const lit = () => copies.length;
 
-    it('gives its ticket lamp light, or the whole stack when the ticket is not in sight', () => {
+    it('lands its brass letter', () => {
+        hook.play(game(), after([], completed));
+        draw([], false);
+
+        expect(movementsOf(LETTER)).toMatchObject([{ start: 0, end: 420 }]);
+    });
+
+    it('gives its ticket lamp light, or the number of hidden tickets when it is not in sight', () => {
         const ticket = vi.spyOn(TICKET, 'append');
-        const stack = vi.spyOn(STACK, 'append');
+        const more = vi.spyOn(MORE, 'append');
 
         hook.play(game(), after([], completed));
         draw();
 
-        expect([ticket.mock.calls.length, stack.mock.calls.length]).toEqual([
+        expect([ticket.mock.calls.length, more.mock.calls.length]).toEqual([
             1, 0,
         ]);
+        // The tickets around it stay as they are.
+        expect(copies[0].className).toContain('inset_');
 
         delete page.inside['[data-ticket="t1"]'];
         hook.play(game(), after([], completed));
         draw();
 
-        expect([ticket.mock.calls.length, stack.mock.calls.length]).toEqual([
+        expect([ticket.mock.calls.length, more.mock.calls.length]).toEqual([
             1, 1,
         ]);
-        expect(lit()).toBe(1);
+        expect(copies).toHaveLength(1);
     });
 
     it('gives none when the last round begins, but is told', () => {
         const { tripIds } = hook.play(game(), after([LAST_ROUND], completed));
         draw();
 
-        expect(lit()).toBe(0);
+        expect(copies).toHaveLength(0);
+        expect(movementsOf(LETTER)).toHaveLength(0);
         expect(tripIds).toEqual(['t1']);
         expect(hook.isLastRoundLit).toBe(true);
     });
@@ -421,12 +435,20 @@ describe('the last round', () => {
     });
 
     it('is not lit any more when something new comes, or when you send a move', () => {
-        hook.play(game(), after([LAST_ROUND], seated));
-        draw();
-        hook.end();
-        draw();
+        const lastRound = after([LAST_ROUND], seated);
 
-        expect(hook.isLastRoundLit).toBe(false);
+        for (const goOn of [
+            () => hook.play(lastRound, game({ version: 3 })),
+            () => hook.end(),
+        ]) {
+            hook.play(game(), lastRound);
+            draw();
+            expect(hook.isLastRoundLit).toBe(true);
+
+            goOn();
+            draw();
+            expect(hook.isLastRoundLit).toBe(false);
+        }
     });
 });
 
@@ -537,6 +559,81 @@ it('waits for its own position, also when React runs the effects of the one befo
 
     expect(movementsOf(RINGS[1])).toHaveLength(1);
     expect(copies).toHaveLength(1);
+});
+
+describe('two positions before the page is drawn', () => {
+    const FIRST = at(1000, 300);
+    const events: [string, object][] = [
+        ['face_up_card_drawn', { seat: 0, type: '2' }],
+        ['row_filled', { faceUp: ['1', '3', '4', '5', '8'] }],
+        LAST_ROUND,
+        TOOK,
+    ];
+    const before = game({
+        legalActions: [{ kind: 'draw_face_up', index: 1 }],
+    });
+    const yours = after(events.slice(0, 3));
+    const theirs = after(events, {
+        ...seated,
+        version: 3,
+        completedTripIds: ['t1'],
+    });
+
+    beforeEach(() => {
+        page.inside['[data-pile="1"]'] = FIRST;
+        page.inside['[data-action="0"] > *'] = FIRST;
+        page.inside['[data-card="2"]'] = at(200, 700, {}, { ul: new Thing() });
+    });
+
+    it('are played as one, from what the page shows', () => {
+        hook.play(before, yours, 0);
+        hook.play(yours, theirs);
+        draw();
+
+        // Your card to your hand, and theirs from the place it had on the page.
+        expect(copies.map(({ style }) => parseFloat(style.left))).toEqual([
+            200, 900,
+        ]);
+        expect(hook.isLastRoundLit).toBe(true);
+    });
+
+    it('are each told once', () => {
+        const first = hook.play(before, {
+            ...yours,
+            completedTripIds: ['t1'],
+        });
+        const second = hook.play(
+            { ...yours, completedTripIds: ['t1'] },
+            theirs,
+        );
+
+        expect(first.tripIds).toEqual(['t1']);
+        expect(second.tripIds).toEqual([]);
+    });
+});
+
+it('never starts what was ended after it was drawn, but before it was measured', () => {
+    hook.play(game(), after([TOOK, CLAIM], seated));
+    draw([], false);
+    hook.end();
+    vi.advanceTimersByTime(0);
+
+    expect(copies).toHaveLength(0);
+});
+
+it('leaves no copy and no movement when the page goes', () => {
+    const leave = react.effects
+        .filter(({ deps }) => deps?.length === 0)
+        .map(({ run }) => run());
+
+    hook.play(game(), after([TOOK, CLAIM], seated));
+    draw(PIECES);
+    expect(copies).toHaveLength(2);
+
+    leave.forEach((goAway) => goAway?.());
+
+    expect(copies).toHaveLength(0);
+    expect(running().filter(({ on }) => PIECES.includes(on))).toHaveLength(0);
 });
 
 it('never starts what was ended before it was drawn', () => {

@@ -1,7 +1,6 @@
 import { Head, router, useHttp, useRemember } from '@inertiajs/react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
-import { toast } from 'sonner';
 import { ignoreHeldEnter } from '@/components/game/controls';
 import { Board } from '@/games/destination-goteborg/components/game/board';
 import type { BoardHandle } from '@/games/destination-goteborg/components/game/board';
@@ -61,9 +60,9 @@ import { OfferedTrips } from '@/games/destination-goteborg/components/game/trip-
 import { TripsSheet } from '@/games/destination-goteborg/components/game/trips-sheet';
 import { useCoveredHeight } from '@/games/destination-goteborg/components/game/use-covered-height';
 import { usePaperChange } from '@/games/destination-goteborg/components/game/use-paper-change';
+import { tellCompletedTrips } from '@/games/destination-goteborg/components/game/trips-toast';
 import { useTableEffects } from '@/games/destination-goteborg/components/game/use-table-effects';
 import { useTableLayout } from '@/games/destination-goteborg/components/game/use-table-layout';
-import { completedTripsText } from '@/games/destination-goteborg/lib/table-effects';
 import {
     isWideLayout,
     needsTripRows,
@@ -413,11 +412,7 @@ export function GameTable({
 
         // The guide's own text says it.
         if (tripIds.length > 0 && guide === undefined) {
-            toast(completedTripsText(next, map, tripIds), {
-                className: 'whitespace-pre-line',
-                // At the bottom it would cover the hand. On wide tables it takes only the end of it.
-                position: isWideLayout(layout) ? undefined : 'top-center',
-            });
+            tellCompletedTrips(page.current!, next, map, tripIds, layout);
         }
     }
 
