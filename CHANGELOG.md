@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.28.0] - 2026-12-26
+
+### Added
+
+- **A match of Destination Göteborg shows what happened.** Cards and points travel to the players' seats, a completed trip lights its ticket, the lamp takes in the table for the last round, and the result tells everyone who did not win what they did best. With reduced motion the same is told without movement. The game is still in closed beta.
+
 ## [0.5.27.0] - 2026-12-26
 
 ### Added

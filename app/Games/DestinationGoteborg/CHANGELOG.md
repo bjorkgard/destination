@@ -2,6 +2,17 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.16.0] - 2026-12-26
+
+### Added
+
+- The table shows what happened. The ring of the turn lands on the player's seat, and your cards rise when the turn is yours.
+- Cards that other players draw travel to their seats, and the points for a route travel from the route to the seat. Your own card from the deck turns over on the way.
+- A trip you complete lights its ticket, and a short text tells what it is worth.
+- The lamp takes in the whole table when the last round begins. On a phone on its side a "Last round" sign stays.
+- When the game ends, the winner's place is in brass, everyone else is told what they did best, and the points of the trips travel into the scores.
+- With reduced motion you get the same results and texts without movement. Rules do not change.
+
 ## [1.15.1] - 2026-12-26
 
 ### Changed
