@@ -1,11 +1,12 @@
 import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { focusRing } from '@/components/game/controls';
 import { endsLabel, findStation, heldTrips } from '@/lib/game';
 import type { HeldTrip } from '@/lib/game';
 import { t, tc } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { GameData, GameMap, Trip } from '@/types/game';
+import type { TableLayout } from '../../lib/table-layout';
+import { Shade } from './shade';
 
 /** How many tickets of the stack show an edge. */
 const EDGES = 3;
@@ -15,7 +16,7 @@ const NOTCHED =
     'mask-[radial-gradient(circle_at_0_50%,transparent_6px,black_6.5px),radial-gradient(circle_at_100%_50%,transparent_6px,black_6.5px)] mask-intersect';
 
 /** The same mark as the pins of the trip have on the board. */
-function Letter({
+export function Letter({
     children,
     isCompleted,
 }: {
@@ -41,19 +42,22 @@ export function Ticket({
     map,
     letter,
     isCompleted = false,
+    className,
     children,
 }: Omit<HeldTrip, 'isCompleted'> & {
     isCompleted?: boolean;
     map: GameMap;
+    className?: string;
     /** Stands before the letter, such as a checkbox. */
     children?: ReactNode;
 }) {
     return (
-        <span className="block w-full drop-shadow-[1px_2px_2px_rgb(var(--shade)/var(--shade-strength))]">
+        <span className="@container grid w-full drop-shadow-[1px_2px_2px_rgb(var(--shade)/var(--shade-strength))]">
             <span
                 className={cn(
                     'flex w-full items-center gap-2 rounded-sheet bg-card-stock px-3.5 py-2 text-start text-key',
                     NOTCHED,
+                    className,
                 )}
             >
                 {children}
@@ -78,7 +82,7 @@ export function Ticket({
     );
 }
 
-/** Every station as a dot, and a line between the two of the trip. The names beside it say the same. */
+/** Every station as a dot, and a line between the two of the trip. The names beside it say the same, so a narrow ticket has none. */
 function MiniMap({ trip, map }: { trip: Trip; map: GameMap }) {
     const ends = [findStation(map, trip.from), findStation(map, trip.to)];
 
@@ -86,7 +90,7 @@ function MiniMap({ trip, map }: { trip: Trip; map: GameMap }) {
         <svg
             viewBox="0 0 1200 800"
             aria-hidden
-            className="[box-sizing:content-box] w-15 shrink-0 border-s border-dashed border-key/40 ps-2"
+            className="[box-sizing:content-box] hidden w-15 shrink-0 border-s border-dashed border-key/40 ps-2 @min-[17rem]:block"
         >
             {map.stations.map(({ id, x, y }) => (
                 <circle key={id} cx={x} cy={y} r={20} className="fill-key/45" />
@@ -119,25 +123,24 @@ export function sortedTickets(game: GameData, map: GameMap): HeldTrip[] {
 export function TicketStack({
     game,
     map,
+    layout,
+    isShaded = false,
     onOpen,
-    className,
 }: {
     game: GameData;
     map: GameMap;
+    layout: TableLayout;
+    /** The lamp is down on a choice. */
+    isShaded?: boolean;
     onOpen: () => void;
-    className?: string;
 }) {
     const tickets = sortedTickets(game, map);
-    const hidden = tickets.length - EDGES;
+    const edges = layout === 'side' ? 1 : EDGES;
+    const hidden = tickets.length - edges;
 
     if (tickets.length === 0) {
         return (
-            <p
-                className={cn(
-                    'grid h-23 place-items-center rounded-sheet border border-dashed border-current text-sm',
-                    className,
-                )}
-            >
+            <p className="grid h-22.5 place-items-center rounded-sheet border border-dashed border-current text-center text-xs table-side:h-11 table-tablet:text-small table-wide:text-small">
                 {t('No trips')}
             </p>
         );
@@ -152,31 +155,28 @@ export function TicketStack({
                 count: tickets.length,
             })}
             onClick={onOpen}
-            className={cn(
-                'relative flex cursor-pointer flex-col rounded-sheet text-start text-sm text-key',
-                focusRing,
-                className,
-            )}
+            className="relative flex min-h-11 w-full cursor-pointer flex-col justify-end rounded-sheet text-start text-small text-key outline-none focus-visible:focus-table"
         >
-            {tickets.slice(0, EDGES).map(({ trip, letter, isCompleted }) => (
+            {tickets.slice(0, edges).map(({ trip, letter, isCompleted }) => (
                 <span
                     key={trip.id}
-                    className="flex h-11 w-full items-center gap-2 rounded-sheet bg-card-stock px-2 shadow-raised not-first:-mt-2.5"
+                    className="flex h-8.5 w-full items-center justify-center gap-2 rounded-sheet bg-card-stock px-1 shadow-raised not-first:-mt-1.5 table-side:h-11 table-tablet:px-2 table-wide:px-2"
                 >
                     <Letter isCompleted={isCompleted}>{letter}</Letter>
-                    <span className="min-w-0 flex-1 truncate font-medium max-xl:sr-only">
+                    <span className="hidden min-w-0 flex-1 truncate font-medium table-wide:block">
                         {endsLabel(trip, map)}
                     </span>
-                    <span className="tabular-nums max-xl:flex-1">
+                    <span className="hidden tabular-nums table-tablet:block table-tablet:flex-1 table-wide:block">
                         {tc(':count point|:count points', trip.points)}
                     </span>
                 </span>
             ))}
             {hidden > 0 && (
-                <span className="absolute -end-2 -bottom-2 grid h-6 min-w-6 place-items-center rounded-full border border-key bg-enamel-white px-1 text-xs font-semibold tabular-nums">
+                <span className="absolute -end-2 -bottom-2 grid h-6 min-w-6 place-items-center rounded-full border border-key bg-enamel-white px-1 text-xs font-semibold tabular-nums table-side:-end-1 table-side:-bottom-1 table-side:h-5 table-side:min-w-5">
                     +{hidden}
                 </span>
             )}
+            <Shade isShaded={isShaded} className="rounded-sheet" />
         </button>
     );
 }

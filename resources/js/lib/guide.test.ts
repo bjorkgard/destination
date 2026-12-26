@@ -113,7 +113,12 @@ describe('readOn', () => {
 });
 
 describe('pointerTargets', () => {
-    const ui = { tab: 'moves', routeId: null, selectedTripIds: [] };
+    const ui = {
+        sheet: null,
+        isRouteListed: () => true,
+        routeId: null,
+        selectedTripIds: [],
+    };
 
     it('points at the trips to tick or untick, then at the button', () => {
         expect(pointerTargets(at(2), script, script.start, ui)).toEqual([
@@ -134,28 +139,41 @@ describe('pointerTargets', () => {
         ).toEqual([{ action: 0 }]);
     });
 
-    it('points at the tab, then the route, then the button that claims it', () => {
-        const waiting = script.moves[2].positions[0];
+    describe('for a claim', () => {
+        const targets = (now: Partial<Parameters<typeof pointerTargets>[3]>) =>
+            pointerTargets(at(3, 1), script, script.moves[2].positions[0], {
+                ...ui,
+                ...now,
+            });
 
-        expect(pointerTargets(at(3, 1), script, waiting, ui)).toEqual([
-            { tab: 'routes' },
-        ]);
-        expect(
-            pointerTargets(at(3, 1), script, waiting, {
-                ...ui,
-                tab: 'routes',
-            }),
-        ).toEqual([{ routeRow: 'a' }]);
-        expect(
-            pointerTargets(at(3, 1), script, waiting, {
-                ...ui,
-                tab: 'routes',
-                routeId: 'a',
-            }),
-        ).toEqual([{ action: 2 }]);
+        it('points at "Routes", then the route, then the button that claims it', () => {
+            expect(targets({})).toEqual(['routes']);
+            expect(targets({ sheet: 'routes' })).toEqual([{ routeRow: 'a' }]);
+            expect(targets({ routeId: 'a' })).toEqual([{ action: 2 }]);
+        });
+
+        it('points at "Show all" when the open list leaves the route out', () => {
+            const isRouteListed = (id: string) => id !== 'a';
+
+            expect(targets({ sheet: 'routes', isRouteListed })).toEqual([
+                'show-all',
+            ]);
+            expect(targets({ isRouteListed })).toEqual(['routes']);
+        });
+
+        it('points at the cross of another open sheet', () => {
+            expect(targets({ sheet: 'trips' })).toEqual(['close-sheet']);
+            expect(targets({ sheet: 'log', routeId: 'a' })).toEqual([
+                'close-sheet',
+            ]);
+        });
+
+        it('points at the cross of the slip of another route', () => {
+            expect(targets({ routeId: 'b' })).toEqual(['close-slip']);
+        });
     });
 
-    it('points back at the moves tab for other moves', () => {
+    it('points at the cross of whatever lies over another move', () => {
         const drawing: GuideScript = {
             ...script,
             moves: { 2: { action: 0, positions: [] } },
@@ -163,8 +181,11 @@ describe('pointerTargets', () => {
         const start = position(1, [{ kind: 'draw_blind' }]);
 
         expect(
-            pointerTargets(at(2), drawing, start, { ...ui, tab: 'trips' }),
-        ).toEqual([{ tab: 'moves' }]);
+            pointerTargets(at(2), drawing, start, { ...ui, sheet: 'trips' }),
+        ).toEqual(['close-sheet']);
+        expect(
+            pointerTargets(at(2), drawing, start, { ...ui, routeId: 'a' }),
+        ).toEqual(['close-slip']);
         expect(pointerTargets(at(2), drawing, start, ui)).toEqual([
             { action: 0 },
         ]);

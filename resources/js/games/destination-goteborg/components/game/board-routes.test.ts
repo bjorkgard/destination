@@ -6,7 +6,7 @@ import { findRoute, findStation } from '@/lib/game';
 import type { Point } from '@/lib/game';
 import { setLocaleFrom } from '@/lib/i18n';
 import { TripPins } from '@/components/game/board-shapes';
-import type { GameData, GameMap, Route, Rules } from '@/types/game';
+import type { GameData, GameMap, Route, Rules, Trip } from '@/types/game';
 import { BoardDrawing, reportTap } from './board';
 
 beforeAll(() =>
@@ -40,7 +40,12 @@ function game(claimed: string[] = [], owner = 1): GameData {
         taxis: 0,
     }));
     const seat = { carsLeft: 45, score: 0, cardCount: 4, tripCount: 2 };
-    const player = { botLevel: null, heldByBot: false, left: false };
+    const player = {
+        avatar: null,
+        botLevel: null,
+        heldByBot: false,
+        left: false,
+    };
     const names = ['You', 'Birgitta', 'Carl', 'Doris', 'Erik'].slice(
         0,
         Math.max(2, owner + 1),
@@ -94,6 +99,7 @@ function draw({
     owner,
     claimable = [],
     picked = null,
+    isShaded = false,
     boardRules = rules,
 }: {
     scale?: number;
@@ -101,6 +107,7 @@ function draw({
     owner?: number;
     claimable?: string[];
     picked?: string | null;
+    isShaded?: boolean;
     boardRules?: Rules;
 } = {}): string {
     return renderToStaticMarkup(
@@ -116,6 +123,7 @@ function draw({
                 claimable: new Set(claimable),
                 selectedRouteId: picked,
                 selectedStationId: null,
+                isShaded,
                 trips: [],
             }),
         ),
@@ -876,11 +884,8 @@ describe('the shade over the board', () => {
             .map(([, id]) => id);
     }
 
-    it.each([
-        ['no route is picked', null, [PICKED]],
-        ['the picked route cannot be claimed', PICKED, [BESIDE]],
-    ])('is not seen while %s', (_, picked, claimable) => {
-        const html = draw({ picked, claimable });
+    it.each([null, PICKED])('is not seen while the lamp is up', (picked) => {
+        const html = draw({ picked, claimable: [PICKED] });
 
         expect(isSeen(boardShade(html).tag)).toBe(false);
         expect(clearStations(html)).toHaveLength(34);
@@ -891,8 +896,8 @@ describe('the shade over the board', () => {
         ).toBe(false);
     });
 
-    it('lies over the other routes and under the picked one, when that can be claimed', () => {
-        const html = draw({ picked: PICKED, claimable: [PICKED, BESIDE] });
+    it('lies over the other routes and under the picked one', () => {
+        const html = draw({ picked: PICKED, isShaded: true });
         const shade = boardShade(html);
         const routes = drawnRoutes(html);
 
@@ -905,7 +910,7 @@ describe('the shade over the board', () => {
     });
 
     it('leaves the two stations and the sign of the picked route clear', () => {
-        const html = draw({ picked: PICKED, claimable: [PICKED] });
+        const html = draw({ picked: PICKED, isShaded: true });
         const signs = signsIn(html).match(/<rect[^>]*fill-shade-down[^>]*>/g)!;
 
         expect(html.indexOf('data-station-mark')).toBeGreaterThan(
@@ -917,7 +922,7 @@ describe('the shade over the board', () => {
     });
 
     it('leaves the names clear', () => {
-        const html = draw({ picked: PICKED, claimable: [PICKED] });
+        const html = draw({ picked: PICKED, isShaded: true });
 
         expect(html.indexOf('HISINGEN')).toBeGreaterThan(boardShade(html).at);
         expect(html.indexOf('data-station="korsvagen"')).toBeGreaterThan(
@@ -985,5 +990,103 @@ describe('the pins of the trips', () => {
         expect(pins('stenpiren', 2, false).map(({ x }) => x)).toEqual([
             -20, -44,
         ]);
+    });
+
+    /** Where all pins of these trips stand, in pixels. */
+    const allPins = (trips: Trip[], scale: number): Point[] =>
+        [
+            ...renderToStaticMarkup(
+                createElement(TripPins, {
+                    trips: trips.map((trip) => ({
+                        trip,
+                        letter: 'A',
+                        hasLine: false,
+                    })),
+                    map,
+                    scale,
+                    isOverview: scale < 0.75,
+                }),
+            ).matchAll(/translate\((\S+) (\S+)\)/g),
+        ].map(([, x, y]) => ({ x: Number(x), y: Number(y) }));
+
+    it.each([0.249, 0.3, 0.6, 0.75])(
+        'never cover each other with five trips at scale %d',
+        (scale) => {
+            // Every five trips in a row, and every five that lie seven apart.
+            const hands = map.trips.flatMap((_, start) =>
+                [1, 7].map((step) =>
+                    Array.from(
+                        { length: 5 },
+                        (__, index) =>
+                            map.trips[
+                                (start + index * step) % map.trips.length
+                            ],
+                    ),
+                ),
+            );
+            const covering = hands.filter((trips) => {
+                const places = allPins(trips, scale);
+
+                expect(places).toHaveLength(10);
+
+                return places.some(
+                    (one, index) =>
+                        one.x < 12 ||
+                        one.y < 12 ||
+                        one.x > 1200 * scale - 12 ||
+                        one.y > 800 * scale - 12 ||
+                        places
+                            .slice(index + 1)
+                            .some(
+                                (other) =>
+                                    Math.hypot(
+                                        one.x - other.x,
+                                        one.y - other.y,
+                                    ) < 23.9,
+                            ),
+                );
+            });
+
+            expect(covering).toEqual([]);
+        },
+    );
+
+    it('stay on the map where they all stand close together', () => {
+        const trips = ['t28', 't31', 't34'].map((id) =>
+            map.trips.find((trip) => trip.id === id)!,
+        );
+        const places = allPins(trips, 0.3);
+
+        expect(Math.max(...places.map(({ x }) => x))).toBeLessThanOrEqual(348);
+        expect(Math.max(...places.map(({ y }) => y))).toBeLessThanOrEqual(228);
+    });
+
+    it('have a line to their station when they had to stand further away', () => {
+        const markup = (trips: Trip[]) =>
+            renderToStaticMarkup(
+                createElement(TripPins, {
+                    trips: trips.map((trip) => ({
+                        trip,
+                        letter: 'A',
+                        hasLine: false,
+                    })),
+                    map,
+                    scale: 0.249,
+                    isOverview: true,
+                }),
+            );
+
+        expect(markup(map.trips.slice(0, 1))).not.toContain('<line');
+        expect(markup(map.trips)).toContain('<line');
+    });
+});
+
+describe('the lamp on a picked route', () => {
+    it('finds the picked route and no other', () => {
+        const html = draw({ picked: PICKED, claimable: [PICKED] });
+
+        expect(html.match(/data-lamp="[^"]*"/g)).toEqual(['data-lamp="route"']);
+        expect(drawnRoute(html, PICKED).markup).toContain('data-lamp="route"');
+        expect(draw()).not.toContain('data-lamp');
     });
 });

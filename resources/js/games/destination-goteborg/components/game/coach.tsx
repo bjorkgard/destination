@@ -1,9 +1,9 @@
 import { router, usePage } from '@inertiajs/react';
 import { Info, X } from 'lucide-react';
-import { GameButton, LinkButton, focusRing } from '@/components/game/controls';
+import { PaperPanel } from '@/components/table/paper-panel';
+import { TactileButton } from '@/components/table/tactile-button';
 import { GUIDE_STEPS, returnPath } from '@/lib/guide';
 import type { Coach } from '@/lib/guide';
-import { cn } from '@/lib/utils';
 import { create } from '@/routes/destination-goteborg/play';
 import { t } from '@/lib/i18n';
 
@@ -49,6 +49,11 @@ function stepText(step: number): string {
     }
 }
 
+/** What the guide says now. */
+export function coachText(coach: Coach, isBotsPlaying: boolean): string {
+    return isBotsPlaying ? botText(coach.step) : stepText(coach.step);
+}
+
 /** While the bots play the turns before the step. */
 function botText(step: number): string {
     return step === 6
@@ -82,8 +87,8 @@ export function stepHint(step: number): string | null {
     }
 }
 
-/** Takes the place of the recap line in the guide. */
-export function CoachBanner({
+/** The guide's sheet between the seats and the board. Its buttons lie beside the step, to leave height for the board. */
+export function CoachCard({
     coach,
     isBotsPlaying,
     isWaitingForMove,
@@ -99,67 +104,83 @@ export function CoachBanner({
 }) {
     const { url } = usePage();
     const hint = coach.hasHint ? stepHint(coach.step) : null;
+    const isAtEnd = coach.step === GUIDE_STEPS;
 
     return (
-        <section
+        <PaperPanel
+            role="region"
             aria-label={t('How to play')}
-            className="flex shrink-0 flex-col gap-2 bg-game-tint p-4 max-lg:py-2"
+            className="grid shrink-0 grid-cols-[1fr_auto_auto] items-center gap-x-2 gap-y-1 px-3 py-1 table-tablet:px-4 table-tablet:py-3 table-wide:px-4 table-wide:py-2"
         >
-            <div className="-my-2 flex items-center justify-between gap-2">
-                <p className="text-xs font-medium text-game-muted">
-                    {t('Step :n of :total', {
-                        n: coach.step,
-                        total: GUIDE_STEPS,
-                    })}
+            <p className="text-small text-ink-soft">
+                {t('Step :n of :total', {
+                    n: coach.step,
+                    total: GUIDE_STEPS,
+                })}
+            </p>
+            <div className="col-span-full row-start-2 flex flex-col gap-1 pb-1">
+                <p
+                    // A new element for each text, so that the focus reads it out.
+                    key={`${coach.step}-${isBotsPlaying}`}
+                    id={COACH_TEXT_ID}
+                    tabIndex={-1}
+                    className="rounded-sheet text-body outline-none focus-visible:focus-table"
+                >
+                    {coachText(coach, isBotsPlaying)}
                 </p>
-                <GameButton
-                    variant="ghost"
+                <div role="status">
+                    {hint !== null && (
+                        <p className="flex items-start gap-2 text-label">
+                            <Info
+                                className="mt-0.5 size-4 shrink-0"
+                                aria-hidden
+                            />
+                            {hint}
+                        </p>
+                    )}
+                </div>
+            </div>
+            {isAtEnd && (
+                <div className="col-span-full row-start-3 flex flex-wrap gap-2 pb-1 table-tablet-low:col-[2] table-tablet-low:row-start-1 table-tablet-low:pb-0 table-tablet:col-[2] table-tablet:row-start-1 table-tablet:pb-0 table-wide:col-[2] table-wide:row-start-1 table-wide:pb-0">
+                    <TactileButton
+                        href={create()}
+                        replace
+                        className="min-h-11 px-4 py-1.5"
+                    >
+                        {t('Start a real game')}
+                    </TactileButton>
+                    <TactileButton
+                        variant="white"
+                        onClick={onRestart}
+                        className="min-h-11 px-4 py-1.5"
+                    >
+                        {t('Play again')}
+                    </TactileButton>
+                </div>
+            )}
+            {/* After the text for the keyboard, as they answer it. */}
+            <div className="col-start-3 row-start-1 flex flex-wrap items-center justify-end gap-2">
+                {!isBotsPlaying && !isWaitingForMove && !isAtEnd && (
+                    <TactileButton
+                        onClick={onReadOn}
+                        className="min-h-11 px-4 py-1.5"
+                    >
+                        {coach.step === 1 ? t('Start') : t('Next')}
+                    </TactileButton>
+                )}
+                <button
+                    type="button"
                     onClick={() =>
                         router.visit(returnPath(url, create.url()), {
                             replace: true,
                         })
                     }
-                    className="-me-2 px-2 has-[>svg]:px-2"
+                    className="-me-2 inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-sheet px-2 text-label text-link outline-none hover:bg-sheet-soft focus-visible:focus-table"
                 >
                     <X className="size-5" aria-hidden />
                     {t('Leave guide')}
-                </GameButton>
+                </button>
             </div>
-            <p
-                // A new element for each text, so that the focus reads it out.
-                key={`${coach.step}-${isBotsPlaying}`}
-                id={COACH_TEXT_ID}
-                tabIndex={-1}
-                className={cn('rounded-sm text-base/5.5', focusRing)}
-            >
-                {isBotsPlaying ? botText(coach.step) : stepText(coach.step)}
-            </p>
-            <div role="status">
-                {hint !== null && (
-                    <p className="flex items-start gap-2 text-sm font-medium text-game-navy">
-                        <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-                        {hint}
-                    </p>
-                )}
-            </div>
-            {!isBotsPlaying && !isWaitingForMove && (
-                <div className="flex flex-wrap gap-2">
-                    {coach.step === GUIDE_STEPS ? (
-                        <>
-                            <LinkButton href={create()} replace>
-                                {t('Start a real game')}
-                            </LinkButton>
-                            <GameButton variant="outline" onClick={onRestart}>
-                                {t('Play again')}
-                            </GameButton>
-                        </>
-                    ) : (
-                        <GameButton onClick={onReadOn}>
-                            {coach.step === 1 ? t('Start') : t('Next')}
-                        </GameButton>
-                    )}
-                </div>
-            )}
-        </section>
+        </PaperPanel>
     );
 }

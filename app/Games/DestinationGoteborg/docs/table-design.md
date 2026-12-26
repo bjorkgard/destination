@@ -9,33 +9,34 @@ Where each part of this game lies, how big it is and what it says. How things lo
 - "Units" are board units: the map is 1200 x 800. "Scale" is pixels per unit. From 0.75 the board shows the **detail view**, under it the **overview**.
 - Sizes were laid out with real map data, five seats and nine card types at 1440 x 900, 1440 x 789, 1366 x 768, 1280 x 800, 1280 x 720, 768 x 1024, 360 x 640 and 640 x 360, by day.
 - _Calculated_ means not laid out. A task that finds a number wrong changes it here too.
+- T33 laid out all places again with flat shapes, also at 1024 x 768, 1024 x 600, 960 x 600 and 375 x 812 and on both sides of every limit. `TableGrid` has them.
 
-## 2. Where every part of today's screen goes
+## 2. Where every part of the old screen went
 
-Files in `resources/js/games/destination-goteborg/components/game/`, and the page.
+Files in `resources/js/games/destination-goteborg/components/game/`, and the page. A name in brackets is a file that T32 or T33 deleted; the files that took over stand after it.
 
-| Today                          | On the table                                                                                                                                                        |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `game-header`                  | Status line with time and menu button. Your cars and points move to your seat. Its hidden status text for games against bots stays                                  |
-| `players`: `PlayerList`        | Seats. Bot level and trips open from the seat                                                                                                                       |
-| `players`: `StartingTripsWait` | Status line, and a check mark on each seat that is ready                                                                                                            |
-| `players`: `EventLog`          | Sheet "Since your last move", from the menu. Its line "This game stays at its current address." moves to the menu, under "New game", in games against bots          |
-| `players`: `NewGameLink`       | Menu and result sheet                                                                                                                                               |
-| `board`                        | Board, with a printed edge from 1435 px                                                                                                                             |
-| `draw-panel`                   | Piles: two decks, five open cards. The question before drawing trips, and "Pass", become slips                                                                      |
-| `hand`                         | Fan at the bottom edge                                                                                                                                              |
-| `card-art`                     | Pictures on hand and open cards, nine drawings since T31. They stay, and T32 uses `CardArt` as the face of a card                                                   |
-| `trips-panel`                  | Your tickets, a stack at the left end of the hand. Pressed: a sheet with today's heading "Your trips (:completed of :count completed)", here called the trips sheet |
-| `trip-chooser`                 | Offered tickets on the table with a slip, for the first choice and later ones                                                                                       |
-| `routes-panel`                 | The list: sheet "Routes". One route: the slip                                                                                                                       |
-| `recap`                        | What others did and the last round: status line. Errors, lost connection, a seat a bot holds, notices: the message (section 9)                                      |
-| `results-panel`, `your-flight` | Result sheet. `MakePublic` stays in it, after the scores                                                                                                            |
-| `coach`                        | The guide's card (section 10)                                                                                                                                       |
-| `guide-links`                  | `HowToPlayLink` in the menu. `GuideOffer` stays on the start pages                                                                                                  |
-| `leave-game`                   | Menu. The question is a `SheetDialog`                                                                                                                               |
-| `announcements`                | Unchanged, not visible                                                                                                                                              |
-| `panel-tabs`                   | Gone                                                                                                                                                                |
-| `pages/games/show`             | One `TableSurface`. "Skip to your moves" goes to the offered tickets, the slip, or else the piles                                                                   |
+| File                                            | On the table                                                                                                                                                        |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (`game-header`) `status-line`, `table-menu`     | Status line with time and menu button. Your cars and points move to your seat. Its hidden status text for games against bots stays                                  |
+| (`players`) `seats`                             | Seats. Bot level and trips open from the seat                                                                                                                       |
+| (`players`) `status-line`, `seats`              | Status line, and a check mark on each seat that is ready                                                                                                            |
+| (`players`) `log-sheet`                         | Sheet "Since your last move", from the menu. Its line "This game stays at its current address." moves to the menu, under "New game", in games against bots          |
+| (`players`) `new-game-link`                     | Menu and result sheet                                                                                                                                               |
+| `board`                                         | Board, with a printed edge from 1435 px                                                                                                                             |
+| (`draw-panel`) `piles`, `slip`                  | Piles: two decks, five open cards. The question before drawing trips, and "Pass", become slips                                                                      |
+| `hand`                                          | Fan at the bottom edge                                                                                                                                              |
+| `card-art`                                      | Pictures on hand and open cards, nine drawings since T31. They stay, and T32 uses `CardArt` as the face of a card                                                   |
+| (`trips-panel`) `ticket`, `trips-sheet`         | Your tickets, a stack at the left end of the hand. Pressed: a sheet with today's heading "Your trips (:completed of :count completed)", here called the trips sheet |
+| `trip-chooser`                                  | Offered tickets on the table with a slip, for the first choice and later ones                                                                                       |
+| (`routes-panel`) `routes-sheet`, `slip`         | The list: sheet "Routes". One route: the slip                                                                                                                       |
+| (`recap`) `status-line`, `message`              | What others did and the last round: status line. Errors, lost connection, a seat a bot holds, notices: the message (section 9)                                      |
+| (`results-panel`) `result-sheet`, `your-flight` | Result sheet. `MakePublic` stays in it, after the scores                                                                                                            |
+| `coach`                                         | The guide's card (section 10)                                                                                                                                       |
+| `guide-links`                                   | `HowToPlayLink` in the menu. `GuideOffer` stays on the start pages                                                                                                  |
+| `leave-game`                                    | Menu. The question is a `SheetDialog`                                                                                                                               |
+| `announcements`                                 | Unchanged, not visible                                                                                                                                              |
+| (`panel-tabs`)                                  | Gone                                                                                                                                                                |
+| `pages/games/show`                              | One `TableSurface`. "Skip to your moves" goes to the offered tickets, the slip, or else the piles                                                                   |
 
 ## 3. Wide: from 1024 px wide and 560 px high
 
@@ -76,28 +77,28 @@ Files in `resources/js/games/destination-goteborg/components/game/`, and the pag
 +-----------------------------------------------------+
 ```
 
-- Piles: three cards of 96 px in a row, 4 px between. "Routes" fills the two last places of row three, 48 px high.
+- Piles: three cards of 96 px in a row, 4 px between and 3 px between the rows. At 662 px high there is 410 px for them, and with 4 px they would need 411. "Routes" fills the two last places of row three, 48 px high.
 - Status line: the second line may wrap to two rows, 61 of 64 px. A long name on a seat is cut with dots.
-- Slip: 296 px wide, 122 to 182 px high, up to 238 px when the payment field has a row of its own. It may cover open cards, never the hand or the board.
+- Slip: 296 px wide, 122 to 182 px high, up to 258 px when the payment field has a row of its own. It may cover open cards, never the hand or the board.
 
-**From 560 to 661 px high**, at any width from 1024 px, the piles do not fit over the hand at full size. They are compact cards of 64 x 90 px in three columns, 4 px between, and "Routes" is a button on the board. _Calculated:_ 530 px of height are needed.
+**From 560 to 661 px high**, at any width from 1024 px, the piles do not fit over the hand at full size. They are compact cards of 64 x 90 px in three columns, 4 px between, and "Routes" is a button on the board. 530 px of height are needed. The board is 348 px high at 1024 x 600 and 308 px at 1024 x 560.
 
 | Window                                         | First view                                                                                     |
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | From 1435 px, whole board fits at 0.75 or more | Detail, whole. 1440 x 900: 0.757                                                               |
 | From 1435 px, lower                            | Detail at full width, scrolls up and down. 1440 x 789: 0.754                                   |
 | 1275 to 1434 px                                | Detail at full width, scrolls up and down. 1280 x 720 and 1280 x 800: 0.754. 1366 x 768: 0.826 |
-| 1024 to 1274 px                                | Overview of the whole board, no names. _Calculated:_ 1024 x 768 at 0.55                        |
+| 1024 to 1274 px                                | Overview of the whole board, no names. 1024 x 768: 0.55                                        |
 
-In the last case a press on the map opens the detail view there, and so does picking a route in the list. Today the board fills the width at every size: 0.77 at 1280 px, with names, and names from about 1259 px. So only windows from 1259 to 1274 px lose names in the first view.
+In the last case a press on the map opens the detail view there, and so does picking a route in the list. Before T33 the board filled the width at every size: 0.77 at 1280 px, with names, and names from about 1259 px. So only windows from 1259 to 1274 px lost names in the first view.
 
 **Score track.** 100 spaces, 0 to 99, on the printed edge. It moves with the board. The seats always show the score too.
 
 - A space is 40 x 28 units. Clockwise from the top left: 0 to 29 along the top, 30 to 49 down, 50 to 79 along the bottom, 80 to 99 up. Corners are empty.
 - Lines `board-line`, every fifth number `on-board` in `count`. Hidden from screen readers.
-- A 20 px seat marker stands on the score modulo 100, so it goes round again after 99. A final score under 0 stands on 0.
-- In the overview the edge is a plain frame. Its spaces are too small for numbers and markers. Until T33 it is a plain frame in the detail view too.
-- `ScoreTrack` stops at its last space and prints on felt or a sheet. T33 draws this one with the board.
+- A 20 px seat marker stands on the score modulo 100, so it goes round again after 99. A final score under 0 stands on 0. Markers that share a space, or nearly do, stand 14 px apart along the track, and never round a corner.
+- In the overview the edge is a plain frame. Its spaces are too small for numbers and markers.
+- `ScoreTrack` stops at its last space and prints on felt or a sheet. `ScoreEdge` draws this one with the board.
 
 ## 4. 640 to 1023 px, and low windows
 
@@ -121,7 +122,7 @@ In the last case a press on the map opens the detail view there, and so does pic
 - Hand: cards 120 x 168 px as on wide screens, closer together so that all fit.
 - The board opens in the overview at 0.60.
 - Slip: 440 px wide, centred, 12 px above the board's bottom edge. The board moves up so that the route is free.
-- **Lower than 834 px** the board would get under 45% of the height. The parts then take the phone's heights and gaps, in the same order. _Calculated:_ at 960 x 600 the board gets 328 px (55%) instead of 142.
+- **Lower than 834 px** the board would get under 45% of the height. The parts then take the phone's heights and gaps, in the same order. At 960 x 600 the board gets 328 px (55%) instead of 142.
 
 **A phone on its side, and every window from 560 px wide that is lower than 560 px** (640 x 360)
 
@@ -139,7 +140,7 @@ In the last case a press on the map opens the detail view there, and so does pic
 - Margin 8 px. Top row 44 px: status line, five seats of 65 px with 6 px between, menu button.
 - The status line has title and time only. Its second line comes first in the sheet "Since your last move".
 - Board 372 x 292 px, no edge. Right column 244 px: places of 44 px, 6 px between. In a larger window the board and the status line take the extra room.
-- The slip lies over the piles from the column's top, at most 173 px high, never over the hand.
+- The slip lies over the piles from the column's top, at most 181 px high, never over the hand.
 - The hand is two rows of five places, not fanned. The first place is the tickets.
 
 ## 5. Phone: up to 639 px, unless the low layout in section 4 applies
@@ -234,7 +235,7 @@ Units, unless it says px.
 | Left           | Lundbystrand, Stenpiren, Vasaplatsen, Linnéplatsen                     |
 | 15 px each way | Chalmers up left, Korsvägen down right, Olskrokstorget up right        |
 
-**Taps** search within 22 px, stations first, as today. One route is picked. A station, or several routes, open "Routes" with only those. With nothing near, the tap lets go of the picked route. In the overview a tap only opens the detail view there.
+**Taps** search within 22 px, stations first, as today. One route is picked. A station, or several routes, open "Routes" with only those. With nothing near, the tap lets go of the picked route. While trips are chosen, one route opens "Routes" with only its facts (section 9). In the overview a tap only opens the detail view there.
 
 ## 8. The lamp in this game
 
@@ -256,6 +257,7 @@ Units, unless it says px.
 
 - While a move is sent, `isMovePending` is true and `deciding` and `picked` keep their values. The lamp then stays, also in the last ten seconds.
 - `lastEvent` is always null here: someone acts until the game is over.
+- A notice, such as "The game had moved on", is no problem and does not take the lamp. While you look at the board after the end there is no lamp.
 - With the lamp down these stay clear: the route with its two stations, the paying cards, the slip, seats, status line and all names. Board buttons and "Routes" are shaded too.
 - A route you cannot claim now gets the "selected" mark and a slip that says why. There is nothing to confirm, so the lamp stays where it was.
 
@@ -276,8 +278,8 @@ Two parallel routes. You may claim only one.  small, if parallel
 ```
 
 - The name is `label` on phones, elsewhere the size of `body` at weight 600.
-- One way to pay is plain text. Several are a select field, 48 px high, in the same place, in the order of `paymentsFor` with the first chosen. In the 296 px column the field and the button have a row each. A change moves the light to the other cards. At the other sizes to be measured in T33.
-- The cross is a white 44 px button. The cross, Escape and a tap on the empty table let go, but not while a move is sent. Until T33 only the empty map in the detail view counts as the table.
+- One way to pay is plain text. Several are a select field, 48 px high, in the same place, in the order of `paymentsFor` with the first chosen. In the 296 px column the field and the button have a row each. A change moves the light to the other cards. At the other sizes they share a row, and the field gets 116 px on a phone on its side, where the payment takes two lines in it, 217 px at 360 x 640, 271 px at 1440 px and 297 px on tablets.
+- The cross is a white 44 px button. The cross, Escape and a tap on the empty table let go, but not while a move is sent.
 - After a refused move the reason comes first on the slip, with a warning icon.
 
 | Slip                     | English / Swedish                                                                                                                                               | Button                                                                                                                        |
@@ -313,83 +315,93 @@ A phone has 238 px for it. These texts are longer in one of the languages, so th
 
 ### Message
 
-One sheet for what `recap` shows as a banner, with today's order, texts and buttons. Today's words win over those in section 9 of the design language, as its section 17 says. It lies where the slip lies. If a slip is open, it is the slip's top part.
+One sheet for what was a banner before T33, with the same order, texts and buttons. Today's words win over those in section 9 of the design language, as its section 17 says. It lies where the slip lies. If a slip is open, it is the slip's top part.
 
 One button changes. After a move without an answer it is "Check the table" / "Kolla bordet" **new**, not "Try again". It fetches the position, and if the move was not made, the choice is open again.
 
+"Try again" goes when you pick something else, as it would send the old choice. "Check the table" stays. Beside the result there is a message only from 1024 px wide; in other layouts it waits until the result is put away.
+
+For 400 ms after a message, a slip or a sheet comes, changes or goes, for whatever cause, a press makes no move. It may be the second of a double press, meant for what lay there before.
+
 ### Edge marker and "Show move"
 
-Shown in the detail view when another player claims a route outside the picture, nothing is picked and no message shows. To be measured in T33.
+Shown in the detail view when another player claims a route outside the picture, nothing is picked and no message shows. A claim that has been in the picture once, in either view, is not marked later.
 
-- The player's marker, 24 px, stands 8 px inside the board's edge nearest the route, with a small arrow outwards. It is not pressed.
+- The player's marker, 24 px, stands 8 px inside the board's edge nearest the route, with a small arrow outwards. It is not pressed. Where the board's buttons or "Show move" lie, it stands past them, 8 px further in.
 - A white 44 px button stands in the middle, 8 px above the board's bottom edge: "Show move" / "Visa draget" **new**. After the press it says "Back to my place" / "Tillbaka till min plats" **new** and returns to the same place and scale.
+- A route is in the picture when its owner's marker is. While a slip is open, neither shows.
 - Only the newest claim counts. Both go when the route comes into the picture, when you go back, when you pick something, or when a message comes.
 
 ### Routes
 
 A `SheetDialog` at every size, with today's headings, rows, order and "Show all open routes". It opens with "Routes" / "Sträckor": a text button among the piles in windows from 1024 px wide and 662 px high, a 44 px button with a list icon on the board elsewhere. A row closes the sheet, brings the route into the picture and opens its slip.
 
-**Board buttons.** From 1024 px wide and 560 px high: "Zoom out", "Zoom in", "Show whole map", 44 px, 8 px between, 8 px from the map's corner. Under 662 px high "Routes" is the fourth. Elsewhere one button for the view, then "Routes". It says "Show whole map" in the detail view. In the overview it says "Zoom in" and returns to the last place. The map's text ends "Use the Routes button to choose a route." / "Välj en sträcka med knappen Sträckor." **new**.
+**While you choose trips** nothing can be picked. A press on one route on the board, or on a claimed route in "Since your last move", opens "Routes" with only that route's facts: no pick, no white mark, and the slip stays under the sheet. A station still lists its routes. The rows are then plain text, not buttons.
+
+**Board buttons.** From 1024 px wide and 560 px high: "Zoom out", "Zoom in", "Show whole map", 44 px, 8 px between, 8 px from the map's corner, so inside the printed edge. Under 662 px high "Routes" is the fourth. Elsewhere one button for the view, then "Routes". It says "Show whole map" in the detail view. In the overview it says "Zoom in" and returns to the last place. Under a slip that hides the buttons, "Show whole map" stays while trips are chosen and the board is zoomed in (section 10). The map's text ends "Use the Routes button to choose a route." / "Välj en sträcka med knappen Sträckor." **new**.
 
 ## 10. States
 
 How they look is in section 9 of the design language.
 
-| State                               | What lies where                                                                                                                                                                                                                                                                     |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| First load                          | Seats, board, piles and hand as flat shapes at their final size. No lamp                                                                                                                                                                                                            |
-| Choosing trips, wide                | Three tickets over the piles, the slip below. Ticked ones have a line on the map. Where the column is too narrow or low for that, the phone's rows. Until T33 see section 13                                                                                                        |
-| Choosing trips, 640 to 1023 px      | Three tickets side by side over the piles, the slip on the board                                                                                                                                                                                                                    |
-| Choosing trips, phone               | Three rows of 44 px on the slip, under them the text beside the button. The slip is 221 px high, lies over the piles and grows up over the board. 199 px of the board stay free, at scale 0.25. The board buttons are hidden meanwhile, or they cover a pin. The hand stays visible |
-| Choosing trips, phone on its side   | The same rows over the piles. They scroll, the button stays. Board buttons hidden                                                                                                                                                                                                   |
-| You have chosen, others have not    | "Waiting for the others" and who. A check mark on seats that are ready                                                                                                                                                                                                              |
-| Empty hand                          | A dashed place: "No cards" / "Inga kort" **new**                                                                                                                                                                                                                                    |
-| No trips                            | A dashed place for the tickets. The sheet says "You have no trips yet."                                                                                                                                                                                                             |
-| More than three trips               | Three edges and a count badge. The sheet has all                                                                                                                                                                                                                                    |
-| Trip completed                      | Brass on the ticket, which moves last in the stack and keeps its letter                                                                                                                                                                                                             |
-| Empty deck                          | A dashed place: "No cards left" or "No trips left". If used cards can be shuffled in, the deck stays and says so                                                                                                                                                                    |
-| Fewer than five open cards          | Dashed places, so the others do not move                                                                                                                                                                                                                                            |
-| Card or deck you cannot take        | Stays readable, never rises. The reason is in its name, and a press shows it as a toast                                                                                                                                                                                             |
-| Open taxi                           | "Whole turn" or "1st card only" on the card before the press. A 44 px card grows taller for it (T32)                                                                                                                                                                                |
-| Connection lost, move not confirmed | The message. The board stays and can be explored                                                                                                                                                                                                                                    |
-| Move refused                        | The slip stays if the move is still legal. Otherwise the message says why                                                                                                                                                                                                           |
-| A player is away or has left        | The seat's marker lies flat, with the bot icon beside it. The seat's details say "Bot is playing" or "Left. Bot is playing"                                                                                                                                                         |
-| A bot has your seat                 | The same on your seat, and the message with "Take back my seat"                                                                                                                                                                                                                     |
-| Another player has 5 cars or fewer  | Cars left stands on an `enamel-white` badge                                                                                                                                                                                                                                         |
-| Last round                          | The status line. Nothing else moves                                                                                                                                                                                                                                                 |
-| Game over                           | The result sheet in the centre, with at least 24 px of table round it, full width on phones. It scrolls inside: winner first, all scores, your flight, new game                                                                                                                     |
-| Looking at the board afterwards     | "Look at the board" / "Titta på spelplanen" **new** closes the result. The message says "The game is over." with "Show results"                                                                                                                                                     |
+| State                               | What lies where                                                                                                                                                                                                                                                                                                                                                                                |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First load                          | Seats, board, piles and hand as flat shapes at their final size. No lamp                                                                                                                                                                                                                                                                                                                       |
+| Choosing trips, wide                | Three tickets over the piles, the slip below. Ticked ones have a line on the map. Fits from 662 px high. In lower windows the phone's rows, on a slip 264 px high. Also the rows once a message has come, up to 378 of 410 px high at 1024 x 662, until the trips are chosen                                                                                                                   |
+| Choosing trips, 640 to 1023 px      | Three tickets side by side over the piles, the slip on the board                                                                                                                                                                                                                                                                                                                               |
+| Choosing trips, phone               | Three rows of 44 px on the slip, under them the text beside the button. The slip is 211 px high, lies over the piles and grows up over the board. 199 px of the board stay free, at scale 0.25. The board buttons are hidden meanwhile, or they cover a pin. Only "Show whole map", 44 px, stays while the board is zoomed in, above the slip. The same on low tablets. The hand stays visible |
+| Choosing trips, phone on its side   | The same rows over the piles. They scroll with the text after them, and only the button stays, so that 2.7 rows show at 640 x 360. Board buttons as on a phone                                                                                                                                                                                                                                 |
+| You have chosen, others have not    | "Waiting for the others" and who. A check mark on seats that are ready                                                                                                                                                                                                                                                                                                                         |
+| Empty hand                          | A dashed place: "No cards" / "Inga kort" **new**                                                                                                                                                                                                                                                                                                                                               |
+| No trips                            | A dashed place for the tickets. The sheet says "You have no trips yet."                                                                                                                                                                                                                                                                                                                        |
+| More than three trips               | Three edges and a count badge. The sheet has all                                                                                                                                                                                                                                                                                                                                               |
+| Trip completed                      | Brass on the ticket, which moves last in the stack and keeps its letter                                                                                                                                                                                                                                                                                                                        |
+| Empty deck                          | A dashed place: "No cards left" or "No trips left". If used cards can be shuffled in, the deck stays and says so                                                                                                                                                                                                                                                                               |
+| Fewer than five open cards          | Dashed places, so the others do not move                                                                                                                                                                                                                                                                                                                                                       |
+| Card or deck you cannot take        | Stays readable, never rises. The reason is in its name, and a press shows it as a toast                                                                                                                                                                                                                                                                                                        |
+| Open taxi                           | "Whole turn" or "1st card only" on the card before the press. A 44 px card grows taller for it (T32)                                                                                                                                                                                                                                                                                           |
+| Connection lost, move not confirmed | The message. The board stays and can be explored                                                                                                                                                                                                                                                                                                                                               |
+| Move refused                        | The slip stays if the move is still legal. Otherwise the message says why                                                                                                                                                                                                                                                                                                                      |
+| A player is away or has left        | The seat's marker lies flat, with the bot icon beside it. The seat's details say "Bot is playing" or "Left. Bot is playing"                                                                                                                                                                                                                                                                    |
+| A bot has your seat                 | The same on your seat, and the message with "Take back my seat"                                                                                                                                                                                                                                                                                                                                |
+| Another player has 5 cars or fewer  | Cars left stands on an `enamel-white` badge                                                                                                                                                                                                                                                                                                                                                    |
+| Last round                          | The status line. Nothing else moves                                                                                                                                                                                                                                                                                                                                                            |
+| Game over                           | The result sheet in the centre, with at least 24 px of table round it, full width on phones. It scrolls inside: winner first, all scores, your flight, new game                                                                                                                                                                                                                                |
+| Looking at the board afterwards     | "Look at the board" / "Titta på spelplanen" **new** closes the result. The message says "The game is over." with "Show results"                                                                                                                                                                                                                                                                |
 
-**The guide's card** is a sheet between the seats and the board at every size. It covers nothing. The board gives it height but keeps 180 px, as today on phones; if that is not enough, the page scrolls. To be measured in T33.
+**The guide's card** is a sheet between the seats and the board at every size. It covers nothing. The board gives it height but keeps 180 px, as today on phones; if that is not enough, the page scrolls. Measured in Swedish: 11 px at 960 x 600, 23 px at 360 x 640 and at most 67 px at 640 x 360. No other size scrolls. "Next" stands beside "Leave guide". On phones the two buttons of the last step stand under the text.
 
-- The guide's mark stands on "Routes", then on the row, then on the slip's button. The cross of an open sheet takes the place of today's first tab.
-- While "Routes" is open in steps 5 and 6 it covers the guide's card, so the sheet repeats the card's text above its list. To be tried in T33.
+- The guide's mark stands on "Routes", then on the row, or on "Show all" when a press on the board opened a list without it, then on the slip's button. The cross of an open sheet takes the place of today's first tab.
+- While "Routes" is open in steps 5 and 6 it covers the guide's card, so the sheet repeats the card's text above its list.
 - **Step 7** opens no dialog. The trip that was completed is shown on the board with its line, as today. Your two tickets lie open where the slip lies, below or beside the card and never over it: A completed, with brass, and B not completed. No move is asked for, so the slip's place is free. The focus stays on the card's text, and the tickets go back to their stack with "Next".
 
 **A seat** is a button on a felt plate, `rounded-piece`, `on-felt` text. Yours is first, then turn order.
 
-| Size             | Shows                                                                                                                         |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Wide             | Marker 32 px, name (`label`), cars left and cards (`count`, each with a symbol), score (`score`)                              |
-| 640 to 1023 px   | The same with marker 24 px and score 1.25rem. A long name is cut with dots                                                    |
-| Phone, both ways | Marker 20 px and score 1.25rem. Under them cars left and cards                                                                |
-| Pressed          | A small sheet: name, avatar, bot level, points, cars, cards, trips. The page data has no avatar for a seat today; T33 adds it |
+| Size             | Shows                                                                                                             |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Wide             | Marker 32 px, name (`label`), cars left and cards (`count`, each with a symbol), score (`score`)                  |
+| 640 to 1023 px   | The same with marker 24 px and score 1.25rem. A long name is cut with dots                                        |
+| Phone, both ways | Marker 20 px and score 1.25rem. Under them cars left and cards                                                    |
+| Pressed          | A small sheet: name, avatar, bot level, points, cars, cards, trips. The avatar comes with the page data since T33 |
 
 ## 11. Keyboard and screen reader
 
 Tab moves between the groups in this order. In every group except the board, arrow keys move inside it.
 
-| Group  | Name                               | Replaces                       | Inside                                                                                                                               |
-| ------ | ---------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Status | Its title is the page's `h1`       | `game-header`                  | Menu button. The time is a `timer`, announced at 30 and 10 seconds as today                                                          |
-| Seats  | "Players"                          | `players`                      | Each name says all the seat shows, and "Choosing" for the active one                                                                 |
-| Board  | "Map. Use the arrow keys to move." | `board`                        | The map, each board button, "Routes" when it is on the board, and "Show move" are tab stops of their own. On the map, arrow keys pan |
-| Piles  | "Draw cards"                       | `draw-panel`                   | Cards deck, trips deck, open cards. "Routes", when it lies here, is a tab stop of its own after them                                 |
-| Hand   | "Your cards (:count)"              | `hand`, `trips-panel`          | Tickets button, then the list of cards with counts. On phones arrow keys scroll it                                                   |
-| Slip   | The route, or what it asks         | `routes-panel`, `trip-chooser` | Payment, button, cross                                                                                                               |
+| Group  | Name                               | File                        | Inside                                                                                                                                                              |
+| ------ | ---------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status | Its title is the page's `h1`       | `status-line`, `table-menu` | Menu button. The time is a `timer`, announced at 30 and 10 seconds as today                                                                                         |
+| Seats  | "Players"                          | `seats`                     | Each name says all the seat shows, and "Choosing" for the active one                                                                                                |
+| Board  | "Map. Use the arrow keys to move." | `board`                     | The map, each board button, "Routes" when it is on the board, and "Show move" are tab stops of their own. On the map, arrow keys pan                                |
+| Piles  | "Draw cards"                       | `piles`                     | Cards deck, trips deck, open cards. Tab reaches the last used one, or the first that can be taken. "Routes", when it lies here, is a tab stop of its own after them |
+| Hand   | "Your cards (:count)"              | `ticket`, `hand`            | Tickets button, then the list of cards with counts. On phones arrow keys scroll it                                                                                  |
+| Slip   | The route, or what it asks         | `slip`, `trip-chooser`      | Payment, button, cross                                                                                                                                              |
 
 - Picking a route moves the focus to the slip's heading. Letting go returns it to where it was, or to "Routes" if the route came from that sheet.
-- After your own move the focus goes to the status title. Another player's move never moves it.
+- After your own move the focus goes to the status title. Another player's move never moves it, except when what had it goes or the result comes over it: then it goes to the status title, or to the result's heading.
+- With the keyboard, a pile or button under the slip lies above it while it has the focus.
+- A route pressed in the log while the result shows closes the result and is shown on the board.
+- An open sheet keeps the focus. When the row that had it goes, the sheet's title gets it. A sheet that is open when the game ends leads to the result's heading when it closes.
 - Routes on the board are no controls of their own. "Routes" is the equal way in.
 - All targets are at least 44 x 44 px, all text at least 12 px. At 200% text, seats and piles wrap and the page scrolls.
 
@@ -407,27 +419,23 @@ Tab moves between the groups in this order. In every group except the board, arr
 
 **Known limits**
 
-| Limit                                                                                              | Rule until then                                                                                | Solved by |
-| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------- |
-| At 768 x 1024 and 640 x 360 the open cards look as strong as the hand when nothing is picked       | Not accepted until it passes the squint test                                                   | T33       |
-| In a phone overview with 30 claimed routes, 9 show only the owner's colour                         | Allowed by section 4 of the design language. The detail view has the marker, the list the name | Settled   |
-| Free steps are 7.5 px wide at 0.75                                                                 | The bed sets them off from the map. Pieces are 10.5 px there                                   | Settled   |
-| At 1280 x 720, Köpstadsö, Opaltorget, Frölunda Torg, Asperö and Mölndal are outside the first view | The board scrolls, and "Show whole map" shows them                                             | Settled   |
-| Windows 560 to 661 px high, and choosing trips from 1024 px wide, are not laid out                 | Sections 3 and 10. Until then section 13                                                       | T33       |
-| Several pins on one station, and pins close to each other in the phone's overview                  | Side by side. Above or below a station they are centred, beside it they go outwards            | T33       |
-| At 0.75 the pin at Stenpiren covers 6 px of a claimed route's marker                               | The pin lies on top                                                                            | T33       |
-| Several scores on one space                                                                        | Markers fan out along the track so that each shape shows. Distance to be measured              | T33       |
-| Evening                                                                                            | Board, cards and slip keep their colours. Table, felt and sheets change                        | T33       |
+| Limit                                                                                              | Rule until then                                                                                                                                            | Solved by |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| At 768 x 1024 and 640 x 360 each open card is as bright as the hand when nothing is picked         | Accepted by the owner 2026-12-26. Blurred and grey, the hand is the largest shape at both sizes                                                            | Settled   |
+| In a phone overview with 30 claimed routes, 9 show only the owner's colour                         | Allowed by section 4 of the design language. The detail view has the marker, the list the name                                                             | Settled   |
+| Free steps are 7.5 px wide at 0.75                                                                 | The bed sets them off from the map. Pieces are 10.5 px there                                                                                               | Settled   |
+| At 1280 x 720, Köpstadsö, Opaltorget, Frölunda Torg, Asperö and Mölndal are outside the first view | The board scrolls, and "Show whole map" shows them                                                                                                         | Settled   |
+| Several pins on one station, and pins close to each other in the phone's overview                  | Side by side. One that would cover another takes the nearest free place, at most 60 px from its station, with a line to it when it is more than 24 px away | Settled   |
+| At 0.75 the pin at Stenpiren covers 6 px of a claimed route's marker                               | The pin lies on top                                                                                                                                        | Settled   |
+| Evening                                                                                            | Board, cards and slip keep their colours. Table, felt and sheets change                                                                                    | Settled   |
 
 ## 13. What T32 built
 
-T32 put the cards, tickets and letters into the page with the panel. T33 moves them to the table. Measured 2026-12-25 in Chromium and WebKit, with made-up matches and the guide.
+T32 put the cards, tickets and letters into the page with the panel. T33 has moved them to the table. Measured 2026-12-25 in Chromium and WebKit, with made-up matches and the guide.
 
-- **Piles until T33** lie on felt in the side panel. From 1024 px they are 72 px wide, not 96, in two rows of four: cards, trips and two open cards, then three open cards. Below, seven of 44 px in one row. Three rows of 96 px would have needed scrolling to draw. With five seats the panel does not scroll at 1440 x 900, 1280 x 720, 1024 x 768, 768 x 1024, 375 x 812 or 360 x 640.
 - **Taxi.** "Whole turn" or "1st card only" stands on the card, which grows taller for it at 44 px, in both languages.
 - **Hand.** 140 px high on a computer (was 100), so the board at 1280 x 720 with five seats is 480 px high. Nine types show 88, 68 and 50 px of each card at 1440, 1280 and 1024 px, and 48 px below that, where it scrolls. Under 72 px the number stands under the count. On a phone the hand scrolls by itself to a card you drew.
-- **Choosing trips** shows tickets with their checkboxes on the white panel, at every size. The question before drawing trips takes the place of all the piles.
 - **Flight.** Only your own draws, once the server has accepted the move. A copy of the card in the hand flies, also from the deck. None with reduced motion.
-- **Known limits.** In the guide at 360 x 640 the lower 18 to 25 px of the hand are cut off. At 640 x 360 the page scrolls. Keeping only some offered trips can change their letters, as section 6 says. Not tried on a real phone, with a screen reader or in Firefox.
+- **Known limits.** Keeping only some offered trips can change their letters, as section 6 says. Not tried on a real phone, with a screen reader or in Firefox.
 
 **From other games.** The arrangement of a table, with a board, a hand, open cards and a score track, is common to train games. The board, artwork, names and wording here are our own.

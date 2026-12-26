@@ -301,6 +301,13 @@ export function bannersAfter(
     }
 }
 
+/** The banners after something else is picked. "Try again" would send the choice before it. */
+export function bannersAfterPick(banners: Banners): Banners {
+    return banners.failure?.kind === 'server'
+        ? { ...banners, failure: null }
+        : banners;
+}
+
 function isOffered({ view }: GameData): boolean {
     return view.offeredTrips.length > 0;
 }

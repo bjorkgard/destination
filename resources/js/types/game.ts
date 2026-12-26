@@ -145,6 +145,8 @@ export type GameData = {
     };
     seats: {
         name: string;
+        /** Null for a guest, a bot and an avatar that the viewer may not see. */
+        avatar: string | null;
         /** Null for a person, also while a bot holds their seat. */
         botLevel: BotLevel | null;
         heldByBot: boolean;

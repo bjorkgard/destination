@@ -40,6 +40,9 @@ it('shows the guide with the map, the rules and the start of the game', function
             ->where('guide.start.seats.1.name', 'Anna')
             ->where('guide.start.seats.2.name', 'Erik')
             ->where('guide.start.seats.1.botLevel', 'easy')
+            ->where('guide.start.seats.0.avatar', null)
+            ->where('guide.start.seats.1.avatar', null)
+            ->where('guide.start.seats.2.avatar', null)
             ->has('guide.moves', 5));
 });
 

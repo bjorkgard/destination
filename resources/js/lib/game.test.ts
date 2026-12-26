@@ -33,7 +33,6 @@ import {
     parallelSide,
     paymentLabel,
     paymentsFor,
-    recapEvent,
     routeLine,
     routePoints,
     routeStatus,
@@ -108,9 +107,16 @@ function game(
         missedTurns: 0,
         isAccountSeat: false,
         seats: [
-            { name: 'You', botLevel: null, heldByBot: false, left: false },
+            {
+                name: 'You',
+                avatar: null,
+                botLevel: null,
+                heldByBot: false,
+                left: false,
+            },
             {
                 name: 'Birgitta',
+                avatar: null,
                 botLevel: 'easy',
                 heldByBot: false,
                 left: false,
@@ -308,36 +314,6 @@ describe('describeEvent', () => {
     );
 });
 
-describe('recapEvent', () => {
-    const own = {
-        sequence: 1,
-        type: 'passed',
-        data: { seat: 0 },
-    } as GameEvent;
-    const botClaim = {
-        sequence: 2,
-        type: 'route_claimed',
-        data: { seat: 1, points: 1, ...claim('b-c') },
-    } as GameEvent;
-    const botDraw = {
-        sequence: 3,
-        type: 'blind_card_drawn',
-        data: { seat: 1 },
-    } as GameEvent;
-
-    it('prefers the latest claim by a bot, then its latest event, then anything listed', () => {
-        expect(recapEvent([own, botClaim, botDraw], 0)).toBe(botClaim);
-        expect(recapEvent([own, botDraw], 0)).toBe(botDraw);
-        expect(recapEvent([own], 0)).toBe(own);
-        expect(
-            recapEvent(
-                [{ sequence: 1, type: 'row_filled', data: { faceUp: [] } }],
-                0,
-            ),
-        ).toBeUndefined();
-    });
-});
-
 describe('drawnTypes', () => {
     it("finds only the person's own cards", () => {
         expect(
@@ -462,7 +438,12 @@ describe('statusOf', () => {
 });
 
 describe('waiting in a room game', () => {
-    const person = { botLevel: null, heldByBot: false, left: false };
+    const person = {
+        avatar: null,
+        botLevel: null,
+        heldByBot: false,
+        left: false,
+    };
     const seats = ['You', 'Anna', 'Bo'].map((name) => ({ name, ...person }));
     const room = (
         view: Partial<GameData['view']>,
@@ -532,7 +513,7 @@ describe('waiting in a room game', () => {
                 { seats: seats.with(0, { ...seats[0], heldByBot: true }) },
             ),
             'A bot has your seat',
-            'Take it back to play from your next turn.',
+            'Take it back for your next turn.',
         ],
         [
             'a bot finishes the turn after the seat was taken back',

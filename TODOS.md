@@ -280,10 +280,12 @@ Design record: `docs/designs/game-room-platform.md`.
     - From T29: each trip you hold has one lasting letter, the same on its ticket and its pins on the board (section 6 of `table-design.md`).
     - Done: the hand is a fan of the types you hold, with counts, also under the piles on a phone. Decks and open cards lie on felt, a drawn card flies to the hand, and trips are tickets with a mini map and a letter that lasts.
     - Left out: one table for the whole page, with the paying cards lit and slips for drawing and keeping trips (T33). Cards of other players flying, a card that turns over in the air and sounds (T34).
-- [ ] **T33 Cohesive game screen** [#34](https://github.com/bjorkgard/destination/issues/34)
+- [x] **T33 Cohesive game screen** [#34](https://github.com/bjorkgard/destination/issues/34)
       Blocked by: T27, T29, T32.
     - Rebuild `games/show` (now in the module) as one table scene: board, hand, piles, opponents' seats (avatar, name, cars left, card count, score), turn indicator and timer, all on the same surface. No dashboard panels.
     - Phone layout from T27. Existing game flow, guide and announcements keep working.
+    - Done: the match is one table without tabs, with seats that show avatars on a press, a lamp on whose turn it is and on the picked route with its paying cards, one slip for a claim, sheets for routes, trips, the log and leaving, a score frame round the board on large screens, a "Show move" marker, and the guide and the result on the same table.
+    - Left out: effects and movement (T34), the full-screen flight, which shares its look with the flight page, and the call when it is your turn, which the owner declined.
 - [ ] **T34 Effects pass** [#35](https://github.com/bjorkgard/destination/issues/35)
       Blocked by: T30, T33.
     - Turn change, card draw, route claim, trip completed, last round and final scoring effects, linked to the end-of-game flight. Every effect has a reduced-motion version.

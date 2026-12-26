@@ -6,7 +6,9 @@ use App\Games\DestinationGoteborg\Phase;
 use App\Games\DestinationGoteborg\State\SeatState;
 use App\Models\Game;
 use App\Models\GameEvent;
+use App\Models\User;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
 /**
@@ -26,7 +28,7 @@ const PUBLIC_FIELDS = [
     ],
     'view.seats.*' => ['carsLeft', 'score', 'cardCount', 'tripCount', 'claims', 'trips'],
     'view.seats.*.claims.*' => ['routeId', 'type', 'taxis'],
-    'seats.*' => ['name', 'botLevel', 'heldByBot', 'left'],
+    'seats.*' => ['name', 'avatar', 'botLevel', 'heldByBot', 'left'],
     'legalActions.keep_trips' => ['kind', 'tripIds'],
     'legalActions.draw_face_up' => ['kind', 'index'],
     'legalActions.draw_blind' => ['kind'],
@@ -296,4 +298,54 @@ it('sends no secret in a lobby, whoever asks', function () {
         $this->getJson(route('destination-goteborg.matches.state.show', $room))->assertNotFound();
         $this->sendAction($room, $room->version, 0)->assertNotFound();
     }
+});
+
+it('sends the avatar of an account, and none for a guest, a bot or an account that is gone', function () {
+    $game = $this->startRoom(['Anna', 'Bo', 'Cia'], ['easy']);
+    $player = User::factory()->create(['avatar' => 'general/die']);
+    $gone = User::factory()->create(['avatar' => 'general/rook']);
+    $game->seats[1]->update(['user_id' => $player->id]);
+    $game->seats[2]->update(['user_id' => $gone->id]);
+    $gone->delete();
+
+    $response = $this->actAsGuest('Anna')->getJson(route('destination-goteborg.matches.state.show', $game))->assertOk();
+
+    expect(array_column($response->json('seats'), 'avatar'))->toBe([null, 'general/die', null, null])
+        ->and(unlistedFields($response->json()))->toBe([]);
+
+    foreach ([$player->name, $player->email, $player->handle] as $private) {
+        expect($response->getContent())->not->toContain($private);
+    }
+});
+
+it('sends an avatar of a game only to a viewer who may see that game', function () {
+    registerBetaAvatar();
+    $game = $this->startRoom(['Anna', 'Bo']);
+    $game->seats[1]->update(['user_id' => User::factory()->betaTester()->create(['avatar' => 'configurable-game/token'])->id]);
+    $url = route('destination-goteborg.matches.state.show', $game);
+
+    $this->actAsGuest('Anna')->getJson($url)->assertOk()->assertJsonPath('seats.1.avatar', null);
+    $this->actingAs(User::factory()->betaTester()->create())->getJson($url)->assertOk()
+        ->assertJsonPath('seats.1.avatar', 'configurable-game/token');
+});
+
+it('reads the accounts of all seats in one query', function () {
+    $game = $this->startRoom(['Anna', 'Bo', 'Cia', 'Dan', 'Eva']);
+    $queries = function (array $seats) use ($game): int {
+        foreach ($seats as $seat) {
+            $game->seats[$seat]->update(['user_id' => User::factory()->create(['avatar' => 'general/die'])->id]);
+        }
+
+        $this->actAsGuest('Anna');
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $sent = $this->getJson(route('destination-goteborg.matches.state.show', $game))->assertOk()->json('seats');
+        DB::disableQueryLog();
+
+        expect(array_filter(array_column($sent, 'avatar')))->not->toBe([]);
+
+        return count(DB::getQueryLog());
+    };
+
+    expect($queries([1, 2]))->toBe($queries([3, 4, 0]));
 });

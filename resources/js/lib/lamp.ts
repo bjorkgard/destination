@@ -1,7 +1,7 @@
 import type { LampPlace } from '@/components/table/lamp';
 
 /** From this many seconds on, the time takes the lamp from a player who has picked nothing. */
-const LAST_SECONDS = 10;
+export const LAST_SECONDS = 10;
 
 /** Where the lamp is to stand. The target is the name of an object on the table, in its data-lamp. */
 export type LampAim<Target extends string = string> = {

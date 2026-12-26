@@ -26,14 +26,16 @@ export function CardBack({
     kind,
     count,
     isShuffled = false,
+    isCompact = false,
 }: {
     kind: 'cards' | 'trips';
     count: number;
     /** The count is of used cards, which are shuffled before the next draw. */
     isShuffled?: boolean;
+    isCompact?: boolean;
 }) {
     return (
-        <span className="relative grid place-items-center bg-game-navy">
+        <span className="dark-board relative grid place-items-center bg-game-navy">
             <svg
                 viewBox="0 0 50 70"
                 preserveAspectRatio="xMidYMid slice"
@@ -42,13 +44,18 @@ export function CardBack({
             >
                 {kind === 'cards' ? <Tracks /> : <Lines />}
             </svg>
-            <span className="relative flex flex-col items-center rounded-piece border border-board-line bg-game-navy px-1 py-0.5 text-xs/4 font-medium text-white max-lg:border-0 max-lg:px-0.5">
+            <span
+                className={cn(
+                    'relative flex flex-col items-center rounded-piece bg-game-navy py-0.5 text-xs/4 font-medium text-white',
+                    isCompact ? 'px-0.5' : 'border border-board-line px-1',
+                )}
+            >
                 {kind === 'cards' ? t('Cards') : t('Trips')}
                 <span
                     className={cn(
                         'flex items-center gap-0.5 text-base/5 font-semibold tabular-nums',
                         // Three digits and the shuffle sign are wider than a 44 px card.
-                        count > 99 && 'max-lg:gap-0 max-lg:text-sm/5',
+                        isCompact && count > 99 && 'gap-0 text-sm/5',
                     )}
                 >
                     {isShuffled && <Shuffle className="size-3" />}

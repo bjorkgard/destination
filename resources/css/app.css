@@ -9,8 +9,14 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Too low, or text too large, for the board and the panel of the game to share the screen. */
+/* A low window on a phone or a tablet. */
 @custom-variant short (@media (width < 64rem) and (height < 35rem));
+
+/* How the table of a match lies in the window. Without one of these it is a phone. lib/table-layout.ts of Destination Göteborg has the same limits. */
+@custom-variant table-side (@media (width >= 560px) and (height < 560px));
+@custom-variant table-tablet-low (@media (640px <= width < 1024px) and (560px <= height < 834px));
+@custom-variant table-tablet (@media (640px <= width < 1024px) and (height >= 834px));
+@custom-variant table-wide (@media (width >= 1024px) and (height >= 560px));
 
 @theme {
     --font-sans:
@@ -371,6 +377,15 @@
 
 /* The game has one look in both appearances. Override the --color-* names, because Tailwind resolves the short ones at :root. */
 @layer components {
+    /* The board of Destination Göteborg, with its lamp on felt, until its colours move into its own CSS file. */
+    .game,
+    .dark-board {
+        --color-on-board: #ffffff;
+        --color-board-line: #9db0cf;
+        --lamp-felt: rgb(var(--lamp-light) / 0.25);
+        --lamp-felt-shade: rgb(4 9 14 / 0.45);
+    }
+
     .game {
         --color-background: #ffffff;
         --color-card: #ffffff;
@@ -395,12 +410,6 @@
         --color-link: var(--color-game-blue);
         --color-success: var(--color-game-success);
 
-        /* The board of Destination Göteborg, until its colours move into its own CSS file. */
-        --color-on-board: #ffffff;
-        --color-board-line: #9db0cf;
-        --lamp-felt: rgb(var(--lamp-light) / 0.25);
-        --lamp-felt-shade: rgb(4 9 14 / 0.45);
-
         --radius-lg: 10px;
         --radius-md: 8px;
         --radius-sm: 6px;
@@ -416,29 +425,17 @@
     }
 }
 
-/* Here the page scrolls instead of the panel. Keeps what has the focus above the tab bar, whose height the tab bar sets. */
-html:has(.game) {
-    @variant short {
-        scroll-padding-block-end: var(--tab-bar-height, 3.5rem);
-    }
-}
-
-/* The guide's pointer to the control it waits for. Dashed, so that it differs from the focus ring. Outside the layers, as outline-none would win. On felt it is white. */
+/* The guide's pointer to the control it waits for. Dashed, so that it differs from the focus ring. Outside the layers, as outline-none would win. The board and the slip set their own colour. */
 [data-guide-pointer] {
-    outline: 3px dashed var(--guide-pointer, var(--color-game-blue));
+    outline: 3px dashed var(--guide-pointer, var(--color-link));
     outline-offset: 4px;
 }
 
-/* The tab bar scrolls sideways and would cut off an outline outside the tab. */
-[role='tab'][data-guide-pointer] {
-    outline-offset: -4px;
-}
-
-/* Outside the layers, because the utilities layer would win over it. */
+/* On a page of a game nothing moves or fades: .game, and .match-table for the match page. Outside the layers, because the utilities layer would win over it. */
 @media (prefers-reduced-motion: reduce) {
-    .game *,
-    .game *::before,
-    .game *::after {
+    :is(.game, .match-table) *,
+    :is(.game, .match-table) *::before,
+    :is(.game, .match-table) *::after {
         animation: none;
         transition: none;
     }
@@ -452,9 +449,9 @@ html:has(.game) {
         --animate-pulse: none;
     }
 
-    :not(.game *),
-    :not(.game *)::before,
-    :not(.game *)::after {
+    :not(:is(.game, .match-table) *),
+    :not(:is(.game, .match-table) *)::before,
+    :not(:is(.game, .match-table) *)::after {
         --tw-animation-duration: 120ms;
         --tw-enter-translate-x: 0;
         --tw-enter-translate-y: 0;
@@ -471,13 +468,13 @@ html:has(.game) {
     }
 
     /* Only what has a time of its own, as any other element would start to fade. */
-    [class*='duration-']:not(.game *),
-    [class*='duration-']:not(.game *)::before,
-    [class*='duration-']:not(.game *)::after {
+    [class*='duration-']:not(:is(.game, .match-table) *),
+    [class*='duration-']:not(:is(.game, .match-table) *)::before,
+    [class*='duration-']:not(:is(.game, .match-table) *)::after {
         transition-duration: 120ms;
     }
 
-    .animate-caret-blink:not(.game *) {
+    .animate-caret-blink:not(:is(.game, .match-table) *) {
         animation: none;
     }
 }

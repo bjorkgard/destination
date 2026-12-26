@@ -1,114 +1,91 @@
-import {
-    GameButton,
-    PanelHeading,
-    StickyAction,
-} from '@/components/game/controls';
-import type { Moves } from '@/components/game/controls';
 import { MARK } from '@/components/table/marks';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Ticket } from '@/games/destination-goteborg/components/game/ticket';
-import {
-    findKeepTripsAction,
-    findTrip,
-    minimumTrips,
-    tripLetter,
-} from '@/lib/game';
+import { endsLabel, findTrip, tripLetter } from '@/lib/game';
+import { tc } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { GameData, GameMap } from '@/types/game';
-import { t, tc } from '@/lib/i18n';
+import { Letter, Ticket } from './ticket';
 
-export function TripChooser({
-    game: { view, legalActions },
+/** The offered trips to tick: tickets on the table, or rows on the slip where the table has no room for them. */
+export function OfferedTrips({
+    game: { view },
     map,
     selectedTripIds,
+    isRows,
+    isSending,
     onToggle,
-    moves,
 }: {
     game: GameData;
     map: GameMap;
     selectedTripIds: string[];
+    isRows: boolean;
+    isSending: boolean;
     onToggle: (tripId: string) => void;
-    moves: Moves;
 }) {
-    const action = findKeepTripsAction(legalActions, selectedTripIds);
-    // The guide allows only the trips it asks for.
-    const isEnough =
-        action !== -1 &&
-        (moves.guide === undefined || action === moves.guide.expected);
-
     return (
-        <div className="flex flex-col gap-3">
-            <PanelHeading>
-                {view.phase === 'starting_trips'
-                    ? t('Choose your trips')
-                    : t('Choose trips to keep')}
-            </PanelHeading>
-            <p className="text-sm">
-                {t(
-                    'Completed trips add points. Missed trips take the same points away.',
-                )}
-            </p>
-            <ul className="flex flex-col gap-2">
-                {view.offeredTrips.map((tripId, index) => {
-                    const isSelected = selectedTripIds.includes(tripId);
+        <ul
+            data-lamp="offer"
+            className={
+                isRows
+                    ? 'flex flex-col divide-y divide-key/15'
+                    : 'grid gap-2 table-tablet:grid-cols-3 table-tablet:gap-3'
+            }
+        >
+            {view.offeredTrips.map((tripId, index) => {
+                const trip = findTrip(map, tripId);
+                const letter = tripLetter(view.trips.length + index);
+                const isSelected = selectedTripIds.includes(tripId);
+                const checkbox = (
+                    <Checkbox
+                        data-trip={tripId}
+                        checked={isSelected}
+                        aria-disabled={isSending || undefined}
+                        onCheckedChange={() => {
+                            if (!isSending) {
+                                onToggle(tripId);
+                            }
+                        }}
+                        // On card stock, which is the same in both appearances.
+                        className="size-5 border-key shadow-none [--focus-gap:var(--color-card-stock)] data-[state=checked]:border-enamel data-[state=checked]:bg-enamel data-[state=checked]:text-white"
+                    />
+                );
 
-                    return (
-                        <li key={tripId}>
+                return (
+                    <li key={tripId}>
+                        {isRows ? (
+                            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-small/4.5 table-side:gap-1">
+                                {checkbox}
+                                <Letter isCompleted={false}>{letter}</Letter>
+                                <span className="min-w-0 flex-1 font-medium wrap-break-word table-side:tracking-tight">
+                                    {endsLabel(trip, map)}
+                                </span>
+                                <span className="tabular-nums">
+                                    {tc(
+                                        ':count point|:count points',
+                                        trip.points,
+                                    )}
+                                </span>
+                            </label>
+                        ) : (
                             <label
                                 className={cn(
-                                    'block cursor-pointer rounded-sheet',
-                                    isSelected && MARK,
+                                    'grid h-full cursor-pointer rounded-sheet',
+                                    isSelected && [MARK, 'outline-solid'],
                                 )}
                             >
                                 <Ticket
-                                    trip={findTrip(map, tripId)}
+                                    trip={trip}
                                     map={map}
-                                    letter={tripLetter(
-                                        view.trips.length + index,
-                                    )}
+                                    letter={letter}
+                                    className="min-h-22.5"
                                 >
-                                    <Checkbox
-                                        data-trip={tripId}
-                                        checked={isSelected}
-                                        aria-disabled={
-                                            moves.pending !== null || undefined
-                                        }
-                                        onCheckedChange={() => {
-                                            if (moves.pending === null) {
-                                                onToggle(tripId);
-                                            }
-                                        }}
-                                        className="size-5 shadow-none focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-white"
-                                    />
+                                    {checkbox}
                                 </Ticket>
                             </label>
-                        </li>
-                    );
-                })}
-            </ul>
-            <StickyAction>
-                <GameButton
-                    data-action={isEnough ? action : undefined}
-                    isDisabled={!isEnough || moves.pending !== null}
-                    isBusy={isEnough && moves.pending === action}
-                    onClick={() => moves.send(action)}
-                    className={cn(
-                        'w-full',
-                        !isEnough &&
-                            'aria-disabled:bg-primary/50 aria-disabled:text-game-navy aria-disabled:opacity-100',
-                    )}
-                >
-                    {isEnough
-                        ? tc(
-                              'Keep :count trip|Keep :count trips',
-                              selectedTripIds.length,
-                          )
-                        : (moves.guide?.hint ??
-                          t('Choose at least :count', {
-                              count: minimumTrips(legalActions),
-                          }))}
-                </GameButton>
-            </StickyAction>
-        </div>
+                        )}
+                    </li>
+                );
+            })}
+        </ul>
     );
 }

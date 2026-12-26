@@ -140,7 +140,7 @@ it('gives the seat of a person who leaves to a bot for good', function () {
     $next = $this->personToAct($game);
     $this->actAsGuest($next)->getJson(route('destination-goteborg.matches.state.show', $game))
         ->assertOk()
-        ->assertJsonPath("seats.{$seat}", ['name' => $leaver, 'botLevel' => null, 'heldByBot' => true, 'left' => true])
+        ->assertJsonPath("seats.{$seat}", ['name' => $leaver, 'avatar' => null, 'botLevel' => null, 'heldByBot' => true, 'left' => true])
         ->assertJsonPath('seats.'.MatchState::of($game)->activeSeat.'.left', false);
 });
 

@@ -1,19 +1,11 @@
 import { Link } from '@inertiajs/react';
-import type { ComponentProps, KeyboardEvent, ReactNode } from 'react';
+import type { ComponentProps, KeyboardEvent } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 
-export const PANEL_HEADING_ID = 'panel-heading';
-
 export const focusRing =
     'outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-white';
-
-/** A whole row that can be pressed. The border is always there, so that nothing moves when a row is selected. */
-export const rowClass = cn(
-    'flex min-h-14 w-full items-center gap-3 rounded-lg border-2 border-transparent px-2 py-1 text-start transition-colors hover:bg-game-tint max-[20rem]:flex-wrap',
-    focusRing,
-);
 
 /** The names in a row. With very large text they get a line of their own. */
 export const rowNameClass =
@@ -31,7 +23,7 @@ export function ignoreHeldEnter(event: KeyboardEvent) {
     }
 }
 
-/** What the panels need to send a move. */
+/** What a control needs to send a move. */
 export type Moves = {
     /** The position of the action that is being sent. */
     pending: number | null;
@@ -94,39 +86,4 @@ export function LinkButton({
 
 export function BusySpinner({ className }: { className?: string }) {
     return <Spinner aria-hidden className={cn('size-5', className)} />;
-}
-
-export function PanelHeading({ className, ...props }: ComponentProps<'h2'>) {
-    return (
-        <h2
-            id={PANEL_HEADING_ID}
-            tabIndex={-1}
-            className={cn(
-                'rounded-sm text-base/5.5 font-semibold',
-                focusRing,
-                className,
-            )}
-            {...props}
-        />
-    );
-}
-
-/** Keeps the main button of a panel in view while the rest scrolls. Not where the page scrolls, as it would hide the focus there. */
-export function StickyAction({
-    className,
-    children,
-}: {
-    className?: string;
-    children: ReactNode;
-}) {
-    return (
-        <div
-            className={cn(
-                'sticky -bottom-4 -mx-4 -mb-4 bg-white px-4 pt-2 pb-4 short:static',
-                className,
-            )}
-        >
-            {children}
-        </div>
-    );
 }

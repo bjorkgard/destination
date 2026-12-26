@@ -1,18 +1,30 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeAll, expect, it } from 'vite-plus/test';
+import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import { MARK } from '@/components/table/marks';
 import { setLocaleFrom } from '@/lib/i18n';
 import type { VehicleType } from '@/types/game';
+import type { TableLayout } from '../../lib/table-layout';
 import { Hand } from './hand';
 
 beforeAll(() =>
     setLocaleFrom({ locale: 'en', translations: { locale: 'en', texts: {} } }),
 );
 
-function markup(cards: VehicleType[], drawn: VehicleType[] = []): string {
+function markup(
+    cards: VehicleType[],
+    {
+        drawn = [],
+        paying = null,
+        layout = 'wide',
+    }: {
+        drawn?: VehicleType[];
+        paying?: VehicleType[] | null;
+        layout?: TableLayout;
+    } = {},
+): string {
     return renderToStaticMarkup(
-        createElement(Hand, { cards, drawn, isWide: true }),
+        createElement(Hand, { cards, drawn, paying, layout }),
     );
 }
 
@@ -47,7 +59,7 @@ it('prints the number, or the sign, and the count on every card', () => {
 });
 
 it('marks the cards drawn since the last move', () => {
-    const cards = cardsOf(markup(['5', '5', 'ferry'], ['5']));
+    const cards = cardsOf(markup(['5', '5', 'ferry'], { drawn: ['5'] }));
     // Only the class of the ring is checked, as a card has no other ring.
     const [ring] = MARK.split(' ').slice(1);
 
@@ -55,21 +67,46 @@ it('marks the cards drawn since the last move', () => {
     expect(cards.ferry).not.toContain(ring);
 });
 
-it('is named once: by the list, or by the heading over it', () => {
-    const headed = renderToStaticMarkup(
-        createElement(Hand, {
-            cards: ['5'],
-            drawn: [],
-            isWide: true,
-            headingId: 'heading',
-        }),
-    );
+it.each(['wide', 'side', 'phone'] as const)(
+    'is a list with one name on %s',
+    (layout) => {
+        expect(markup(['5'], { layout })).toMatch(
+            /<ul[^>]* aria-label="Your cards \(1\)"/,
+        );
+        expect(markup(['5'], { layout }).match(/Your cards/g)).toHaveLength(1);
+    },
+);
 
-    expect(markup(['5'])).toMatch(/<ul aria-label="Your cards \(1\)"/);
-    expect(headed).not.toContain('Your cards');
+describe('with the lamp down on a choice', () => {
+    const isShaded = (card: string) =>
+        !/bg-shade-down[^"]*opacity-0/.test(card);
+
+    it('keeps the cards that pay clear and shades the others', () => {
+        const cards = cardsOf(
+            markup(['5', '1', 'taxi'], { paying: ['5', 'taxi'] }),
+        );
+
+        expect(isShaded(cards['1'])).toBe(true);
+        expect(isShaded(cards['5'])).toBe(false);
+        expect(isShaded(cards.taxi)).toBe(false);
+    });
+
+    it('shades every card when none pays', () => {
+        const cards = cardsOf(markup(['5', '1'], { paying: [] }));
+
+        expect(Object.values(cards).every(isShaded)).toBe(true);
+    });
+
+    it('shades nothing while nothing is picked', () => {
+        const cards = cardsOf(markup(['5', '1']));
+
+        expect(Object.values(cards).some(isShaded)).toBe(false);
+    });
 });
 
 it('shows a dashed place when it is empty', () => {
-    expect(markup([])).toMatch(/border-dashed[^>]*>No cards</);
-    expect(markup([])).not.toContain('<li');
+    expect(markup([])).toMatch(
+        /<li[^>]*><div[^>]*border-dashed[^>]*>No cards<\/div><\/li>/,
+    );
+    expect(markup([])).not.toContain('data-card');
 });

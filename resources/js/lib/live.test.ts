@@ -10,6 +10,7 @@ import type { GameData, GameEvent, GameMap, Rules } from '../types/game';
 import {
     PATIENCE,
     bannersAfter,
+    bannersAfterPick,
     clockDifference,
     gameNews,
     hasMovedOn,
@@ -76,9 +77,14 @@ function game(
         missedTurns: 0,
         isAccountSeat: false,
         seats: [
-            { name: 'You', botLevel: null, ...NOBODY_HELD },
-            { name: 'Anna', botLevel: null, ...NOBODY_HELD },
-            { name: 'Birgitta', botLevel: 'easy', ...NOBODY_HELD },
+            { name: 'You', avatar: null, botLevel: null, ...NOBODY_HELD },
+            { name: 'Anna', avatar: null, botLevel: null, ...NOBODY_HELD },
+            {
+                name: 'Birgitta',
+                avatar: null,
+                botLevel: 'easy',
+                ...NOBODY_HELD,
+            },
         ],
         legalActions: [],
         completedTripIds: [],
@@ -340,6 +346,7 @@ describe('gameNews', () => {
                 deadline: null,
                 seats: game().seats.with(1, {
                     name: 'Anna',
+                    avatar: null,
                     botLevel: null,
                     heldByBot: true,
                     left: false,
@@ -601,6 +608,30 @@ describe('bannersAfter', () => {
                 game({ version: 6, missedTurns: 1, results: results() }),
             ),
         ).toEqual(none);
+    });
+});
+
+describe('bannersAfterPick', () => {
+    it('takes away the offer to send the old choice again', () => {
+        expect(
+            bannersAfterPick({
+                failure: { kind: 'server', action: 3 },
+                notice: null,
+            }),
+        ).toEqual({ failure: null, notice: null });
+    });
+
+    it('keeps what is still to be found out or done', () => {
+        const others: Banners[] = [
+            { failure: { kind: 'offline', action: 3 }, notice: null },
+            { failure: { kind: 'expired' }, notice: null },
+            { failure: { kind: 'take_back_server' }, notice: null },
+            { failure: null, notice: 'missed_turn' },
+        ];
+
+        for (const banners of others) {
+            expect(bannersAfterPick(banners)).toEqual(banners);
+        }
     });
 });
 

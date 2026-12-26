@@ -3,7 +3,7 @@ import type { GameData } from '@/types/game';
 /** Every step of the guide; the last one is the end. */
 export const GUIDE_STEPS = 9;
 
-/** The step that opens the Trips tab on the trip that was just completed. */
+/** The step that shows the trip that was just completed. */
 export const TRIP_DONE_STEP = 7;
 
 /** Set in this browser once the guide has been offered, chosen or not, or a game started. */
@@ -25,7 +25,11 @@ export const COACH_START: Coach = { step: 1, shown: 0, hasHint: false };
 
 /** What the pointer marks, in the order the person reaches it. */
 export type PointerTarget =
-    | { tab: 'moves' | 'routes' }
+    /** The button that opens the list of routes, the one that shows all in it, or the cross of what lies in the way. */
+    | 'routes'
+    | 'show-all'
+    | 'close-sheet'
+    | 'close-slip'
     | { trip: string }
     | { routeRow: string }
     | { action: number };
@@ -89,12 +93,18 @@ export function readOn(coach: Coach): Coach {
     return { step: coach.step + 1, shown: 0, hasHint: false };
 }
 
-/** The pointer moves along the path to the expected control: the tab, then the trips or the route, then the button. */
+/** The pointer moves along the path to the expected control: the cross of what lies in the way, then the trips or the route, then the button. */
 export function pointerTargets(
     coach: Coach,
     script: GuideScript,
     position: GameData,
-    ui: { tab: string; routeId: string | null; selectedTripIds: string[] },
+    ui: {
+        sheet: string | null;
+        /** Whether the list of routes, as it is filtered now, has this one. */
+        isRouteListed: (routeId: string) => boolean;
+        routeId: string | null;
+        selectedTripIds: string[];
+    },
 ): PointerTarget[] {
     const expected = expectedAction(coach, script);
     const action =
@@ -104,18 +114,29 @@ export function pointerTargets(
         return [];
     }
 
-    if (action.kind === 'claim_route') {
-        if (ui.tab !== 'routes') {
-            return [{ tab: 'routes' }];
-        }
-
-        return ui.routeId === action.routeId
-            ? [{ action: expected }]
-            : [{ routeRow: action.routeId }];
+    if (action.kind === 'claim_route' && ui.sheet === 'routes') {
+        return [
+            ui.isRouteListed(action.routeId)
+                ? { routeRow: action.routeId }
+                : 'show-all',
+        ];
     }
 
-    if (ui.tab !== 'moves') {
-        return [{ tab: 'moves' }];
+    if (ui.sheet !== null) {
+        return ['close-sheet'];
+    }
+
+    if (action.kind === 'claim_route' && ui.routeId === null) {
+        return ['routes'];
+    }
+
+    // Trips to keep win over a picked route, which then has no slip.
+    if (
+        action.kind !== 'keep_trips' &&
+        ui.routeId !== null &&
+        (action.kind !== 'claim_route' || ui.routeId !== action.routeId)
+    ) {
+        return ['close-slip'];
     }
 
     if (action.kind === 'keep_trips') {

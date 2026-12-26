@@ -2,6 +2,26 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.13.0] - 2026-12-26
+
+### Added
+
+- A lamp shows whose turn it is, and lights the route you pick and the cards that pay for it.
+- On large screens, a frame with the score runs round the board.
+- When a route is claimed outside the part of the map you see, "Show move" takes you there.
+- Other players see your avatar.
+
+### Changed
+
+- Everything lies on one table, without tabs: the board, your hand, your trips, the decks, the players and whose turn it is.
+- You draw a card with one press. You pick a route and then claim it on a slip beside it.
+- The routes, your trips, the log and leaving the match open as sheets.
+- The guide and the result are on the same table.
+
+### Fixed
+
+- After a move that got no answer, the button looks at the table and never sends the move again.
+
 ## [1.12.0] - 2026-12-25
 
 ### Added

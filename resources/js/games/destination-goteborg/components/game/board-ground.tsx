@@ -8,7 +8,8 @@ import { shownSize } from '../../lib/board-view';
 
 /**
  * What lies under the routes: the flat map, the drawn map over it and the frame. The flat one stays when the picture
- * is slow or fails, or when the player wants more contrast. All of it lies outside the flow, so nothing moves then.
+ * is slow or fails, or when the player wants more contrast. All of it lies outside the flow, so nothing moves then, and
+ * under the lamp of the surface it is on, whose layers are at -z-1.
  */
 export function BoardGround({
     map,
@@ -25,7 +26,7 @@ export function BoardGround({
     return (
         <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 select-none"
+            className="pointer-events-none absolute inset-0 -z-2 select-none"
         >
             <svg
                 viewBox={`${-frame} ${-frame} ${width} ${height}`}
