@@ -157,7 +157,7 @@ it('can reach every station from every other', function () {
     expect($reached)->toHaveCount(count($this->map->stations));
 });
 
-it('keeps stations on the board and at least 28 units apart', function () {
+it('keeps stations on the board and at least 85 units apart', function () {
     $stations = array_values($this->map->stations);
 
     foreach ($stations as $index => $station) {
@@ -166,7 +166,7 @@ it('keeps stations on the board and at least 28 units apart', function () {
 
         foreach (array_slice($stations, $index + 1) as $other) {
             expect(hypot($station->x - $other->x, $station->y - $other->y))
-                ->toBeGreaterThanOrEqual(28, "{$station->id} {$other->id}");
+                ->toBeGreaterThanOrEqual(85, "{$station->id} {$other->id}");
         }
     }
 });

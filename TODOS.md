@@ -244,7 +244,7 @@ Design record: `docs/designs/game-room-platform.md`.
     - `app/Games/DestinationGoteborg/docs/table-design.md` (or the module's docs folder): composition of the game screen as a table (board in the centre, own hand fanned at the bottom edge, draw pile and face-up row beside the board, opponents' seats along the top and sides, score track around the board). Inspired by the reference game's composition, hierarchy and tactile feel, without copying it.
     - Information audit: what a player needs on the board at all times (route colour or type, length as slots, owner) and what moves to hover or selection (points, parallel route, line badge, station names in dense areas).
     - Desktop and phone layouts.
-    - Decided: the line badge does not move to hover. The line number or vehicle sign stays on every free route in the detail view, since colour must never be the only signal. Points and the parallel rule move to the picked route.
+    - Decided: points and the parallel rule move to the picked route. The line badge was to stay on every free route in the detail view; on 2026-12-26 the owner removed it, because players read its number as how many cards the route costs. The colour is enough on the board; hover, the routes list and the slip name the type.
     - Also: the game went back to closed beta (1.7.0).
 - [x] **T28 Illustrated board map of Göteborg** [#29](https://github.com/bjorkgard/destination/issues/29)
       Blocked by: T27.
@@ -286,6 +286,13 @@ Design record: `docs/designs/game-room-platform.md`.
     - Phone layout from T27. Existing game flow, guide and announcements keep working.
     - Done: the match is one table without tabs, with seats that show avatars on a press, a lamp on whose turn it is and on the picked route with its paying cards, one slip for a claim, sheets for routes, trips, the log and leaving, a score frame round the board on large screens, a "Show move" marker, and the guide and the result on the same table.
     - Left out: effects and movement (T34), the full-screen flight, which shares its look with the flight page, and the call when it is your turn, which the owner declined.
+- [x] **T43 Untangle the lines on the board** [#101](https://github.com/bjorkgard/destination/issues/101)
+    - Step 1: routes taken by others are thin, plain and dimmed, your own are bright, and every line stops before the station.
+    - Step 2: the stations in the centre stand further apart, and the drawn map follows them. Rules, routes, lengths and trips do not change.
+    - Plan: `docs/designs/t43-untangled-board.md`.
+    - Done: others' routes are thin, plain and at 60%, yours are bright, and every line stops before the station. Stations are at least 85 units apart, no drawn lines cross, each line keeps 40 units from stations it does not serve, no name lies on a line, and every name is nearest its own station, by at least 3 units and for Brunnsparken by 6. The smallest angle between two lines is 14.4 degrees, against 19.3 before, and 11 pairs are under 30, against 13. At the smallest scale of the detail view at least 49% of every step shows while all routes are free, and at least 60% of all but four. In the worst mix of owners it is at least 45%, whether the step is free, yours or another player's.
+    - Also done (owner, 2026-12-26): free routes have no number and no icon on the board.
+    - Left out: the start page pictures, which show the older layout.
 - [ ] **T34 Effects pass** [#35](https://github.com/bjorkgard/destination/issues/35)
       Blocked by: T30, T33.
     - Turn change, card draw, route claim, trip completed, last round and final scoring effects, linked to the end-of-game flight. Every effect has a reduced-motion version.

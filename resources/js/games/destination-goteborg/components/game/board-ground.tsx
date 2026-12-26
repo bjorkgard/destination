@@ -53,6 +53,8 @@ export function BoardGround({
                         className="absolute inset-0 h-full max-w-none"
                     />
                 </picture>
+                {/* So that the drawing lies further back than the lines. */}
+                <div className="absolute inset-0 bg-game-navy/30 contrast-more:hidden forced-colors:hidden" />
             </div>
         </div>
     );

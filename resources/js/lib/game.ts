@@ -33,20 +33,14 @@ const STRAY_PRESS_TIME = 400;
 /** Free space around what is shown on the board, in pixels. Enough for a trip pin above its station. */
 const FIT_MARGIN = 36;
 
-/**
- * How much further to one side some routes of Göteborg stand, in board units, so that they keep clear of a station or
- * another route. Positive is the side of a -b line. The stations do not move.
- */
-export const ROUTE_SHIFTS: Record<string, number> = {
-    'jarntorget-brunnsparken-a': 8,
-    'jarntorget-brunnsparken-b': 8,
-    'korsvagen-molndal-a': 4,
-    'korsvagen-molndal-b': 4,
-    'sankt-sigfrids-plan-molndal': -4,
-};
-
-/** How far the white ring of a station reaches. */
+/** How far the white ring of a station reaches, in board units like the two spaces below. */
 export const STATION_RADIUS = 13.5;
+
+/** The space that a route leaves free at each station. */
+export const STATION_GAP = 19;
+
+/** The space between two steps of a route. */
+export const CAR_GAP = 4;
 
 export type Payment = Pick<Claim, 'type' | 'taxis'> & {
     /** The position in the list of legal actions. */
@@ -713,9 +707,7 @@ export function routeLine(
     const from = findStation(map, route.from);
     const to = findStation(map, route.to);
     const length = Math.hypot(to.x - from.x, to.y - from.y);
-    const shift =
-        (parallelSide(route) * parallelShift + (ROUTE_SHIFTS[route.id] ?? 0)) /
-        length;
+    const shift = (parallelSide(route) * parallelShift) / length;
 
     return {
         x: from.x - (to.y - from.y) * shift,
@@ -735,17 +727,13 @@ export function turnedBack({ x, y }: Point, angle: number): Point {
     };
 }
 
-/** Badges that make room for a name, as a share of the route. The others stand in the middle, or at a third on parallel routes. */
+/** Badges that make room for a name or another marker, as a share of the route. The others stand in the middle, or at a third on parallel routes. */
 const BADGE_PLACES: Record<string, number> = {
-    'lundbystrand-hjalmar-brantingsplatsen': 0.62,
-    'hjalmar-brantingsplatsen-brunnsparken-b': 0.52,
-    'linneplatsen-vasaplatsen': 0.36,
-    'brunnsparken-drottningtorget-a': 0.38,
-    'brunnsparken-drottningtorget-b': 0.62,
-    'jarntorget-brunnsparken-a': 0.45,
+    'lundbystrand-stenpiren': 0.42,
+    'stenpiren-jarntorget': 0.58,
 };
 
-/** The middle of the sign or the marker of a route. */
+/** The middle of the owner's marker of a route. */
 export function badgePlace(
     {
         route,
@@ -757,15 +745,49 @@ export function badgePlace(
     const line = routeLine(route, map, parallelShift);
     const side = parallelSide(route);
     const place = side === 0 ? 1 / 2 : side < 0 ? 1 / 3 : 2 / 3;
-    // The overview has no names to make room for.
-    const along =
-        line.length * (isOverview ? place : (BADGE_PLACES[route.id] ?? place));
     const angle = (line.angle * Math.PI) / 180;
+    // The overview has no names to make room for, and no steps to count.
+    const along = isOverview
+        ? line.length * place
+        : besideStepEnds(
+              route,
+              line.length,
+              line.length * (BADGE_PLACES[route.id] ?? place),
+          );
 
     return {
         x: line.x + along * Math.cos(angle),
         y: line.y + along * Math.sin(angle),
     };
+}
+
+/** How far a marker reaches along its route: half of it, and one unit to spare. */
+const MARKER_REACH = 11;
+
+/**
+ * The place nearest to this one along a route where a marker leaves both ends of a step visible, so that the steps can be
+ * counted. Where the steps are too short for that it is the middle of the space between two of them.
+ */
+function besideStepEnds(route: Route, length: number, wished: number): number {
+    // One unit of the step must show beside it.
+    const room = MARKER_REACH + 1;
+    const pitch = (length - 2 * STATION_GAP + CAR_GAP) / route.length;
+    const fromFirst = wished - STATION_GAP;
+    const steps = (fromFirst + CAR_GAP / 2) / pitch;
+
+    if (pitch - CAR_GAP < 2 * room) {
+        return STATION_GAP + Math.round(steps) * pitch - CAR_GAP / 2;
+    }
+
+    const start = Math.floor(steps) * pitch;
+
+    return (
+        STATION_GAP +
+        Math.min(
+            Math.max(fromFirst, start + room),
+            start + pitch - CAR_GAP - room,
+        )
+    );
 }
 
 /** The order to draw in: the longest first, so that a shorter one lies on top. A short route loses more when one of its steps is hidden. */

@@ -4,11 +4,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vite-plus/test';
 import {
     AreaLabels,
-    RouteBadge,
+    OwnerMarker,
     StationName,
 } from '@/components/game/board-shapes';
-import { isRoundBadge } from '@/components/game/badges';
-import { routeLine } from '@/lib/game';
+import { STATION_GAP, STATION_RADIUS, routeLine } from '@/lib/game';
 import type { Point } from '@/lib/game';
 import type { GameMap } from '@/types/game';
 import { PARALLEL_SHIFT } from '../../lib/board-view';
@@ -20,6 +19,9 @@ const map: GameMap = JSON.parse(
         'utf8',
     ),
 );
+
+/** The 34 names, three of them on two lines. */
+const NAME_LINES = 37;
 
 type Box = { left: number; right: number; top: number; bottom: number };
 
@@ -84,17 +86,17 @@ function overlaps(one: Box, other: Box): boolean {
     );
 }
 
-/** The room of the sign of every open route, or of its owner's marker. */
-function signs(owner?: number): { id: string; box: Box }[] {
+/** The room of the owner's marker of every route. */
+function markers(owner = 1): { id: string; box: Box }[] {
     return map.routes.map((route) => {
         const [badge] = renderToStaticMarkup(
-            createElement(RouteBadge, {
+            createElement(OwnerMarker, {
                 route,
                 map,
                 parallelShift: PARALLEL_SHIFT,
                 isOverview: false,
                 owner,
-                markerSize: 24,
+                markerSize: 20,
                 isClosed: false,
                 isShaded: false,
             }),
@@ -148,7 +150,7 @@ describe('the names of the areas', () => {
         ).toEqual([]);
     });
 
-    // A picked route is 22 units wide with its mark, and 26 when it is claimed.
+    // A picked route is 23 units wide with its mark at scale 1, and 24 when it is yours.
     it('lets no name touch a route', () => {
         const points = map.routes.flatMap((route) => {
             const line = routeLine(route, map, PARALLEL_SHIFT);
@@ -183,58 +185,75 @@ describe('the names of the areas', () => {
     it('lets no name touch the name of a station', () => {
         const names = stationNames();
 
-        expect(names).toHaveLength(37);
+        expect(names).toHaveLength(NAME_LINES);
         expect(
             touching((box) => names.some((other) => overlaps(box, other))),
         ).toEqual([]);
     });
 
-    it.each([
-        ['an open route', undefined],
-        ['a claimed route', 0],
-    ])('lets no name touch the badge of %s', (_, owner) => {
-        const badges = signs(owner).map(({ box }) => box);
+    it('lets no name touch the marker of an owner', () => {
+        const boxes = markers(0).map(({ box }) => box);
 
-        expect(badges).toHaveLength(86);
-        expect(badges.every(({ left, right }) => right - left >= 22)).toBe(
-            true,
-        );
+        expect(boxes).toHaveLength(86);
+        for (const { left, right } of boxes) {
+            expect(right - left).toBeCloseTo(20);
+        }
+
         expect(
-            touching((box) => badges.some((badge) => overlaps(box, badge))),
+            touching((box) => boxes.some((marker) => overlaps(box, marker))),
         ).toEqual([]);
     });
 });
 
-/** How wide each letter of the station names is in em, measured in Instrument Sans 500. */
-const LETTER_WIDTHS: Record<string, number> = Object.fromEntries(
-    (
-        [
-            [0.197, ' '],
-            [0.25, 'ijl'],
-            [0.362, 'f'],
-            [0.392, 'rt'],
-            [0.441, 'J'],
-            [0.483, 's'],
-            [0.53, 'vy'],
-            [0.546, 'akäå'],
-            [0.569, 'exé'],
-            [0.598, 'oöuLF'],
-            [0.613, 'bdghnp'],
-            [0.64, 'BES'],
-            [0.661, 'PT'],
-            [0.702, 'K'],
-            [0.753, 'AHVCD'],
-            [0.79, 'GOÖ'],
-            [0.931, 'mM'],
-            [1.088, 'W'],
-        ] as [number, string][]
-    ).flatMap(([width, letters]) =>
-        letters.split('').map((letter) => [letter, width]),
-    ),
-);
+/**
+ * How wide Chrome draws each line of the station names at weight 500 and 16 units, with kerning: in Familjen Grotesk on the
+ * page of a match, and in Instrument Sans inside `.game`, where the profile shows the map.
+ */
+const LINE_WIDTHS: Record<string, [match: number, profile: number]> = {
+    Asperö: [48.55, 53.39],
+    Köpstadsö: [72.88, 79.63],
+    Saltholmen: [79.06, 85.78],
+    Kungssten: [72.67, 79.97],
+    Opaltorget: [74.03, 81.63],
+    'Frölunda Torg': [96.44, 103.75],
+    'Axel Dahlströms': [112.33, 122.66],
+    torg: [28.2, 31.22],
+    Mariaplan: [72.7, 74.03],
+    Klippan: [53.44, 57.3],
+    Eriksberg: [66, 70.94],
+    Lindholmen: [81.7, 89.31],
+    Vårväderstorget: [113.34, 121.39],
+    Varmfrontsgatan: [118.88, 127.83],
+    Wieselgrensplatsen: [136.92, 148.66],
+    Hjalmar: [55.97, 57.97],
+    Brantingsplatsen: [118.64, 126.95],
+    Lundbystrand: [96.34, 103.73],
+    Stenpiren: [67, 73.19],
+    Järntorget: [69.45, 77.69],
+    Brunnsparken: [98.55, 104.56],
+    Drottningtorget: [106.55, 119.78],
+    Vasaplatsen: [86.3, 91],
+    Linnéplatsen: [89.44, 96.69],
+    Sahlgrenska: [87.03, 91.75],
+    Chalmers: [66.7, 71.88],
+    Korsvägen: [73.47, 78.86],
+    'Sankt Sigfrids Plan': [131.38, 139.77],
+    Olskrokstorget: [101.56, 111.2],
+    'Gamlestads Torg': [117.64, 126.06],
+    'Östra Sjukhuset': [109.67, 118.81],
+    Kortedala: [67.64, 72.63],
+    Torg: [31.61, 33.91],
+    Komettorget: [85.55, 96.56],
+    Hjällbo: [49.27, 51.64],
+    Angered: [58.67, 65.08],
+    Mölndal: [57.39, 60.14],
+};
 
-/** The room of the letters of a station name, without the outline, which a sign may cover. */
-function letterBoxes(station: GameMap['stations'][number]): Box[] {
+/** The room of the letters of a station name, without the outline, which a sign may cover. In the wider font if none is said. */
+function letterBoxes(
+    station: GameMap['stations'][number],
+    widthOfLine = (text: string) => Math.max(...LINE_WIDTHS[text]),
+): Box[] {
     const [, open, content] = renderToStaticMarkup(
         createElement(StationName, { station }),
     ).match(/(<text[^>]*>)(.*?)<\/text>/)!;
@@ -246,11 +265,7 @@ function letterBoxes(station: GameMap['stations'][number]): Box[] {
 
     return [...content.matchAll(/(<tspan[^>]*>)([^<]+)/g)].map(
         ([, line, text]) => {
-            const width =
-                size *
-                text
-                    .split('')
-                    .reduce((sum, letter) => sum + LETTER_WIDTHS[letter], 0);
+            const width = widthOfLine(text);
             const left = Number(attribute(line, 'x')) - share * width;
             baseline += Number(attribute(line, 'dy'));
 
@@ -264,49 +279,148 @@ function letterBoxes(station: GameMap['stations'][number]): Box[] {
     );
 }
 
-describe('the signs of the routes', () => {
-    /** The middle of each sign, and how far it reaches. A square one with round corners reaches a little further. */
-    const all = signs().map(({ id, box }) => ({
+/** Every line of every station name. */
+const letters = map.stations.flatMap((station) =>
+    letterBoxes(station).map((box) => ({ id: station.id, box })),
+);
+
+describe('the names of the stations', () => {
+    // A free step reaches 5.5 units from the middle of its line, and the outline of a name 2.5 from its letters.
+    it('lets no name cover the steps of a route, not even of one from its own station', () => {
+        const lines = map.routes.map((route) => {
+            const line = routeLine(route, map, PARALLEL_SHIFT);
+            const angle = (line.angle * Math.PI) / 180;
+
+            return {
+                id: route.id,
+                points: Array.from(
+                    { length: Math.ceil(line.length - 2 * STATION_GAP) },
+                    (_, along) => ({
+                        x: line.x + (STATION_GAP + along) * Math.cos(angle),
+                        y: line.y + (STATION_GAP + along) * Math.sin(angle),
+                    }),
+                ),
+            };
+        });
+
+        expect(letters).toHaveLength(NAME_LINES);
+        expect(
+            letters.flatMap(({ id, box }) =>
+                lines
+                    .filter(({ points }) =>
+                        points.some((point) => distanceTo(box, point) < 8),
+                    )
+                    .map((line) => `${id} on ${line.id}`),
+            ),
+        ).toEqual([]);
+    });
+
+    it('lets no name touch another one, or another station', () => {
+        expect(
+            letters.flatMap(({ id, box }) => [
+                ...letters
+                    .filter(
+                        (other) => other.id > id && overlaps(box, other.box),
+                    )
+                    .map((other) => `${id} on ${other.id}`),
+                ...map.stations
+                    .filter(
+                        (station) =>
+                            station.id !== id &&
+                            distanceTo(box, station) < STATION_RADIUS + 2.5,
+                    )
+                    .map((station) => `${id} on the ring of ${station.id}`),
+            ]),
+        ).toEqual([]);
+    });
+});
+
+describe('the station that a name belongs to', () => {
+    // Brunnsparken has three stations close by, so its name needs more.
+    it.each([
+        ['the match', 0],
+        ['the profile', 1],
+    ])(
+        'is nearer than any other by at least 3 units, and by 6 for Brunnsparken, in the font of %s',
+        (_, font) => {
+            const wrong = map.stations.flatMap((station) => {
+                const boxes = letterBoxes(
+                    station,
+                    (text) => LINE_WIDTHS[text][font],
+                );
+                const distanceOf = (point: Point) =>
+                    Math.min(...boxes.map((box) => distanceTo(box, point)));
+                const least = station.id === 'brunnsparken' ? 6 : 3;
+
+                return map.stations
+                    .filter((other) => other !== station)
+                    .map((other) => ({
+                        name: `${station.name} at ${other.name}`,
+                        margin: distanceOf(other) - distanceOf(station),
+                    }))
+                    .filter(({ margin }) => margin < least);
+            });
+
+            expect(wrong).toEqual([]);
+        },
+    );
+
+    // The two lines of one name are 18 units apart, so without an empty line between them two names read as one.
+    it('is never in doubt because another name stands right under it', () => {
+        const pairs = letters.flatMap(({ id, box }) =>
+            letters
+                .filter(
+                    (lower) =>
+                        lower.id !== id &&
+                        lower.box.top >= box.top &&
+                        lower.box.top - box.bottom < 16 &&
+                        lower.box.left < box.right &&
+                        box.left < lower.box.right,
+                )
+                .map((lower) => `${lower.id} under ${id}`),
+        );
+
+        expect(pairs).toEqual([]);
+    });
+});
+
+describe('the markers of the owners', () => {
+    /** The middle of each marker, and how far it reaches. */
+    const all = markers().map(({ id, box }) => ({
         id,
         x: (box.left + box.right) / 2,
         y: (box.top + box.bottom) / 2,
-        reach: isRoundBadge(map.routes.find((route) => route.id === id)!.type)
-            ? 11
-            : 13.1,
+        reach: (box.right - box.left) / 2,
     }));
 
     // The white ring of a station has a radius of 13.5.
-    it('lets no sign touch a station', () => {
+    it('lets no marker touch a station', () => {
         expect(
-            all.flatMap((sign) =>
+            all.flatMap((marker) =>
                 map.stations
                     .filter(
                         ({ x, y }) =>
-                            Math.hypot(sign.x - x, sign.y - y) <
-                            sign.reach + 13.5,
+                            Math.hypot(marker.x - x, marker.y - y) <
+                            marker.reach + 13.5,
                     )
-                    .map((station) => `${sign.id} on ${station.id}`),
+                    .map((station) => `${marker.id} on ${station.id}`),
             ),
         ).toEqual([]);
     });
 
-    it('lets no sign touch the letters of a station name', () => {
-        const letters = map.stations.flatMap((station) =>
-            letterBoxes(station).map((box) => ({ id: station.id, box })),
-        );
-
-        expect(letters).toHaveLength(37);
+    it('lets no marker touch the letters of a station name', () => {
+        expect(letters).toHaveLength(NAME_LINES);
         expect(letters.every(({ box }) => box.right > box.left)).toBe(true);
         expect(
-            all.flatMap((sign) =>
+            all.flatMap((marker) =>
                 letters
-                    .filter(({ box }) => distanceTo(box, sign) < sign.reach)
-                    .map(({ id }) => `${sign.id} on ${id}`),
+                    .filter(({ box }) => distanceTo(box, marker) < marker.reach)
+                    .map(({ id }) => `${marker.id} on ${id}`),
             ),
         ).toEqual([]);
     });
 
-    it('lets no sign touch another one', () => {
+    it('lets no marker touch another one', () => {
         expect(all).toHaveLength(86);
         expect(
             all.flatMap((one, index) =>

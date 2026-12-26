@@ -12,7 +12,7 @@ import {
     AreaLabels,
     ClaimLine,
     LastMoveMark,
-    RouteBadge,
+    OwnerMarker,
     RouteShape,
     Shade,
     StationMark,
@@ -631,10 +631,10 @@ export function BoardDrawing({
                     ))}
                 </>
             )}
-            {/* The pointer finds the route under a sign. */}
+            {/* The pointer finds the route under a marker. */}
             <g data-signs="" className="pointer-events-none">
                 {map.routes.map((route) => (
-                    <RouteBadge
+                    <OwnerMarker
                         key={route.id}
                         route={route}
                         map={map}
@@ -650,6 +650,8 @@ export function BoardDrawing({
             <TripPins
                 trips={trips}
                 map={map}
+                parallelShift={PARALLEL_SHIFT}
+                markers={markers}
                 scale={scale}
                 isOverview={isOverview}
             />
@@ -673,6 +675,7 @@ export function BoardDrawing({
                 scale={scale}
                 isOverview={isOverview}
                 owner={owners.get(route.id)}
+                isOwn={owners.get(route.id) === game.view.seat}
                 isClosed={isClosedForAll(route, owners, game, rules)}
                 isClaimable={claimable.has(route.id)}
                 isSelected={route === selected}

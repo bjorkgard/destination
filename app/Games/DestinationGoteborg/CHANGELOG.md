@@ -2,6 +2,29 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.15.0] - 2026-12-26
+
+### Changed
+
+- The stations stand further apart, most of all in the centre. No two lines cross, and no line passes close to a station it does not stop at. Routes, lengths and trips are the same, and a match that is being played goes on.
+- The drawn map follows: the shores, the harbour, the bridge and Slottsskogen have moved with the stations.
+- No station name lies on a line, and every name stands nearest its own station.
+- Free routes have no number and no icon on the board, since a number there read as how many cards the route costs. The colour tells the type, and the routes list and the slip name it.
+- The owner's sign leaves both ends of the step under it visible, or stands between two steps, so that you can count them.
+- Every line runs straight between its two stations. Where two routes join the same stations, they lie side by side.
+
+## [1.14.0] - 2026-12-26
+
+### Changed
+
+- Routes taken by other players are thin and dimmed, and yours are bright, so that free routes are the strongest lines on the board.
+- Pieces on the board have no pattern. The owner's sign on the route tells whose it is.
+- In the overview a taken route is one unbroken bar. Only free routes show their steps there.
+- Every line stops a little before the station, so that you see where it ends.
+- The drawing behind the lines is darker.
+- The owner's sign is a little smaller in the detail view.
+- In the detail view, the pin of a trip moves aside when it would lie on an owner's sign.
+
 ## [1.13.0] - 2026-12-26
 
 ### Added

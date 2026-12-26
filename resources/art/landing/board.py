@@ -33,8 +33,8 @@ WATER = '#6fa5b6'
 LEFT, TOP, RIGHT, BOTTOM = -25, -10, 1225, 810
 
 # A harbour basin between Eriksberg and Lindholmen, in place of this corner of the coast in land.ts.
-BASIN_AT = (470, 386)
-BASIN = [(508, 390), (500, 352), (478, 338), (446, 346), (438, 372), (440, 398)]
+BASIN_AT = (412, 318)
+BASIN = [(450, 322), (442, 284), (420, 270), (388, 278), (380, 304), (382, 330)]
 
 STATION_GAP = 14
 CAR_GAP = 3.5

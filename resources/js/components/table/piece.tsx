@@ -114,11 +114,17 @@ export function Piece({
     );
 }
 
-/** The paint of a piece. It fills the SVG around it, and is measured in the pixels of that. */
-export function Painted({ seat }: { seat: number }) {
+/** The paint of a piece, plain where something else names the owner. It fills the SVG around it, and is measured in the pixels of that. */
+export function Painted({
+    seat,
+    isPlain = false,
+}: {
+    seat: number;
+    isPlain?: boolean;
+}) {
     const id = useId();
     const lightId = `${id}-light`;
-    const tile = TILES[seat];
+    const tile = isPlain ? undefined : TILES[seat];
 
     return (
         <>
@@ -140,7 +146,7 @@ export function Painted({ seat }: { seat: number }) {
                     <rect {...INSIDE} fill={`url(#${id})`} />
                 </>
             )}
-            {seat === BAND_SEAT && (
+            {seat === BAND_SEAT && !isPlain && (
                 <rect x="30%" width="40%" height="100%" className="fill-key" />
             )}
             <linearGradient id={lightId} x2={0} y2={1}>

@@ -15,11 +15,11 @@ The map is our own drawing. **All rights reserved.** Hills, houses, woods, islet
 
 ### Map data
 
-- **What:** the stations and routes in `resources/maps/goteborg.json` and the coast and parks in `resources/js/lib/land.ts`, simplified for the game. The places of the station names and the area names in `resources/js/components/game/board-shapes.tsx` and the route colours in `resources/css/app.css` are our own, and are read too. So are the distance between parallel routes, from `resources/js/games/destination-goteborg/lib/board-view.ts`, and the moved routes, from `resources/js/lib/game.ts`. The pictures in the repository were drawn before the routes moved (Destination Göteborg 1.9.0), so a new run gives a slightly different picture.
+- **What:** the stations and routes in `resources/maps/goteborg.json` and the coast and parks in `resources/js/lib/land.ts`, simplified for the game. The places of the station names and the area names in `resources/js/components/game/board-shapes.tsx` and the route colours in `resources/css/app.css` are our own, and are read too. So is the distance between parallel routes, from `resources/js/games/destination-goteborg/lib/board-view.ts`.
 - **Creator:** OpenStreetMap contributors.
 - **Licence:** [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
 - **Address:** <https://www.openstreetmap.org/copyright>
-- **SHA-256** when the map was drawn: `goteborg.json` `c41f825a1b582d649b66484070d69b71e4542d746ee10d1564ea478e02873601`, `land.ts` `f19b0e0ffa41ec078634e7eff7193d81fff60ce24c2eb0bf4af1ef30da5cd5ad`.
+- **SHA-256** when the map was drawn: `goteborg.json` `52c45e48551abcec60eef74eaec31177c6d7cbe8640209f9b70e35e46c0ab66f`, `land.ts` `fa223e59e3aeb9fec814fd647033afee1cc3a5c1fc9d1f227706c29b0ab32fea`.
 - **May be published:** yes, with the credit "© OpenStreetMap contributors".
 - **To a generator:** no.
 
@@ -51,14 +51,14 @@ python3 -I resources/art/destination-goteborg/board.py
 
 Add a folder to also get `map.png` and `map-with-routes.png`, a print with today's routes, stations, station names and area names on it.
 
-The script stops, and writes nothing, when the names in `board-shapes.tsx` or the places of the routes have a new form, when a moved route is unknown, when the drawn shore covers a ferry or leaves a route on land in the water, when a park lies under a route, when a drawn thing stands in the way of a route, a station, a pin or a name, when a file is over its limit, or when the lightest pixel within 16 units of a route gives less than 3.04:1 to its colour. Run it again when one of the inputs changes, and update the SHA-256 and the table.
+The script stops, and writes nothing, when the names in `board-shapes.tsx` or the places of the routes have a new form, when the drawn shore covers a ferry or leaves a route on land in the water, when a park lies under a route, when a drawn thing stands in the way of a route, a station, a pin or a name, when a file is over its limit, or when the lightest pixel within 16 units of a route gives less than 3.04:1 to its colour. Run it again when one of the inputs changes, and update the SHA-256 and the table.
 
 | File              | Quality | Bytes   | Limit   | Lowest contrast |
 | ----------------- | ------- | ------- | ------- | --------------- |
-| `board-1200.avif` | 81      | 148,028 | 150,000 | 3.23            |
-| `board-1200.webp` | 92      | 185,414 | 187,500 | 3.24            |
-| `board-2400.avif` | 79      | 340,431 | 350,000 | 3.23            |
-| `board-2400.webp` | 91      | 422,566 | 437,500 | 3.24            |
+| `board-1200.avif` | 83      | 142,703 | 150,000 | 3.21            |
+| `board-1200.webp` | 94      | 183,270 | 187,500 | 3.24            |
+| `board-2400.avif` | 83      | 346,368 | 350,000 | 3.22            |
+| `board-2400.webp` | 92      | 414,116 | 437,500 | 3.14            |
 
 A new Chrome or another version of an encoder can give other bytes.
 

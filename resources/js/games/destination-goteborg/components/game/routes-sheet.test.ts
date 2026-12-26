@@ -2,6 +2,7 @@ import { createElement, isValidElement } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
+import { TypeBadge } from '@/components/game/badges';
 import { setLocaleFrom } from '@/lib/i18n';
 import type { GameData, GameMap, Phase, Rules } from '@/types/game';
 import { RoutesSheet, isListed } from './routes-sheet';
@@ -273,5 +274,17 @@ describe('the sheet of routes', () => {
 
     it('is not there while it is closed', () => {
         expect(markup({ isOpen: false })).toBe('');
+    });
+});
+
+describe('the badge of a route in the list', () => {
+    it.each([
+        ['1', 'round'],
+        [null, 'round'],
+        ['ferry', 'square'],
+    ] as const)('of type %s is %s', (type, shape) => {
+        expect(
+            renderToStaticMarkup(createElement(TypeBadge, { type })),
+        ).toContain(shape === 'round' ? 'rx="14"' : 'rx="6"');
     });
 });

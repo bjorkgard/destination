@@ -17,7 +17,7 @@ export const DETAIL_SCALE = 0.75;
 export const PARALLEL_SHIFT = 10;
 
 /** The owner's marker in the detail view, in board units. */
-const MARKER = 24;
+const MARKER = 20;
 
 /** The marker in the overview, where it keeps its size at every scale, in pixels. */
 const OVERVIEW_MARKER = 24;
