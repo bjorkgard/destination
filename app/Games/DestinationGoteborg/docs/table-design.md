@@ -90,7 +90,7 @@ Files in `resources/js/games/destination-goteborg/components/game/`, and the pag
 | 1275 to 1434 px                                | Detail at full width, scrolls up and down. 1280 x 720 and 1280 x 800: 0.754. 1366 x 768: 0.826 |
 | 1024 to 1274 px                                | Overview of the whole board, no names. 1024 x 768: 0.55                                        |
 
-In the last case a press on the map opens the detail view there, and so does picking a route in the list. Today the board fills the width at every size: 0.77 at 1280 px, with names, and names from about 1259 px. So only windows from 1259 to 1274 px lose names in the first view.
+In the last case a press on the map opens the detail view there, and so does picking a route in the list. Before T33 the board filled the width at every size: 0.77 at 1280 px, with names, and names from about 1259 px. So only windows from 1259 to 1274 px lost names in the first view.
 
 **Score track.** 100 spaces, 0 to 99, on the printed edge. It moves with the board. The seats always show the score too.
 
@@ -279,7 +279,7 @@ Two parallel routes. You may claim only one.  small, if parallel
 
 - The name is `label` on phones, elsewhere the size of `body` at weight 600.
 - One way to pay is plain text. Several are a select field, 48 px high, in the same place, in the order of `paymentsFor` with the first chosen. In the 296 px column the field and the button have a row each. A change moves the light to the other cards. At the other sizes they share a row, and the field gets 116 px on a phone on its side, where the payment takes two lines in it, 217 px at 360 x 640, 271 px at 1440 px and 297 px on tablets.
-- The cross is a white 44 px button. The cross, Escape and a tap on the empty table let go, but not while a move is sent. Until T33 only the empty map in the detail view counts as the table.
+- The cross is a white 44 px button. The cross, Escape and a tap on the empty table let go, but not while a move is sent.
 - After a refused move the reason comes first on the slip, with a warning icon.
 
 | Slip                     | English / Swedish                                                                                                                                               | Button                                                                                                                        |
@@ -377,12 +377,12 @@ How they look is in section 9 of the design language.
 
 **A seat** is a button on a felt plate, `rounded-piece`, `on-felt` text. Yours is first, then turn order.
 
-| Size             | Shows                                                                                                                         |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Wide             | Marker 32 px, name (`label`), cars left and cards (`count`, each with a symbol), score (`score`)                              |
-| 640 to 1023 px   | The same with marker 24 px and score 1.25rem. A long name is cut with dots                                                    |
-| Phone, both ways | Marker 20 px and score 1.25rem. Under them cars left and cards                                                                |
-| Pressed          | A small sheet: name, avatar, bot level, points, cars, cards, trips. The page data has no avatar for a seat today; T33 adds it |
+| Size             | Shows                                                                                                             |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Wide             | Marker 32 px, name (`label`), cars left and cards (`count`, each with a symbol), score (`score`)                  |
+| 640 to 1023 px   | The same with marker 24 px and score 1.25rem. A long name is cut with dots                                        |
+| Phone, both ways | Marker 20 px and score 1.25rem. Under them cars left and cards                                                    |
+| Pressed          | A small sheet: name, avatar, bot level, points, cars, cards, trips. The avatar comes with the page data since T33 |
 
 ## 11. Keyboard and screen reader
 
