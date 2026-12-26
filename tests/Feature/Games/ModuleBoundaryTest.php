@@ -92,3 +92,20 @@ it('lets the lobby, its preview and its boxes load no code of a game', function 
     expect(gameImports($files))->toBe([])
         ->and(array_map(fn (SplFileInfo $file) => $file->getFilename(), array_values($loaders)))->toBe([]);
 });
+
+it('lets no file of the start page name a game', function () {
+    $files = [
+        app_path('Http/LandingScenes.php'),
+        app_path('Http/Controllers/LandingController.php'),
+        resource_path('views/landing.blade.php'),
+        resource_path('js/pages/landing.tsx'),
+        resource_path('js/pages/dev/landing.tsx'),
+        ...array_filter(File::files(resource_path('js/components/landing')), fn (SplFileInfo $file) => ! str_ends_with($file->getFilename(), '.test.ts')),
+    ];
+    $slugs = array_map(basename(...), [...File::directories(resource_path('js/games')), ...File::directories(resource_path('games'))]);
+
+    expect($slugs)->not->toBeEmpty();
+    foreach ($files as $file) {
+        expect(Str::contains(File::get($file), $slugs))->toBeFalse("{$file} names a game. Put what belongs to the game in resources/games/<slug>/landing/.");
+    }
+});

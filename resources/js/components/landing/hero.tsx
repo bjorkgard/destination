@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { RefObject } from 'react';
+import type { CSSProperties, RefObject } from 'react';
 import { SHELL_COLUMN } from '@/components/shell/platform-bar';
 import { TableSurface } from '@/components/table/table-surface';
 import { TactileButton } from '@/components/table/tactile-button';
@@ -11,7 +11,20 @@ import { login, register } from '@/routes';
 import classes from './classes.json';
 import type { MovingLayer } from './layer';
 import { layerAllowed, readLayerGates } from './layer-gates';
-import { PLACES, pictureFiles } from './stills';
+
+/** The table of one game, as the server gives it (LandingScenes). */
+export type LandingScene = {
+    slug: string;
+    /** Of the picture, in their order. */
+    sources: {
+        media: string | null;
+        type: string;
+        srcset: string;
+        sizes: string;
+    }[];
+    /** Where the objects and the text are in each still: custom properties for landing.css. */
+    places: Record<string, number>;
+};
 
 export type LandingVisitor = {
     /** The name of a signed-in player. */
@@ -23,6 +36,7 @@ export type LandingVisitor = {
 
 /** Other than normal is for the preview, as the zones are. */
 type ArtProps = {
+    scene: LandingScene;
     picture?: 'normal' | 'not-loaded' | 'failed';
     hasZones?: boolean;
 };
@@ -32,6 +46,7 @@ type ArtProps = {
  * change here is made there too.
  */
 export function LandingHero({
+    scene,
     picture,
     hasZones,
     ...visitor
@@ -42,9 +57,15 @@ export function LandingHero({
         <TableSurface
             material="plain"
             className="landing-hero flex flex-wrap"
-            style={PLACES}
+            style={scene.places as CSSProperties}
         >
-            <Art picture={picture} hasZones={hasZones} />
+            {/* With a key, so that no piece of one game's table is ever laid on the still of another. */}
+            <Art
+                key={scene.slug}
+                scene={scene}
+                picture={picture}
+                hasZones={hasZones}
+            />
             <div className={cn(SHELL_COLUMN, 'relative pt-4 pb-6')}>
                 <Words {...visitor} />
             </div>
@@ -74,10 +95,7 @@ function useFocusOfFirstScreen() {
 }
 
 /** Only for the eye. A picture that is missing leaves the plain table. */
-function Art({ picture = 'normal', hasZones = false }: ArtProps) {
-    const sources = pictureFiles(
-        picture === 'failed' ? 'table-missing' : undefined,
-    );
+function Art({ scene, picture = 'normal', hasZones = false }: ArtProps) {
     const still = useRef<HTMLImageElement>(null);
 
     return (
@@ -85,9 +103,24 @@ function Art({ picture = 'normal', hasZones = false }: ArtProps) {
             <div className={classes.still}>
                 {picture !== 'not-loaded' && (
                     <picture key={picture}>
-                        {sources.map((source, index) => (
-                            <source key={index} {...source} />
-                        ))}
+                        {scene.sources.map(
+                            ({ media, type, srcset, sizes }, index) => (
+                                <source
+                                    key={index}
+                                    media={media ?? undefined}
+                                    type={type}
+                                    srcSet={
+                                        picture === 'failed'
+                                            ? srcset.replaceAll(
+                                                  '/table-',
+                                                  '/missing-',
+                                              )
+                                            : srcset
+                                    }
+                                    sizes={sizes}
+                                />
+                            ),
+                        )}
                         {/* No src: React sets it before the <img> is in its <picture>, and Safari then downloads that file too. The last source fits every window. */}
                         <img
                             ref={still}
@@ -101,7 +134,9 @@ function Art({ picture = 'normal', hasZones = false }: ArtProps) {
                         />
                     </picture>
                 )}
-                {picture === 'normal' && <LayerWhenIdle still={still} />}
+                {picture === 'normal' && (
+                    <LayerWhenIdle still={still} scene={scene} />
+                )}
                 {hasZones && <Zones />}
             </div>
         </div>
@@ -111,8 +146,10 @@ function Art({ picture = 'normal', hasZones = false }: ArtProps) {
 /** Nothing at first. The code of the moving layer loads once the still has and the browser is idle, if it may move at all. */
 function LayerWhenIdle({
     still,
+    scene,
 }: {
     still: RefObject<HTMLImageElement | null>;
+    scene: LandingScene;
 }) {
     const [Layer, setLayer] = useState<typeof MovingLayer | null>(null);
 
@@ -152,7 +189,7 @@ function LayerWhenIdle({
         };
     }, [still]);
 
-    return Layer && <Layer still={still} />;
+    return Layer && <Layer still={still} scene={scene} />;
 }
 
 /** Where the objects of the still lie, and where its text may. */

@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Middleware\HandleLocale;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -31,6 +33,14 @@ it('shows each page in Swedish and in English', function (string $route, string 
     'credits of the card drawings in Swedish' => ['legal.credits', 'sv', 'Källor', 'OpenAI'],
     'credits of the card drawings in English' => ['legal.credits', 'en', 'Credits', 'OpenAI'],
 ]);
+
+it('ends the credits with those of the landing picture, from the files of its game', function (string $locale) {
+    $credits = Str::markdown(File::get(resource_path("games/destination-goteborg/landing/credits.{$locale}.md")));
+
+    $this->withCookie(HandleLocale::COOKIE, $locale)
+        ->get(route('legal.credits'))
+        ->assertInertia(fn (Assert $page) => $page->where('content', fn (string $content) => str_ends_with($content, $credits)));
+})->with(['sv', 'en']);
 
 it('names the controller, the mail processor and every kind of data in the privacy notice', function (string $locale) {
     $this->withCookie(HandleLocale::COOKIE, $locale)

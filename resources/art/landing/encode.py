@@ -5,11 +5,12 @@ Run from anywhere, with avifenc, avifdec, cwebp, dwebp and magick installed:
     python3 resources/art/landing/encode.py <folder with wide.png and tall.png> <prefix>
 
 wide.png is 2560 x 1440 and tall.png 1080 x 1920, both sRGB. It writes the eight files
-public/landing/<prefix>-<wide-1280|wide-2560|tall-720|tall-1080>.<avif|webp>, each at the highest
+public/landing/<game>/<prefix>-<wide-1280|wide-2560|tall-720|tall-1080>.<avif|webp>, each at the highest
 quality that fits its limit. Every file is then decoded again and its text area is measured. Nothing
 is moved there unless all eight pass. They are then moved one by one, so a run broken off at that
 point leaves old and new files mixed, and a new run repairs it. With the prefix table, the files of the
-page, it ends by writing their version to stills.json, which every address of a still carries.
+page, it ends by writing their version to the game's stills.json, which every address of a still carries.
+GAME below says whose pictures they are. The places in them are in the game's crops.json.
 """
 
 import re
@@ -25,7 +26,10 @@ from shutil import move
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-OUTPUT = ROOT / "public/landing"
+# The slug of the game that the pictures belong to. scene.py and layer.py read SCENE and OUTPUT from here.
+GAME = "destination-goteborg"
+SCENE = ROOT / f"resources/games/{GAME}/landing"
+OUTPUT = ROOT / f"public/landing/{GAME}"
 
 SOURCES = {"wide": (2560, 1440), "tall": (1080, 1920)}
 # The still, its width and height, and the most bytes of its AVIF. A WebP may have 25% more.
@@ -137,7 +141,7 @@ def write_version():
     """A short hash of the files in the order of their names. Only the version is replaced, the rest is written by hand."""
     files = sorted(OUTPUT.glob("table-*"))
     version = sha256(b"".join(file.read_bytes() for file in files)).hexdigest()[:8]
-    stills = HERE / "stills.json"
+    stills = SCENE / "stills.json"
     stills.write_text(re.sub(r'(?<="version": ")[0-9a-f]*', version, stills.read_text(), count=1))
 
 
@@ -145,7 +149,7 @@ def main():
     if len(sys.argv) != 3 or not re.fullmatch(r"(?!-)[a-z0-9-]+(?<!-)", sys.argv[2]):
         sys.exit("Usage: encode.py <folder with wide.png and tall.png> <prefix of a-z, 0-9 and -, not - first or last>")
     folder, prefix = Path(sys.argv[1]), sys.argv[2]
-    crops = loads((HERE / "crops.json").read_text())
+    crops = loads((SCENE / "crops.json").read_text())
     ink, table = luminance(evening("ink")), luminance(evening("table"))
     for still, size in SOURCES.items():
         check_source(folder / f"{still}.png", size)

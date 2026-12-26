@@ -10,8 +10,8 @@ Run from the repository root, with Blender 5.2.3:
     final    full size: wide.png, 2560 x 1440, and tall.png, 1080 x 1920
 
 The pictures are written to resources/art/landing/work, which git ignores. Every mode first checks
-the places against the zones in crops.json, and ends by measuring the pictures. It stops with an
-error when a limit is not met. Then encode the final stills for the page:
+the places against the zones in the game's crops.json (see SCENE in encode.py), and ends by measuring
+the pictures. It stops with an error when a limit is not met. Then encode the final stills for the page:
 
     python3 resources/art/landing/encode.py resources/art/landing/work table
 
@@ -59,6 +59,12 @@ from mathutils.geometry import convex_hull_2d
 
 ROOT = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
+
+# Blender does not look beside the script, and a cache folder would end up in git.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(HERE))
+from encode import SCENE
+
 WORK = HERE / "work"
 WOOD_URL = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/8k/wood_table_worn/"
 
@@ -125,7 +131,7 @@ EXPOSURE = 0.0
 VEIL = (0.0034, 0.0016, 0.0010)
 
 # Left, top, right and bottom, as shares of the picture.
-ZONES = json.loads((HERE / "crops.json").read_text())
+ZONES = json.loads((SCENE / "crops.json").read_text())
 CSS = (ROOT / "resources/css/app.css").read_text()
 # The text and the table as they are in the evening, and the key line.
 TEXT_COLOUR, TABLE_COLOUR = (

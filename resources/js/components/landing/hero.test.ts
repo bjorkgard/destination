@@ -3,8 +3,9 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vite-plus/test';
 import AppLayout from '@/layouts/app-layout';
-import stills from '../../../art/landing/stills.json';
 import visitors from '../../../../tests/Fixtures/landing/first-screen.json';
+import otherScene from '../../../../tests/Fixtures/landing/public-counter/scene.json';
+import scene from '../../../../tests/Fixtures/landing/scene.json';
 import classes from './classes.json';
 import { LandingHero } from './hero';
 
@@ -31,7 +32,12 @@ vi.mock('@inertiajs/react', async () => {
     };
 });
 
-const visitor = { name: null, isReturningGuest: false, playAddress: '/lobby' };
+const visitor = {
+    name: null,
+    isReturningGuest: false,
+    playAddress: '/lobby',
+    scene,
+};
 
 function markup(props: Partial<Parameters<typeof LandingHero>[0]> = {}) {
     return renderToStaticMarkup(
@@ -74,29 +80,40 @@ it('draws the first screen with the classes that the server uses', () => {
     expect(drawn).toEqual(expect.arrayContaining(Object.values(shared)));
 });
 
-it('draws the picture from the shared file, with its version on every address', () => {
-    const html = markup();
-    const files = stills.sources.flatMap(({ still, widths }) =>
-        ['avif', 'webp'].map((format) =>
-            widths
-                .map(
-                    (width) =>
-                        `/landing/table-${still}-${width}.${format}?v=${stills.version} ${width}w`,
-                )
-                .join(', '),
-        ),
-    );
-    const twice = <T>(values: T[]) => values.flatMap((value) => [value, value]);
+// tests/Feature/LandingTest.php checks that the server gives and writes the same scenes.
+it.each([scene, otherScene])(
+    'draws the picture and the places of the scene it is given: $slug',
+    (one) => {
+        const html = markup({ scene: one });
+        const [hero] = /<[^>]*landing-hero[^>]*>/.exec(html)!;
 
-    expect(attributes(html, 'srcset')).toEqual(files);
-    expect(attributes(html, 'sizes')).toEqual(
-        twice(stills.sources.map(({ sizes }) => sizes)),
-    );
-    expect(attributes(html, 'media')).toEqual(
-        twice(stills.sources.flatMap(({ media }) => media ?? [])),
-    );
-    // With an address of its own on the <img>, Safari downloads a second still.
-    expect(attributes(html, 'src')).toEqual([]);
+        expect(attributes(html, 'srcset')).toEqual(
+            one.sources.map(({ srcset }) => srcset),
+        );
+        expect(attributes(html, 'type')).toEqual(
+            one.sources.map(({ type }) => type),
+        );
+        expect(attributes(html, 'sizes')).toEqual(
+            one.sources.map(({ sizes }) => sizes),
+        );
+        expect(attributes(html, 'media')).toEqual(
+            one.sources.flatMap(({ media }) => media ?? []),
+        );
+        expect(attributes(hero, 'style')).toEqual([
+            Object.entries(one.places)
+                .map(([name, share]) => `${name}:${share}`)
+                .join(';'),
+        ]);
+        // With an address of its own on the <img>, Safari downloads a second still.
+        expect(attributes(html, 'src')).toEqual([]);
+    },
+);
+
+it('asks for no picture that exists when it previews a failed one', () => {
+    const files = attributes(markup({ picture: 'failed' }), 'srcset');
+
+    expect(files).toHaveLength(scene.sources.length);
+    expect(files.join()).not.toContain('/table-');
 });
 
 // A piece of the layer in the first drawing would be downloaded before the still, also for those who want none.
@@ -104,7 +121,7 @@ it('draws only the still until the moving layer has loaded', () => {
     const html = markup();
 
     expect(html.match(/<img/g)).toHaveLength(1);
-    expect(html).not.toContain('/landing/layer/');
+    expect(html).not.toContain('/layer/');
 });
 
 // A selection may start beside the words, so the column must meet the pointer. The areas of the layer that answer are z-1.

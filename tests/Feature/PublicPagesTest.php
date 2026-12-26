@@ -20,14 +20,14 @@ it('opens the landing page to everyone and to search engines while the password 
 });
 
 it('describes the landing page in its language, with its own still', function (string $locale, string $title, string $description) {
-    $version = File::json(resource_path('art/landing/stills.json'))['version'];
+    $version = File::json(resource_path('games/destination-goteborg/landing/stills.json'))['version'];
 
     $this->withCookie(HandleLocale::COOKIE, $locale)
         ->get(route('home'))
         ->assertOk()
         ->assertSeeInOrder([
             '<meta property="og:title" content="'.$title.' - '.config('app.name').'">',
-            '<meta property="og:image" content="'.url('/landing/table-wide-1280.webp')."?v={$version}\">",
+            '<meta property="og:image" content="'.url('/landing/destination-goteborg/table-wide-1280.webp')."?v={$version}\">",
             '<meta property="og:image:width" content="1280">',
             '<meta property="og:image:height" content="720">',
             '<meta name="description" content="'.$description.'">',
@@ -38,6 +38,16 @@ it('describes the landing page in its language, with its own still', function (s
     'Swedish' => ['sv', 'Spela brädspel online', 'Spela brädspel i webbläsaren, med vänner eller mot datorn. Inget konto behövs.'],
     'English' => ['en', 'Play board games online', 'Play board games in your browser, with friends or against bots. No account needed.'],
 ]);
+
+it('leads the former address of the shared picture to the picture', function () {
+    $this->get('/landing/table-wide-1280.webp?v=d1a53595')
+        ->assertStatus(301)
+        ->assertRedirect('/landing/destination-goteborg/table-wide-1280.webp');
+
+    expect(public_path('landing/destination-goteborg/table-wide-1280.webp'))->toBeFile()
+        // The web server would answer with the file, and never ask for the redirect.
+        ->and(public_path('landing/table-wide-1280.webp'))->not->toBeFile();
+});
 
 it('describes every other public page in its language, with the still of the city at dusk', function (string $route, string $locale, string $title, string $description) {
     $this->withCookie(HandleLocale::COOKIE, $locale)

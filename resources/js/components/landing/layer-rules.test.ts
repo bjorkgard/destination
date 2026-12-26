@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
-import layer from '../../../art/landing/layer.json';
-import stills from '../../../art/landing/stills.json';
+import layerFile from '../../../games/destination-goteborg/landing/layer.json';
+import stills from '../../../games/destination-goteborg/landing/stills.json';
+import otherFile from '../../../../tests/Fixtures/landing/public-counter/layer.json';
+import otherScene from '../../../../tests/Fixtures/landing/public-counter/scene.json';
+import scene from '../../../../tests/Fixtures/landing/scene.json';
 import {
     createSlowWatch,
     fileAddress,
@@ -11,6 +14,10 @@ import {
     sizeNameOf,
     tramArea,
 } from './layer-rules';
+import type { LayerFile } from './layer-rules';
+
+const layer = { ...scene, ...(layerFile as unknown as LayerFile) };
+const other = { ...otherScene, ...(otherFile as unknown as LayerFile) };
 
 describe('sizeNameOf', () => {
     const image = (file: string, state = {}) => ({
@@ -26,7 +33,7 @@ describe('sizeNameOf', () => {
         );
 
         expect(
-            names.map((name) => sizeNameOf(image(`table-${name}.avif`))),
+            names.map((name) => sizeNameOf(layer, image(`table-${name}.avif`))),
         ).toEqual(names);
     });
 
@@ -41,31 +48,44 @@ describe('sizeNameOf', () => {
         ],
         ['a broken file', image('table-wide-1280.avif', { naturalWidth: 0 })],
     ])('has no pieces for %s', (_kind, still) => {
-        expect(sizeNameOf(still)).toBeNull();
+        expect(sizeNameOf(layer, still)).toBeNull();
+    });
+
+    it('knows only the sizes of its own game', () => {
+        const still = image('table-wide-2560.avif');
+
+        expect(sizeNameOf(layer, still)).toBe('wide-2560');
+        expect(sizeNameOf(other, still)).toBeNull();
     });
 });
 
-it('gives every piece the version of the layer', () => {
-    expect(fileAddress('tall-720', 'tram-1')).toBe(
-        `/landing/layer/tall-720-tram-1.avif?v=${layer.version}`,
+it('gives every piece the folder of its game and the version of the layer', () => {
+    expect(fileAddress(layer, 'tall-720', 'tram-1')).toBe(
+        `/landing/destination-goteborg/layer/tall-720-tram-1.avif?v=${layerFile.version}`,
+    );
+    expect(fileAddress(other, 'tall-720', 'counter')).toBe(
+        '/landing/public-counter/layer/tall-720-counter.avif?v=1a7e4000',
     );
 });
 
 it('lifts a card 18 px of 1280, and as much for its width in every other still', () => {
     const width = (name: 'wide-1280' | 'tall-720') => {
-        const xs = layer.sizes[name].pieces['tram-card'].outline.map(
+        const xs = layerFile.sizes[name].pieces['tram-card'].outline.map(
             ([x]) => x,
         );
 
         return Math.max(...xs) - Math.min(...xs);
     };
 
-    expect(riseOf('wide-1280')).toBe(18);
-    expect(riseOf('wide-2560')).toBe(36);
-    expect(riseOf('tall-720') / width('tall-720')).toBeCloseTo(
+    expect(riseOf(layer, 'wide-1280')).toBe(18);
+    expect(riseOf(layer, 'wide-2560')).toBe(36);
+    expect(riseOf(layer, 'tall-720') / width('tall-720')).toBeCloseTo(
         18 / width('wide-1280'),
         2,
     );
+    // The outline of the piece that it measures is 100 px wide, and here 50.
+    expect(riseOf(other, 'wide-1280')).toBe(18);
+    expect(riseOf(other, 'tall-720')).toBe(9);
 });
 
 describe('scaleOf', () => {
@@ -121,11 +141,13 @@ describe('tramArea', () => {
 
 describe('the light', () => {
     it('begins where the text zone of each still ends', () => {
-        const [, , , left] = lightOf('wide-1280').edges;
-        const [, , below] = lightOf('tall-720').edges;
+        const [, , , left] = lightOf(layer, 'wide-1280').edges;
+        const [, , below] = lightOf(layer, 'tall-720').edges;
 
         expect(left).toBeCloseTo(0.45 * 1280);
         expect(below).toBeCloseTo(0.43 * 1280);
+        expect(lightOf(other, 'wide-1280').edges[3]).toBeCloseTo(0.4 * 1280);
+        expect(lightOf(other, 'tall-720').edges[2]).toBeCloseTo(0.4 * 1280);
     });
 
     it.each([
@@ -134,14 +156,14 @@ describe('the light', () => {
         ['tall-720', 'top'],
         ['tall-1080', 'top'],
     ])('is clear where it meets the text zone: %s', (sizeName, away) => {
-        expect(lightOf(sizeName).mask).toMatch(
+        expect(lightOf(layer, sizeName).mask).toMatch(
             new RegExp(`^linear-gradient\\(to ${away}, transparent, #000 `),
         );
     });
 
     it('leans at most 4% of the wide picture', () => {
-        expect(lightOf('wide-1280').reach).toBe(51);
-        expect(lightOf('wide-2560').reach).toBe(102);
+        expect(lightOf(layer, 'wide-1280').reach).toBe(51);
+        expect(lightOf(layer, 'wide-2560').reach).toBe(102);
     });
 
     it.each([

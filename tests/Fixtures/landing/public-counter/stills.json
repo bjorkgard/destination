@@ -1,0 +1,17 @@
+{
+    "version": "c0a57e12",
+    "sources": [
+        {
+            "media": "(max-aspect-ratio: 7/10)",
+            "still": "tall",
+            "widths": [720],
+            "sizes": "80vw"
+        },
+        {
+            "media": null,
+            "still": "wide",
+            "widths": [1280, 2560],
+            "sizes": "90vw"
+        }
+    ]
+}

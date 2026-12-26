@@ -1,0 +1,72 @@
+{
+    "slug": "destination-goteborg",
+    "sources": [
+        {
+            "media": "(max-aspect-ratio: 7/10) and (min-width: 22em) and (min-height: 35em) and (max-width: 39.99em)",
+            "type": "image/avif",
+            "srcset": "/landing/destination-goteborg/table-tall-720.avif?v=d1a53595 720w",
+            "sizes": "max(100vw, max(100svh - 3.5rem, 133vw) * 9 / 16)"
+        },
+        {
+            "media": "(max-aspect-ratio: 7/10) and (min-width: 22em) and (min-height: 35em) and (max-width: 39.99em)",
+            "type": "image/webp",
+            "srcset": "/landing/destination-goteborg/table-tall-720.webp?v=d1a53595 720w",
+            "sizes": "max(100vw, max(100svh - 3.5rem, 133vw) * 9 / 16)"
+        },
+        {
+            "media": "(max-aspect-ratio: 7/10) and (min-width: 22em) and (min-height: 35em)",
+            "type": "image/avif",
+            "srcset": "/landing/destination-goteborg/table-tall-720.avif?v=d1a53595 720w, /landing/destination-goteborg/table-tall-1080.avif?v=d1a53595 1080w",
+            "sizes": "max(100vw, max(100svh - 4rem, 133vw) * 9 / 16)"
+        },
+        {
+            "media": "(max-aspect-ratio: 7/10) and (min-width: 22em) and (min-height: 35em)",
+            "type": "image/webp",
+            "srcset": "/landing/destination-goteborg/table-tall-720.webp?v=d1a53595 720w, /landing/destination-goteborg/table-tall-1080.webp?v=d1a53595 1080w",
+            "sizes": "max(100vw, max(100svh - 4rem, 133vw) * 9 / 16)"
+        },
+        {
+            "media": "(min-aspect-ratio: 7/10) and (min-width: 40em) and (min-height: 22em)",
+            "type": "image/avif",
+            "srcset": "/landing/destination-goteborg/table-wide-1280.avif?v=d1a53595 1280w, /landing/destination-goteborg/table-wide-2560.avif?v=d1a53595 2560w",
+            "sizes": "max(100vw, clamp(37.5vw, 100svh - 4rem, 66.7vw) * 16 / 9)"
+        },
+        {
+            "media": "(min-aspect-ratio: 7/10) and (min-width: 40em) and (min-height: 22em)",
+            "type": "image/webp",
+            "srcset": "/landing/destination-goteborg/table-wide-1280.webp?v=d1a53595 1280w, /landing/destination-goteborg/table-wide-2560.webp?v=d1a53595 2560w",
+            "sizes": "max(100vw, clamp(37.5vw, 100svh - 4rem, 66.7vw) * 16 / 9)"
+        },
+        {
+            "media": null,
+            "type": "image/avif",
+            "srcset": "/landing/destination-goteborg/table-wide-1280.avif?v=d1a53595 1280w, /landing/destination-goteborg/table-wide-2560.avif?v=d1a53595 2560w",
+            "sizes": "(min-width: 40rem) calc(clamp(max(calc((0.825 - 0.175) * 56.25vw), min(calc((0.825 - 0.175) / (0.83 - 0.47) * 56.25vw), 210px)), 100svh - 4rem - 12rem, calc((0.825 - 0.175) / (0.83 - 0.47) * 56.25vw)) * 16 / 9 / (0.825 - 0.175)), calc(clamp(max(calc((0.825 - 0.175) * 56.25vw), min(calc((0.825 - 0.175) / (0.83 - 0.47) * 56.25vw), 210px)), 100svh - 3.5rem - 12rem, calc((0.825 - 0.175) / (0.83 - 0.47) * 56.25vw)) * 16 / 9 / (0.825 - 0.175))"
+        },
+        {
+            "media": null,
+            "type": "image/webp",
+            "srcset": "/landing/destination-goteborg/table-wide-1280.webp?v=d1a53595 1280w, /landing/destination-goteborg/table-wide-2560.webp?v=d1a53595 2560w",
+            "sizes": "(min-width: 40rem) calc(clamp(max(calc((0.825 - 0.175) * 56.25vw), min(calc((0.825 - 0.175) / (0.83 - 0.47) * 56.25vw), 210px)), 100svh - 4rem - 12rem, calc((0.825 - 0.175) / (0.83 - 0.47) * 56.25vw)) * 16 / 9 / (0.825 - 0.175)), calc(clamp(max(calc((0.825 - 0.175) * 56.25vw), min(calc((0.825 - 0.175) / (0.83 - 0.47) * 56.25vw), 210px)), 100svh - 3.5rem - 12rem, calc((0.825 - 0.175) / (0.83 - 0.47) * 56.25vw)) * 16 / 9 / (0.825 - 0.175))"
+        }
+    ],
+    "image": "/landing/destination-goteborg/table-wide-1280.webp?v=d1a53595",
+    "places": {
+        "--wide-objects-left": 0.47,
+        "--wide-objects-top": 0.175,
+        "--wide-objects-right": 0.83,
+        "--wide-objects-bottom": 0.825,
+        "--wide-text-left": 0,
+        "--wide-text-top": 0,
+        "--wide-text-right": 0.45,
+        "--wide-text-bottom": 1,
+        "--tall-objects-left": 0.1,
+        "--tall-objects-top": 0,
+        "--tall-objects-right": 0.9,
+        "--tall-objects-bottom": 0.55,
+        "--tall-text-left": 0,
+        "--tall-text-top": 0.57,
+        "--tall-text-right": 1,
+        "--tall-text-bottom": 1
+    }
+}

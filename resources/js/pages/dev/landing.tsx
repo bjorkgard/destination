@@ -1,5 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { LandingHero } from '@/components/landing/hero';
+import type { LandingScene } from '@/components/landing/hero';
 import { SHELL_COLUMN } from '@/components/shell/platform-bar';
 import { PreviewButton } from '@/components/table/preview-button';
 import AppLayout from '@/layouts/app-layout';
@@ -25,7 +26,7 @@ const LONGEST_HANDLE = 'Kungsportsavenyn2026';
  * The preview of the landing page's picture with the real bar, heading and buttons on it, for those who build it. Its
  * controls are in plain English, and it is only where the site is developed or tested.
  */
-export default function Landing() {
+export default function Landing({ scene }: { scene: LandingScene }) {
     const { url, props } = usePage();
     const address = new URL(url, 'http://localhost').searchParams;
     const chosen = <N extends Name>(name: N): (typeof CHOICES)[N][number] =>
@@ -36,6 +37,7 @@ export default function Landing() {
         <AppLayout>
             <Head title="Landing preview" />
             <LandingHero
+                scene={scene}
                 name={chosen('visitor') === 'player' ? LONGEST_HANDLE : null}
                 isReturningGuest={chosen('visitor') === 'returning'}
                 playAddress={lobby.url()}
@@ -78,10 +80,12 @@ export default function Landing() {
                     </div>
                 ))}
                 <p className="max-w-[68ch] text-small">
-                    A language in the address goes before the one of the bar. In
-                    Chrome, reduced motion, forced colours and more contrast are
-                    in the developer tools. For large text, set the
-                    browser&apos;s own font size to very large.
+                    A language in the address goes before the one of the bar.
+                    The table is the first one of the start page, or that of the
+                    game in the address: ?game=its-slug. In Chrome, reduced
+                    motion, forced colours and more contrast are in the
+                    developer tools. For large text, set the browser&apos;s own
+                    font size to very large.
                 </p>
             </section>
         </AppLayout>

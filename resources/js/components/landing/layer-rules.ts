@@ -1,5 +1,4 @@
-import crops from '../../../art/landing/crops.json';
-import layer from '../../../art/landing/layer.json';
+import type { LandingScene } from './hero';
 
 type Point = [number, number];
 type Edge = 'left' | 'top' | 'right' | 'bottom';
@@ -12,43 +11,57 @@ type Piece = {
     height: number;
     /** Only what answers has one: the object at rest. */
     outline?: Point[];
-    /** Only a tram has one: how far it rolls. */
+    /** Only what rolls when it is pressed has one: how far. */
     roll?: Point;
 };
 
 /** One size of one still: the files that were cut for it, in the order they are laid. */
-export type LayerSize = {
+type LayerSize = {
     size: Point;
     /** The middle of the pool of light. */
     pool: Point;
     pieces: Record<string, Piece>;
 };
 
+/** What a game's layer.json holds. */
+export type LayerFile = {
+    version: string;
+    /** The piece whose outline tells how large the objects are drawn in each size. */
+    measure: string;
+    sizes: Record<string, LayerSize>;
+};
+
+/** The pieces of one game with the scene they belong to, kept together so that two games are never mixed. */
+export type Layer = Pick<LandingScene, 'slug' | 'places'> & LayerFile;
+
 // In pixels of the still that is 1280 wide. The other sizes take as much for the size of their objects.
 const CARD_RISE = 18;
 const LIGHT_REACH = 51;
 const LIGHT_RADII: Point = [430, 300];
 
-export const SIZES = layer.sizes as unknown as Record<string, LayerSize>;
-
 /** The size of the pieces that fit the still as it is drawn now, such as wide-1280. Null while none does, and for a WebP. */
-export function sizeNameOf({
-    complete,
-    naturalWidth,
-    currentSrc,
-}: Pick<HTMLImageElement, 'complete' | 'naturalWidth' | 'currentSrc'>):
-    | string
-    | null {
+export function sizeNameOf(
+    { sizes }: Layer,
+    {
+        complete,
+        naturalWidth,
+        currentSrc,
+    }: Pick<HTMLImageElement, 'complete' | 'naturalWidth' | 'currentSrc'>,
+): string | null {
     const name = /\/table-(\w+-\d+)\.avif/.exec(currentSrc)?.[1];
 
-    return complete && naturalWidth > 0 && name !== undefined && name in SIZES
+    return complete && naturalWidth > 0 && name !== undefined && name in sizes
         ? name
         : null;
 }
 
 /** The address has the version, so that no cache mixes former pieces with new ones. */
-export function fileAddress(sizeName: string, piece: string): string {
-    return `/landing/layer/${sizeName}-${piece}.avif?v=${layer.version}`;
+export function fileAddress(
+    { slug, version }: Layer,
+    sizeName: string,
+    piece: string,
+): string {
+    return `/landing/${slug}/layer/${sizeName}-${piece}.avif?v=${version}`;
 }
 
 /**
@@ -81,17 +94,17 @@ function boundsOf(outline: Point[]) {
 }
 
 /** How large the objects are drawn, seen beside the still that is 1280 wide. */
-function objectScaleOf(sizeName: string): number {
+function objectScaleOf({ sizes, measure }: Layer, sizeName: string): number {
     const [own, first] = [sizeName, 'wide-1280'].map(
-        (name) => boundsOf(SIZES[name].pieces['tram-card'].outline!).width,
+        (name) => boundsOf(sizes[name].pieces[measure].outline!).width,
     );
 
     return own / first;
 }
 
 /** How far a card rises. */
-export function riseOf(sizeName: string): number {
-    return Math.round(CARD_RISE * objectScaleOf(sizeName));
+export function riseOf(layer: Layer, sizeName: string): number {
+    return Math.round(CARD_RISE * objectScaleOf(layer, sizeName));
 }
 
 /** Where a tram answers: over all of it, and at least 44 px on the screen at the scale. */
@@ -109,21 +122,26 @@ export function tramArea(outline: Point[], [across, down]: Point) {
 }
 
 /** The light that leans: a warm pool over the lamp's own, in a box that begins where the text zone of the still ends. */
-export function lightOf(sizeName: string) {
+export function lightOf(layer: Layer, sizeName: string) {
     const {
         size: [width, height],
         pool: [x, y],
-    } = SIZES[sizeName];
+    } = layer.sizes[sizeName];
     const isWide = sizeName.startsWith('wide');
-    const left = isWide ? crops.wide.text[2] * width : 0;
-    const objectScale = objectScaleOf(sizeName);
+    const left = isWide ? layer.places['--wide-text-right'] * width : 0;
+    const objectScale = objectScaleOf(layer, sizeName);
     const reach = Math.round(LIGHT_REACH * objectScale);
     const [across, down] = LIGHT_RADII.map((radius) => radius * objectScale);
     const warm = 'rgb(255 226 178 /';
 
     return {
         /** How far the box stays from the top, right, bottom and left of the picture. */
-        edges: [0, 0, isWide ? 0 : (1 - crops.tall.text[1]) * height, left],
+        edges: [
+            0,
+            0,
+            isWide ? 0 : (1 - layer.places['--tall-text-top']) * height,
+            left,
+        ],
         mask: `linear-gradient(to ${isWide ? 'right' : 'top'}, transparent, #000 40%)`,
         reach,
         background: `radial-gradient(ellipse ${across}px ${down}px at ${x - left + reach}px ${y}px, ${warm} 0.34), ${warm} 0.25) 30%, ${warm} 0.09) 65%, transparent)`,
