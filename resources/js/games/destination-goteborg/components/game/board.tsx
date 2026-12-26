@@ -12,7 +12,7 @@ import {
     AreaLabels,
     ClaimLine,
     LastMoveMark,
-    RouteBadge,
+    OwnerMarker,
     RouteShape,
     Shade,
     StationMark,
@@ -631,10 +631,10 @@ export function BoardDrawing({
                     ))}
                 </>
             )}
-            {/* The pointer finds the route under a sign. */}
+            {/* The pointer finds the route under a marker. */}
             <g data-signs="" className="pointer-events-none">
                 {map.routes.map((route) => (
-                    <RouteBadge
+                    <OwnerMarker
                         key={route.id}
                         route={route}
                         map={map}

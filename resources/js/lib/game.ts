@@ -13,7 +13,6 @@ import type {
     Trip,
     VehicleType,
 } from '@/types/game';
-import { isRoundBadge } from '@/components/game/badges';
 import { currentLocale, t, tc } from './i18n';
 
 export const VEHICLE_TYPES: VehicleType[] = [
@@ -728,13 +727,13 @@ export function turnedBack({ x, y }: Point, angle: number): Point {
     };
 }
 
-/** Badges that make room for a name or another badge, as a share of the route. The others stand in the middle, or at a third on parallel routes. */
+/** Badges that make room for a name or another marker, as a share of the route. The others stand in the middle, or at a third on parallel routes. */
 const BADGE_PLACES: Record<string, number> = {
     'lundbystrand-stenpiren': 0.42,
     'stenpiren-jarntorget': 0.58,
 };
 
-/** The middle of the sign or the marker of a route. */
+/** The middle of the owner's marker of a route. */
 export function badgePlace(
     {
         route,
@@ -747,12 +746,11 @@ export function badgePlace(
     const side = parallelSide(route);
     const place = side === 0 ? 1 / 2 : side < 0 ? 1 / 3 : 2 / 3;
     const angle = (line.angle * Math.PI) / 180;
-    // The overview has no names to make room for, and no signs.
+    // The overview has no names to make room for, and no steps to count.
     const along = isOverview
         ? line.length * place
         : besideStepEnds(
               route,
-              angle,
               line.length,
               line.length * (BADGE_PLACES[route.id] ?? place),
           );
@@ -763,28 +761,16 @@ export function badgePlace(
     };
 }
 
-/** Half the width of a sign, and how round the corners of a square one are, as TypeBadge draws them on the board. */
-const SIGN_RADIUS = 11;
-const SIGN_CORNER = 6;
+/** How far a marker reaches along its route: half of it, and one unit to spare. */
+const MARKER_REACH = 11;
 
 /**
- * The place nearest to this one along a route where a sign leaves both ends of a step visible, so that the steps can be
+ * The place nearest to this one along a route where a marker leaves both ends of a step visible, so that the steps can be
  * counted. Where the steps are too short for that it is the middle of the space between two of them.
  */
-function besideStepEnds(
-    route: Route,
-    angle: number,
-    length: number,
-    wished: number,
-): number {
-    // How far the sign reaches along the route. A square one is wider from corner to corner.
-    const reach = isRoundBadge(route.type)
-        ? SIGN_RADIUS
-        : SIGN_CORNER +
-          (SIGN_RADIUS - SIGN_CORNER) *
-              (Math.abs(Math.cos(angle)) + Math.abs(Math.sin(angle)));
+function besideStepEnds(route: Route, length: number, wished: number): number {
     // One unit of the step must show beside it.
-    const room = reach + 1;
+    const room = MARKER_REACH + 1;
     const pitch = (length - 2 * STATION_GAP + CAR_GAP) / route.length;
     const fromFirst = wished - STATION_GAP;
     const steps = (fromFirst + CAR_GAP / 2) / pitch;

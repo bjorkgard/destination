@@ -4,10 +4,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vite-plus/test';
 import {
     AreaLabels,
-    RouteBadge,
+    OwnerMarker,
     StationName,
 } from '@/components/game/board-shapes';
-import { isRoundBadge } from '@/components/game/badges';
 import { STATION_GAP, STATION_RADIUS, routeLine } from '@/lib/game';
 import type { Point } from '@/lib/game';
 import type { GameMap } from '@/types/game';
@@ -87,11 +86,11 @@ function overlaps(one: Box, other: Box): boolean {
     );
 }
 
-/** The room of the sign of every open route, or of its owner's marker. */
-function signs(owner?: number): { id: string; box: Box }[] {
+/** The room of the owner's marker of every route. */
+function markers(owner = 1): { id: string; box: Box }[] {
     return map.routes.map((route) => {
         const [badge] = renderToStaticMarkup(
-            createElement(RouteBadge, {
+            createElement(OwnerMarker, {
                 route,
                 map,
                 parallelShift: PARALLEL_SHIFT,
@@ -192,19 +191,16 @@ describe('the names of the areas', () => {
         ).toEqual([]);
     });
 
-    it.each([
-        ['an open route', undefined, 22],
-        ['a claimed route', 0, 20],
-    ])('lets no name touch the badge of %s', (_, owner, size) => {
-        const badges = signs(owner).map(({ box }) => box);
+    it('lets no name touch the marker of an owner', () => {
+        const boxes = markers(0).map(({ box }) => box);
 
-        expect(badges).toHaveLength(86);
-        for (const { left, right } of badges) {
-            expect(right - left).toBeCloseTo(size);
+        expect(boxes).toHaveLength(86);
+        for (const { left, right } of boxes) {
+            expect(right - left).toBeCloseTo(20);
         }
 
         expect(
-            touching((box) => badges.some((badge) => overlaps(box, badge))),
+            touching((box) => boxes.some((marker) => overlaps(box, marker))),
         ).toEqual([]);
     });
 });
@@ -388,45 +384,43 @@ describe('the station that a name belongs to', () => {
     });
 });
 
-describe('the signs of the routes', () => {
-    /** The middle of each sign, and how far it reaches. A square one with round corners reaches a little further. */
-    const all = signs().map(({ id, box }) => ({
+describe('the markers of the owners', () => {
+    /** The middle of each marker, and how far it reaches. */
+    const all = markers().map(({ id, box }) => ({
         id,
         x: (box.left + box.right) / 2,
         y: (box.top + box.bottom) / 2,
-        reach: isRoundBadge(map.routes.find((route) => route.id === id)!.type)
-            ? 11
-            : 13.1,
+        reach: (box.right - box.left) / 2,
     }));
 
     // The white ring of a station has a radius of 13.5.
-    it('lets no sign touch a station', () => {
+    it('lets no marker touch a station', () => {
         expect(
-            all.flatMap((sign) =>
+            all.flatMap((marker) =>
                 map.stations
                     .filter(
                         ({ x, y }) =>
-                            Math.hypot(sign.x - x, sign.y - y) <
-                            sign.reach + 13.5,
+                            Math.hypot(marker.x - x, marker.y - y) <
+                            marker.reach + 13.5,
                     )
-                    .map((station) => `${sign.id} on ${station.id}`),
+                    .map((station) => `${marker.id} on ${station.id}`),
             ),
         ).toEqual([]);
     });
 
-    it('lets no sign touch the letters of a station name', () => {
+    it('lets no marker touch the letters of a station name', () => {
         expect(letters).toHaveLength(NAME_LINES);
         expect(letters.every(({ box }) => box.right > box.left)).toBe(true);
         expect(
-            all.flatMap((sign) =>
+            all.flatMap((marker) =>
                 letters
-                    .filter(({ box }) => distanceTo(box, sign) < sign.reach)
-                    .map(({ id }) => `${sign.id} on ${id}`),
+                    .filter(({ box }) => distanceTo(box, marker) < marker.reach)
+                    .map(({ id }) => `${marker.id} on ${id}`),
             ),
         ).toEqual([]);
     });
 
-    it('lets no sign touch another one', () => {
+    it('lets no marker touch another one', () => {
         expect(all).toHaveLength(86);
         expect(
             all.flatMap((one, index) =>

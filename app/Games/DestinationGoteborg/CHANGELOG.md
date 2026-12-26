@@ -9,7 +9,8 @@ All notable changes to Destination Göteborg are listed here. Versions use SemVe
 - The stations stand further apart, most of all in the centre. No two lines cross, and no line passes close to a station it does not stop at. Routes, lengths and trips are the same, and a match that is being played goes on.
 - The drawn map follows: the shores, the harbour, the bridge and Slottsskogen have moved with the stations.
 - No station name lies on a line, and every name stands nearest its own station.
-- The sign on a route leaves both ends of the step under it visible, or stands between two steps, so that you can count them.
+- Free routes have no number and no icon on the board, since a number there read as how many cards the route costs. The colour tells the type, and the routes list and the slip name it.
+- The owner's sign leaves both ends of the step under it visible, or stands between two steps, so that you can count them.
 - Every line runs straight between its two stations. Where two routes join the same stations, they lie side by side.
 
 ## [1.14.0] - 2026-12-26

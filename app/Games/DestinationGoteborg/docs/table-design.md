@@ -171,18 +171,18 @@ In the last case a press on the map opens the detail view there, and so does pic
 
 ## 6. What the board shows
 
-| Information                                              | Overview                                 | Detail              | Picked              |
-| -------------------------------------------------------- | ---------------------------------------- | ------------------- | ------------------- |
-| Colour of the route                                      | Yes                                      | Yes                 | Yes                 |
-| Line number or vehicle sign                              | No; the detail view and the list have it | On every free route | On the slip         |
-| Length, as steps                                         | On every free route                      | Yes                 | Also as a number    |
-| Owner                                                    | Colour, and marker where it fits         | Colour, marker      | Name                |
-| Routes you can claim now: white line                     | One round the whole route                | Round each step     |                     |
-| Closed for everyone: thin dashed line, as today          | Yes                                      | Yes                 | Why, on the slip    |
-| Claimed by others since your last move: "last move" mark | Yes                                      | Yes                 |                     |
-| End stations of your trips                               | Pins                                     | Pins and names      | Names on the ticket |
-| Station names                                            | No                                       | All 34              | Yes                 |
-| Points, parallel route and its rule, what to pay with    | No                                       | No                  | On the slip         |
+| Information                                              | Overview                         | Detail              | Picked              |
+| -------------------------------------------------------- | -------------------------------- | ------------------- | ------------------- |
+| Colour of the route                                      | Yes                              | Yes                 | Yes                 |
+| Line number or vehicle sign                              | No; the list has it              | No; the list has it | On the slip         |
+| Length, as steps                                         | On every free route              | Yes                 | Also as a number    |
+| Owner                                                    | Colour, and marker where it fits | Colour, marker      | Name                |
+| Routes you can claim now: white line                     | One round the whole route        | Round each step     |                     |
+| Closed for everyone: thin dashed line, as today          | Yes                              | Yes                 | Why, on the slip    |
+| Claimed by others since your last move: "last move" mark | Yes                              | Yes                 |                     |
+| End stations of your trips                               | Pins                             | Pins and names      | Names on the ticket |
+| Station names                                            | No                               | All 34              | Yes                 |
+| Points, parallel route and its rule, what to pay with    | No                               | No                  | On the slip         |
 
 With a mouse, a small text on each route has its name, type, cars and points, and who claimed it or why it is closed.
 
@@ -204,7 +204,7 @@ Units, unless it says px.
 | Between steps; free space at a station | 4; 19, so 5.5 show outside the ring                                       | The same                                                                                                                            |
 | Pieces                                 | Yours 12 wide, those of others 9 and at 60%: 9 and 6.75 px at 0.75. Plain | One unbroken bar for the whole route. Yours 12 wide, those of others 8 and at 60%                                                   |
 | Owner's marker                         | 20 (15 px at 0.75)                                                        | 24 px, or 16 px where that touches something. Under scale 0.5 always 16 px. None where 16 px touches a station or an earlier marker |
-| Number or sign                         | 22                                                                        | None                                                                                                                                |
+| Number or sign                         | None                                                                      | None                                                                                                                                |
 | Station name                           | 16, weight 500, outline 5 (12 px at 0.75)                                 | None                                                                                                                                |
 | Area name                              | 14, and 16 for Hisingen and water                                         | None                                                                                                                                |
 | Trip pin                               | 24 px, centre 20 px from the station                                      | The same, always above                                                                                                              |
@@ -215,13 +215,15 @@ Units, unless it says px.
 - **Every line is straight** between its stations, and parallel ones stand 10 to each side. No two drawn lines cross, and none comes closer than 40 to a station it does not serve. If a new line does, move a station in `resources/maps/goteborg.json`, not the line.
 - **One bed for each route,** not one for each step: at small scales the bed of a step would cover the step before it. A claimed route has one piece per step on its bed in the detail view and one bar in the overview, where it could otherwise be taken for a free grey route. The bed, the "last move" mark and the shadows are as wide as the pieces. A route that is closed for everyone has no bed.
 - **The white line of a route you can claim** is 1.5 px wide. In the detail view it goes round each step. In the overview it would fill the gaps between the steps, so there it goes once round the bed, outside the dark casing. It lies under all routes: two parallel ones share the space between them, and no line covers a step. The picked route's line is wider and further out, and the "last move" line is dashed and also lies under all routes.
-- **The closest stations** are 85 apart. No letter of a name comes closer than 8 to a line, not even one from its own station, and none meets another name, a station or a sign. Every name ends at least 3 nearer its own station than any other one, and Brunnsparken's at least 6, since three stations stand close to it. That is measured to the box of the text line. Stenpiren stands so tight that its drawn letters are about as near Lindholmen as their own station. Between the names of two stations there is at least an empty line (16) where one stands over the other, so that they do not read as one name on two lines.
+- **The closest stations** are 85 apart. No letter of a name comes closer than 8 to a line, not even one from its own station, and none meets another name, a station or a marker. Every name ends at least 3 nearer its own station than any other one, and Brunnsparken's at least 6, since three stations stand close to it. That is measured to the box of the text line. Stenpiren stands so tight that its drawn letters are about as near Lindholmen as their own station. Between the names of two stations there is at least an empty line (16) where one stands over the other, so that they do not read as one name on two lines.
 - **What limits the layout,** besides that: the compass order of the real places, and that both ends of the longest routes fit a phone at 0.75. The longest spans are 453 across (Frölunda Torg – Mölndal) and 230 down (Korsvägen – Mölndal).
 - **The smallest angle** between two lines at a station is 14.4 degrees, between Sahlgrenska and Mölndal at Axel Dahlströms torg, and 11 pairs are under 30. Before 1.15.0 it was 19.3 degrees and 13 pairs. A wider angle there takes from what shows of the steps: a layout with 18.0 was found, but in it as little as 40% of a step showed.
-- **What gives way** if something new collides: first the name moves, then the sign, along its route. The owner's marker never does in the detail view.
+- **What gives way** if something new collides: first the name moves, then the owner's marker, along its route. The marker is never left out in the detail view.
 - **The order of drawing:** the longest route first, so that the shorter one lies on top, since it loses more when a step is hidden. 44 pairs of routes overlap where they meet at a station, and 49 at 0.75. With every route free at least 53% of each step shows at scale 1, and at least 49% at 0.75. The least is the last step of Korsvägen – Mölndal `a`. At 0.75 three more are under 60%: the last step of Klippan – Järntorget (52%), the fifth of Varmfrontsgatan – Hjalmar Brantingsplatsen (56%) and the first of Korsvägen – Mölndal `b` (59%). Your pieces are the widest, so a step shows least when the routes that lie on it are yours. Then at least 50% of each step and piece shows at scale 1 and at least 45% at 0.75, whether it is free, yours or another player's.
 
-**Signs and markers** stand at the middle of the route, or at a third on `a` and two thirds on `b`. In the detail view they then move along the route, as little as possible, until both ends of the step under them show, so that the steps can be counted. Where the steps are too short for that, they stand on the space between two steps. Two exceptions, as a share of the route before that move:
+**Free routes have no number and no sign** on the board, in any view: players read a number there as how many cards the route costs. The colour is enough, and the hover text, the routes list and the slip name the type.
+
+**Owners' markers** stand at the middle of the route, or at a third on `a` and two thirds on `b`. In the detail view they then move along the route, as little as possible, until both ends of the step under them show, so that the steps can be counted. Where the steps are too short for that, they stand on the space between two steps. Two exceptions, as a share of the route before that move:
 
 | Route                    | Share |
 | ------------------------ | ----- |

@@ -156,3 +156,12 @@ One read by GPT-6.3 Astra on 2026-12-26. Six points, all accepted.
 - F4: fixed: the name test is widened to station names against lines, with the real marker size.
 - F5: fixed: the 60% limit comes in step 2 and is measured at 0.75 too, and signs must leave steps countable.
 - F6: fixed: all 34 name places stay, and the script's harbour corner and pin list are followed.
+
+## What became different
+
+Written when the work was done, 2026-12-26. Where this section and the plan above differ, this section holds.
+
+- **Free routes have no number and no icon on the board.** The owner asked for it after seeing the result: players read the number as how many cards the route costs. The owner's sign on taken routes stays, and the checks on signs in the plan apply to it.
+- **At least 45% of every step shows** at 0.75 in the worst mix of owners, not 60%. With every route free it is 49%. Only four steps are under 60% then.
+- **The tightest angle** between two lines is 14.4 degrees, from 19.3 before. A wider one hid more of the steps.
+- **The centre is less open than the draft in the table above.** The closest stations are 85 units apart, not about 88; 13 pairs are closer than 100, not about 11; and 11 pairs of lines meet at under 30 degrees, not about 2.

@@ -1,11 +1,5 @@
 import type { SVGProps } from 'react';
-import {
-    PlayerMarker,
-    TypeBadge,
-    isRoundBadge,
-    playerColor,
-    typeColor,
-} from '@/components/game/badges';
+import { PlayerMarker, playerColor, typeColor } from '@/components/game/badges';
 import { SHADE_FADE, shadeTime } from '@/components/table/marks';
 import { Painted } from '@/components/table/piece';
 import {
@@ -361,8 +355,8 @@ function PlacedPieces({
     );
 }
 
-/** The type of an open route, or the owner of a claimed one. */
-export function RouteBadge({
+/** Who has claimed a route. A free one has no sign: a number there reads as how many cards it costs. */
+export function OwnerMarker({
     route,
     map,
     parallelShift,
@@ -379,36 +373,22 @@ export function RouteBadge({
     isClosed: boolean;
     isShaded: boolean;
 }) {
-    const size = owner !== undefined ? markerSize : isOverview ? undefined : 22;
-
-    if (isClosed || size === undefined) {
+    if (isClosed || owner === undefined || markerSize === undefined) {
         return null;
     }
 
     const { x, y } = badgePlace({ route, map, parallelShift }, isOverview);
     const box = {
-        x: x - size / 2,
-        y: y - size / 2,
-        width: size,
-        height: size,
+        x: x - markerSize / 2,
+        y: y - markerSize / 2,
+        width: markerSize,
+        height: markerSize,
     };
 
     return (
         <>
-            {owner === undefined ? (
-                <TypeBadge type={route.type} isOnBoard {...box} />
-            ) : (
-                <PlayerMarker seat={owner} {...box} />
-            )}
-            <Shade
-                isShaded={isShaded}
-                {...box}
-                rx={
-                    owner === undefined && !isRoundBadge(route.type)
-                        ? 6
-                        : size / 2
-                }
-            />
+            <PlayerMarker seat={owner} {...box} />
+            <Shade isShaded={isShaded} {...box} rx={markerSize / 2} />
         </>
     );
 }
@@ -534,7 +514,7 @@ export function TripLine({ trip, map }: { trip: Trip; map: GameMap }) {
     );
 }
 
-/** Where a pin stands in the detail view when there is a name or a sign above its station, in pixels from the centre. */
+/** Where a pin stands in the detail view when there is a name or a marker above its station, in pixels from the centre. */
 const PIN_PLACES: Record<string, Point> = {
     saltholmen: { x: 0, y: PIN_DISTANCE },
     vasaplatsen: { x: 0, y: PIN_DISTANCE },

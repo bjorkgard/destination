@@ -36,7 +36,7 @@ const rules: Rules = {
     lastRoundCars: 3,
 };
 
-/** Runs beside a second line, and has a sign and two stations of its own. */
+/** Runs beside a second line, and has two stations of its own. */
 const PICKED = 'korsvagen-molndal-a';
 const BESIDE = 'korsvagen-molndal-b';
 
@@ -874,60 +874,57 @@ function markersIn(html: string): (Point & { radius: number })[] {
     );
 }
 
-/** The part of the drawing that holds the numbers and symbols of the routes. */
+/** The part of the drawing that holds the owners' markers. */
 function signsIn(html: string): string {
     return html.match(/<g data-signs="".*?<\/g>/)![0];
 }
 
 describe('the signs of the routes', () => {
-    it('gives every free route its sign in the detail view and none in the overview', () => {
-        const signs = (scale: number) =>
-            signsIn(draw({ scale })).match(/<svg viewBox="0 0 22 22"/g) ?? [];
+    const everyRoute = map.routes.map(({ id }) => id);
+    /** Nothing closes, so that both lines of a pair can be claimed. */
+    const full = (scale: number) =>
+        draw({
+            scale,
+            claimed: everyRoute,
+            boardRules: { ...rules, closedParallelSeats: 1 },
+        });
 
-        expect(signs(1)).toHaveLength(86);
-        expect(signs(0.5)).toHaveLength(0);
+    it.each([
+        ['the detail view', 1],
+        ['the overview', 0.5],
+    ])('gives no free route a number or an icon in %s', (_, scale) => {
+        const html = draw({ scale, picked: PICKED, claimable: [PICKED] });
+        const routes = drawnRoutes(html);
+
+        expect(routes).toHaveLength(86);
+        expect(signsIn(html)).not.toMatch(/<(svg|text)\b/);
+        expect(
+            routes.filter(({ markup }) => /<(svg|text)\b/.test(markup)),
+        ).toEqual([]);
     });
 
-    it('stands on the drawn line of its route', () => {
-        const html = draw();
-        const signs = [
-            ...signsIn(html).matchAll(/<svg viewBox="0 0 22 22"[^>]*>/g),
-        ];
-        const away = map.routes.map(({ id }, index) => {
-            const [sign] = signs[index];
-
-            return alongAndAcross(drawnRoute(html, id), {
-                x: numberIn(sign, 'x') + 11,
-                y: numberIn(sign, 'y') + 11,
-            }).y;
-        });
+    it('has the marker of the owner stand on the drawn line of its route', () => {
+        const html = full(0.75);
+        const markers = markersIn(html);
+        const away = map.routes.map(
+            ({ id }, index) =>
+                alongAndAcross(drawnRoute(html, id), markers[index]).y,
+        );
 
         expect(away).toHaveLength(86);
         expect(away.filter((y) => Math.abs(y) > 0.001)).toEqual([]);
     });
 
-    // So that the steps can be counted. A sign that hid the space between two of them would make them one.
-    it('leaves both ends of the step under it visible, or stands between two steps that are too short for it', () => {
-        const html = draw();
-        const signs = [
-            ...signsIn(html).matchAll(
-                /<svg viewBox="0 0 22 22"[^>]*>(<rect[^>]*>)/g,
-            ),
-        ];
+    // So that the steps can be counted. A marker that hid the space between two of them would make them one.
+    it('leaves both ends of the step under a marker visible, or stands between two steps that are too short for it', () => {
+        // A claimed route has pieces, so the steps are read from the free board.
+        const free = draw({ scale: 0.75 });
+        const markers = markersIn(full(0.75));
         const hidden = map.routes.flatMap(({ id }, index) => {
-            const [sign, plate] = signs[index];
-            const drawn = drawnRoute(html, id);
-            const middle = alongAndAcross(drawn, {
-                x: numberIn(sign, 'x') + 11,
-                y: numberIn(sign, 'y') + 11,
-            }).x;
-            // Half of the sign along the route: a square one with round corners is wider from corner to corner.
-            const corner = numberIn(plate, 'rx');
-            const reach =
-                (11 - corner) *
-                    (Math.abs(Math.cos(drawn.angle)) +
-                        Math.abs(Math.sin(drawn.angle))) +
-                corner;
+            const drawn = drawnRoute(free, id);
+            const middle = alongAndAcross(drawn, markers[index]).x;
+            // The marker and one unit beside it.
+            const reach = markers[index].radius + 1;
             const touched = drawn.steps.filter(
                 ({ x, width }) =>
                     x < middle + reach && x + width > middle - reach,
@@ -950,11 +947,11 @@ describe('the signs of the routes', () => {
                 : [id];
         });
 
-        expect(signs).toHaveLength(86);
+        expect(markers).toHaveLength(86);
         expect(hidden).toEqual([]);
     });
 
-    it('lets the pointer through to the route under a sign', () => {
+    it('lets the pointer through to the route under a marker', () => {
         expect(signsIn(draw())).toMatch(/^<g[^>]*pointer-events-none/);
     });
 });
@@ -1182,7 +1179,7 @@ describe('the shade over the board', () => {
     }
 
     it.each([null, PICKED])('is not seen while the lamp is up', (picked) => {
-        const html = draw({ picked, claimable: [PICKED] });
+        const html = draw({ picked, claimable: [PICKED], claimed: [BESIDE] });
 
         expect(isSeen(boardShade(html).tag)).toBe(false);
         expect(clearStations(html)).toHaveLength(34);
@@ -1206,8 +1203,13 @@ describe('the shade over the board', () => {
         expect(html.indexOf(routes.at(-1)!.markup)).toBeGreaterThan(shade.at);
     });
 
-    it('leaves the two stations and the sign of the picked route clear', () => {
-        const html = draw({ picked: PICKED, isShaded: true });
+    it('leaves the two stations and the marker of the picked route clear', () => {
+        const html = draw({
+            picked: PICKED,
+            isShaded: true,
+            claimed: map.routes.map(({ id }) => id),
+            boardRules: { ...rules, closedParallelSeats: 1 },
+        });
         const signs = signsIn(html).match(/<rect[^>]*fill-shade-down[^>]*>/g)!;
 
         expect(html.indexOf('data-station-mark')).toBeGreaterThan(

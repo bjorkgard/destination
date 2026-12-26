@@ -27,34 +27,23 @@ export function playerColor(seat: number): string {
     return `var(--color-player-${seat})`;
 }
 
-/** Whether the badge of a type is a circle. The others are squares with round corners. */
-export function isRoundBadge(type: VehicleType | null): boolean {
-    return type === null || ICONS[type] === undefined;
-}
-
-/** The symbol of a vehicle type, or of a route that any type can pay. Also used inside the SVG of the board, which needs a larger symbol. */
+/** The symbol of a vehicle type, or of a route that any type can pay: a circle for a number or for any type, else a square with round corners. */
 export function TypeBadge({
     type,
-    isOnBoard = false,
     className,
     ...props
 }: {
     type: VehicleType | null;
-    isOnBoard?: boolean;
 } & Omit<SVGProps<SVGSVGElement>, 'type'>) {
     const Icon = ICONS[type ?? 'any'];
-    const size = isOnBoard ? 22 : 28;
-    const iconSize = isOnBoard ? 16 : 18;
+    const size = 28;
+    const iconSize = 18;
 
     return (
         <svg
             viewBox={`0 0 ${size} ${size}`}
             aria-hidden
-            className={cn(
-                'shrink-0 text-game-navy',
-                !isOnBoard && 'size-7',
-                className,
-            )}
+            className={cn('size-7 shrink-0 text-game-navy', className)}
             {...props}
         >
             <rect
@@ -62,7 +51,7 @@ export function TypeBadge({
                 y={0.5}
                 width={size - 1}
                 height={size - 1}
-                rx={isRoundBadge(type) ? size / 2 : 6}
+                rx={Icon && type !== null ? 6 : size / 2}
                 fill={typeColor(type)}
                 stroke="currentColor"
             />
