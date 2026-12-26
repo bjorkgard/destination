@@ -54,7 +54,7 @@ MEASURED = 16
 GRAIN = 1.5
 
 STATIONS, ROUTES = landing.STATIONS, landing.GAME_MAP['routes']
-STATION_GAP = 12
+STATION_GAP = 19
 # No drawn thing comes closer than this. A little more than the 15 and 22 of the rule, for the wobble of the pen.
 ROUTE_SPACE, STATION_SPACE = 18, 23
 NAME_SIZE = 16
@@ -571,7 +571,7 @@ def routes_and_names():
         length = math.dist(start, end) - 2 * STATION_GAP
         car = (length - 4 * (route['length'] - 1)) / route['length']
         angle = math.degrees(math.atan2(end[1] - start[1], end[0] - start[0]))
-        slots = ''.join(f'<rect x="{index * (car + 4):.2f}" y="-5" width="{car:.2f}" height="10" rx="2"/>' for index in range(route['length']))
+        slots = ''.join(f'<rect x="{index * (car + 4):.2f}" y="-5.5" width="{car:.2f}" height="11" rx="2"/>' for index in range(route['length']))
         parts.append(
             f'<g transform="translate({start[0]:.2f} {start[1]:.2f}) rotate({angle:.2f}) translate({STATION_GAP} 0)" fill="{colour_of(route)}">{slots}</g>'
         )

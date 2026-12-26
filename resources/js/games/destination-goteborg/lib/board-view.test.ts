@@ -193,9 +193,9 @@ describe('the size of the markers', () => {
         expect(sizes(heights, alone, 0.5)).toEqual(expected);
     });
 
-    it('is always small under half scale, and 24 units in the detail view', () => {
+    it('is always small under half scale, and 20 units in the detail view', () => {
         expect(sizes([0], 200, 0.4)).toEqual([16]);
-        expect(sizes([0, 1], 0, DETAIL_SCALE)).toEqual([18, 18]);
+        expect(sizes([0, 1], 0, DETAIL_SCALE)).toEqual([15, 15]);
     });
 
     it('is only for claimed routes', () => {

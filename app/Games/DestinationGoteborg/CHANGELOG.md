@@ -2,6 +2,18 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.14.0] - 2026-12-26
+
+### Changed
+
+- Routes taken by other players are thin and dimmed, and yours are bright, so that free routes are the strongest lines on the board.
+- Pieces on the board have no pattern. The owner's sign on the route tells whose it is.
+- In the overview a taken route is one unbroken bar. Only free routes show their steps there.
+- Every line stops a little before the station, so that you see where it ends.
+- The drawing behind the lines is darker.
+- The owner's sign is a little smaller in the detail view.
+- In the detail view, the pin of a trip moves aside when it would lie on an owner's sign.
+
 ## [1.13.0] - 2026-12-26
 
 ### Added

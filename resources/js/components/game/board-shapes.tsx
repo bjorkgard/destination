@@ -11,6 +11,7 @@ import { Painted } from '@/components/table/piece';
 import {
     STATION_RADIUS,
     badgePlace,
+    findRoute,
     findStation,
     routeLine,
     turnedBack,
@@ -21,7 +22,7 @@ import type { Point, Size } from '@/lib/game';
 import type { GameMap, MarkedTrip, Route, Station, Trip } from '@/types/game';
 
 /** The space that a route leaves free at each station, in board units like everything here. */
-const STATION_GAP = 12;
+const STATION_GAP = 19;
 
 const CAR_GAP = 4;
 
@@ -147,11 +148,12 @@ function bedOf(line: ReturnType<typeof routeLine>, height: number) {
     };
 }
 
-/** How wide every route is in the overview. */
-const OVERVIEW_WIDTH = 12;
+/** How wide a free route is. */
+const freeWidth = (isOverview: boolean) => (isOverview ? 12 : 11);
 
-/** How wide the pieces of a claimed route are in the detail view. At its smallest scale that is 10.5 px. */
-const PIECE_WIDTH = 14;
+/** How wide the pieces of a claimed route are. Yours stand out, and those of others lie back, so that free routes are found first. */
+const pieceWidth = (isOwn: boolean, isOverview: boolean) =>
+    isOwn ? 12 : isOverview ? 8 : 9;
 
 /** The mark round a bed: a whole white line for a picked route, a dashed one for the last move. */
 function BedMark({
@@ -174,7 +176,7 @@ function BedMark({
     );
 }
 
-/** The mark of a route claimed since your last move. It goes under all routes, or it would cover a parallel one. */
+/** The mark of a route that another player claimed since your last move. It goes under all routes, or it would cover a parallel one. */
 export function LastMoveMark({
     route,
     map,
@@ -182,7 +184,7 @@ export function LastMoveMark({
     isOverview,
 }: RouteProps & { isOverview: boolean }) {
     const line = routeLine(route, map, parallelShift);
-    const height = isOverview ? OVERVIEW_WIDTH : PIECE_WIDTH;
+    const height = pieceWidth(false, isOverview);
 
     return (
         <g data-last-move={route.id} transform={routeTransform(line)}>
@@ -201,7 +203,7 @@ export function ClaimLine({ route, map, parallelShift }: RouteProps) {
     return (
         <g data-claim-line={route.id} transform={routeTransform(line)}>
             <rect
-                {...bedOf(line, OVERVIEW_WIDTH)}
+                {...bedOf(line, freeWidth(true))}
                 strokeWidth={7}
                 className="fill-none stroke-white"
             />
@@ -209,7 +211,10 @@ export function ClaimLine({ route, map, parallelShift }: RouteProps) {
     );
 }
 
-/** A route as steps on one dark bed, or the pieces of its owner, its marks round the bed, and a text for the mouse. */
+/**
+ * A route as steps on one dark bed, or the pieces of its owner, its marks round the bed, and a text for the mouse. In the
+ * overview the pieces are one unbroken bar, so that it never looks like a free route.
+ */
 export function RouteShape({
     route,
     map,
@@ -218,6 +223,7 @@ export function RouteShape({
     scale,
     isOverview,
     owner,
+    isOwn,
     isClosed,
     isClaimable,
     isSelected,
@@ -226,20 +232,22 @@ export function RouteShape({
     scale: number;
     isOverview: boolean;
     owner: number | undefined;
+    /** The viewer is the owner. */
+    isOwn: boolean;
     isClosed: boolean;
     isClaimable: boolean;
     isSelected: boolean;
 }) {
     const line = routeLine(route, map, parallelShift);
-    const height = isOverview
-        ? OVERVIEW_WIDTH
-        : owner !== undefined
-          ? PIECE_WIDTH
-          : 10;
+    const isClaimed = owner !== undefined;
+    const height = isClaimed
+        ? pieceWidth(isOwn, isOverview)
+        : freeWidth(isOverview);
     const bed = bedOf(line, height);
     const length = bed.width;
-    const stepLength = (length - CAR_GAP * (route.length - 1)) / route.length;
-    const steps = Array.from({ length: route.length }, (_, step) => ({
+    const stepCount = isClaimed && isOverview ? 1 : route.length;
+    const stepLength = (length - CAR_GAP * (stepCount - 1)) / stepCount;
+    const steps = Array.from({ length: stepCount }, (_, step) => ({
         x: step * (stepLength + CAR_GAP),
         y: -height / 2,
         width: stepLength,
@@ -276,34 +284,37 @@ export function RouteShape({
                     className="fill-game-navy stroke-game-navy"
                 />
             )}
-            {owner !== undefined && !isOverview ? (
-                <PlacedPieces
-                    seat={owner}
-                    places={steps}
-                    angle={line.angle}
-                    scale={scale}
-                />
-            ) : (
-                !isClosed &&
-                steps.map((step) => (
-                    <rect
-                        key={step.x}
-                        data-piece={owner === undefined ? undefined : ''}
-                        {...step}
-                        rx={2}
-                        fill={
-                            owner === undefined
-                                ? typeColor(route.type)
-                                : playerColor(owner)
-                        }
-                        stroke={
-                            isClaimable && !isOverview ? 'white' : undefined
-                        }
-                        strokeWidth={1.5}
-                        vectorEffect="non-scaling-stroke"
+            {/* Round the pieces and not on them, since each one falls to its own full strength. */}
+            <g className={isClaimed && !isOwn ? 'opacity-60' : undefined}>
+                {isClaimed && !isOverview ? (
+                    <PlacedPieces
+                        seat={owner}
+                        places={steps}
+                        angle={line.angle}
+                        scale={scale}
                     />
-                ))
-            )}
+                ) : (
+                    !isClosed &&
+                    steps.map((step) => (
+                        <rect
+                            key={step.x}
+                            data-piece={isClaimed ? '' : undefined}
+                            {...step}
+                            rx={2}
+                            fill={
+                                isClaimed
+                                    ? playerColor(owner)
+                                    : typeColor(route.type)
+                            }
+                            stroke={
+                                isClaimable && !isOverview ? 'white' : undefined
+                            }
+                            strokeWidth={1.5}
+                            vectorEffect="non-scaling-stroke"
+                        />
+                    ))
+                )}
+            </g>
         </g>
     );
 }
@@ -339,12 +350,12 @@ function PlacedPieces({
                 <g key={place.x} data-piece="">
                     {/* Upside down on the screen otherwise, with the light from below. */}
                     <g transform={isRightToLeft ? 'scale(1 -1)' : undefined}>
-                        {/* The paint is in pixels, so its outline and pattern are the same at every scale. */}
+                        {/* The paint is in pixels, so its outline is the same at every scale. */}
                         <svg
                             {...place}
                             viewBox={`0 0 ${place.width * scale} ${place.height * scale}`}
                         >
-                            <Painted seat={seat} />
+                            <Painted seat={seat} isPlain />
                         </svg>
                     </g>
                 </g>
@@ -560,10 +571,12 @@ const OTHER_PIN_PLACES: Point[] = [PIN_DISTANCE, 28, 36, 44, 52, 60].flatMap(
 
 type Pin = Point & { trip: Trip; letter: string; station: Station };
 
-/** The middle of each pin, in pixels. No pin lies on another as long as there is room near its station. */
+/** The middle of each pin, in pixels. No pin lies on another, or on one of the signs, as long as there is room near its station. */
 function placedPins(
     trips: MarkedTrip[],
     { stations }: GameMap,
+    /** The middle and the size of each owner's sign to keep free, in board units. */
+    signs: (Point & { size: number })[],
     scale: number,
     isOverview: boolean,
 ): Pin[] {
@@ -601,15 +614,24 @@ function placedPins(
                     (pin) => Math.hypot(pin.x - x, pin.y - y) > PIN_SIZE - 0.1,
                 );
 
+            const isClearOfSigns = ({ x, y }: Point) =>
+                signs.every(
+                    (sign) =>
+                        Math.hypot(sign.x * scale - x, sign.y * scale - y) >=
+                        (PIN_SIZE + sign.size * scale) / 2,
+                );
+            const free = [first, ...others].filter(isFree);
+
             placed.push({
                 trip,
                 letter,
                 station,
-                // With no room at all it covers another pin, but stays on the board.
-                ...([first, ...others].find(isFree) ?? {
-                    x: Math.min(Math.max(first.x, least), right),
-                    y: first.y,
-                }),
+                // With no room at all it covers a sign, and then another pin, but stays on the board.
+                ...(free.find(isClearOfSigns) ??
+                    free[0] ?? {
+                        x: Math.min(Math.max(first.x, least), right),
+                        y: first.y,
+                    }),
             });
         });
     }
@@ -620,15 +642,31 @@ function placedPins(
 export function TripPins({
     trips,
     map,
+    parallelShift,
+    markers,
     scale,
     isOverview,
 }: {
     trips: MarkedTrip[];
     map: GameMap;
+    parallelShift: number;
+    /** How large the owner's marker of each claimed route is, by route ID. */
+    markers: Map<string, number>;
     scale: number;
     isOverview: boolean;
 }) {
-    return placedPins(trips, map, scale, isOverview).map(
+    // In the overview a pin that moved aside would stand on another station.
+    const signs = isOverview
+        ? []
+        : [...markers].map(([routeId, size]) => ({
+              ...badgePlace(
+                  { route: findRoute(map, routeId), map, parallelShift },
+                  isOverview,
+              ),
+              size,
+          }));
+
+    return placedPins(trips, map, signs, scale, isOverview).map(
         ({ trip, letter, station, x, y }) => {
             const back = { x: station.x * scale - x, y: station.y * scale - y };
 

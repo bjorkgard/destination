@@ -7,6 +7,7 @@ import { TripPins } from '@/components/game/board-shapes';
 import { findTrip, markedTrips } from '@/lib/game';
 import { setLocaleFrom } from '@/lib/i18n';
 import type { GameData, GameMap } from '@/types/game';
+import { PARALLEL_SHIFT } from '../../lib/board-view';
 import type { TableLayout } from '../../lib/table-layout';
 import { Ticket, TicketStack } from './ticket';
 import { OfferedTrips } from './trip-chooser';
@@ -59,6 +60,8 @@ function pinLetters(position: GameData): string[] {
             createElement(TripPins, {
                 trips: markedTrips(position, map, [], null),
                 map,
+                parallelShift: PARALLEL_SHIFT,
+                markers: new Map(),
                 scale: 1,
                 isOverview: true,
             }),

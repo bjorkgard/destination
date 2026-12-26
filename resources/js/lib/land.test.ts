@@ -12,7 +12,7 @@ const map: GameMap = JSON.parse(
 );
 
 /** Where cars start, as in board-shapes.tsx. Closer to a station a route may still be on the shore. */
-const STATION_GAP = 12;
+const STATION_GAP = 19;
 
 /** PARALLEL_SHIFT of the board, written again because platform files import nothing from a game's module. */
 const PARALLEL_SHIFT = 10;

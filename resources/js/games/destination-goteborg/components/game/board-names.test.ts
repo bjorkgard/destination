@@ -94,7 +94,7 @@ function signs(owner?: number): { id: string; box: Box }[] {
                 parallelShift: PARALLEL_SHIFT,
                 isOverview: false,
                 owner,
-                markerSize: 24,
+                markerSize: 20,
                 isClosed: false,
                 isShaded: false,
             }),
@@ -148,7 +148,7 @@ describe('the names of the areas', () => {
         ).toEqual([]);
     });
 
-    // A picked route is 22 units wide with its mark, and 26 when it is claimed.
+    // A picked route is 23 units wide with its mark at scale 1, and 24 when it is yours.
     it('lets no name touch a route', () => {
         const points = map.routes.flatMap((route) => {
             const line = routeLine(route, map, PARALLEL_SHIFT);
@@ -190,15 +190,16 @@ describe('the names of the areas', () => {
     });
 
     it.each([
-        ['an open route', undefined],
-        ['a claimed route', 0],
-    ])('lets no name touch the badge of %s', (_, owner) => {
+        ['an open route', undefined, 22],
+        ['a claimed route', 0, 20],
+    ])('lets no name touch the badge of %s', (_, owner, size) => {
         const badges = signs(owner).map(({ box }) => box);
 
         expect(badges).toHaveLength(86);
-        expect(badges.every(({ left, right }) => right - left >= 22)).toBe(
-            true,
-        );
+        for (const { left, right } of badges) {
+            expect(right - left).toBeCloseTo(size);
+        }
+
         expect(
             touching((box) => badges.some((badge) => overlaps(box, badge))),
         ).toEqual([]);

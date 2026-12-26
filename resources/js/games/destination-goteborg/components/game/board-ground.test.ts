@@ -47,6 +47,19 @@ describe('the ground of the board', () => {
         );
     });
 
+    it('has a dark layer over the picture and not over the frame, hidden in the same modes as the picture', () => {
+        const markup = ground(0.5, FRAME);
+        const [layer] = markup.match(/<div[^>]*bg-game-navy\/30[^>]*>/)!;
+
+        expect(markup.indexOf(layer)).toBeGreaterThan(
+            markup.indexOf('</picture>'),
+        );
+        // Closed by the box of the picture, which lies inside the frame.
+        expect(markup).toMatch(/bg-game-navy\/30[^>]*><\/div><\/div><\/div>$/);
+        expect(layer).toContain('contrast-more:hidden');
+        expect(layer).toContain('forced-colors:hidden');
+    });
+
     it('draws the frame only when there is one, and moves the picture inside it', () => {
         const plain = ground(0.5, 0);
         const framed = ground(0.5, FRAME);

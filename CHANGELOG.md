@@ -2,6 +2,14 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.25.0] - 2026-12-26
+
+### Changed
+
+- **The lines on the board of Destination Göteborg are easier to follow.** Routes taken by other players are thin and dimmed, yours are bright, and free routes have the strongest colours. The game is still in closed beta.
+- **You see where each line ends:** it stops a little before the station.
+- **Taken routes have no pattern.** The owner's sign on the route tells whose it is, and when you are zoomed in, your trips' letters move aside for it.
+
 ## [0.5.24.0] - 2026-12-26
 
 ### Changed

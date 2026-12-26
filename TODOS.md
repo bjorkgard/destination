@@ -286,6 +286,10 @@ Design record: `docs/designs/game-room-platform.md`.
     - Phone layout from T27. Existing game flow, guide and announcements keep working.
     - Done: the match is one table without tabs, with seats that show avatars on a press, a lamp on whose turn it is and on the picked route with its paying cards, one slip for a claim, sheets for routes, trips, the log and leaving, a score frame round the board on large screens, a "Show move" marker, and the guide and the result on the same table.
     - Left out: effects and movement (T34), the full-screen flight, which shares its look with the flight page, and the call when it is your turn, which the owner declined.
+- [ ] **T43 Untangle the lines on the board** [#101](https://github.com/bjorkgard/destination/issues/101)
+    - Step 1: routes taken by others are thin, plain and dimmed, your own are bright, and every line stops before the station.
+    - Step 2: the stations in the centre stand further apart, and the drawn map follows them. Rules, routes, lengths and trips do not change.
+    - Plan: `docs/designs/t43-untangled-board.md`.
 - [ ] **T34 Effects pass** [#35](https://github.com/bjorkgard/destination/issues/35)
       Blocked by: T30, T33.
     - Turn change, card draw, route claim, trip completed, last round and final scoring effects, linked to the end-of-game flight. Every effect has a reduced-motion version.
