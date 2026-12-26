@@ -2,7 +2,7 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
-## [0.5.24.0] - 2026-12-25
+## [0.5.24.0] - 2026-12-26
 
 ### Changed
 
