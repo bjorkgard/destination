@@ -135,7 +135,12 @@ function stepsOf(
             );
         const places = new Set(taken.map(({ card }) => card.place));
 
-        rows = taken.map(({ rest }) => rest);
+        // Without the equal ones they stay few, however long the answer is.
+        rows = [
+            ...new Map(
+                taken.map(({ rest }) => [JSON.stringify(rest), rest]),
+            ).values(),
+        ];
 
         return places.size === 1 ? [...places][0] : null;
     }

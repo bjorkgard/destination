@@ -10,7 +10,10 @@ import type { GameData, GameMap, Rules } from '@/types/game';
 import { GameTable } from './show';
 
 type Slots = { lamp: LampAim | null; piles: ReactElement<{ moves: Moves }> };
-type Answers = { onSuccess: (next: GameData) => void; onFinish: () => void };
+type Answers = {
+    onSuccess: (next: GameData) => void;
+    onHttpException: (response: { status: number; data: string }) => void;
+};
 
 const { effects, table, news, sent } = vi.hoisted(() => ({
     effects: {
@@ -171,6 +174,12 @@ describe('the effects', () => {
         expect(action).toBeUndefined();
     });
 
+    it('play what had happened when your move came too late', () => {
+        press().onHttpException({ status: 409, data: JSON.stringify(NEXT) });
+
+        expect(effects.play.mock.calls).toEqual([[game(), NEXT, undefined]]);
+    });
+
     it('light the table when the last round begins', () => {
         expect(open().lamp?.target).not.toBe('board');
 
@@ -189,6 +198,17 @@ describe('a completed trip', () => {
         expect(vi.mocked(tellCompletedTrips).mock.lastCall).toContainEqual([
             't1',
         ]);
+    });
+
+    it('is not told in the guide, whose own text says it', () => {
+        effects.play.mockReturnValue({ tripIds: ['t1'] });
+        open({
+            start: game(),
+            moves: { 1: { action: 0, positions: [NEXT] } },
+        }).piles.props.moves.send(0);
+
+        expect(effects.play).toHaveBeenCalledOnce();
+        expect(tellCompletedTrips).not.toHaveBeenCalled();
     });
 
     it('is not told when there is none', () => {

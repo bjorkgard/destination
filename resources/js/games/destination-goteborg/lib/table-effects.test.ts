@@ -339,6 +339,73 @@ describe('the cards of others', () => {
         ).toEqual([{ kind: 'card', seat: 1, place: 2 }]);
     });
 
+    it('fly also after your second card, whose place your action does not tell', () => {
+        // Two positions can be played as one, and another tab can have drawn the second card.
+        expect(
+            cards(
+                game(),
+                after([
+                    took(0, '1'),
+                    filled('2', '3', '4', '5', '8'),
+                    took(0, '2'),
+                    filled('3', '4', '5', '8', '8'),
+                    took(1, '3'),
+                ]),
+                0,
+            ),
+        ).toEqual([{ kind: 'card', seat: 1, place: 2 }]);
+    });
+
+    it('fly when several are taken before the row is filled', () => {
+        expect(
+            cards(
+                game(),
+                after([
+                    took(1, '1'),
+                    took(1, '2'),
+                    claimed(2, 'a-b', 2),
+                    filled('3', '4', '5', '8', '8'),
+                ]),
+            ),
+        ).toEqual([
+            { kind: 'card', seat: 1, place: 0 },
+            { kind: 'card', seat: 1, place: 1 },
+            { kind: 'claim', seat: 2, routeId: 'a-b', points: 2 },
+        ]);
+    });
+
+    it('take little work to follow through a long answer, however many alike there are', () => {
+        let reads = 0;
+        const counted = (faceUp: VehicleType[]) =>
+            new Proxy(faceUp, {
+                get(row, key) {
+                    reads += 1;
+
+                    // Without this it would go on for years when the work doubles with each draw.
+                    if (reads > 100_000) {
+                        throw new Error('Too much work');
+                    }
+
+                    return Reflect.get(row, key);
+                },
+            });
+        let row: VehicleType[] = ['5', '5', '5', '5', '8'];
+        const before = game({ view: { faceUp: row } });
+        const moves = Array.from({ length: 120 }, () => {
+            row = [...row.toSpliced(row.indexOf('5'), 1), '5'];
+
+            return [
+                took(1, '5'),
+                ['row_filled', { faceUp: counted(row) }] as const,
+            ];
+        }).flat();
+
+        expect(cards(before, after([...moves, took(2, '8')]))).toEqual([
+            { kind: 'card', seat: 2, place: 4 },
+        ]);
+        expect(reads).toBeGreaterThan(0);
+    });
+
     it('do not fly when you never saw them in the row', () => {
         expect(cards(game(), after([took(1, 'ferry')]))).toEqual([]);
     });
