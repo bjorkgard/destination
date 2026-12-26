@@ -162,7 +162,7 @@ In the last case a press on the map opens the detail view there, and so does pic
 - Status line 344 px wide. Seats 64 px wide, 6 px between. The board runs edge to edge, without a printed edge.
 - Piles: seven of 44 px, 6 px between, 8 px at the edges.
 - Hand: 90 px shows, and 10 px above is room for the lift. Cards 64 px wide, 48 px from one to the next, turned at most 4 degrees. It scrolls sideways. The tickets, 44 x 90 px, stay still at the left.
-- The board opens in the overview at 0.30. There 50 of the 86 routes have steps shorter than 10 px, so routes are claimed in the detail view: a tap opens it at that point at scale 1.
+- The board opens in the overview at 0.30. There 41 of the 86 routes have steps shorter than 10 px, so routes are claimed in the detail view: a tap opens it at that point at scale 1.
 - Slip: 344 px wide, 8 px above the board's bottom edge, 114 to 165 px high. The route is shown above it at 0.75 to 1. This works for all 86 routes, if the two board buttons go away while a route is picked.
 
 **Hand, at every size.** One card for each type you hold, with its count, always in the order 1, 2, 3, 4, 5, 8, ferry, bike, taxi. Cards drawn since your last move have the "last move" mark. Hand cards are not pressed; the slip has the choice of payment.
@@ -209,33 +209,36 @@ Units, unless it says px.
 | Area name                              | 14, and 16 for Hisingen and water                                         | None                                                                                                                                |
 | Trip pin                               | 24 px, centre 20 px from the station                                      | The same, always above                                                                                                              |
 
-- **The shortest step** is 16.6 (Saltholmen – Kungssten): 12.5 px at 0.75.
+- **The shortest step** is 15.2 (Komettorget – Angered): 11 px at 0.75.
 - **How loud a line is follows how useful it is:** free routes first, your own second, those of others last. Placed pieces have no pattern, so the marker is the only thing besides the colour that names the owner. Only the pieces are dimmed, never the bed or the marker.
 - **The drawn map is 30% darker** than its files, with a layer of the sea's colour over the picture. The frame, and the flat map that stands in for the picture with more contrast, are not.
-- **Lines that are moved:** both Järntorget – Brunnsparken 8 away from Stenpiren, or line `a` runs into it. Both Korsvägen – Mölndal 4 west and Sankt Sigfrids plan – Mölndal 4 east, or the last step of Korsvägen – Mölndal `a` is 92% hidden. The stations do not move. `ROUTE_SHIFTS` in `lib/game.ts` has them.
+- **Every line is straight** between its stations, and parallel ones stand 10 to each side. No two drawn lines cross, and none comes closer than 40 to a station it does not serve. If a new line does, move a station in `resources/maps/goteborg.json`, not the line.
 - **One bed for each route,** not one for each step: at small scales the bed of a step would cover the step before it. A claimed route has one piece per step on its bed in the detail view and one bar in the overview, where it could otherwise be taken for a free grey route. The bed, the "last move" mark and the shadows are as wide as the pieces. A route that is closed for everyone has no bed.
 - **The white line of a route you can claim** is 1.5 px wide. In the detail view it goes round each step. In the overview it would fill the gaps between the steps, so there it goes once round the bed, outside the dark casing. It lies under all routes: two parallel ones share the space between them, and no line covers a step. The picked route's line is wider and further out, and the "last move" line is dashed and also lies under all routes.
-- **The closest stations** are 63 apart. At 0.75 no letter of a name meets a name, station or sign; one sign covers 0.4 of the outline of Vasaplatsen. Names keep today's `NAME_PLACES`.
+- **The closest stations** are 85 apart. No letter of a name comes closer than 8 to a line, not even one from its own station, and none meets another name, a station or a sign. Every name ends at least 3 nearer its own station than any other one, and Brunnsparken's at least 6, since three stations stand close to it. That is measured to the box of the text line. Stenpiren stands so tight that its drawn letters are about as near Lindholmen as their own station. Between the names of two stations there is at least an empty line (16) where one stands over the other, so that they do not read as one name on two lines.
+- **What limits the layout,** besides that: the compass order of the real places, and that both ends of the longest routes fit a phone at 0.75. The longest spans are 453 across (Frölunda Torg – Mölndal) and 230 down (Korsvägen – Mölndal).
+- **The smallest angle** between two lines at a station is 14.4 degrees, between Sahlgrenska and Mölndal at Axel Dahlströms torg, and 11 pairs are under 30. Before 1.15.0 it was 19.3 degrees and 13 pairs. A wider angle there takes from what shows of the steps: a layout with 18.0 was found, but in it as little as 40% of a step showed.
 - **What gives way** if something new collides: first the name moves, then the sign, along its route. The owner's marker never does in the detail view.
-- **The order of drawing:** the longest route first, so that the shorter one lies on top, since it loses more when a step is hidden. 32 pairs of routes overlap where they meet at a station, and 35 at 0.75. At scale 1 at least 36% of every step shows, and at 0.75 at least 30%. The least is the first step of Drottningtorget – Gamlestads Torg.
+- **The order of drawing:** the longest route first, so that the shorter one lies on top, since it loses more when a step is hidden. 44 pairs of routes overlap where they meet at a station, and 49 at 0.75. With every route free at least 53% of each step shows at scale 1, and at least 49% at 0.75. The least is the last step of Korsvägen – Mölndal `a`. At 0.75 three more are under 60%: the last step of Klippan – Järntorget (52%), the fifth of Varmfrontsgatan – Hjalmar Brantingsplatsen (56%) and the first of Korsvägen – Mölndal `b` (59%). Your pieces are the widest, so a step shows least when the routes that lie on it are yours. Then at least 50% of each step and piece shows at scale 1 and at least 45% at 0.75, whether it is free, yours or another player's.
 
-**Signs and markers** stand at the middle of the route, or at a third on `a` and two thirds on `b`. Exceptions, as a share of the route:
+**Signs and markers** stand at the middle of the route, or at a third on `a` and two thirds on `b`. In the detail view they then move along the route, as little as possible, until both ends of the step under them show, so that the steps can be counted. Where the steps are too short for that, they stand on the space between two steps. Two exceptions, as a share of the route before that move:
 
-| Route                                                                  | Share                |
-| ---------------------------------------------------------------------- | -------------------- |
-| `lundbystrand-hjalmar-brantingsplatsen`                                | 0.62 (was 0.66)      |
-| `linneplatsen-vasaplatsen`                                             | 0.36 (was 0.3)       |
-| `brunnsparken-drottningtorget-a`, `-b`                                 | 0.38, 0.62 (added)   |
-| `hjalmar-brantingsplatsen-brunnsparken-b`, `jarntorget-brunnsparken-a` | 0.52, 0.45, as today |
+| Route                    | Share |
+| ------------------------ | ----- |
+| `lundbystrand-stenpiren` | 0.42  |
+| `stenpiren-jarntorget`   | 0.58  |
 
 **Pins in the detail view** stand above the station, except:
 
-| Place          | Stations                                                               |
-| -------------- | ---------------------------------------------------------------------- |
-| Below          | Saltholmen, Klippan, Varmfrontsgatan, Kortedala Torg, Hjällbo, Angered |
-| Right          | Lindholmen, Hjalmar Brantingsplatsen, Järntorget, Gamlestads Torg      |
-| Left           | Lundbystrand, Stenpiren, Vasaplatsen, Linnéplatsen                     |
-| 15 px each way | Chalmers up left, Korsvägen down right, Olskrokstorget up right        |
+| Place                | Stations                                                             |
+| -------------------- | -------------------------------------------------------------------- |
+| Below                | Saltholmen, Vasaplatsen, Kortedala Torg, Mölndal                     |
+| Right                | Chalmers                                                             |
+| Left                 | Mariaplan, Varmfrontsgatan                                           |
+| 15 px up and left    | Drottningtorget, Korsvägen, Angered                                  |
+| 15 px up and right   | Klippan, Järntorget                                                  |
+| 15 px down and left  | Axel Dahlströms torg, Sankt Sigfrids Plan                            |
+| 15 px down and right | Asperö, Eriksberg, Hjalmar Brantingsplatsen, Stenpiren, Brunnsparken |
 
 A pin that would lie on another pin takes the nearest free place, in both views. In the detail view it also keeps off the owners' markers, and with no such place it lies on a marker before it lies on a pin. In the overview it does not move for a marker: the stations are so close there that it would stand on another one.
 

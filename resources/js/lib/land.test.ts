@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vite-plus/test';
 import type { GameMap, Route } from '../types/game';
-import { findStation, routeLine } from './game';
+import { STATION_GAP, findStation, routeLine } from './game';
 import type { Point } from './game';
 import { LAND, PARKS, cornersOf } from './land';
 import type { BoardShape } from './land';
@@ -10,9 +10,6 @@ import type { BoardShape } from './land';
 const map: GameMap = JSON.parse(
     readFileSync(new URL('../../maps/goteborg.json', import.meta.url), 'utf8'),
 );
-
-/** Where cars start, as in board-shapes.tsx. Closer to a station a route may still be on the shore. */
-const STATION_GAP = 19;
 
 /** PARALLEL_SHIFT of the board, written again because platform files import nothing from a game's module. */
 const PARALLEL_SHIFT = 10;
@@ -151,6 +148,7 @@ describe('land', () => {
             'kungssten-klippan',
             'saltholmen-kungssten-b',
             'lundbystrand-hjalmar-brantingsplatsen',
+            'lindholmen-lundbystrand',
         ].map(routeById);
 
         expect(

@@ -286,10 +286,12 @@ Design record: `docs/designs/game-room-platform.md`.
     - Phone layout from T27. Existing game flow, guide and announcements keep working.
     - Done: the match is one table without tabs, with seats that show avatars on a press, a lamp on whose turn it is and on the picked route with its paying cards, one slip for a claim, sheets for routes, trips, the log and leaving, a score frame round the board on large screens, a "Show move" marker, and the guide and the result on the same table.
     - Left out: effects and movement (T34), the full-screen flight, which shares its look with the flight page, and the call when it is your turn, which the owner declined.
-- [ ] **T43 Untangle the lines on the board** [#101](https://github.com/bjorkgard/destination/issues/101)
+- [x] **T43 Untangle the lines on the board** [#101](https://github.com/bjorkgard/destination/issues/101)
     - Step 1: routes taken by others are thin, plain and dimmed, your own are bright, and every line stops before the station.
     - Step 2: the stations in the centre stand further apart, and the drawn map follows them. Rules, routes, lengths and trips do not change.
     - Plan: `docs/designs/t43-untangled-board.md`.
+    - Done: others' routes are thin, plain and at 60%, yours are bright, and every line stops before the station. Stations are at least 85 units apart, no drawn lines cross, each line keeps 40 units from stations it does not serve, no name lies on a line, and every name is nearest its own station, by at least 3 units and for Brunnsparken by 6. The smallest angle between two lines is 14.4 degrees, against 19.3 before, and 11 pairs are under 30, against 13. At the smallest scale of the detail view at least 49% of every step shows while all routes are free, and at least 60% of all but four. In the worst mix of owners it is at least 45%, whether the step is free, yours or another player's.
+    - Left out: the start page pictures, which show the older layout.
 - [ ] **T34 Effects pass** [#35](https://github.com/bjorkgard/destination/issues/35)
       Blocked by: T30, T33.
     - Turn change, card draw, route claim, trip completed, last round and final scoring effects, linked to the end-of-game flight. Every effect has a reduced-motion version.

@@ -22,256 +22,256 @@
             "name": "Saltholmen",
             "lat": 57.66065,
             "lon": 11.84597,
-            "x": 215,
-            "y": 605
+            "x": 220,
+            "y": 653
         },
         {
             "id": "kungssten",
             "name": "Kungssten",
             "lat": 57.68048,
             "lon": 11.90167,
-            "x": 348,
-            "y": 572
+            "x": 361,
+            "y": 626
         },
         {
             "id": "opaltorget",
             "name": "Opaltorget",
             "lat": 57.64273,
             "lon": 11.90031,
-            "x": 311,
-            "y": 756
+            "x": 342,
+            "y": 772
         },
         {
             "id": "frolunda-torg",
             "name": "Frölunda Torg",
             "lat": 57.65278,
             "lon": 11.91157,
-            "x": 438,
-            "y": 735
+            "x": 434,
+            "y": 770
         },
         {
             "id": "axel-dahlstroms-torg",
             "name": "Axel Dahlströms torg",
             "lat": 57.6724,
             "lon": 11.92772,
-            "x": 503,
-            "y": 598
+            "x": 455,
+            "y": 640
         },
         {
             "id": "mariaplan",
             "name": "Mariaplan",
             "lat": 57.68662,
             "lon": 11.92053,
-            "x": 443,
-            "y": 509
+            "x": 436,
+            "y": 530
         },
         {
             "id": "klippan",
             "name": "Klippan",
             "lat": 57.69269,
             "lon": 11.91172,
-            "x": 364,
-            "y": 452
+            "x": 363,
+            "y": 475
         },
         {
             "id": "eriksberg",
             "name": "Eriksberg",
             "lat": 57.70049,
             "lon": 11.91515,
-            "x": 411,
-            "y": 410
+            "x": 364,
+            "y": 370
         },
         {
             "id": "lindholmen",
             "name": "Lindholmen",
             "lat": 57.70553,
             "lon": 11.93978,
-            "x": 527,
-            "y": 393
+            "x": 456,
+            "y": 347
         },
         {
             "id": "varvaderstorget",
             "name": "Vårväderstorget",
             "lat": 57.71295,
             "lon": 11.89316,
-            "x": 253,
-            "y": 318
+            "x": 222,
+            "y": 247
         },
         {
             "id": "varmfrontsgatan",
             "name": "Varmfrontsgatan",
             "lat": 57.73678,
             "lon": 11.89645,
-            "x": 341,
-            "y": 216
+            "x": 296,
+            "y": 123
         },
         {
             "id": "wieselgrensplatsen",
             "name": "Wieselgrensplatsen",
             "lat": 57.72066,
             "lon": 11.93562,
-            "x": 468,
-            "y": 295
+            "x": 442,
+            "y": 206
         },
         {
             "id": "hjalmar-brantingsplatsen",
             "name": "Hjalmar Brantingsplatsen",
             "lat": 57.7206,
             "lon": 11.95277,
-            "x": 615,
-            "y": 262
+            "x": 573,
+            "y": 155
         },
         {
             "id": "lundbystrand",
             "name": "Lundbystrand",
             "lat": 57.71049,
             "lon": 11.9516,
-            "x": 569,
-            "y": 329
+            "x": 496,
+            "y": 272
         },
         {
             "id": "stenpiren",
             "name": "Stenpiren",
             "lat": 57.70602,
             "lon": 11.95654,
-            "x": 641,
-            "y": 364
+            "x": 548,
+            "y": 355
         },
         {
             "id": "jarntorget",
             "name": "Järntorget",
             "lat": 57.70007,
             "lon": 11.95294,
-            "x": 601,
-            "y": 414
+            "x": 526,
+            "y": 458
         },
         {
             "id": "brunnsparken",
             "name": "Brunnsparken",
             "lat": 57.70683,
             "lon": 11.9682,
-            "x": 705,
-            "y": 361
+            "x": 671,
+            "y": 321
         },
         {
             "id": "drottningtorget",
             "name": "Drottningtorget",
             "lat": 57.70773,
             "lon": 11.9732,
-            "x": 768,
-            "y": 360
+            "x": 762,
+            "y": 273
         },
         {
             "id": "vasaplatsen",
             "name": "Vasaplatsen",
             "lat": 57.69912,
             "lon": 11.96983,
-            "x": 710,
-            "y": 434
+            "x": 695,
+            "y": 474
         },
         {
             "id": "linneplatsen",
             "name": "Linnéplatsen",
             "lat": 57.6901,
             "lon": 11.95214,
-            "x": 598,
-            "y": 499
+            "x": 594,
+            "y": 517
         },
         {
             "id": "sahlgrenska",
             "name": "Sahlgrenska",
             "lat": 57.68364,
             "lon": 11.96128,
-            "x": 678,
-            "y": 555
+            "x": 660,
+            "y": 590
         },
         {
             "id": "chalmers",
             "name": "Chalmers",
             "lat": 57.68996,
             "lon": 11.97287,
-            "x": 753,
-            "y": 526
+            "x": 757,
+            "y": 548
         },
         {
             "id": "korsvagen",
             "name": "Korsvägen",
             "lat": 57.69699,
             "lon": 11.98683,
-            "x": 788,
-            "y": 454
+            "x": 763,
+            "y": 415
         },
         {
             "id": "sankt-sigfrids-plan",
             "name": "Sankt Sigfrids Plan",
             "lat": 57.69871,
             "lon": 11.99948,
-            "x": 868,
-            "y": 448
+            "x": 886,
+            "y": 439
         },
         {
             "id": "olskrokstorget",
             "name": "Olskrokstorget",
             "lat": 57.71464,
             "lon": 11.99906,
-            "x": 867,
-            "y": 317
+            "x": 874,
+            "y": 262
         },
         {
             "id": "gamlestads-torg",
             "name": "Gamlestads Torg",
             "lat": 57.72779,
             "lon": 12.00513,
-            "x": 866,
-            "y": 235
+            "x": 799,
+            "y": 153
         },
         {
             "id": "ostra-sjukhuset",
             "name": "Östra Sjukhuset",
             "lat": 57.72254,
             "lon": 12.04769,
-            "x": 1003,
-            "y": 314
+            "x": 1045,
+            "y": 245
         },
         {
             "id": "kortedala-torg",
             "name": "Kortedala Torg",
             "lat": 57.75285,
             "lon": 12.03307,
-            "x": 1001,
-            "y": 138
+            "x": 985,
+            "y": 116
         },
         {
             "id": "komettorget",
             "name": "Komettorget",
             "lat": 57.75123,
             "lon": 12.07113,
-            "x": 1130,
-            "y": 215
+            "x": 1162,
+            "y": 121
         },
         {
             "id": "hjallbo",
             "name": "Hjällbo",
             "lat": 57.76938,
             "lon": 12.02234,
-            "x": 886,
-            "y": 70
+            "x": 899,
+            "y": 36
         },
         {
             "id": "angered",
             "name": "Angered",
             "lat": 57.79585,
             "lon": 12.04932,
-            "x": 1049,
-            "y": 40
+            "x": 1041,
+            "y": 34
         },
         {
             "id": "molndal",
             "name": "Mölndal",
             "lat": 57.65632,
             "lon": 12.01707,
-            "x": 869,
-            "y": 652
+            "x": 887,
+            "y": 645
         }
     ],
     "routes": [

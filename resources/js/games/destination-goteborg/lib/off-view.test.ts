@@ -4,7 +4,7 @@ import type { GameData, GameMap } from '@/types/game';
 import { centreOf, routeScale, scrollTo } from './board-view';
 import { besideButtons, claimOffView, watchClaims } from './off-view';
 
-/** Level routes of 100 units, so that the marker of each stands 50 to the right of its first station. */
+/** Level routes of 100 units with one step, so that the marker of each stands 50 to the right of its first station. */
 const map = {
     stations: [
         ['middle', 550, 400],
@@ -22,7 +22,7 @@ const map = {
             id,
             from: `${id}-from`,
             to: `${id}-to`,
-            length: 2,
+            length: 1,
             type: null,
             parallel: null,
         }),

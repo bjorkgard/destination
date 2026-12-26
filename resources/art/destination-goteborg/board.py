@@ -54,6 +54,7 @@ MEASURED = 16
 GRAIN = 1.5
 
 STATIONS, ROUTES = landing.STATIONS, landing.GAME_MAP['routes']
+# As STATION_GAP in resources/js/lib/game.ts.
 STATION_GAP = 19
 # No drawn thing comes closer than this. A little more than the 15 and 22 of the rule, for the wobble of the pen.
 ROUTE_SPACE, STATION_SPACE = 18, 23
@@ -62,37 +63,24 @@ NAME_SIZE = 16
 # --- Calm ground --------------------------------------------------------------
 
 
-def route_places():
-    """How far each of two parallel routes stands to its side, from board-view.ts, and how much further some routes
-    stand, from ROUTE_SHIFTS in game.ts."""
+def parallel_shift():
+    """How far each of two parallel routes stands to its side, from board-view.ts."""
     view = (ROOT / 'resources/js/games/destination-goteborg/lib/board-view.ts').read_text()
-    parallel = re.search(r'^export const PARALLEL_SHIFT = (\d+(?:\.\d+)?);$', view, re.M)
-    if not parallel:
+    found = re.search(r'^export const PARALLEL_SHIFT = (\d+(?:\.\d+)?);$', view, re.M)
+    if not found:
         sys.exit('STOP: PARALLEL_SHIFT in board-view.ts has a new form. Read it here in the same way.')
 
-    game = (ROOT / 'resources/js/lib/game.ts').read_text()
-    block = re.search(r'^export const ROUTE_SHIFTS\b[^=]*= \{\n(.*?)^\};$', game, re.M | re.S)
-    rows = [re.fullmatch(r" {4}'([a-z-]+)': (-?\d+(?:\.\d+)?),", line) for line in block[1].splitlines()] if block else []
-    if not rows or not all(rows):
-        sys.exit('STOP: ROUTE_SHIFTS in game.ts has a new form. Read it here in the same way.')
-
-    moved = {row[1]: float(row[2]) for row in rows}
-    unknown = sorted(set(moved) - {route['id'] for route in ROUTES})
-    if unknown:
-        sys.exit(f'STOP: ROUTE_SHIFTS in game.ts names unknown routes: {", ".join(unknown)}')
-
-    return float(parallel[1]), moved
+    return float(found[1])
 
 
-PARALLEL_SHIFT, ROUTE_SHIFTS = route_places()
+PARALLEL_SHIFT = parallel_shift()
 
 
 def route_line(route):
     """Where the game draws a route, as routeLine in resources/js/lib/game.ts."""
     (x1, y1), (x2, y2) = STATIONS[route['from']], STATIONS[route['to']]
     side = 0 if route['parallel'] is None else -1 if route['id'].endswith('-a') else 1
-    shift = side * PARALLEL_SHIFT + ROUTE_SHIFTS.get(route['id'], 0)
-    dx, dy = (part * shift / math.dist((x1, y1), (x2, y2)) for part in (x2 - x1, y2 - y1))
+    dx, dy = (part * side * PARALLEL_SHIFT / math.dist((x1, y1), (x2, y2)) for part in (x2 - x1, y2 - y1))
 
     return (x1 - dy, y1 + dx), (x2 - dy, y2 + dx)
 
@@ -111,7 +99,7 @@ def distances(line, scale=1):
 def name_lines():
     """Every line of every station name: its text, left end and baseline, from NAME_PLACES in board-shapes.tsx."""
     source = (ROOT / 'resources/js/components/game/board-shapes.tsx').read_text()
-    places = re.findall(r"^    '?([a-z-]+)'?: \['(start|middle|end)', (-?\d+), (-?\d+)\],$", source, re.M)
+    places = re.findall(r"^    '?([a-z-]+)'?: \['(start|middle|end)', (-?[\d.]+), (-?[\d.]+)\],$", source, re.M)
     broken = re.findall(r"'([a-z-]+)'", re.search(r'TWO_LINE_NAMES = \[(.*?)\]', source, re.S)[1])
     names = {station['id']: station['name'] for station in landing.GAME_MAP['stations']}
     assert {place[0] for place in places} == set(names), 'NAME_PLACES in board-shapes.tsx has a new form'
@@ -119,7 +107,7 @@ def name_lines():
     lines = []
 
     for station, anchor, dx, dy in places:
-        x, y = STATIONS[station][0] + int(dx), STATIONS[station][1] + int(dy)
+        x, y = STATIONS[station][0] + float(dx), STATIONS[station][1] + float(dy)
         texts = names[station].rsplit(' ', 1) if station in broken else [names[station]]
 
         for index, text in enumerate(texts):
@@ -132,12 +120,13 @@ def name_lines():
 # Where a pin stands beside its station, as table-design.md section 7 says. Pins stand there in the detail view, and
 # above the station in the overview: PIN_PLACES in board-shapes.tsx.
 PINS_BESIDE = {
-    (0, 20): ('saltholmen', 'klippan', 'varmfrontsgatan', 'kortedala-torg', 'hjallbo', 'angered'),
-    (20, 0): ('lindholmen', 'hjalmar-brantingsplatsen', 'jarntorget', 'gamlestads-torg'),
-    (-20, 0): ('lundbystrand', 'stenpiren', 'vasaplatsen', 'linneplatsen'),
-    (-15, -15): ('chalmers',),
-    (15, 15): ('korsvagen',),
-    (15, -15): ('olskrokstorget',),
+    (0, 20): ('saltholmen', 'vasaplatsen', 'kortedala-torg', 'molndal'),
+    (20, 0): ('chalmers',),
+    (-20, 0): ('mariaplan', 'varmfrontsgatan'),
+    (-15, -15): ('drottningtorget', 'korsvagen', 'angered'),
+    (15, -15): ('klippan', 'jarntorget'),
+    (-15, 15): ('axel-dahlstroms-torg', 'sankt-sigfrids-plan'),
+    (15, 15): ('aspero', 'eriksberg', 'hjalmar-brantingsplatsen', 'stenpiren', 'brunnsparken'),
 }
 # Pins keep their size in pixels, so in units they are largest at the smallest scale of the detail view.
 PIN_RADIUS, SMALLEST_SCALE = 12, 0.75
@@ -218,8 +207,11 @@ class Ground:
 # --- Shores -------------------------------------------------------------------
 
 
+# The harbour basin of Hisingen between Lindholmen and Eriksberg, drawn in the place of the corner landing.BASIN_AT.
+BASIN = [(446, 334), (432, 318), (410, 312), (390, 322), (380, 344)]
+
 # Bare rocks between the islands with stations: the middle, half the width and half the height.
-ISLETS = ((172, 742, 17, 10), (196, 692, 9, 6), (24, 688, 13, 9), (140, 712, 6, 4), (22, 628, 8, 6), (208, 778, 8, 5), (112, 792, 9, 5))
+ISLETS = ((172, 742, 17, 10), (200, 700, 9, 6), (24, 688, 13, 9), (122, 750, 6, 4), (22, 628, 8, 6), (208, 778, 8, 5), (112, 792, 9, 5))
 LAKE = [(978, 506), (1000, 488), (1040, 484), (1078, 498), (1092, 522), (1070, 544), (1034, 548), (1012, 562), (986, 552), (972, 528)]
 
 
@@ -227,8 +219,7 @@ def shores(rng):
     """The drawn coasts, with the islands of the stations and the islets last, and the parks."""
     shapes = landing.read_shapes('LAND')
     corner = shapes[0].index(landing.BASIN_AT)
-    # One corner more than on the landing page, where the curve swings out over the ferry to Lindholmen.
-    shapes[0][corner : corner + 1] = [(517, 388), *landing.BASIN]
+    shapes[0][corner : corner + 1] = BASIN
     land = [landing.hand_drawn(landing.past_frame(shape), rng, 1.6) for shape in shapes]
 
     for x, y, rx, ry in ISLETS:
@@ -267,7 +258,8 @@ def check_shores(land, parks):
         return min(landing.distance_to_line(point, a, b) for shape in land for a, b in zip(shape, shape[1:] + shape[:1]) if a != b)
 
     problems = []
-    along_shore = ('klippan-jarntorget', 'kungssten-klippan', 'saltholmen-kungssten-b', 'lundbystrand-hjalmar-brantingsplatsen')
+    along_shore = ('klippan-jarntorget', 'kungssten-klippan', 'saltholmen-kungssten-b', 'lundbystrand-hjalmar-brantingsplatsen',
+                   'lindholmen-lundbystrand')
     landings = {route[side] for route in ROUTES if route['type'] == 'ferry' for side in ('from', 'to')}
 
     for route in ROUTES:
@@ -303,9 +295,9 @@ DARK = ' style="stroke:#26345a"'
 COMPASS = (72, 410)
 # The middle of the foot, half the width and the height.
 HILLS = (
-    (150, 215, 44, 30), (196, 238, 34, 22), (150, 52, 40, 26), (300, 70, 46, 30), (346, 84, 32, 20), (470, 54, 40, 25),
-    (1160, 302, 34, 26), (1120, 374, 32, 20), (1156, 440, 38, 27), (960, 640, 36, 22), (1140, 636, 48, 32), (1094, 650, 34, 20),
-    (664, 663, 30, 16), (1166, 118, 28, 20), (620, 782, 40, 21), (790, 742, 40, 24), (828, 756, 28, 16),
+    (150, 215, 44, 30), (160, 272, 34, 22), (150, 52, 40, 26), (240, 70, 46, 30), (420, 100, 32, 20), (470, 54, 40, 25),
+    (1156, 310, 34, 26), (1120, 374, 32, 20), (1156, 440, 38, 27), (964, 612, 36, 22), (1140, 636, 48, 32), (1092, 660, 34, 20),
+    (644, 682, 30, 16), (1158, 66, 28, 20), (590, 72, 40, 21), (790, 742, 40, 24), (826, 767, 28, 16),
 )
 # Broad rises under everything, also under the routes, so they are only light and shade: the middle, and half the width and height.
 RISES = (
@@ -450,33 +442,33 @@ def data_address(path, kind):
 
 
 def board():
-    rng = random.Random(28)
+    rng = random.Random(27)
     land, parks = shores(rng)
     check_shores(land, parks)
     ground = Ground()
 
     ground.claim('the compass rose', (22, 338, 122, 460))
-    ground.claim('the sign', (916, 684, 1172, 788))
+    ground.claim('the sign', (926, 686, 1182, 790))
     boats = []
 
     for name, x, y, size, sail in (('a', 40, 300, 1, '#c9805c'), ('b', 206, 548, 0.8, '#d8cba9'), ('c', 40, 520, 0.7, '#d8a95c'),
-                                   ('d', 34, 180, 0.7, '#d8cba9'), ('e', 806, 180, 0.55, '#c9805c')):
+                                   ('d', 34, 180, 0.7, '#d8cba9'), ('e', 744, 44, 0.55, '#c9805c')):
         ground.claim(f'sailing boat {name}', (x - 21 * size, y - 35 * size, x + 21 * size, y + 11 * size))
         boats.append(landing.sailing_boat(x, y, size, sail, '#7a4a45', '#b9c4d8'))
 
-    for name, x, y, size in (('in the harbour', 462, 363, 0.5), ('at sea', 40, 78, 0.8)):
+    for name, x, y, size in (('in the harbour', 422, 414, 0.8), ('at sea', 40, 78, 0.8)):
         ground.claim(f'the steamer {name}', (x - 25 * size, y - 27 * size, x + 26 * size, y + 6 * size))
         steamer = landing.steamer(0, 0, '#2f6d75', '#b9c4d8', '#8fa0bf', '#b9523c', LIT)
         boats.append(f'<g transform="translate({x} {y}) scale({size})">{steamer}</g>')
 
     # The bridge. This box and the matrix of its drawing below both place it, so move them together.
     # Its road crosses the ferry to Klippan, so it cannot be claimed. The mask below dims it there.
-    ground.take(160, 372, 330, 560)
+    ground.take(162, 372, 332, 560)
     ground.claim('a hill', *((x - half_width, y - height - 1, x + half_width, y + 3) for x, y, half_width, height in HILLS))
     rises = [(y, hill(x, y, half_width, height, rng)) for x, y, half_width, height in HILLS]
 
     # A cottage on the two largest islets.
-    for x, y in ((170, 747), (196, 696)):
+    for x, y in ((170, 747), (200, 704)):
         cottage = landing.house(0, 0, rng, ['#8a4a45'], '#5c3340', ['#4c6189'], LIT)
         rises.append((y, f'<g transform="translate({x} {y}) scale({0.6 if x == 170 else 0.45})">{cottage}</g>'))
 
@@ -547,9 +539,9 @@ def board():
 <g mask="url(#calm)"><path d="{coast}" fill="none" stroke="{INK}" stroke-width="2" stroke-linejoin="round" filter="url(#pen)"/></g>
 <g fill="{LAMP}" filter="url(#blur)" opacity="0.42">{glow}</g>
 <g stroke="{INK}" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" filter="url(#cast)"><g filter="url(#pen)">{scenery}</g></g>
-<g mask="url(#span)"><g stroke="{INK}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" transform="matrix(0.686 0.187 0 0.68 76.6 143.2)" filter="url(#cast)">
+<g mask="url(#span)"><g stroke="{INK}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" transform="matrix(0.686 0.187 0 0.68 78.6 143.2)" filter="url(#cast)">
 {landing.bridge('#5a6890', '#8a9abb', '#46557f', '#41507a', '#8a4a45', '#6a7aa0', '#34436c', (0.27, 0.63))}</g></g>
-<g stroke="{INK}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"><g filter="url(#cast)">{''.join(boats)}</g>{compass(*COMPASS, 44)}{sign(918, 686, 250, 96)}</g>
+<g stroke="{INK}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"><g filter="url(#cast)">{''.join(boats)}</g>{compass(*COMPASS, 44)}{sign(928, 688, 250, 96)}</g>
 </svg>'''
 
 

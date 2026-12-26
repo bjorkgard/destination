@@ -9,6 +9,8 @@ import {
 import { SHADE_FADE, shadeTime } from '@/components/table/marks';
 import { Painted } from '@/components/table/piece';
 import {
+    CAR_GAP,
+    STATION_GAP,
     STATION_RADIUS,
     badgePlace,
     findRoute,
@@ -20,11 +22,6 @@ import { LAND, PARKS, shapePath } from '@/lib/land';
 import { cn } from '@/lib/utils';
 import type { Point, Size } from '@/lib/game';
 import type { GameMap, MarkedTrip, Route, Station, Trip } from '@/types/game';
-
-/** The space that a route leaves free at each station, in board units like everything here. */
-const STATION_GAP = 19;
-
-const CAR_GAP = 4;
 
 /** Where the shadow of a piece falls on the screen, in pixels. */
 const PIECE_SHADOW: Point = { x: 2, y: 4 };
@@ -78,11 +75,11 @@ const AREA_NAMES: [
     y: number,
     kind: keyof typeof AREA_LETTERS,
 ][] = [
-    [['HISINGEN'], 220, 114, 'island'],
-    [['LUNDBY'], 355, 275, 'district'],
-    [['ÖRGRYTE'], 973, 426, 'district'],
-    [['VÄSTRA', 'FRÖLUNDA'], 322, 656, 'district'],
-    [['SÖDRA', 'SKÄRGÅRDEN'], 88, 550, 'district'],
+    [['HISINGEN'], 360, 58, 'island'],
+    [['LUNDBY'], 366, 288, 'district'],
+    [['ÖRGRYTE'], 1040, 420, 'district'],
+    [['VÄSTRA', 'FRÖLUNDA'], 700, 768, 'district'],
+    [['SÖDRA', 'SKÄRGÅRDEN'], 88, 556, 'district'],
     [['Göta älv'], 200, 484, 'water'],
     [['Delsjön'], 1030, 523, 'water'],
 ];
@@ -448,40 +445,40 @@ const NAME_PLACES: Record<
     string,
     [anchor: 'start' | 'middle' | 'end', x: number, y: number]
 > = {
-    aspero: ['end', -14, 5],
-    kopstadso: ['start', 14, 6],
-    saltholmen: ['end', -4, -18],
-    kungssten: ['start', -16, 30],
-    opaltorget: ['end', -14, 6],
-    'frolunda-torg': ['start', 8, 24],
-    'axel-dahlstroms-torg': ['start', -4, 38],
-    mariaplan: ['start', 12, 22],
-    klippan: ['end', -14, -6],
-    eriksberg: ['end', -16, 2],
-    lindholmen: ['end', -16, -10],
-    varvaderstorget: ['end', -14, 6],
-    varmfrontsgatan: ['middle', 0, -18],
-    wieselgrensplatsen: ['end', 0, 38],
-    'hjalmar-brantingsplatsen': ['end', 20, -48],
-    lundbystrand: ['middle', -4, -18],
-    stenpiren: ['middle', 15, -19],
-    jarntorget: ['end', -16, 14],
-    brunnsparken: ['start', -20, -46],
-    drottningtorget: ['start', 16, 6],
-    vasaplatsen: ['end', 3, 26],
-    linneplatsen: ['start', 18, 6],
-    sahlgrenska: ['start', -28, 26],
-    chalmers: ['start', -16, 26],
-    korsvagen: ['start', -20, -22],
-    'sankt-sigfrids-plan': ['start', 14, 12],
-    olskrokstorget: ['start', 8, 26],
-    'gamlestads-torg': ['end', -14, -12],
-    'ostra-sjukhuset': ['start', 14, 14],
-    'kortedala-torg': ['start', -12, -38],
-    komettorget: ['end', -16, 10],
-    hjallbo: ['middle', -28, -18],
-    angered: ['start', 14, 6],
-    molndal: ['start', 14, 6],
+    aspero: ['start', -62, -19],
+    kopstadso: ['start', 15, 16],
+    saltholmen: ['middle', -46, -21],
+    kungssten: ['middle', -37, 50],
+    opaltorget: ['middle', -58, 13],
+    'frolunda-torg': ['middle', 66, 21],
+    'axel-dahlstroms-torg': ['middle', 73, 28],
+    mariaplan: ['middle', 51, 20],
+    klippan: ['middle', -45, -8],
+    eriksberg: ['middle', -52, 14],
+    lindholmen: ['end', -17, -13],
+    varvaderstorget: ['middle', -78, -10],
+    varmfrontsgatan: ['start', -62, -21],
+    wieselgrensplatsen: ['end', -5, 49],
+    'hjalmar-brantingsplatsen': ['middle', -36, -47],
+    lundbystrand: ['start', 16, 4],
+    stenpiren: ['end', -19, 46],
+    jarntorget: ['middle', -51, -16],
+    brunnsparken: ['end', -35.2, -12.2],
+    drottningtorget: ['end', 2, -42],
+    vasaplatsen: ['end', -24, -23],
+    linneplatsen: ['start', 28, 14],
+    sahlgrenska: ['start', -8, 28],
+    chalmers: ['start', -11, 32],
+    korsvagen: ['start', 28, -10],
+    'sankt-sigfrids-plan': ['start', 15, 16],
+    olskrokstorget: ['middle', 69, 21],
+    'gamlestads-torg': ['end', -24, 28],
+    'ostra-sjukhuset': ['start', 10, 27],
+    'kortedala-torg': ['start', 0, -39],
+    komettorget: ['middle', -87, 22],
+    hjallbo: ['middle', -41, -12],
+    angered: ['start', 9, -17],
+    molndal: ['start', 14, -13],
 };
 
 /** Names that are broken before their last word. */
@@ -540,22 +537,24 @@ export function TripLine({ trip, map }: { trip: Trip; map: GameMap }) {
 /** Where a pin stands in the detail view when there is a name or a sign above its station, in pixels from the centre. */
 const PIN_PLACES: Record<string, Point> = {
     saltholmen: { x: 0, y: PIN_DISTANCE },
-    klippan: { x: 0, y: PIN_DISTANCE },
-    varmfrontsgatan: { x: 0, y: PIN_DISTANCE },
+    vasaplatsen: { x: 0, y: PIN_DISTANCE },
     'kortedala-torg': { x: 0, y: PIN_DISTANCE },
-    hjallbo: { x: 0, y: PIN_DISTANCE },
-    angered: { x: 0, y: PIN_DISTANCE },
-    lindholmen: { x: PIN_DISTANCE, y: 0 },
-    'hjalmar-brantingsplatsen': { x: PIN_DISTANCE, y: 0 },
-    jarntorget: { x: PIN_DISTANCE, y: 0 },
-    'gamlestads-torg': { x: PIN_DISTANCE, y: 0 },
-    lundbystrand: { x: -PIN_DISTANCE, y: 0 },
-    stenpiren: { x: -PIN_DISTANCE, y: 0 },
-    vasaplatsen: { x: -PIN_DISTANCE, y: 0 },
-    linneplatsen: { x: -PIN_DISTANCE, y: 0 },
-    chalmers: { x: -15, y: -15 },
-    korsvagen: { x: 15, y: 15 },
-    olskrokstorget: { x: 15, y: -15 },
+    molndal: { x: 0, y: PIN_DISTANCE },
+    chalmers: { x: PIN_DISTANCE, y: 0 },
+    mariaplan: { x: -PIN_DISTANCE, y: 0 },
+    varmfrontsgatan: { x: -PIN_DISTANCE, y: 0 },
+    drottningtorget: { x: -15, y: -15 },
+    korsvagen: { x: -15, y: -15 },
+    angered: { x: -15, y: -15 },
+    klippan: { x: 15, y: -15 },
+    jarntorget: { x: 15, y: -15 },
+    'axel-dahlstroms-torg': { x: -15, y: 15 },
+    'sankt-sigfrids-plan': { x: -15, y: 15 },
+    aspero: { x: 15, y: 15 },
+    eriksberg: { x: 15, y: 15 },
+    'hjalmar-brantingsplatsen': { x: 15, y: 15 },
+    stenpiren: { x: 15, y: 15 },
+    brunnsparken: { x: 15, y: 15 },
 };
 
 const PIN_ABOVE: Point = { x: 0, y: -PIN_DISTANCE };

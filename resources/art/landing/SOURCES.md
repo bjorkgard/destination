@@ -45,7 +45,7 @@ A new Chrome can give other bytes for the board print and the ticket. Then look 
 
 ## Map data
 
-- **What:** the stations and routes in `resources/maps/goteborg.json` and the coast and parks in `resources/js/lib/land.ts`, simplified for the game.
+- **What:** the stations and routes in `resources/maps/goteborg.json` and the coast and parks in `resources/js/lib/land.ts`, simplified for the game. The pictures show the older layout: Destination Göteborg 1.15.0 moved the stations and shores afterwards, and the start page was not drawn again. The files as they were then are in git, before that version.
 - **Creator:** OpenStreetMap contributors.
 - **Licence:** [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
 - **Address:** <https://www.openstreetmap.org/copyright>

@@ -23,7 +23,7 @@ Finish a trip and you score its points. Miss it and you lose just as many. Every
 
 <img src="docs/images/match.webp" alt="A match on a wooden table, by day. In the middle left lies an illustrated night map of Göteborg with a score frame round it, and player plates above it. To the right are a status paper, the two decks and the open cards. Below lie three trip tickets and the player's fan of cards." width="100%">
 
-_Your turn. The plain white pieces are yours. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)._
+_Your turn. The white pieces are yours. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)._
 
 ### The city is the board
 

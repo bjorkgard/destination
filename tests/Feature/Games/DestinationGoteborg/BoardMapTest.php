@@ -7,7 +7,6 @@
 
 const BOARD_FILES = 'resources/js/games/destination-goteborg';
 const BOARD_SHAPES = 'resources/js/components/game/board-shapes.tsx';
-const BOARD_GEOMETRY = 'resources/js/lib/game.ts';
 const BOARD_VIEW = BOARD_FILES.'/lib/board-view.ts';
 
 /** @return array{stations: list<array{id: string, name: string, x: int, y: int}>, routes: list<array<string, mixed>>} */
@@ -63,38 +62,16 @@ function writtenOnBoard(string $pattern, string $file = BOARD_SHAPES): array
 }
 
 /**
- * How many units further to one side the board moves some routes, by route ID. As routeLine adds them.
- *
- * @return array<string, int>
- */
-function movedRoutes(): array
-{
-    [$entries] = writtenOnBoard('/export const ROUTE_SHIFTS: Record<string, number> = \{\n(.*?)\n\};/s', BOARD_GEOMETRY);
-    $lines = explode("\n", $entries);
-    $moved = [];
-
-    foreach ($lines as $line) {
-        if (preg_match("/^    '([a-z-]+)': (-?\d+),$/", $line, $entry) !== 1) {
-            throw new RuntimeException(BOARD_GEOMETRY." has a moved route that this test cannot read: {$line}");
-        }
-
-        $moved[$entry[1]] = (int) $entry[2];
-    }
-
-    return $moved;
-}
-
-/**
  * The names written on the board: lines, what part of them stands at x, x, baseline of the first line, space between
  * lines, size of the letters and space after each in em. As StationName and AreaLabels draw them.
  *
- * @return array<string, list<array{list<string>, string, int, int, int, int, float}>>
+ * @return array<string, list<array{list<string>, string, int|float, int|float, int, int, float}>>
  */
 function boardNames(): array
 {
     $source = projectFile(BOARD_SHAPES);
     $stations = array_column(boardMap()['stations'], null, 'id');
-    preg_match_all("/^    '?([a-z-]+)'?: \['(start|middle|end)', (-?\d+), (-?\d+)\],$/m", $source, $places, PREG_SET_ORDER);
+    preg_match_all("/^    '?([a-z-]+)'?: \['(start|middle|end)', (-?[\d.]+), (-?[\d.]+)\],$/m", $source, $places, PREG_SET_ORDER);
     [$broken] = writtenOnBoard('/TWO_LINE_NAMES = \[(.*?)\]/s');
     // Up to the end of the component, so a value that is gone is not taken from the next one.
     [$stationSize] = writtenOnBoard('/function StationName\((?:(?!\n}).)*?fontSize=\{(\d+)\}/s');
@@ -110,7 +87,7 @@ function boardNames(): array
             $name = $stations[$id]['name'];
             $lines = str_contains($broken, "'{$id}'") ? preg_split('/ (?=\S+$)/', $name) : [$name];
 
-            return [$lines, $anchor, $stations[$id]['x'] + (int) $x, $stations[$id]['y'] + (int) $y, (int) $stationStep, (int) $stationSize, 0.0];
+            return [$lines, $anchor, $stations[$id]['x'] + (float) $x, $stations[$id]['y'] + (float) $y, (int) $stationStep, (int) $stationSize, 0.0];
         }, $places),
         'areas' => array_map(function (array $area) use ($drop, $lift, $areaStep): array {
             preg_match_all("/'([^']+)'/", $area[1], $lines);
@@ -166,11 +143,9 @@ it('lets every route stand out from the lightest pixel along it', function (stri
     ['stations' => $stations, 'routes' => $routes] = boardMap();
     $stations = array_column($stations, null, 'id');
     [$parallelShift] = writtenOnBoard('/export const PARALLEL_SHIFT = (\d+);/', BOARD_VIEW);
-    $moved = movedRoutes();
     $failures = [];
 
     expect($routes)->toHaveCount(86);
-    expect(array_diff(array_keys($moved), array_column($routes, 'id')))->toBe([]);
 
     foreach ($routes as $route) {
         [$from, $to] = [$stations[$route['from']], $stations[$route['to']]];
@@ -183,7 +158,7 @@ it('lets every route stand out from the lightest pixel along it', function (stri
         };
 
         // The board draws every route in the same place in the detail view and in the overview.
-        $shift = $side * (int) $parallelShift + ($moved[$route['id']] ?? 0);
+        $shift = $side * (int) $parallelShift;
         $x1 = $from['x'] - $dy * $shift / $length;
         $y1 = $from['y'] + $dx * $shift / $length;
         $ground = lightestIn(
