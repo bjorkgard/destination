@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.29.0] - 2026-12-27
+
+### Added
+
+- **The menu at the table of Destination Göteborg has a way to the lobby** when the match has ended, both against bots and with friends. The game is still in closed beta.
+
 ## [0.5.28.0] - 2026-12-26
 
 ### Added
