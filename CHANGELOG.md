@@ -7,7 +7,8 @@ All notable changes to Game Room are listed here. Versions use four parts: `MAJO
 ### Changed
 
 - **The stations on the board of Destination Göteborg stand further apart,** so that lines in the centre no longer lie close together. The drawn map follows them. Routes, lengths and trips are the same, also in a match you are playing.
-- **You can count the steps of every route:** its sign no longer hides where a step ends, no station name lies on a line, and each stands nearest its own station.
+- **Free routes have no number and no icon,** so that no number reads as how many cards a route costs. The colour tells the type, and the routes list and the slip name it.
+- **You can count the steps of every route:** nothing on a free route hides them, no station name lies on a line, and each stands nearest its own station.
 
 ## [0.5.25.0] - 2026-12-26
 
