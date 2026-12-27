@@ -2,6 +2,12 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.17.2] - 2026-12-27
+
+### Changed
+
+- A test loads the game's part of the profile first, as Game Room now does. Nothing changes for players.
+
 ## [1.17.1] - 2026-12-27
 
 ### Changed

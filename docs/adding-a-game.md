@@ -674,9 +674,12 @@ A game has two ways to add its own part. Both are optional:
    `resources/js/types/profile.ts`: `Mark` (on the game's lid), `Actions` (in the header, for the owner), `Showpiece`
    (under the game's name) and `Details` (under the points). All but `Mark` are drawn only when the game gives details.
 
-The page finds that file by a glob, so no platform page imports it. Every visitor to a profile downloads every game's
-`profile.tsx`, and one that throws while it loads or renders breaks the page for everyone. Split and isolate them before a second
-game ships one (see `resources/js/components/players/game-parts.ts`).
+The page finds that file by a glob, so no platform page imports it. A visitor downloads the `profile.tsx` of the game
+that is shown, or of every game in the list, and the page waits for it for at most 5 seconds. When a file cannot be
+fetched or comes too late, the page stands, the lid shows the first letter of the name and the header offers "Play".
+When the game also gives details, or when `Details` crashes, the page says "Statistics could not be loaded" in its place,
+with a button that loads the page anew. `Actions` that crashes gives way to "Play", `Mark` to the first letter of the
+name, and `Showpiece` to nothing (see `resources/js/components/players/game-parts.ts` and `part-boundary.tsx`).
 
 <a id="changing-a-game"></a>
 
