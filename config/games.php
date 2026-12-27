@@ -1,6 +1,7 @@
 <?php
 
 use App\Games\DestinationGoteborg\DestinationGoteborg;
+use App\Games\FourFevers\FourFevers;
 
 return [
 
@@ -22,6 +23,7 @@ return [
 
     'manifests' => [
         DestinationGoteborg::class,
+        FourFevers::class,
     ],
 
     /*
