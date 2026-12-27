@@ -18,54 +18,54 @@ This step changes documents only. No game code exists yet, so nothing has to be 
 
 ## Before → after
 
-| Rule                 | Draft of 2026-12-26                                        | After, as in the rulebook                                                                      | Page |
-| -------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---- |
-| Cities               | 40, ten in each region                                     | 48, twelve in each region                                                                      | 1    |
-| Links                | Land and sea links with different rules, and airfields     | One kind of link. Land or sea is only how it looks                                             | 4    |
-| Movement             | Land, sail one or two links, fly to a region               | Drive or ferry, direct flight, charter flight, shuttle flight                                  | 4    |
-| Cure                 | 3 cards of the region and 3 samples, in a city with a lab  | 5 city cards of one colour, at any research station                                            | 4    |
-| Samples              | A store for the team                                       | Gone                                                                                           |      |
-| Research stations    | One in each region                                         | 6 in all, in any city. When all are built, one is moved                                        | 4    |
-| Share knowledge      | Any card of the region, or an event                        | Only the card of the city you are both in, given or taken                                      | 4    |
-| Disease cubes        | 22 of each                                                 | 24 of each                                                                                     | 1    |
-| Lost by outbreaks    | At the 7th                                                 | At the 8th                                                                                     | 1    |
-| Lost by cards        | When one card cannot be drawn                              | When fewer than 2 cards are left as you are about to draw                                      | 6    |
-| Setup                | 10 cities infected with 3, 3, 2, 2, 2, 1, 1, 1, 1, 1       | 9 cities infected with 3, 3, 3, 2, 2, 2, 1, 1, 1                                               | 3    |
-| Starting hands       | 4 cards for two players, 3 for three or four               | 4, 3 and 2 cards for two, three and four players                                               | 2    |
-| Starting city        | A random airfield                                          | One fixed city with a research station                                                         | 2    |
-| First player         | Random                                                     | The one who holds the city card with the largest population                                    | 3    |
-| Epidemics            | "Surges", 3, 4 or 5. A cured disease was filled to 2 only  | Epidemic cards, 4, 5 or 6: Increase, Infect, Intensify. A cured disease counts as any other    | 3, 6 |
-| Piles with epidemics | Larger piles on top                                        | The same                                                                                       | 3    |
-| Infection rate       | 2, 2, 3, 3, 4, 4                                           | 2, 2, 2, 3, 3, 4, 4                                                                            | 6    |
-| Hand limit           | 8                                                          | 7                                                                                              | 6    |
-| Used events          | Out of the match                                           | In the player discard pile, where the Contingency Planner can fetch them                       | 7    |
-| Moving someone else  | No consent needed                                          | The owner of the pawn must agree                                                               | 8    |
+| Rule                 | Draft of 2026-12-26                                       | After, as in the rulebook                                                                   | Page |
+| -------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---- |
+| Cities               | 40, ten in each region                                    | 48, twelve in each region                                                                   | 1    |
+| Links                | Land and sea links with different rules, and airfields    | One kind of link. Land or sea is only how it looks                                          | 4    |
+| Movement             | Land, sail one or two links, fly to a region              | Drive or ferry, direct flight, charter flight, shuttle flight                               | 4    |
+| Cure                 | 3 cards of the region and 3 samples, in a city with a lab | 5 city cards of one colour, at any research station                                         | 4    |
+| Samples              | A store for the team                                      | Gone                                                                                        |      |
+| Research stations    | One in each region                                        | 6 in all, in any city. When all are built, one is moved                                     | 4    |
+| Share knowledge      | Any card of the region, or an event                       | Only the card of the city you are both in, given or taken                                   | 4    |
+| Disease cubes        | 22 of each                                                | 24 of each                                                                                  | 1    |
+| Lost by outbreaks    | At the 7th                                                | At the 8th                                                                                  | 1    |
+| Lost by cards        | When one card cannot be drawn                             | When fewer than 2 cards are left as you are about to draw                                   | 6    |
+| Setup                | 10 cities infected with 3, 3, 2, 2, 2, 1, 1, 1, 1, 1      | 9 cities infected with 3, 3, 3, 2, 2, 2, 1, 1, 1                                            | 3    |
+| Starting hands       | 4 cards for two players, 3 for three or four              | 4, 3 and 2 cards for two, three and four players                                            | 2    |
+| Starting city        | A random airfield                                         | One fixed city with a research station                                                      | 2    |
+| First player         | Random                                                    | The one who holds the city card with the largest population                                 | 3    |
+| Epidemics            | "Surges", 3, 4 or 5. A cured disease was filled to 2 only | Epidemic cards, 4, 5 or 6: Increase, Infect, Intensify. A cured disease counts as any other | 3, 6 |
+| Piles with epidemics | Larger piles on top                                       | The same                                                                                    | 3    |
+| Infection rate       | 2, 2, 3, 3, 4, 4                                          | 2, 2, 2, 3, 3, 4, 4                                                                         | 6    |
+| Hand limit           | 8                                                         | 7                                                                                           | 6    |
+| Used events          | Out of the match                                          | In the player discard pile, where the Contingency Planner can fetch them                    | 7    |
+| Moving someone else  | No consent needed                                         | The owner of the pawn must agree                                                            | 8    |
 
 ### The seven roles
 
 All seven in the draft are replaced. In our words:
 
-| Role                  | What it can do                                                                                                                                                                                                                                                                    |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Contingency Planner   | Action: pick an event out of the player discard pile and keep it on the role card, one at a time. It is outside the hand limit. When played from there it leaves the match                                                                                                         |
+| Role                  | What it can do                                                                                                                                                                                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Contingency Planner   | Action: pick an event out of the player discard pile and keep it on the role card, one at a time. It is outside the hand limit. When played from there it leaves the match                                                                                                           |
 | Dispatcher            | Action: move any pawn to a city where another pawn stands. Or move another player's pawn as if it were their own, and pay for flights from their own hand. The pawn's owner must agree. Other actions than moves are not possible, and neither is the Operations Expert's own flight |
 | Medic                 | Treating takes away every cube of one colour. Cubes of a cured disease vanish without an action where the Medic is or arrives, on anyone's turn. No cube of a cured disease can be placed where the Medic stands                                                                     |
-| Operations Expert     | Action: build a research station where they stand without a card. Once a turn, as an action: from a research station to any city for any one city card                                                                                                                             |
-| Quarantine Specialist | No cube is placed and no outbreak happens in their city or in a city linked to it. Does not count during setup                                                                                                                                                                     |
-| Researcher            | When knowledge is shared, any city card may go from the Researcher's hand to a player in the same city. It works on either player's turn, and only in that direction                                                                                                               |
-| Scientist             | Needs 4 cards of one colour for a cure, not 5                                                                                                                                                                                                                                       |
+| Operations Expert     | Action: build a research station where they stand without a card. Once a turn, as an action: from a research station to any city for any one city card                                                                                                                               |
+| Quarantine Specialist | No cube is placed and no outbreak happens in their city or in a city linked to it. Does not count during setup                                                                                                                                                                       |
+| Researcher            | When knowledge is shared, any city card may go from the Researcher's hand to a player in the same city. It works on either player's turn, and only in that direction                                                                                                                 |
+| Scientist             | Needs 4 cards of one colour for a cure, not 5                                                                                                                                                                                                                                        |
 
 ### The five events
 
 All five in the draft are replaced. None of them takes an action, and any player who holds one can play it on anyone's turn.
 
-| Event                | What it does                                                                                                                                       |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Airlift              | One pawn goes to any city. Another player's pawn needs that player's yes                                                                           |
-| Forecast             | Look at the 6 top infection cards, choose their order and put them back on top                                                                     |
-| Government Grant     | A research station in any city, without a card                                                                                                     |
-| One Quiet Night      | The next infection step is skipped                                                                                                                 |
-| Resilient Population | Take one card out of the infection discard pile for the rest of the match. May be played between Infect and Intensify in an epidemic               |
+| Event                | What it does                                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Airlift              | One pawn goes to any city. Another player's pawn needs that player's yes                                                             |
+| Forecast             | Look at the 6 top infection cards, choose their order and put them back on top                                                       |
+| Government Grant     | A research station in any city, without a card                                                                                       |
+| One Quiet Night      | The next infection step is skipped                                                                                                   |
+| Resilient Population | Take one card out of the infection discard pile for the rest of the match. May be played between Infect and Intensify in an epidemic |
 
 ### The Epidemic card
 
@@ -106,12 +106,12 @@ The draft describes another game than the one the owner wants. The one idea: wri
 
 ### Files
 
-| File                                 | Change                                                                                                                                                                                                       |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `docs/designs/four-fevers-rules.md`  | Rewritten: numbered rules, setup, turn, actions, epidemics, infections, outbreaks, events, roles, the end, "When rules meet" and the network                                                                   |
-| `docs/designs/four-fevers.md`        | "What it is" and "What makes it its own game" say what is ours: name, map, wording, art and the digital table. The part about win rates under "Success" goes                                                  |
-| `TODOS.md`                           | T44 with the new decisions, and the tasks below                                                                                                                                                              |
-| `docs/designs/t44-four-fevers-rules.md` | This plan                                                                                                                                                                                                  |
+| File                                    | Change                                                                                                                                                       |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `docs/designs/four-fevers-rules.md`     | Rewritten: numbered rules, setup, turn, actions, epidemics, infections, outbreaks, events, roles, the end, "When rules meet" and the network                 |
+| `docs/designs/four-fevers.md`           | "What it is" and "What makes it its own game" say what is ours: name, map, wording, art and the digital table. The part about win rates under "Success" goes |
+| `TODOS.md`                              | T44 with the new decisions, and the tasks below                                                                                                              |
+| `docs/designs/t44-four-fevers-rules.md` | This plan                                                                                                                                                    |
 
 ### Tasks that change in `TODOS.md`
 
