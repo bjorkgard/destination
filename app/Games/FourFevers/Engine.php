@@ -3,6 +3,8 @@
 namespace App\Games\FourFevers;
 
 use App\Games\FourFevers\Actions\Action;
+use App\Games\FourFevers\Actions\Discard;
+use App\Games\FourFevers\Actions\GoOn;
 use App\Games\FourFevers\Actions\Move;
 use App\Games\FourFevers\Actions\Pass;
 use App\Games\FourFevers\Map\CityMap;
@@ -27,7 +29,12 @@ final readonly class Engine
     /** The first pile with an Epidemic card. Each pile after it has the next number. */
     private const int FIRST_PILE_SHUFFLE = 4;
 
-    public function __construct(private CityMap $map) {}
+    private Spread $spread;
+
+    public function __construct(private CityMap $map)
+    {
+        $this->spread = new Spread($map);
+    }
 
     public function start(int $seats, Difficulty $difficulty, string $seed): Transition
     {
@@ -89,10 +96,30 @@ final readonly class Engine
      */
     public function legalActions(GameState $state, int $seat): array
     {
+        if ($state->loss !== null) {
+            return [];
+        }
+
+        $seatOverHandLimit = $state->seatOverHandLimit();
+
+        if ($seatOverHandLimit !== null) {
+            return $seatOverHandLimit === $seat
+                ? array_map(fn (string $card) => new Discard($card), $state->seats[$seat]->cards)
+                : [];
+        }
+
         if ($state->activeSeat !== $seat) {
             return [];
         }
 
+        return $state->phase === Phase::Actions ? $this->turnActions($state, $seat) : [new GoOn];
+    }
+
+    /**
+     * @return non-empty-list<Action>
+     */
+    private function turnActions(GameState $state, int $seat): array
+    {
         $from = $state->seats[$seat]->cityId;
         $cards = $state->seats[$seat]->cards;
         $actions = [];
@@ -129,15 +156,17 @@ final readonly class Engine
      */
     public function apply(GameState $state, int $seat, Action $action): Transition
     {
-        // Loose comparison is safe because no city ID looks like a number ("1" == "01").
+        // Loose comparison is safe because no city ID or card looks like a number ("1" == "01").
         $action = array_find($this->legalActions($state, $seat), fn (Action $legal) => $legal == $action)
             ?? throw new IllegalAction("The action is not legal for seat {$seat}.");
 
         return match (true) {
             $action instanceof Move => $this->move($state, $seat, $action),
-            $action instanceof Pass => $this->endActions(new Transition($state, [
+            $action instanceof Pass => new Transition($state->with(actionsLeft: 0, phase: Phase::Draw), [
                 new GameEvent('passed', ['seat' => $seat, 'actionsLeft' => $state->actionsLeft]),
-            ])),
+            ]),
+            $action instanceof Discard => $this->discard($state, $seat, $action),
+            $action instanceof GoOn => $this->goOn($state),
             default => throw new LogicException('Unhandled action '.$action::class.'.'),
         };
     }
@@ -160,8 +189,11 @@ final readonly class Engine
                 ->withSeat($seat, cards: array_values(array_diff($seatState->cards, [$card])));
         }
 
-        $transition = new Transition(
-            $state->with(actionsLeft: $state->actionsLeft - 1)->withSeat($seat, cityId: $action->cityId),
+        $actionsLeft = $state->actionsLeft - 1;
+
+        return new Transition(
+            $state->with(actionsLeft: $actionsLeft, phase: $actionsLeft === 0 ? Phase::Draw : Phase::Actions)
+                ->withSeat($seat, cityId: $action->cityId),
             [new GameEvent('pawn_moved', [
                 'seat' => $seat,
                 'from' => $from,
@@ -171,20 +203,100 @@ final readonly class Engine
                 'card' => $card,
             ])],
         );
+    }
 
-        return $transition->state->actionsLeft === 0 ? $this->endActions($transition) : $transition;
+    private function discard(GameState $state, int $seat, Discard $action): Transition
+    {
+        return new Transition(
+            $state->with(playerDiscard: [...$state->playerDiscard, $action->card])
+                ->withSeat($seat, cards: array_values(array_diff($state->seats[$seat]->cards, [$action->card]))),
+            [new GameEvent('card_discarded', ['seat' => $seat, 'card' => $action->card])],
+        );
+    }
+
+    private function goOn(GameState $state): Transition
+    {
+        return match ($state->phase) {
+            Phase::Draw => $this->draw($state),
+            Phase::Intensify => $this->intensify($state),
+            Phase::SecondEpidemic => $this->startEpidemic(new Transition($state)),
+            Phase::Spread => new Transition(
+                $state->with(phase: Phase::InfectionCard, infectionCardsLeft: $state->infectionRate()),
+                [new GameEvent('spread_started', ['cards' => $state->infectionRate()])],
+            ),
+            Phase::InfectionCard => $this->turnInfectionCard($state),
+            Phase::Actions => throw new LogicException('There is no pause to leave during the actions.'),
+        };
+    }
+
+    private function draw(GameState $state): Transition
+    {
+        $seat = $state->activeSeat;
+        $cards = array_slice($state->playerDeck, 0, Rules::CARDS_PER_DRAW);
+
+        if (count($cards) < Rules::CARDS_PER_DRAW) {
+            return (new Transition($state))->lose(Loss::PlayerCards, ['seat' => $seat, 'cardsLeft' => count($cards)]);
+        }
+
+        $cardsForHand = array_values(array_diff($cards, [Rules::EPIDEMIC_CARD]));
+        $epidemics = count($cards) - count($cardsForHand);
+        $state = $state
+            ->with(playerDeck: array_slice($state->playerDeck, Rules::CARDS_PER_DRAW), epidemicsLeft: $epidemics)
+            ->withSeat($seat, cards: [...$state->seats[$seat]->cards, ...$cardsForHand]);
+        $event = new GameEvent('cards_drawn', ['seat' => $seat, 'cards' => $cards]);
+
+        return $epidemics === 0
+            ? new Transition($state->with(phase: Phase::Spread), [$event])
+            : $this->startEpidemic(new Transition($state, [$event]));
     }
 
     /**
-     * Go from the actions to the next seat's turn. T49 draws cards and infects cities here (R4.1).
+     * Carry out Increase and Infect (R7.1, R7.2), up to the pause before Intensify.
      */
-    private function endActions(Transition $transition): Transition
+    private function startEpidemic(Transition $transition): Transition
     {
         $state = $transition->state;
+        $state = $state->with(epidemicsLeft: $state->epidemicsLeft - 1, infectionStep: $state->infectionStep + 1);
+
+        $transition = $this->spread->turnCard($transition->then($state, new GameEvent('rate_increased', [
+            'step' => $state->infectionStep,
+            'rate' => $state->infectionRate(),
+        ])), epidemic: true);
+
+        return $transition->state->loss === null
+            ? $transition->then($transition->state->with(phase: Phase::Intensify))
+            : $transition;
+    }
+
+    private function intensify(GameState $state): Transition
+    {
+        return new Transition(
+            $state->with(
+                shuffleCount: $state->shuffleCount + 1,
+                infectionDeck: [...Shuffler::shuffle($state->infectionDiscard, $state->seed, $state->shuffleCount), ...$state->infectionDeck],
+                infectionDiscard: [],
+                phase: $state->epidemicsLeft > 0 ? Phase::SecondEpidemic : Phase::Spread,
+            ),
+            [new GameEvent('infection_shuffled', ['cards' => count($state->infectionDiscard)])],
+        );
+    }
+
+    /**
+     * Turn one infection card. After the last one it is the next seat's turn.
+     */
+    private function turnInfectionCard(GameState $state): Transition
+    {
+        $transition = $this->spread->turnCard(new Transition($state->with(infectionCardsLeft: $state->infectionCardsLeft - 1)));
+        $state = $transition->state;
+
+        if ($state->loss !== null || $state->infectionCardsLeft > 0) {
+            return $transition;
+        }
+
         $nextSeat = ($state->activeSeat + 1) % count($state->seats);
 
         return $transition->then(
-            $state->with(activeSeat: $nextSeat, actionsLeft: Rules::ACTIONS),
+            $state->with(activeSeat: $nextSeat, actionsLeft: Rules::ACTIONS, phase: Phase::Actions),
             new GameEvent('turn_started', ['seat' => $nextSeat]),
         );
     }

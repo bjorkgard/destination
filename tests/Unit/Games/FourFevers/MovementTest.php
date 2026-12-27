@@ -1,6 +1,7 @@
 <?php
 
 use App\Games\FourFevers\Actions\Action;
+use App\Games\FourFevers\Actions\GoOn;
 use App\Games\FourFevers\Actions\Move;
 use App\Games\FourFevers\Actions\Pass;
 use App\Games\FourFevers\Difficulty;
@@ -9,6 +10,7 @@ use App\Games\FourFevers\GameEvent;
 use App\Games\FourFevers\IllegalAction;
 use App\Games\FourFevers\Map\CityMap;
 use App\Games\FourFevers\MoveKind;
+use App\Games\FourFevers\Phase;
 use App\Games\FourFevers\State\GameState;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -23,22 +25,29 @@ beforeEach(function () {
         ->with(activeSeat: 0, stations: $stations)
         ->withSeat(0, cityId: $cityId, cards: $cards);
 
-    // The start of a match and 500 random legal actions, always the same ones.
-    $this->randomMatch = function (): array {
-        $random = new Randomizer(new Mt19937(48));
-        $transitions = [$this->engine->start(3, Difficulty::Standard, 'the secret seed')];
+    // A match from its start to its end, or 2,000 actions, where any seat that may act takes a random legal action. A number always gives the same match.
+    $this->randomMatch = function (int $number): array {
+        $random = new Randomizer(new Mt19937($number));
+        $transitions = [$this->engine->start(2 + $number % 3, Difficulty::cases()[$number % 3], "the secret seed {$number}")];
 
-        for ($count = 0; $count < 500; $count++) {
+        while (array_last($transitions)->state->loss === null && count($transitions) <= 2000) {
             $state = array_last($transitions)->state;
-            $legal = $this->engine->legalActions($state, $state->activeSeat);
-            $transitions[] = $this->engine->apply($state, $state->activeSeat, $legal[$random->getInt(0, count($legal) - 1)]);
+            $choices = [];
+
+            foreach (array_keys($state->seats) as $seat) {
+                foreach ($this->engine->legalActions($state, $seat) as $action) {
+                    $choices[] = [$seat, $action];
+                }
+            }
+
+            $transitions[] = $this->engine->apply($state, ...$choices[$random->getInt(0, count($choices) - 1)]);
         }
 
         return $transitions;
     };
 });
 
-test('R4.1 R3.8 a turn has four actions, and then the next seat has the turn, with the first seat after the last', function () {
+test('R4.1 R3.8 a turn has four actions, then the draw and the infection step, and then the next seat has the turn, with the first seat after the last', function () {
     $state = ($this->position)()->with(activeSeat: 1);
 
     foreach ([1, 2, 0, 1] as $seat) {
@@ -50,8 +59,15 @@ test('R4.1 R3.8 a turn has four actions, and then the next seat has the turn, wi
             $state = $transition->state;
         }
 
-        expect(array_column($transition->events, 'type'))->toBe(['pawn_moved', 'turn_started'])
-            ->and($transition->events[1]->data)->toBe(['seat' => ($seat + 1) % 3]);
+        expect(array_column($transition->events, 'type'))->toBe(['pawn_moved'])
+            ->and([$state->phase, $state->activeSeat, $state->actionsLeft])->toBe([Phase::Draw, $seat, 0]);
+
+        while ($state->phase !== Phase::Actions) {
+            $transition = $this->engine->apply($state, $seat, new GoOn);
+            $state = $transition->state;
+        }
+
+        expect(array_last($transition->events))->toEqual(new GameEvent('turn_started', ['seat' => ($seat + 1) % 3]));
     }
 });
 
@@ -86,9 +102,8 @@ test('R4.2 a player can stop before all four actions are used', function (int $u
 
     expect($transition->events)->toEqual([
         new GameEvent('passed', ['seat' => 0, 'actionsLeft' => $left]),
-        new GameEvent('turn_started', ['seat' => 1]),
     ]);
-    expect($transition->state)->toEqual($state->with(activeSeat: 1, actionsLeft: 4));
+    expect($transition->state)->toEqual($state->with(actionsLeft: 0, phase: Phase::Draw));
 })->with(['at once' => [0, 4], 'after one' => [1, 3], 'after three' => [3, 1]]);
 
 test('R5.1 a pawn drives or sails to a linked city without a card', function (string $from, string $to, string $link) {
@@ -205,52 +220,118 @@ test('R4.2 R5.1 R5.2 R5.3 R5.4 every legal action is listed once', function () {
 });
 
 test('R4.1 the same seed and the same actions give the same match', function () {
-    expect(($this->randomMatch)())->toEqual(($this->randomMatch)());
+    expect(($this->randomMatch)(1))->toEqual(($this->randomMatch)(1));
 });
 
-test('R4.3 the events tell everyone the hands and both discard piles, and no card is lost or doubled', function () {
+test('R1.3 R1.4 R1.5 R8.3 a random match keeps every card and piece within the rules and ends with a loss', function (int $number) {
     $cities = array_keys($this->map->cities);
-    $playerCards = [
-        ...$cities, 'airlift', 'forecast', 'government-grant', 'one-quiet-night', 'resilient-population', ...array_fill(0, 5, 'epidemic'),
-    ];
-    $transitions = ($this->randomMatch)();
-    $start = array_shift($transitions)->events[0]->data;
-    $hands = $start['hands'];
-    $infectionDiscard = array_column($start['infected'], 'cityId');
-    $playerDiscard = [];
+    $eventCards = ['airlift', 'forecast', 'government-grant', 'one-quiet-night', 'resilient-population'];
+    $transitions = ($this->randomMatch)($number);
+    $epidemicCards = $transitions[0]->state->difficulty->epidemicCards();
 
     foreach ($transitions as $transition) {
         $state = $transition->state;
-        $card = $transition->events[0]->data['card'] ?? null;
 
-        if ($card !== null) {
-            $seat = $transition->events[0]->data['seat'];
-            $hands[$seat] = array_values(array_diff($hands[$seat], [$card]));
-            $playerDiscard[] = $card;
+        foreach ($transition->events as $event) {
+            $epidemicCards -= $event->type === 'cards_drawn' ? count(array_keys($event->data['cards'], 'epidemic', true)) : 0;
         }
 
-        expect(array_column($state->seats, 'cards'))->toBe($hands)
-            ->and($state->playerDiscard)->toBe($playerDiscard)
-            ->and($state->infectionDiscard)->toBe($infectionDiscard)
-            ->and([...$state->playerDeck, ...$state->playerDiscard, ...array_merge(...$hands)])->toEqualCanonicalizing($playerCards)
-            ->and([...$state->infectionDeck, ...$state->infectionDiscard])->toEqualCanonicalizing($cities);
+        expect([...$state->playerDeck, ...$state->playerDiscard, ...array_merge(...array_column($state->seats, 'cards'))])
+            ->toEqualCanonicalizing([...$cities, ...$eventCards, ...array_fill(0, $epidemicCards, 'epidemic')])
+            ->and([...$state->infectionDeck, ...$state->infectionDiscard])->toEqualCanonicalizing($cities)
+            ->and($state->outbreaks)->toBeLessThanOrEqual(8);
+
+        foreach (['ember', 'glass', 'moss', 'static'] as $fever) {
+            $pieces = array_column($state->pieces, $fever);
+
+            expect(max([0, ...$pieces]))->toBeLessThanOrEqual(3)
+                ->and(array_sum($pieces))->toBeLessThanOrEqual(24);
+        }
+    }
+
+    expect(array_last($transitions)->state->loss)->not->toBeNull()
+        ->and(array_last(array_last($transitions)->events)->type)->toBe('match_lost');
+})->with(range(1, 20));
+
+test('R4.3 the events tell everyone the hands, both discard piles and all pieces', function (int $number) {
+    $transitions = ($this->randomMatch)($number);
+    $start = array_shift($transitions)->events[0]->data;
+    $hands = $start['hands'];
+    $infectionDiscard = array_column($start['infected'], 'cityId');
+    $playerDiscard = $pieces = [];
+
+    foreach ($start['infected'] as ['cityId' => $cityId, 'pieces' => $placed]) {
+        $pieces[$cityId][$start['fevers'][$this->map->city($cityId)->region->value]] = $placed;
+    }
+
+    foreach ($transitions as $transition) {
+        foreach ($transition->events as $event) {
+            $data = $event->data;
+
+            if ($event->type === 'cards_drawn') {
+                array_push($hands[$data['seat']], ...array_values(array_diff($data['cards'], ['epidemic'])));
+            }
+
+            if (isset($data['card'])) {
+                $hands[$data['seat']] = array_values(array_diff($hands[$data['seat']], [$data['card']]));
+                $playerDiscard[] = $data['card'];
+            }
+
+            if ($event->type === 'city_infected') {
+                $infectionDiscard[] = $data['cityId'];
+            }
+
+            if ($event->type === 'city_infected' && $data['pieces'] > 0) {
+                $pieces[$data['cityId']][$data['fever']] = ($pieces[$data['cityId']][$data['fever']] ?? 0) + $data['pieces'];
+            }
+
+            foreach ($event->type === 'outbreak' ? $data['infected'] : [] as $cityId) {
+                $pieces[$cityId][$data['fever']] = ($pieces[$cityId][$data['fever']] ?? 0) + 1;
+            }
+
+            if ($event->type === 'infection_shuffled') {
+                $infectionDiscard = [];
+            }
+        }
+
+        expect(array_column($transition->state->seats, 'cards'))->toBe($hands)
+            ->and($transition->state->playerDiscard)->toBe($playerDiscard)
+            ->and($transition->state->infectionDiscard)->toBe($infectionDiscard)
+            ->and($transition->state->pieces)->toEqual($pieces);
     }
 
     expect($playerDiscard)->not->toBe([]);
-});
+})->with(range(1, 20));
 
-test('R4.3 no event tells the seed or the order of a deck', function () {
+test('R4.3 no event tells the seed or the order of a deck', function (int $number) {
     $dataKeys = [
         'game_started' => ['roles', 'hands', 'fevers', 'infected', 'startingSeat'],
         'pawn_moved' => ['seat', 'from', 'to', 'kind', 'link', 'card'],
         'passed' => ['seat', 'actionsLeft'],
         'turn_started' => ['seat'],
+        'cards_drawn' => ['seat', 'cards'],
+        'rate_increased' => ['step', 'rate'],
+        'spread_started' => ['cards'],
+        'city_infected' => ['cityId', 'fever', 'pieces', 'epidemic'],
+        'outbreak' => ['cityId', 'fever', 'number', 'infected', 'waiting'],
+        'infection_shuffled' => ['cards'],
+        'card_discarded' => ['seat', 'card'],
+        'match_lost outbreaks' => ['reason', 'cityId'],
+        'match_lost pieces' => ['reason', 'cityId', 'fever', 'missing'],
+        'match_lost player-cards' => ['reason', 'seat', 'cardsLeft'],
     ];
-    $events = array_merge(...array_column(($this->randomMatch)(), 'events'));
+    $events = array_merge(...array_column(($this->randomMatch)($number), 'events'));
 
     foreach ($events as $event) {
-        expect(array_keys($event->data))->toBe($dataKeys[$event->type]);
+        $name = $event->type === 'match_lost' ? "match_lost {$event->data['reason']}" : $event->type;
+
+        expect(array_keys($event->data))->toBe($dataKeys[$name], $name);
+
+        // Only how many, since the cards themselves would tell the order of the deck.
+        if (in_array($event->type, ['spread_started', 'infection_shuffled'], true)) {
+            expect($event->data['cards'])->toBeInt();
+        }
     }
 
     expect(json_encode($events))->not->toContain('the secret seed');
-});
+})->with(range(1, 20));
