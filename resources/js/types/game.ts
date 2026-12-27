@@ -4,7 +4,7 @@ export type RouteType = '1' | '2' | '3' | '4' | '5' | '8' | 'ferry' | 'bike';
 
 export type VehicleType = RouteType | 'taxi';
 
-export type BotLevel = 'easy' | 'normal';
+export type BotLevel = 'easy' | 'normal' | 'hard';
 
 export type Phase =
     | 'starting_trips'

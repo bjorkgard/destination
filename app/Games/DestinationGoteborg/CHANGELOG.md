@@ -2,6 +2,12 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.17.1] - 2026-12-27
+
+### Changed
+
+- The game says itself which bot levels it offers, easy and normal as before. Nothing changes for players.
+
 ## [1.17.0] - 2026-12-27
 
 ### Added

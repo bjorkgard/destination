@@ -405,6 +405,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
       Blocked by: T52, T53.
     - Save a match, play it through the server and let bots take their turns, for guests and signed-in players.
     - Create a solo match with one to three bots, a role each and a difficulty. Send a move, fetch the position, resume later, and store the result.
+    - Bot level and match difficulty are two separate choices, and the start screen labels each so they are not mixed up.
     - Two moves at once never break a match. The page gets only legal moves.
     - The server saves the match and hands it back at each pause where a person can play an event or must answer, also in a bot's turn (R13.3). Destination Göteborg's runner plays all bot moves in one go, so that part cannot be copied as it is.
     - Done when: feature tests play a whole match as a guest and as a user, and cover a stranger, a stale move, beta access, and a person who plays Resilient Population between Infect and Intensify in a bot's turn.
@@ -431,6 +432,8 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Create, join with a code or a link, seats, roles, difficulty, start, leave and come back, a turn limit, and a bot that takes over when time runs out.
     - Who the match waits for, and what happens when that player is gone (R13.5 and R13.6). A bot that takes over a seat keeps what was there (R12.8). Tests: the receiver of an eighth card loses the connection, a late answer, and a turn that goes on exactly once.
     - The host adds and removes bots in the room. During a match a bot can take the seat of someone who left, and the person can take it back.
+    - Bot level and match difficulty are two separate choices, and the room labels each so they are not mixed up.
+    - `Game::botLevels()` gives a person's seat the level normal when a bot holds it, but Four Fevers gets its normal bot only in T58. Its takeover must use a level that it has by then, and a test must show it.
     - In a co-op game the bots are on the team, so "Against bots" in the profile and the lobby is wrong for it. The wording must be settled in this task.
     - Done when: feature tests cover two browsers in one match, a guest, a lost connection, a missed turn and a bot that is added during the match. **This ends the playable core.**
     - **Changes Game Room**, needs the owner's yes. Only if the owner chooses to move the shared parts of rooms to the platform, see the question.
@@ -445,7 +448,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - It weighs threats, cures and its role, and says in a few words why it did what it did.
     - Bots in one match share the result, so whole teams are compared: normal against easy, on the same shuffles, roles and difficulty.
     - Done when: over 1,000 simulated matches a normal team wins clearly more often than an easy one, and a turn takes under a second.
-- [ ] **T59 A hard bot level in the platform** [#120](https://github.com/bjorkgard/destination/issues/120)
+- [x] **T59 A hard bot level in the platform** [#120](https://github.com/bjorkgard/destination/issues/120)
     - Add hard next to easy and normal, for the games that offer it.
     - A third case in `App\Enums\BotLevel` with its texts. Each game says which levels it offers.
     - Done when: Destination Göteborg still offers and accepts only easy and normal, and a test proves it.

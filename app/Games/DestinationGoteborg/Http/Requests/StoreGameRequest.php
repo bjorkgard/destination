@@ -3,6 +3,7 @@
 namespace App\Games\DestinationGoteborg\Http\Requests;
 
 use App\Enums\BotLevel;
+use App\Games\DestinationGoteborg\Bots\LevelBots;
 use App\Games\DestinationGoteborg\Rules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -19,7 +20,7 @@ class StoreGameRequest extends FormRequest
     {
         return [
             'bots' => ['required', 'list', 'min:'.(Rules::MIN_SEATS - 1), 'max:'.(Rules::MAX_SEATS - 1)],
-            'bots.*' => ['required', Rule::enum(BotLevel::class)],
+            'bots.*' => ['required', Rule::enum(BotLevel::class)->only(LevelBots::levels())],
         ];
     }
 

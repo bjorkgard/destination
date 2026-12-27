@@ -3,6 +3,7 @@
 namespace App\Games\DestinationGoteborg\Actions;
 
 use App\Enums\BotLevel;
+use App\Games\DestinationGoteborg\Bots\LevelBots;
 use App\Games\DestinationGoteborg\Engine;
 use App\Games\DestinationGoteborg\Map\GameMap;
 use App\Games\DestinationGoteborg\SeatView;
@@ -62,7 +63,7 @@ final readonly class RunBots
             throw new LogicException("Seat {$seat} has no action to make.");
         }
 
-        $action = $level->bot()->choose(
+        $action = LevelBots::for($level)->choose(
             SeatView::for($this->map, $state, $seat),
             $legalActions,
             // Never derived from the seed of the game, because the bots could then predict the deck.

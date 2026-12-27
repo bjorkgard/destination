@@ -553,6 +553,14 @@ The `board_game_key` column defaults to `destination-goteborg`, so a new game mu
 `tests/Feature/Games/DestinationGoteborg/GameKeyTest.php` shows how a game's routes answer 404 for a match of
 another game.
 
+## Bot levels
+
+`App\Enums\BotLevel` holds the levels that Game Room knows: easy, normal and hard. A game offers only those it has a
+bot for, and lists them in its own module, as `app/Games/DestinationGoteborg/Bots/LevelBots.php` does. Every request
+that takes a level must accept only that list, with `Rule::enum(BotLevel::class)->only(LevelBots::levels())`. The plain
+enum rule would also accept a level that the game has no bot for. The pages name a level with
+`resources/js/lib/bot-level.ts`.
+
 ## Boundaries and discovery
 
 The platform finds a game's parts in three ways:

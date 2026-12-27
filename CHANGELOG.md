@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.31.0] - 2026-12-27
+
+### Added
+
+- **Game Room is ready for games with a hard bot.** Each game now says itself which bot levels it has. No game has a hard bot yet: Destination Göteborg still offers easy and normal, and nothing changes for players.
+
 ## [0.5.30.0] - 2026-12-27
 
 ### Added
