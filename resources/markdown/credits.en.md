@@ -33,3 +33,7 @@ Our three materials are made from these textures:
 - Wood: [Wood Table Worn](https://polyhaven.com/a/wood_table_worn) by Dimitrios Savva and Rico Cilliers, from Poly Haven (CC0).
 - Felt: [Caban](https://polyhaven.com/a/caban) by colormass and Rico Cilliers, from Poly Haven (CC0).
 - Paper: [Paper 001](https://ambientcg.com/a/Paper001) from ambientCG (CC0).
+
+## Sound
+
+The click of the sound switch is "chips-stack-2" from [Casino Audio](https://kenney.nl/assets/casino-audio) 1.1 by Kenney (CC0), converted to MP3.

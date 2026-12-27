@@ -35,3 +35,7 @@ Våra tre material är gjorda av de här texturerna:
 - Trä: [Wood Table Worn](https://polyhaven.com/a/wood_table_worn) av Dimitrios Savva och Rico Cilliers, från Poly Haven (CC0).
 - Filt: [Caban](https://polyhaven.com/a/caban) av colormass och Rico Cilliers, från Poly Haven (CC0).
 - Papper: [Paper 001](https://ambientcg.com/a/Paper001) från ambientCG (CC0).
+
+## Ljud
+
+Klicket från ljudknappen är "chips-stack-2" från [Casino Audio](https://kenney.nl/assets/casino-audio) 1.1 av Kenney (CC0), omvandlat till MP3.

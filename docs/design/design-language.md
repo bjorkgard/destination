@@ -497,6 +497,11 @@ Effect helpers in `resources/js/lib/motion.ts`: `lift` (rises), `move` (travels)
 - `ChatButton` is a white enamel plate, at least 44 x 44 px. The number of new messages stands on its corner, on blue enamel with a white line.
 - `ChatPanel` is a sheet at height 1, with the messages over the field. It is not a dialog, so the match goes on beside it. The game gives its height, down to 100 px. Under 11rem the heading is only for screen readers. Each name stands beside a dot in the colour of the seat, so the colour is never alone. Three dots pulse while someone is writing, and stand still with reduced motion. What went wrong stands in text over the field, and what was written stays.
 
+**Sound** has two parts, in `resources/js/components/sound/`. The game chooses their places, by the rules in section 10.
+
+- `SoundButton` is a white enamel plate, at least 44 x 44 px, with a loudspeaker that is crossed when sound is off. It is a switch named "Sound", so a screen reader says whether it is on. One press turns sound on or off.
+- `SoundVolume` is a group of rows for the game's menu: "Volume" with low, medium and high, each at least 44 px high. The level in use has a check mark and the `sheet-soft` fill. Picking one leaves the menu open. While sound is off, the level is only saved.
+
 ### From picking to done
 
 The same for every move with a choice, in every game:
@@ -560,7 +565,15 @@ All art shares the lamp: lit from the top left, warm highlights, shadows with co
 - **One screen, one drawing style per kind of object.** Ground is photographed or rendered (wood, felt). Printed things are drawn: card art and box lids in ink and watercolour. Pieces, avatars and signs are flat shapes with one highlight. A photograph is never printed on a card, and a drawing never stands on the table as if it were an object. The photographic stills are used on the landing page only. A card in a still is a real printed card carrying our own drawn art, so picture and game show the same card.
 - **Icons:** the Lucide set already in use, 2 px line, in the text colour of what they stand on.
 
-No sound for now. No design may depend on sound.
+### Sound
+
+- **No design may depend on sound.** Every sound follows something that is also seen or written.
+- **On from the start, at a low volume.** Nothing plays before the visitor has pressed something. The choice is kept in the browser and is the same for every game.
+- **A game with sounds always has the switch in view in a match**, and the volume in its menu. A game without sounds shows neither.
+- **A sound plays when its event is seen, or not at all.** It is never saved for later, and it never holds up a move.
+- **One player for all games**, `resources/js/lib/sound.ts`, which a game reaches through `useSounds()`. A game never makes its own, and never overrides a phone's silent switch.
+- **Reduced motion does not turn sound off.** They are two choices.
+- **The licence must allow the file in a public repository**, and each source goes in the credits.
 
 ### Logo
 
@@ -840,6 +853,8 @@ Parts of a game screen that are not in T15's list: T27 places the slip, the stat
 | Exception: shaded fevers in Four Fevers                                                                                           | Approved by the owner 2026-12-27. While the lamp is down, a fever outside the choice and the print on its card's band may fall to 2.62 against what is behind them. They come back when the choice is let go                                                                                                                          |
 | Destination Göteborg keeps its present words for a move without an answer, and for a table that is out of date                    | The table in section 9 gives the meaning, not the exact words                                                                                                                                                                                                                                                                         |
 | Sheets go dark in the evening, cards do not                                                                                       | Comfort for reading, consistency for objects                                                                                                                                                                                                                                                                                          |
+| The sound switch shows only in games that have sounds                                                                             | Decided by the owner 2026-12-27. In a game without sounds it would do nothing, and people would think that sound is broken                                                                                                                                                                                                            |
+| Three levels of volume in the game's menu, not a slider                                                                           | Decided by the owner 2026-12-27. The levels are easy to hit with a thumb and work with the arrow keys of the menu, and the table keeps its room                                                                                                                                                                                       |
 
 Directions we turned down:
 

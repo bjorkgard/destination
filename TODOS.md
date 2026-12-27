@@ -497,13 +497,14 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
 
 ## Phase 11: Sound and chat
 
-- [ ] **T66 Sound in the platform** [#127](https://github.com/bjorkgard/destination/issues/127)
+- [x] **T66 Sound in the platform** [#127](https://github.com/bjorkgard/destination/issues/127)
     - Give Game Room one way to play sounds, with a volume and an off switch that every game shares.
     - Change "No sound for now" in section 10 of `docs/design/design-language.md` into rules for sound. The rule that no design may depend on sound stays.
     - One small player for sounds, with the choice saved in the browser. Sounds load after the first paint, and nothing plays before the visitor has pressed something.
     - Done when: the switch works by keyboard, the choice lasts, and a page without sounds loads nothing more than before.
     - **Changes Game Room**, approved by the owner 2026-12-26. The design language says "No sound for now", and there is no code for sound.
-    - Decided: sound is on from the start at a low volume, and the switch is in view in every match.
+    - Decided: sound is on from the start at a low volume, and the switch is in view in every match of a game with sounds.
+    - Decided 2026-12-27: only games that have sounds show the switch. Destination Göteborg has none, so there it would do nothing. The volume has three levels, in the game's menu.
     - Decided: sounds come from libraries first, and custom ones for the big moments may follow later. Each licence must allow the file to lie in a public repository, and each source goes in the credits.
 - [ ] **T67 Sounds of the game** [#128](https://github.com/bjorkgard/destination/issues/128)
       Blocked by: T64, T65, T66.
