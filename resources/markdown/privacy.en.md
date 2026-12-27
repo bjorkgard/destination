@@ -1,4 +1,4 @@
-Last updated 27 December 2026.
+Last updated 28 December 2026.
 
 Game Room is a free hobby game platform. This notice says what we keep about you, why, for how long, and what you can do about it.
 

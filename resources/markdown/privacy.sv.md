@@ -1,4 +1,4 @@
-Senast ändrad 27 december 2026.
+Senast ändrad 28 december 2026.
 
 Game Room är en gratis spelplattform för hobbybruk. Här står vad vi sparar om dig, varför, hur länge och vad du kan göra åt det.
 
