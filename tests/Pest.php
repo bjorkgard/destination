@@ -21,7 +21,7 @@ pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
 
-pest()->use(PlaysGames::class)->in('Feature/Games/DestinationGoteborg', 'Feature/Games/CleanGamesTest.php', 'Feature/Games/AttachGuestGamesTest.php');
+pest()->use(PlaysGames::class)->in('Feature/Games/DestinationGoteborg', 'Feature/Games/CleanGamesTest.php', 'Feature/Games/AttachGuestGamesTest.php', 'Feature/Games/MatchChatTest.php');
 
 /*
 |--------------------------------------------------------------------------

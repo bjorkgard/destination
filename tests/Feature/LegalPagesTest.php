@@ -68,6 +68,16 @@ it('names every field an account needs and every browser storage key', function 
     'English' => ['en', 'give a name, an email address, a handle, an avatar and a password'],
 ]);
 
+it('says what the chat stores, for how long, and what stays in the browser', function (string $locale, string $deletion) {
+    $this->withCookie(HandleLocale::COOKIE, $locale)
+        ->get(route('legal.privacy'))
+        ->assertInertia(fn (Assert $page) => $page->where('content', fn (string $content) => str_contains($content, $deletion)
+            && str_contains($content, '<code>chat</code>')));
+})->with([
+    'Swedish' => ['sv', '24 timmar efter att partiet är slut'],
+    'English' => ['en', '24 hours after the match ends'],
+]);
+
 it('carries the full Copernicus notice on the credits page', function (string $locale) {
     $this->withCookie(HandleLocale::COOKIE, $locale)
         ->get(route('legal.credits'))

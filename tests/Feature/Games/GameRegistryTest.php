@@ -11,6 +11,7 @@ use Illuminate\Routing\Route as RouteDefinition;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Tests\Fixtures\Games\ChatGame;
 use Tests\Fixtures\Games\ConfigurableGame;
 use Tests\Fixtures\Games\KeylessGame;
 use Tests\Fixtures\Games\NotAGame;
@@ -59,6 +60,14 @@ it('tells whether the team of a game shares the result, also while other manifes
         ->and(app(GameRegistry::class)->hasSharedResult('gone-game'))->toBeFalse()
         // The key of the game whose manifest throws.
         ->and(app(GameRegistry::class)->hasSharedResult('configurable-game'))->toBeFalse();
+});
+
+it('tells whether a game has a chat, also while other manifests are broken', function () {
+    config(['games.manifests' => [UnbuildableGame::class, KeylessGame::class, DestinationGoteborg::class, ChatGame::class]]);
+
+    expect(app(GameRegistry::class)->hasChat(ChatGame::KEY))->toBeTrue()
+        ->and(app(GameRegistry::class)->hasChat('destination-goteborg'))->toBeFalse()
+        ->and(app(GameRegistry::class)->hasChat('gone-game'))->toBeFalse();
 });
 
 it('names the key and the fix when no game has the key', function () {

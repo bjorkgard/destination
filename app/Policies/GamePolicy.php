@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Enums\GameStatus;
 use App\Games\DestinationGoteborg\Actions\PlanFlight;
+use App\Games\GameRegistry;
 use App\Http\Middleware\IdentifyGuest;
 use App\Models\Game;
 use App\Models\GameSeat;
@@ -23,6 +24,23 @@ class GamePolicy
         return $game->status !== GameStatus::Lobby && $this->seat($game, $user) !== null
             ? Response::allow()
             : Response::denyAsNotFound();
+    }
+
+    /**
+     * Only people with a seat may read and write in the chat, in a match where people meet and whose game has one. It
+     * closes a day after the match ends, which is when the match last changed. To others it does not exist.
+     */
+    public function chat(?User $user, Game $game): Response
+    {
+        $registry = app(GameRegistry::class);
+
+        return $this->play($user, $game)->allowed()
+            && $game->isRoom()
+            && $registry->hasChat($game->board_game_key)
+            && $registry->isVisibleTo($game->board_game_key, $user)
+            && ($game->status !== GameStatus::Finished || $game->updated_at?->gte(now()->subHours(Game::CHAT_HOURS)))
+                ? Response::allow()
+                : Response::denyAsNotFound();
     }
 
     /**

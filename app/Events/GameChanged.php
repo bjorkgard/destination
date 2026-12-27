@@ -27,11 +27,11 @@ final readonly class GameChanged implements ShouldBroadcastNow, ShouldDispatchAf
 
     /**
      * The channel of a match, for the event and for the page that follows it. It is private while guests may not see the
-     * game: routes/channels.php then says who may join.
+     * game: routes/channels.php then says who may join. The chat of the match has a channel of its own, by a suffix.
      */
-    public static function channel(string $gameId, string $boardGameKey): Channel
+    public static function channel(string $gameId, string $boardGameKey, string $suffix = ''): Channel
     {
-        $name = "games.{$gameId}";
+        $name = "games.{$gameId}{$suffix}";
 
         return app(GameRegistry::class)->isVisibleTo($boardGameKey, null) ? new Channel($name) : new PrivateChannel($name);
     }

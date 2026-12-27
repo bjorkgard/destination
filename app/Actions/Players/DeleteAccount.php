@@ -4,6 +4,7 @@ namespace App\Actions\Players;
 
 use App\Actions\Rooms\RemoveSeat;
 use App\Enums\GameStatus;
+use App\Models\ChatMessage;
 use App\Models\Game;
 use App\Models\GameSeat;
 use App\Models\ReleasedHandle;
@@ -17,7 +18,8 @@ final readonly class DeleteAccount
     public function __construct(private RemoveSeat $removeSeat) {}
 
     /**
-     * Delete the account. It leaves the rooms that have not started as a person leaving would. Its other seats keep their results for the others, under a name that tells nobody who sat there and without flight links, and
+     * Delete the account. It leaves the rooms that have not started as a person leaving would. Its other seats keep their
+     * results for the others, under a name that tells nobody who sat there and without flight links and chat messages, and
      * its handle can never be taken again. The pictures of its flight links go once the rows are gone.
      */
     public function handle(User $user): void
@@ -33,7 +35,11 @@ final readonly class DeleteAccount
             $flights = SharedFlight::query()->whereIn('game_seat_id', $user->seats()->select('id'));
             $previews = $flights->get()->map->previewPath()->all();
             $flights->delete();
+            // Locked, so that no guest seat joins the account before the next line.
+            $seatIds = $user->seats()->lockForUpdate()->pluck('id');
             $user->seats()->update(['user_id' => null, 'name' => GameSeat::FORMER_PLAYER_NAME]);
+            // After the seats: a message on its way is stored by now, or finds no seat.
+            ChatMessage::query()->whereIn('game_seat_id', $seatIds)->delete();
 
             if ($user->handle !== null) {
                 ReleasedHandle::release($user->handle, null);

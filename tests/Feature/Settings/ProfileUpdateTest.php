@@ -3,6 +3,7 @@
 use App\Enums\GameStatus;
 use App\Enums\Role;
 use App\Games\DestinationGoteborg\DestinationGoteborg;
+use App\Models\ChatMessage;
 use App\Models\Game;
 use App\Models\ReleasedHandle;
 use App\Models\User;
@@ -178,6 +179,18 @@ test('a deleted account leaves its seats and results to the others, without its 
         ['name' => 'Former player', 'user_id' => null, 'score' => 42, 'placement' => 1],
         ['name' => 'Kvar', 'user_id' => $other->id, 'score' => 30, 'placement' => 2],
     ])->and(ReleasedHandle::query()->sole())->key->toBe(ReleasedHandle::keyFor('borta'))->user_id->toBeNull();
+});
+
+test('a deleted account takes its chat messages with it, and leaves those of others', function () {
+    $user = User::factory()->create();
+    $game = CounterGame::createMatch(GameStatus::Playing);
+    $game->seats[0]->update(['user_id' => $user->id]);
+    ChatMessage::factory()->create(['game_seat_id' => $game->seats[0]->id]);
+    $other = ChatMessage::factory()->create(['game_seat_id' => $game->seats[1]->id]);
+
+    $this->actingAs($user)->delete(route('profile.destroy'), ['password' => 'password'])->assertSessionHasNoErrors();
+
+    expect(ChatMessage::query()->pluck('id')->all())->toBe([$other->id]);
 });
 
 test('a deleted account takes its sessions and password reset tokens with it', function () {

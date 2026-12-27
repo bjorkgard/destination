@@ -36,6 +36,7 @@ use Illuminate\Support\Str;
  * @property Carbon|null $updated_at
  * @property-read Collection<int, GameSeat> $seats
  * @property-read Collection<int, GameEvent> $events
+ * @property-read Collection<int, ChatMessage> $chatMessages
  */
 #[Fillable(['board_game_key', 'code', 'status', 'map_version', 'seed', 'state', 'version'])]
 #[Hidden(['state', 'seed'])]
@@ -45,6 +46,9 @@ class Game extends Model
     use HasFactory, HasUuids;
 
     public const int ROOM_LIFETIME_HOURS = 2;
+
+    /** How long the chat stays open, and its messages stored, after the match ends. */
+    public const int CHAT_HOURS = 24;
 
     protected static function booted(): void
     {
@@ -69,6 +73,14 @@ class Game extends Model
     public function events(): HasMany
     {
         return $this->hasMany(GameEvent::class);
+    }
+
+    /**
+     * @return HasMany<ChatMessage, $this>
+     */
+    public function chatMessages(): HasMany
+    {
+        return $this->hasMany(ChatMessage::class);
     }
 
     /**

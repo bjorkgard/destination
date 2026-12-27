@@ -561,6 +561,33 @@ that takes a level must accept only that list, with `Rule::enum(BotLevel::class)
 enum rule would also accept a level that the game has no bot for. The pages name a level with
 `resources/js/lib/bot-level.ts`.
 
+<a id="chat"></a>
+
+## Chat
+
+People in a match can write to each other in every game that switches the chat on. The platform has the storage, the
+routes, the limits and the parts of the page. A game does three things:
+
+1. **The manifest** also implements `App\Games\Contracts\HasChat`, an empty marker.
+2. **The page data of the match** holds `App\Http\Resources\ChatResource::for($game)`. It is `{gameId, channel}`, or null
+   when the person has no chat: then draw nothing. Call it on a route behind `IdentifyGuest`, as it asks for the visitor's
+   own seat.
+3. **The table** places the button and the panel from `resources/js/components/chat/`, which
+   `resources/js/hooks/use-chat.ts` feeds.
+
+**Who may.** `GamePolicy::chat()` decides, on every request: a person with a seat, who has not left, in a started match
+with a room code, of a game that has a chat and that they may see. Everyone else gets 404. The chat closes 24 hours
+after the match ends (`Game::CHAT_HOURS`), counted from the match's `updated_at`. So a game never writes the row of a
+finished match: that would keep the chat open longer.
+
+**The live channel carries no text.** `ChatChanged` and `ChatTyping` are empty and go to `games.{id}.chat`, which is public
+for a released game. Each page then fetches the messages over its own seat, by seat number and never with a name.
+
+**Limits.** 300 characters on one line, and 20 messages a minute for each person. `chat:clean` deletes the messages when
+the chat has closed. Those of a match that is deleted, or of an account, go with it.
+
+There is no word filter and no way to report. Both must be looked at before a game ever matches strangers with each other.
+
 ## Boundaries and discovery
 
 The platform finds a game's parts in three ways:
@@ -710,8 +737,8 @@ The guard only reads the repository, so it is always safe to rerun.
 
 ## Command reference
 
-Naming: `game:*` commands act on matches, `games:*` on the catalog, and `map:*` build map assets. The names stay as they
-are.
+Naming: `game:*` commands act on matches, `chat:*` on their messages, `games:*` on the catalog, and
+`map:*` build map assets. The names stay as they are.
 
 | Command                | Owner                | Scope                                                                                | Example                                               |
 | ---------------------- | -------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------- |
@@ -719,6 +746,7 @@ are.
 | `games:sync --check`   | platform             | whether the catalog matches the manifests; read-only; deploy runs it, and every hour | `php artisan games:sync --check`                      |
 | `games:check-versions` | platform             | the version and changelog of every changed game                                      | `php artisan games:check-versions --base=origin/main` |
 | `game:clean`           | platform             | abandoned rooms and games, and missing results of every game; runs hourly            | `php artisan game:clean`                              |
+| `chat:clean`           | platform             | the messages of matches that ended more than 24 hours ago; runs every minute         | `php artisan chat:clean`                              |
 | `game:play-overdue`    | platform             | the turns of rooms whose job was lost, in every game; runs every minute              | `php artisan game:play-overdue`                       |
 | `map:terrain`          | platform             | the terrain tiles of Göteborg                                                        | `php artisan map:terrain --force`                     |
 | `map:vector`           | platform             | the vector tiles of Göteborg                                                         | `php artisan map:vector --build=20261216`             |

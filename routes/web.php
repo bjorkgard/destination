@@ -5,6 +5,8 @@ use App\Http\Controllers\Admin\BetaAccessController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\CityPositionsController;
 use App\Http\Controllers\Games\AttachGamesController;
+use App\Http\Controllers\Games\ChatController;
+use App\Http\Controllers\Games\ChatTypingController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\LobbyController;
@@ -18,6 +20,7 @@ use App\Http\Middleware\EnsureHasHandle;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HandleLocale;
 use App\Http\Middleware\IdentifyGuest;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\RedirectController;
 use Illuminate\Support\Facades\Route;
@@ -52,6 +55,13 @@ Route::get('players/{handle}', [PlayerController::class, 'show'])->middleware('t
 Route::middleware(['auth', IdentifyGuest::class])->group(function () {
     Route::get('attach-games', [AttachGamesController::class, 'create'])->name('attach-games.create');
     Route::post('attach-games', [AttachGamesController::class, 'store'])->name('attach-games.store');
+});
+
+// The chat of a match, for every game that has one. An unknown match is 404 too.
+Route::middleware([IdentifyGuest::class, EnsureHasHandle::class, 'can:chat,game'])->missing(fn () => throw (new AuthorizationException)->asNotFound())->group(function () {
+    Route::get('matches/{game}/chat', [ChatController::class, 'index'])->middleware('throttle:chat-fetches')->name('matches.chat.index');
+    Route::post('matches/{game}/chat', [ChatController::class, 'store'])->middleware('throttle:chat-messages')->name('matches.chat.store');
+    Route::post('matches/{game}/chat/typing', [ChatTypingController::class, 'store'])->middleware('throttle:chat-typing')->name('matches.chat.typing.store');
 });
 
 Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {

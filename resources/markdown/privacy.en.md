@@ -1,4 +1,4 @@
-Last updated 25 December 2026.
+Last updated 27 December 2026.
 
 Game Room is a free hobby game platform. This notice says what we keep about you, why, for how long, and what you can do about it.
 
@@ -25,7 +25,8 @@ The controller is Nathanael Björkgård, who runs Game Room as a private person.
 **For everyone**
 
 - **Sessions.** When you visit, the server keeps a session with your IP address, your browser's user agent and, if you are logged in, your account. Legal basis: legitimate interest (keeping you logged in and the site secure). A session ends after 120 minutes without activity and is then deleted; your sessions are also deleted when you delete your account.
-- **Rate limits.** To stop abuse, we count requests by IP address, by guest token and, for logins, by email address and IP address. Legal basis: legitimate interest (security). The counts expire after at most an hour.
+- **Chat messages.** Some games have a chat for the players in a match. If you write there, we keep the text and which seat in the match wrote it. Only those with a seat in the match can read it. Legal basis: legitimate interest (letting the players of a game talk to each other). Your messages are deleted 24 hours after the match ends, or at once when you delete your account. A match that never ends is deleted after 7 days without a move, and its messages with it.
+- **Rate limits.** To stop abuse, we count requests by IP address, by guest token or account and, for logins, by email address and IP address. Legal basis: legitimate interest (security). The counts expire after at most an hour.
 - **Logs.** The server's logs, those of the web server included, may contain technical data such as IP addresses, so that we can run the site and fix faults. Legal basis: legitimate interest (running the site). Logs are kept for 14 days.
 - **Live games.** Game updates reach your browser over a live connection to our own server. The server sees your IP address while you are connected.
 
@@ -51,6 +52,7 @@ Your browser also keeps some things in its own storage. None of it is personal d
 - your appearance choice, if you make one;
 - whether its 3D view worked;
 - `guide-offered` (local storage): that the guide has been offered, so that it is not offered again;
+- `chat` (local storage): which players you have hidden in the chat of a match, and how far you have read;
 - `flight-seen` (session storage): that the flight of a game has been shown; it ends when you close the tab.
 
 ## Who else handles your data
