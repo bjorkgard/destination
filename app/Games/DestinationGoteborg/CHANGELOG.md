@@ -2,6 +2,12 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.17.0] - 2026-12-27
+
+### Added
+
+- The menu at the table has a way to the lobby when the match has ended.
+
 ## [1.16.0] - 2026-12-26
 
 ### Added

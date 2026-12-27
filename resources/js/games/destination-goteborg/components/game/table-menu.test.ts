@@ -3,6 +3,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, beforeEach, expect, it, vi } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
+import { lobby } from '@/routes';
 import { create } from '@/routes/destination-goteborg/play';
 import { create as createRoom } from '@/routes/destination-goteborg/rooms';
 import type { GameData } from '@/types/game';
@@ -98,10 +99,17 @@ it('has the way to leave in a room that is playing', () => {
     expect(html).not.toContain(ADDRESS);
 });
 
-it('has a new game in a room when it is over', () => {
+it('has the lobby and a new game in a room when it is over', () => {
     const html = render({ results: [] });
 
-    expect(rowsOf(html).at(-1)).toBe('New game');
+    expect(rowsOf(html)).toEqual([
+        'Since your last move',
+        'How to play',
+        'Svenska',
+        'Lobby',
+        'New game',
+    ]);
+    expect(html).toContain(`href="${lobby.url()}"`);
     expect(html).toContain(`href="${createRoom.url()}"`);
     expect(html).not.toContain(ADDRESS);
 });
@@ -110,8 +118,16 @@ it('has a new game against bots, and says that this one stays', () => {
     const html = render({ isRoom: false });
 
     expect(rowsOf(html).at(-1)).toBe('New game');
+    expect(rowsOf(html)).not.toContain('Lobby');
     expect(html).toContain(`href="${create.url()}"`);
     expect(html).toContain(ADDRESS);
+});
+
+it('has the lobby above the new game against bots when it is over', () => {
+    const html = render({ isRoom: false, results: [] });
+
+    expect(rowsOf(html).slice(-2)).toEqual(['Lobby', 'New game']);
+    expect(html).toContain(`href="${lobby.url()}"`);
 });
 
 it('has only what happened in the guide', () => {

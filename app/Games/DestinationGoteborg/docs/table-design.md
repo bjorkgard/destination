@@ -321,7 +321,7 @@ A phone has 238 px for it. These texts are longer in one of the languages, so th
 | "The bots play next if your turn is over."     | "The bots play after your turn." / "Datorerna spelar efter din tur." **new**             | 163 to 212 px     |
 | "Take it back to play from your next turn."    | "Take it back for your next turn." / "Ta tillbaka den till nästa tur." **new**           | 161 px in Swedish |
 
-**Menu:** "Since your last move", "How to play", "Language", then "Leave game" in a room that is playing, otherwise "New game". In the guide it holds only "Since your last move"; the guide's card has the way out.
+**Menu:** "Since your last move", "How to play", "Language", then "Leave game" in a room that is playing, otherwise "New game". When the match has ended, "Lobby" lies above "New game". In the guide it holds only "Since your last move"; the guide's card has the way out.
 
 ### Message
 

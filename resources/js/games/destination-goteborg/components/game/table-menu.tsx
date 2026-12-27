@@ -11,6 +11,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { t } from '@/lib/i18n';
+import { lobby } from '@/routes';
 import { create } from '@/routes/destination-goteborg/play';
 import { create as createRoom } from '@/routes/destination-goteborg/rooms';
 import type { GameData } from '@/types/game';
@@ -69,6 +70,11 @@ export function TableMenu({
                             </DropdownMenuLabel>
                             <LanguageMenuItem />
                         </DropdownMenuGroup>
+                        {results !== null && (
+                            <DropdownMenuItem asChild>
+                                <Link href={lobby()}>{t('Lobby')}</Link>
+                            </DropdownMenuItem>
+                        )}
                         {isRoom && results === null ? (
                             <DropdownMenuItem
                                 variant="destructive"
