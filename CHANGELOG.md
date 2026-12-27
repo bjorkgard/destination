@@ -2,6 +2,16 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.7.0.0] - 2026-12-28
+
+### Added
+
+- **Game Room is ready for games with sound.** There is one switch for sound and one volume with three levels, and your choice holds for every game in that browser. Sound is on at a low volume from the start, but nothing is heard before you have pressed something. No game has sounds yet, so nothing changes at the tables.
+
+### Changed
+
+- **The privacy policy says that the browser remembers your choice of sound**, and the credits name where the first sound comes from.
+
 ## [0.6.4.0] - 2026-12-27
 
 ### Changed
