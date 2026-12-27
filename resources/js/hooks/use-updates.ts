@@ -20,6 +20,9 @@ const PRIVATE_PREFIX = 'private-';
  */
 export function useUpdates<Answer>({
     channel,
+    event = 'GameChanged',
+    signal,
+    onSignal,
     version,
     isTimeUp = false,
     isPaused,
@@ -28,6 +31,11 @@ export function useUpdates<Answer>({
 }: {
     /** The name as the server sends it with the page. Null when there is nothing to follow. The socket is then never opened. */
     channel: string | null;
+    /** What tells that there is something newer. News without a version means that the page should ask now. */
+    event?: string;
+    /** Another event on the channel. It only tells that something happens, so nothing is asked. */
+    signal?: string;
+    onSignal?: () => void;
     /** The version that the page shows. */
     version: number;
     /** Whether the server is about to act for someone, so that news is due. */
@@ -48,6 +56,7 @@ export function useUpdates<Answer>({
     const isPolling = isFollowing && (isOffChannel || hasFailed || isTimeUp);
 
     const ask = useEffectEvent(request);
+    const hearSignal = useEffectEvent(() => onSignal?.());
     const handleAnswer = useEffectEvent((answer: Answer | null) => {
         setIsAsking(false);
         setHasFailed(answer === null);
@@ -88,10 +97,16 @@ export function useUpdates<Answer>({
             }
         };
 
+        const joined = isPrivate ? echo().private(name) : echo().channel(name);
+
+        if (signal !== undefined) {
+            joined.listen(signal, () => hearSignal());
+        }
+
         // Something may have changed before the channel was open, also after the connection was lost.
-        (isPrivate ? echo().private(name) : echo().channel(name))
-            .listen('GameChanged', (news: { version: number }) =>
-                want(news.version),
+        joined
+            .listen(event, (news: { version?: number }) =>
+                want(news.version ?? ANY_VERSION),
             )
             .subscribed(() => {
                 hear('subscribed');
@@ -108,7 +123,7 @@ export function useUpdates<Answer>({
             setIsOffChannel(true);
             document.removeEventListener('visibilitychange', handleVisibility);
         };
-    }, [channel]);
+    }, [channel, event, signal]);
 
     useEffect(() => {
         if (isTimeUp) {

@@ -692,5 +692,21 @@
     ":min–:max players. No account needed.": ":min–:max spelare. Inget konto behövs.",
     "Play against bots": "Spela mot datorn",
     "A short guided game, about three minutes.": "Ett kort guidat spel på ungefär tre minuter.",
-    "Got a room code?": "Har du en rumskod?"
+    "Got a room code?": "Har du en rumskod?",
+    "Chat": "Chatt",
+    "Chat, :count new message|Chat, :count new messages": "Chatt, :count nytt meddelande|Chatt, :count nya meddelanden",
+    "New message in the chat": "Nytt meddelande i chatten",
+    "The chat is closed.": "Chatten är stängd.",
+    "Messages": "Meddelanden",
+    "No messages yet. Only the players in this match can read them.": "Inga meddelanden än. Bara spelarna i partiet kan läsa dem.",
+    "Someone is writing": "Någon skriver",
+    "Hide messages from :name": "Dölj meddelanden från :name",
+    "Messages from :name are hidden": "Meddelanden från :name är dolda",
+    "Show": "Visa",
+    "Write a message": "Skriv ett meddelande",
+    "Send": "Skicka",
+    "Wait a moment before you write again.": "Vänta en stund innan du skriver igen.",
+    "We do not know if your message was sent.": "Vi vet inte om ditt meddelande skickades.",
+    "This message cannot be sent. Change it and try again.": "Meddelandet kan inte skickas. Ändra det och försök igen.",
+    "You are now playing as someone else. Load the page again.": "Du spelar nu som någon annan. Ladda om sidan."
 }

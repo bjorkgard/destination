@@ -1,5 +1,6 @@
 import { Head, usePage } from '@inertiajs/react';
 import { useEffect, useSyncExternalStore } from 'react';
+import { PreviewChat } from '@/components/chat/preview-chat';
 import { PlatformBar } from '@/components/shell/platform-bar';
 import { PreviewButton } from '@/components/table/preview-button';
 import { PreviewLampCases } from '@/components/table/preview-lamp-cases';
@@ -63,6 +64,7 @@ export default function Table() {
                 <PreviewScene />
                 <PreviewRound />
                 <PreviewStates />
+                <PreviewChat />
                 <PreviewLampCases />
                 <FocusList />
             </main>
@@ -163,6 +165,16 @@ function FocusList() {
                     keeps the focus. Tab to Move your marker and press Enter.
                     Press Enter on The rules: the sheet opens under the button,
                     and the focus stays on it.
+                </li>
+                <li>
+                    Under Chat, press Enter twice on a button. The focus goes to
+                    the heading, not to the field. Escape and the cross close
+                    the chat and give the focus back.
+                </li>
+                <li>
+                    In a chat with messages, press Enter on Bo and hide the
+                    messages. One row takes their place, and Show brings them
+                    back. The focus is never lost.
                 </li>
             </ol>
             <p>
