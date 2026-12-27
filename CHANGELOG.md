@@ -2,6 +2,16 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.6.4.0] - 2026-12-27
+
+### Changed
+
+- **A player's profile fetches only what it shows.** A profile without games no longer downloads the statistics of every game, so it has less to load.
+
+### Fixed
+
+- **If a game's statistics cannot be loaded, the rest of the profile is still there.** Before, one fault in them could leave the whole page blank. Now a message stands in their place, with a button to try again.
+
 ## [0.6.3.0] - 2026-12-27
 
 ### Added
