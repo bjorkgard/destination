@@ -219,7 +219,7 @@ The picked city has the same white line, but there is only one and the lamp is o
 | Hand                                 | 388, 212. 244 x 140, three in a row. With 10 cards: 388, 208. 244 x 152 |
 | Slip                                 | On the board, 356 px wide, 104 to 216 px high                           |
 
-- "Cities" stands in the board's top right corner and "Whole map" in the lower left. Both go while a slip is open.
+- "Cities" stands in the board's top right corner and "Whole map" in the lower left. Both go while a slip is open. When a slip asks for a city, "Cities" stands in the slip instead, beside the cross (not laid out). It opens the same sheet, with only the cities that can be chosen. This holds for the Dispatcher, the Operations Expert's flight, Airlift and Government Grant.
 - **With 10 cards** the hand scrolls. The rows are 44 px high. Three show whole, and 8 px of the fourth show at the window's lower edge, so that you see there are more.
 - A larger window gives the extra room to the board and the seats. At 720 x 450 the board is 452 x 382.
 
@@ -604,7 +604,7 @@ Not laid out, and not tried with a screen reader. Tab goes between the groups in
 | Tools   | "Tools"                            | Whole map, Cities, Sound, Chat. "Chat, 2 new messages"                                                                   |
 | Chat    | "Chat"                             | Only when open: messages, field, "Send", close                                                                           |
 
-- **Cities** is a sheet with everything the map can do. Four parts: "You are here", "No card needed", "With a card", "The others". In each the cities stand in alphabetical order in the reader's language. A row: "Muscat. 3 Moss, 1 Static. One more Moss breaks out. Linked to Alexandria". A press closes the sheet and opens the same slip as a press on the map. When an event or a role asks for a city, the sheet has only the cities that can be chosen.
+- **Cities** is a sheet with everything the map can do. Four parts: "You are here", "No card needed", "With a card", "The others". In each the cities stand in alphabetical order in the reader's language. A row: "Muscat. 3 Moss, 1 Static. One more Moss breaks out. Linked to Alexandria". A press closes the sheet and opens the same slip as a press on the map. When an event or a role asks for a city, the sheet has only the cities that can be chosen. "Cities" can be reached at every size while that slip is open. On a phone on its side it stands in the slip (section 4).
 - Picking moves the focus to the slip's title. Letting go returns it. After your own action it goes to the turn's first row that can be used.
 - A question to you is said at once, but does not take the focus. The holder's slip in a pause is said once for each turn, not at every pause.
 - Said without a press: a new turn, an epidemic, each outbreak, a cure, a fever with 1 piece left, and the end. A bot's turn is said as one line when it is done.
