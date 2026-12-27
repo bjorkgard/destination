@@ -1,15 +1,15 @@
 # Four Fevers: a co-op game for Game Room
 
-Tasks T44 to T77 in [`TODOS.md`](../../TODOS.md). Approach, setting, premises and shared chat approved by the owner 2026-12-26, and the name, real cities, seven roles and win rates the same day.
+Tasks T44 to T77 in [`TODOS.md`](../../TODOS.md). Approach, setting, premises and shared chat approved by the owner 2026-12-26, and the name and real cities the same day. On 2026-12-27 the owner decided that the game follows the printed rulebook they supplied, see [`t44-four-fevers-rules.md`](t44-four-fevers-rules.md).
 
 ## What it is
 
-Two to four people, or one person with bots, hold back four diseases on a world map. Everyone wins together or loses together. It uses the well-known mechanics of the co-op outbreak genre and is an original game: its own name, city network, roles, numbers, card text, rulebook and art. Nothing is copied from another game's board, cards, role texts or rulebook, and no other game is named in the app.
+Two to four people, or one person with bots, hold back four diseases on a world map. Everyone wins together or loses together. It plays as the rulebook says: the same actions, numbers, roles, events and Epidemic cards. The name, the city network, every text and all art are our own. No text, picture or board is copied from another game, and no other game is named in the app. The rulebook and photos of its cards are never added to the repository.
 
 ## Premises
 
 1. Two to four seats. Any of them may be a bot. Solo is one person with one to three bots.
-2. The genre's mechanics stay: four diseases, outbreaks, epidemics, an infection deck and a player deck, a fixed number of actions, cures, eradication, and roles with abilities.
+2. The rulebook's mechanics stay: four diseases, outbreaks, epidemics, an infection deck and a player deck, a fixed number of actions, cures, eradication, and roles with abilities.
 3. All hands are open to everyone in the match.
 4. Every change to Game Room is an issue of its own and waits for the owner's yes. Those issues have the label `needs-approval`.
 
@@ -17,10 +17,12 @@ Two to four people, or one person with bots, hold back four diseases on a world 
 
 The rules are in [`four-fevers-rules.md`](four-fevers-rules.md).
 
-- **Land, sea and air play differently.** Land is one step, a boat follows up to two sea links, and a plane goes from any airfield to a region whose card you give up.
-- **Cures need field work and research.** Treating a city gives samples, and a cure takes samples and cards.
-- **Each fever gets its home region at random**, so matches differ and no real place always has the same disease.
-- **Seven roles of our own**, such as a Rescue Pilot who lifts others by helicopter and a Community Organiser who places guards.
+How it plays is not new. What is ours:
+
+- **The map.** 48 cities and 90 links of our own choice, with Göteborg as the start.
+- **The fevers.** Four invented ones, given to the regions at random, so no real place always has the same disease. It only swaps the colours, and every rule works the same.
+- **Words and art.** Every card text, picture, pawn and piece.
+- **The digital table.** Bots in any seat, planes, boats and helicopters that show how a pawn travels, sound, chat and a guided first match.
 
 ## How it fits Game Room
 
@@ -67,6 +69,7 @@ T53, T59, T66, T68 and T71 do not depend on the game's art, so they can start at
 ## Success
 
 - A match of four seats can be played from start to end by any mix of people and bots, signed in or as guests.
-- A thousand simulated matches finish without an illegal state, and the win rate of each bot level is inside the band that T44 sets.
+- A thousand simulated matches finish without an illegal state, and a team of each bot level wins more often than a team of the level below.
+- Every numbered rule is named by at least one test.
 - A new player who follows "How to play" finishes a first turn without help.
 - The next game can be built from `docs/adding-a-game.md` alone.
