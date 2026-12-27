@@ -358,7 +358,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Each link is land or sea, which only decides how it looks. The populations and their source are in the rules.
     - Tests: 48 cities, twelve in each region, no two populations alike, every link goes both ways, every city has 2 to 6 links, and every city can still be reached when any one link is taken away.
     - Done when: the tests pass and the data matches the approved rules.
-- [ ] **T48 Engine: setup, turns and movement** [#109](https://github.com/bjorkgard/destination/issues/109)
+- [x] **T48 Engine: setup, turns and movement** [#109](https://github.com/bjorkgard/destination/issues/109)
       Blocked by: T47.
     - Start a match and take turns with up to four actions, moving by drive or ferry, direct flight, charter flight and shuttle flight.
     - An engine without a database: a position and a move give a new position and the events that happened. It lists every legal move, as Destination Göteborg's does.
