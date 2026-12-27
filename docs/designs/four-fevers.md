@@ -42,7 +42,7 @@ All five were approved by the owner 2026-12-26. The decisions are under each tas
 | Task | Change                                      | Why                                                                                                                       |
 | ---- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | T53  | A rule for shared results                   | A win is `placement` 1. The platform has no rule for a match that everyone loses, and texts such as "2nd place" are wrong |
-| T59  | A third bot level, `hard`                   | `App\Enums\BotLevel` has only `easy` and `normal`                                                                         |
+| T59  | A third bot level, `hard`                   | `App\Enums\BotLevel` had only `easy` and `normal`                                                                         |
 | T66  | Sound, with a volume and an off switch      | Section 10 of the design language says "No sound for now"                                                                 |
 | T68  | Chat                                        | There is none. The match channel holds only a version number, is public for a released game, and knows no guests          |
 | T71  | Split and isolate each game's `profile.tsx` | Every visitor to a profile downloads all of them, and one that fails breaks the page                                      |
