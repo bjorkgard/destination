@@ -1,0 +1,1819 @@
+{
+    "cities": [
+        {
+            "id": "anchorage",
+            "name": "Anchorage",
+            "region": "americas",
+            "population": 289600,
+            "x": 62,
+            "y": 102,
+            "labels": {
+                "0.55": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "denver",
+            "name": "Denver",
+            "region": "americas",
+            "population": 729019,
+            "x": 213,
+            "y": 308,
+            "labels": {
+                "0.55": {
+                    "side": "w",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "w",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.2
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.2
+                }
+            }
+        },
+        {
+            "id": "guayaquil",
+            "name": "Guayaquil",
+            "region": "americas",
+            "population": 2723665,
+            "x": 260,
+            "y": 628,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.8
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.8
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.2
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.2
+                }
+            }
+        },
+        {
+            "id": "halifax",
+            "name": "Halifax",
+            "region": "americas",
+            "population": 471559,
+            "x": 319,
+            "y": 270,
+            "labels": {
+                "0.55": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "havana",
+            "name": "Havana",
+            "region": "americas",
+            "population": 2163824,
+            "x": 322,
+            "y": 413,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.05
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.05
+                },
+                "0.70": {
+                    "side": "s",
+                    "push": 0.05
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 1.4
+                }
+            },
+            "swedishLabels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.2
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.35
+                },
+                "0.75": {
+                    "side": "s",
+                    "push": 0.05
+                }
+            }
+        },
+        {
+            "id": "houston",
+            "name": "Houston",
+            "region": "americas",
+            "population": 2314157,
+            "x": 210,
+            "y": 420,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.05
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.05
+                },
+                "0.70": {
+                    "side": "s",
+                    "push": 0.2
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.2
+                }
+            }
+        },
+        {
+            "id": "la-paz",
+            "name": "La Paz",
+            "region": "americas",
+            "population": 2004652,
+            "x": 338,
+            "y": 709,
+            "labels": {
+                "0.55": {
+                    "side": "e",
+                    "push": 0.5,
+                    "twoLines": true
+                },
+                "0.60": {
+                    "side": "e",
+                    "push": -0.4
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "manaus",
+            "name": "Manaus",
+            "region": "americas",
+            "population": 2219580,
+            "x": 369,
+            "y": 600,
+            "labels": {
+                "0.55": {
+                    "side": "n",
+                    "push": 0.2
+                },
+                "0.60": {
+                    "side": "n",
+                    "push": 0.2
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "montevideo",
+            "name": "Montevideo",
+            "region": "americas",
+            "population": 1270737,
+            "x": 373,
+            "y": 823,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "s",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "panama-city",
+            "name": "Panama City",
+            "region": "americas",
+            "population": 408168,
+            "x": 290,
+            "y": 520,
+            "labels": {
+                "0.55": {
+                    "side": "w",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "e",
+                    "push": 0.5,
+                    "twoLines": true
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "salvador",
+            "name": "Salvador",
+            "region": "americas",
+            "population": 2711840,
+            "x": 447,
+            "y": 681,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.05
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.05
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "vancouver",
+            "name": "Vancouver",
+            "region": "americas",
+            "population": 662248,
+            "x": 140,
+            "y": 223,
+            "labels": {
+                "0.55": {
+                    "side": "e",
+                    "push": 0.8
+                },
+                "0.60": {
+                    "side": "e",
+                    "push": 0.8
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.8
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.8
+                }
+            }
+        },
+        {
+            "id": "athens",
+            "name": "Athens",
+            "region": "europe",
+            "population": 664046,
+            "x": 637,
+            "y": 362,
+            "labels": {
+                "0.55": {
+                    "side": "n",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "n",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "s",
+                    "push": 0.5
+                }
+            },
+            "swedishLabels": {
+                "0.55": {
+                    "side": "w",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "bucharest",
+            "name": "Bucharest",
+            "region": "europe",
+            "population": 1877155,
+            "x": 735,
+            "y": 306,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.35
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.35
+                },
+                "0.70": {
+                    "side": "s",
+                    "push": 0.2
+                },
+                "0.75": {
+                    "side": "s",
+                    "push": 0.2
+                }
+            },
+            "swedishLabels": {
+                "0.70": {
+                    "side": "e",
+                    "push": 1.1
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "dublin",
+            "name": "Dublin",
+            "region": "europe",
+            "population": 1024027,
+            "x": 430,
+            "y": 173,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.35
+                },
+                "0.60": {
+                    "side": "e",
+                    "push": 0.8
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.8
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.8
+                }
+            }
+        },
+        {
+            "id": "goteborg",
+            "name": "Göteborg",
+            "region": "europe",
+            "population": 608462,
+            "x": 555,
+            "y": 62,
+            "labels": {
+                "0.55": {
+                    "side": "e",
+                    "push": -0.1
+                },
+                "0.60": {
+                    "side": "e",
+                    "push": -0.1
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": -0.1
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": -0.1
+                }
+            }
+        },
+        {
+            "id": "helsinki",
+            "name": "Helsinki",
+            "region": "europe",
+            "population": 658864,
+            "x": 721,
+            "y": 62,
+            "labels": {
+                "0.55": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "krakow",
+            "name": "Kraków",
+            "region": "europe",
+            "population": 816614,
+            "x": 735,
+            "y": 194,
+            "labels": {
+                "0.55": {
+                    "side": "w",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "n",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "n",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "n",
+                    "push": 0.5
+                }
+            },
+            "swedishLabels": {
+                "0.55": {
+                    "side": "n",
+                    "push": 0.65
+                }
+            }
+        },
+        {
+            "id": "marseille",
+            "name": "Marseille",
+            "region": "europe",
+            "population": 877215,
+            "x": 540,
+            "y": 305,
+            "labels": {
+                "0.55": {
+                    "side": "e",
+                    "push": 0.8
+                },
+                "0.60": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            },
+            "swedishLabels": {
+                "0.55": {
+                    "side": "e",
+                    "push": 0.2
+                }
+            }
+        },
+        {
+            "id": "porto",
+            "name": "Porto",
+            "region": "europe",
+            "population": 252687,
+            "x": 430,
+            "y": 285,
+            "labels": {
+                "0.55": {
+                    "side": "e",
+                    "push": 0.8
+                },
+                "0.60": {
+                    "side": "e",
+                    "push": 0.8
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.8
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.8
+                }
+            }
+        },
+        {
+            "id": "prague",
+            "name": "Prague",
+            "region": "europe",
+            "population": 1165581,
+            "x": 638,
+            "y": 250,
+            "labels": {
+                "0.55": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            },
+            "swedishLabels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "s",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "reykjavik",
+            "name": "Reykjavik",
+            "region": "europe",
+            "population": 118918,
+            "x": 443,
+            "y": 62,
+            "labels": {
+                "0.55": {
+                    "side": "n",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "n",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": -0.1
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": -0.1
+                }
+            }
+        },
+        {
+            "id": "riga",
+            "name": "Riga",
+            "region": "europe",
+            "population": 742572,
+            "x": 638,
+            "y": 137,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "s",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "rotterdam",
+            "name": "Rotterdam",
+            "region": "europe",
+            "population": 868135,
+            "x": 541,
+            "y": 193,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            },
+            "swedishLabels": {
+                "0.55": {
+                    "side": "e",
+                    "push": 0.2
+                }
+            }
+        },
+        {
+            "id": "accra",
+            "name": "Accra",
+            "region": "africa-and-the-gulf",
+            "population": 1963264,
+            "x": 531,
+            "y": 596,
+            "labels": {
+                "0.55": {
+                    "side": "n",
+                    "push": 0.35
+                },
+                "0.60": {
+                    "side": "n",
+                    "push": 0.35
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "addis-ababa",
+            "name": "Addis Ababa",
+            "region": "africa-and-the-gulf",
+            "population": 3860000,
+            "x": 639,
+            "y": 478,
+            "labels": {
+                "0.55": {
+                    "side": "w",
+                    "push": -0.1,
+                    "twoLines": true
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.95,
+                    "twoLines": true
+                },
+                "0.70": {
+                    "side": "w",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5,
+                    "twoLines": true
+                }
+            }
+        },
+        {
+            "id": "alexandria",
+            "name": "Alexandria",
+            "region": "africa-and-the-gulf",
+            "population": 5263542,
+            "x": 734,
+            "y": 418,
+            "labels": {
+                "0.55": {
+                    "side": "w",
+                    "push": 1.1,
+                    "free": true
+                },
+                "0.60": {
+                    "side": "w",
+                    "push": 0.8
+                },
+                "0.70": {
+                    "side": "w",
+                    "push": -0.1
+                },
+                "0.75": {
+                    "side": "n",
+                    "push": 0.5
+                }
+            },
+            "swedishLabels": {
+                "0.70": {
+                    "side": "n",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "antananarivo",
+            "name": "Antananarivo",
+            "region": "africa-and-the-gulf",
+            "population": 1349501,
+            "x": 714,
+            "y": 756,
+            "labels": {
+                "0.55": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "cape-town",
+            "name": "Cape Town",
+            "region": "africa-and-the-gulf",
+            "population": 4772846,
+            "x": 619,
+            "y": 816,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "s",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "casablanca",
+            "name": "Casablanca",
+            "region": "africa-and-the-gulf",
+            "population": 3665954,
+            "x": 433,
+            "y": 398,
+            "labels": {
+                "0.55": {
+                    "side": "n",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "n",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "s",
+                    "push": 0.95
+                }
+            },
+            "swedishLabels": {
+                "0.60": {
+                    "side": "s",
+                    "push": 0.35
+                },
+                "0.70": {
+                    "side": "s",
+                    "push": 0.35
+                },
+                "0.75": {
+                    "side": "s",
+                    "push": 0.35
+                }
+            }
+        },
+        {
+            "id": "dakar",
+            "name": "Dakar",
+            "region": "africa-and-the-gulf",
+            "population": 2646503,
+            "x": 467,
+            "y": 505,
+            "labels": {
+                "0.55": {
+                    "side": "w",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "dar-es-salaam",
+            "name": "Dar es Salaam",
+            "region": "africa-and-the-gulf",
+            "population": 5383728,
+            "x": 741,
+            "y": 647,
+            "labels": {
+                "0.55": {
+                    "side": "e",
+                    "push": -0.4,
+                    "twoLines": true
+                },
+                "0.60": {
+                    "side": "w",
+                    "push": -0.1,
+                    "twoLines": true
+                },
+                "0.70": {
+                    "side": "w",
+                    "push": 0.5,
+                    "twoLines": true
+                },
+                "0.75": {
+                    "side": "w",
+                    "push": 0.5,
+                    "twoLines": true
+                }
+            }
+        },
+        {
+            "id": "luanda",
+            "name": "Luanda",
+            "region": "africa-and-the-gulf",
+            "population": 2776168,
+            "x": 593,
+            "y": 690,
+            "labels": {
+                "0.55": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "w",
+                    "push": 1.1
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "muscat",
+            "name": "Muscat",
+            "region": "africa-and-the-gulf",
+            "population": 797000,
+            "x": 738,
+            "y": 530,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "nairobi",
+            "name": "Nairobi",
+            "region": "africa-and-the-gulf",
+            "population": 4397073,
+            "x": 644,
+            "y": 590,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.2
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.2
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "tunis",
+            "name": "Tunis",
+            "region": "africa-and-the-gulf",
+            "population": 693210,
+            "x": 542,
+            "y": 422,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "s",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "auckland",
+            "name": "Auckland",
+            "region": "asia-and-the-pacific",
+            "population": 1547200,
+            "x": 1138,
+            "y": 838,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "s",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "brisbane",
+            "name": "Brisbane",
+            "region": "asia-and-the-pacific",
+            "population": 2780063,
+            "x": 1057,
+            "y": 760,
+            "labels": {
+                "0.55": {
+                    "side": "w",
+                    "push": 1.1
+                },
+                "0.60": {
+                    "side": "w",
+                    "push": 0.8
+                },
+                "0.70": {
+                    "side": "w",
+                    "push": 0.8
+                },
+                "0.75": {
+                    "side": "w",
+                    "push": 0.8
+                }
+            }
+        },
+        {
+            "id": "busan",
+            "name": "Busan",
+            "region": "asia-and-the-pacific",
+            "population": 3285147,
+            "x": 961,
+            "y": 326,
+            "labels": {
+                "0.55": {
+                    "side": "n",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "n",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "cebu",
+            "name": "Cebu",
+            "region": "asia-and-the-pacific",
+            "population": 965332,
+            "x": 1003,
+            "y": 529,
+            "labels": {
+                "0.55": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "chittagong",
+            "name": "Chittagong",
+            "region": "asia-and-the-pacific",
+            "population": 3920222,
+            "x": 836,
+            "y": 475,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.35
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "n",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "colombo",
+            "name": "Colombo",
+            "region": "asia-and-the-pacific",
+            "population": 648034,
+            "x": 835,
+            "y": 587,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.2
+                },
+                "0.70": {
+                    "side": "w",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "w",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "hanoi",
+            "name": "Hanoi",
+            "region": "asia-and-the-pacific",
+            "population": 8053663,
+            "x": 941,
+            "y": 436,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.65
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.65
+                },
+                "0.70": {
+                    "side": "w",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "w",
+                    "push": 1.1
+                }
+            }
+        },
+        {
+            "id": "kathmandu",
+            "name": "Kathmandu",
+            "region": "asia-and-the-pacific",
+            "population": 1442271,
+            "x": 848,
+            "y": 363,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "s",
+                    "push": 0.5
+                }
+            },
+            "swedishLabels": {
+                "0.75": {
+                    "side": "n",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "perth",
+            "name": "Perth",
+            "region": "asia-and-the-pacific",
+            "population": 2384371,
+            "x": 943,
+            "y": 801,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "s",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "sapporo",
+            "name": "Sapporo",
+            "region": "asia-and-the-pacific",
+            "population": 1973832,
+            "x": 1060,
+            "y": 274,
+            "labels": {
+                "0.55": {
+                    "side": "e",
+                    "push": 1.4
+                },
+                "0.60": {
+                    "side": "n",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "n",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "n",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "singapore",
+            "name": "Singapore",
+            "region": "asia-and-the-pacific",
+            "population": 5638700,
+            "x": 941,
+            "y": 623,
+            "labels": {
+                "0.55": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "s",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "s",
+                    "push": 0.5
+                }
+            }
+        },
+        {
+            "id": "tashkent",
+            "name": "Tashkent",
+            "region": "asia-and-the-pacific",
+            "population": 1978028,
+            "x": 833,
+            "y": 252,
+            "labels": {
+                "0.55": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.60": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.70": {
+                    "side": "e",
+                    "push": 0.5
+                },
+                "0.75": {
+                    "side": "e",
+                    "push": 0.5
+                }
+            }
+        }
+    ],
+    "links": [
+        {
+            "from": "anchorage",
+            "to": "vancouver",
+            "kind": "land"
+        },
+        {
+            "from": "vancouver",
+            "to": "denver",
+            "kind": "land"
+        },
+        {
+            "from": "vancouver",
+            "to": "halifax",
+            "kind": "land"
+        },
+        {
+            "from": "denver",
+            "to": "houston",
+            "kind": "land"
+        },
+        {
+            "from": "denver",
+            "to": "halifax",
+            "kind": "land"
+        },
+        {
+            "from": "houston",
+            "to": "panama-city",
+            "kind": "land"
+        },
+        {
+            "from": "panama-city",
+            "to": "manaus",
+            "kind": "land"
+        },
+        {
+            "from": "guayaquil",
+            "to": "la-paz",
+            "kind": "land"
+        },
+        {
+            "from": "guayaquil",
+            "to": "manaus",
+            "kind": "land"
+        },
+        {
+            "from": "manaus",
+            "to": "la-paz",
+            "kind": "land"
+        },
+        {
+            "from": "manaus",
+            "to": "salvador",
+            "kind": "land"
+        },
+        {
+            "from": "la-paz",
+            "to": "montevideo",
+            "kind": "land"
+        },
+        {
+            "from": "salvador",
+            "to": "montevideo",
+            "kind": "land"
+        },
+        {
+            "from": "goteborg",
+            "to": "rotterdam",
+            "kind": "land"
+        },
+        {
+            "from": "rotterdam",
+            "to": "marseille",
+            "kind": "land"
+        },
+        {
+            "from": "rotterdam",
+            "to": "prague",
+            "kind": "land"
+        },
+        {
+            "from": "porto",
+            "to": "marseille",
+            "kind": "land"
+        },
+        {
+            "from": "marseille",
+            "to": "prague",
+            "kind": "land"
+        },
+        {
+            "from": "prague",
+            "to": "krakow",
+            "kind": "land"
+        },
+        {
+            "from": "prague",
+            "to": "bucharest",
+            "kind": "land"
+        },
+        {
+            "from": "krakow",
+            "to": "riga",
+            "kind": "land"
+        },
+        {
+            "from": "krakow",
+            "to": "bucharest",
+            "kind": "land"
+        },
+        {
+            "from": "krakow",
+            "to": "tashkent",
+            "kind": "land"
+        },
+        {
+            "from": "helsinki",
+            "to": "tashkent",
+            "kind": "land"
+        },
+        {
+            "from": "bucharest",
+            "to": "athens",
+            "kind": "land"
+        },
+        {
+            "from": "casablanca",
+            "to": "dakar",
+            "kind": "land"
+        },
+        {
+            "from": "casablanca",
+            "to": "tunis",
+            "kind": "land"
+        },
+        {
+            "from": "tunis",
+            "to": "alexandria",
+            "kind": "land"
+        },
+        {
+            "from": "dakar",
+            "to": "accra",
+            "kind": "land"
+        },
+        {
+            "from": "luanda",
+            "to": "cape-town",
+            "kind": "land"
+        },
+        {
+            "from": "luanda",
+            "to": "nairobi",
+            "kind": "land"
+        },
+        {
+            "from": "cape-town",
+            "to": "dar-es-salaam",
+            "kind": "land"
+        },
+        {
+            "from": "dar-es-salaam",
+            "to": "nairobi",
+            "kind": "land"
+        },
+        {
+            "from": "nairobi",
+            "to": "addis-ababa",
+            "kind": "land"
+        },
+        {
+            "from": "addis-ababa",
+            "to": "alexandria",
+            "kind": "land"
+        },
+        {
+            "from": "addis-ababa",
+            "to": "muscat",
+            "kind": "land"
+        },
+        {
+            "from": "alexandria",
+            "to": "muscat",
+            "kind": "land"
+        },
+        {
+            "from": "muscat",
+            "to": "tashkent",
+            "kind": "land"
+        },
+        {
+            "from": "tashkent",
+            "to": "kathmandu",
+            "kind": "land"
+        },
+        {
+            "from": "tashkent",
+            "to": "hanoi",
+            "kind": "land"
+        },
+        {
+            "from": "kathmandu",
+            "to": "chittagong",
+            "kind": "land"
+        },
+        {
+            "from": "kathmandu",
+            "to": "hanoi",
+            "kind": "land"
+        },
+        {
+            "from": "chittagong",
+            "to": "hanoi",
+            "kind": "land"
+        },
+        {
+            "from": "hanoi",
+            "to": "singapore",
+            "kind": "land"
+        },
+        {
+            "from": "hanoi",
+            "to": "busan",
+            "kind": "land"
+        },
+        {
+            "from": "perth",
+            "to": "brisbane",
+            "kind": "land"
+        },
+        {
+            "from": "anchorage",
+            "to": "sapporo",
+            "kind": "sea",
+            "edges": [
+                [0, 119],
+                [1200, 257]
+            ]
+        },
+        {
+            "from": "vancouver",
+            "to": "auckland",
+            "kind": "sea",
+            "edges": [
+                [0, 284],
+                [1200, 776]
+            ]
+        },
+        {
+            "from": "vancouver",
+            "to": "panama-city",
+            "kind": "sea",
+            "curve": [70, 431.5]
+        },
+        {
+            "from": "houston",
+            "to": "havana",
+            "kind": "sea"
+        },
+        {
+            "from": "houston",
+            "to": "halifax",
+            "kind": "sea"
+        },
+        {
+            "from": "havana",
+            "to": "halifax",
+            "kind": "sea"
+        },
+        {
+            "from": "havana",
+            "to": "panama-city",
+            "kind": "sea"
+        },
+        {
+            "from": "halifax",
+            "to": "reykjavik",
+            "kind": "sea"
+        },
+        {
+            "from": "halifax",
+            "to": "dublin",
+            "kind": "sea"
+        },
+        {
+            "from": "panama-city",
+            "to": "guayaquil",
+            "kind": "sea"
+        },
+        {
+            "from": "guayaquil",
+            "to": "auckland",
+            "kind": "sea",
+            "edges": [
+                [0, 649],
+                [1200, 817]
+            ]
+        },
+        {
+            "from": "salvador",
+            "to": "dakar",
+            "kind": "sea"
+        },
+        {
+            "from": "salvador",
+            "to": "accra",
+            "kind": "sea"
+        },
+        {
+            "from": "montevideo",
+            "to": "cape-town",
+            "kind": "sea"
+        },
+        {
+            "from": "reykjavik",
+            "to": "dublin",
+            "kind": "sea"
+        },
+        {
+            "from": "reykjavik",
+            "to": "goteborg",
+            "kind": "sea"
+        },
+        {
+            "from": "goteborg",
+            "to": "helsinki",
+            "kind": "sea"
+        },
+        {
+            "from": "dublin",
+            "to": "rotterdam",
+            "kind": "sea"
+        },
+        {
+            "from": "dublin",
+            "to": "porto",
+            "kind": "sea"
+        },
+        {
+            "from": "porto",
+            "to": "casablanca",
+            "kind": "sea"
+        },
+        {
+            "from": "marseille",
+            "to": "tunis",
+            "kind": "sea"
+        },
+        {
+            "from": "marseille",
+            "to": "athens",
+            "kind": "sea"
+        },
+        {
+            "from": "riga",
+            "to": "helsinki",
+            "kind": "sea"
+        },
+        {
+            "from": "athens",
+            "to": "alexandria",
+            "kind": "sea"
+        },
+        {
+            "from": "athens",
+            "to": "tunis",
+            "kind": "sea"
+        },
+        {
+            "from": "accra",
+            "to": "luanda",
+            "kind": "sea"
+        },
+        {
+            "from": "cape-town",
+            "to": "antananarivo",
+            "kind": "sea"
+        },
+        {
+            "from": "cape-town",
+            "to": "perth",
+            "kind": "sea"
+        },
+        {
+            "from": "dar-es-salaam",
+            "to": "antananarivo",
+            "kind": "sea"
+        },
+        {
+            "from": "dar-es-salaam",
+            "to": "muscat",
+            "kind": "sea"
+        },
+        {
+            "from": "antananarivo",
+            "to": "colombo",
+            "kind": "sea"
+        },
+        {
+            "from": "muscat",
+            "to": "colombo",
+            "kind": "sea"
+        },
+        {
+            "from": "chittagong",
+            "to": "colombo",
+            "kind": "sea"
+        },
+        {
+            "from": "chittagong",
+            "to": "singapore",
+            "kind": "sea"
+        },
+        {
+            "from": "colombo",
+            "to": "singapore",
+            "kind": "sea"
+        },
+        {
+            "from": "colombo",
+            "to": "perth",
+            "kind": "sea"
+        },
+        {
+            "from": "hanoi",
+            "to": "cebu",
+            "kind": "sea"
+        },
+        {
+            "from": "singapore",
+            "to": "cebu",
+            "kind": "sea"
+        },
+        {
+            "from": "singapore",
+            "to": "perth",
+            "kind": "sea"
+        },
+        {
+            "from": "cebu",
+            "to": "busan",
+            "kind": "sea"
+        },
+        {
+            "from": "cebu",
+            "to": "brisbane",
+            "kind": "sea"
+        },
+        {
+            "from": "cebu",
+            "to": "sapporo",
+            "kind": "sea"
+        },
+        {
+            "from": "busan",
+            "to": "sapporo",
+            "kind": "sea"
+        },
+        {
+            "from": "brisbane",
+            "to": "auckland",
+            "kind": "sea"
+        }
+    ]
+}
