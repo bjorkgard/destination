@@ -391,7 +391,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - A command with a name of its own that prints win rate, reasons for losing, length and the win rate of each role.
     - The rulebook sets the numbers, so nothing is tuned and there is no win rate to reach. Report the result for 4, 5 and 6 Epidemic cards. It says nothing about how our map compares with another. If the map plays badly, change links and never rules.
     - Done when: 1,000 matches from a fixed seed finish without an illegal position or an empty infection deck, and the results are written down for the owner.
-- [ ] **T53 Shared wins and losses in the platform** [#114](https://github.com/bjorkgard/destination/issues/114)
+- [x] **T53 Shared wins and losses in the platform** [#114](https://github.com/bjorkgard/destination/issues/114)
     - Let Game Room record and show a match that everyone wins or everyone loses.
     - A win is `placement` 1 in `game_seats`. A co-op win gives every seat 1, a loss gives every seat 2, and `score` is null.
     - Texts that rank players, such as "2nd place" when guest games are attached to an account, say won or lost instead for such a game.
@@ -427,6 +427,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Create, join with a code or a link, seats, roles, difficulty, start, leave and come back, a turn limit, and a bot that takes over when time runs out.
     - Who the match waits for, and what happens when that player is gone (R13.5 and R13.6). A bot that takes over a seat keeps what was there (R12.8). Tests: the receiver of an eighth card loses the connection, a late answer, and a turn that goes on exactly once.
     - The host adds and removes bots in the room. During a match a bot can take the seat of someone who left, and the person can take it back.
+    - In a co-op game the bots are on the team, so "Against bots" in the profile and the lobby is wrong for it. The wording must be settled in this task.
     - Done when: feature tests cover two browsers in one match, a guest, a lost connection, a missed turn and a bot that is added during the match. **This ends the playable core.**
     - **Changes Game Room**, needs the owner's yes. Only if the owner chooses to move the shared parts of rooms to the platform, see the question.
     - Open question: Rooms today belong to Destination Göteborg's module, and a game may not import from another. Copy the pattern, or move the shared parts to the platform? Proposal: copy now, and move them when both games show what is truly the same.

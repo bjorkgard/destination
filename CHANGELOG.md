@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.5.30.0] - 2026-12-27
+
+### Added
+
+- **Game Room is ready for games where everyone wins or loses together.** When you attach the matches you played as a guest to your account, such a match says "Finished, won" or "Finished, lost" instead of a place. No game uses it yet, and matches of Destination Göteborg look the same.
+
 ## [0.5.29.0] - 2026-12-27
 
 ### Added
