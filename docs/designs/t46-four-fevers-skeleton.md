@@ -94,7 +94,7 @@ Existing tests cover the rest for every registered game: `BetaAccessTest` (the l
 
 No test looks for the game's name inside other texts, so the review of the change checks that `lang/sv.json` names neither the game nor its slug.
 
-Then the whole suite. On this computer 15 tests fail before this change too: 14 in `LandingTest`, and one in `RenderCityStillsTest` because this PHP has no `imageavif()`. The suite also needs more than PHP's 128 MB here. The result is compared with that list, and CI has the last word.
+Then the whole suite. On this computer one test fails before this change too, in `RenderCityStillsTest`, because this PHP has no `imageavif()`. `LandingTest` needs a fresh `npm run build`. The suite also needs more than PHP's 128 MB here. The result is compared with that list, and CI has the last word.
 
 ### Prior art & build-vs-reuse
 
