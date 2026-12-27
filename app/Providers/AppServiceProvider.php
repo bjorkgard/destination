@@ -119,6 +119,14 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(180)->by(IdentifyGuest::hash($request)),
             Limit::perMinute(1800)->by($request->ip()),
         ]);
+
+        // A person is the account, whichever browser it is in, or else the guest. The prefixes keep the keys apart.
+        foreach (['chat-messages' => 20, 'chat-typing' => 30, 'chat-fetches' => 180] as $name => $perMinute) {
+            RateLimiter::for($name, fn (Request $request) => [
+                Limit::perMinute($perMinute)->by($request->user() === null ? 'guest:'.IdentifyGuest::hash($request) : "user:{$request->user()->id}"),
+                Limit::perMinute($perMinute * 10)->by("ip:{$request->ip()}"),
+            ]);
+        }
     }
 
     /**

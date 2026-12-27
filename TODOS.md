@@ -510,7 +510,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Add sounds for moves, cards, treating, outbreaks, epidemics, cures, your turn, the win and the loss.
     - Every sound follows an event that is also seen. A chain of outbreaks builds up without getting loud.
     - Done when: the sources and licences are in the credits, and a whole match was played with sound on a computer and a phone.
-- [ ] **T68 Shared chat for matches** [#129](https://github.com/bjorkgard/destination/issues/129)
+- [x] **T68 Shared chat for matches** [#129](https://github.com/bjorkgard/destination/issues/129)
     - Build a chat that any game can switch on, for guests and signed-in players in the same match.
     - Messages belong to a match. Only people with a seat in it can read and write, and the server checks it every time.
     - An overlay with messages, typing dots, a mark for unread messages when it is closed, and keyboard and screen reader support.

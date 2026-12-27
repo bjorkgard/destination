@@ -1,4 +1,4 @@
-Senast ändrad 25 december 2026.
+Senast ändrad 27 december 2026.
 
 Game Room är en gratis spelplattform för hobbybruk. Här står vad vi sparar om dig, varför, hur länge och vad du kan göra åt det.
 
@@ -25,7 +25,8 @@ Personuppgiftsansvarig är Nathanael Björkgård, som driver Game Room som priva
 **För alla**
 
 - **Sessioner.** När du besöker sidan sparar servern en session med din IP-adress, din webbläsares user agent och, om du är inloggad, ditt konto. Rättslig grund: berättigat intresse (att hålla dig inloggad och sidan säker). En session upphör efter 120 minuter utan aktivitet och tas då bort; dina sessioner tas också bort när du tar bort ditt konto.
-- **Begränsningar mot missbruk.** För att stoppa missbruk räknar vi förfrågningar per IP-adress, per gästnyckel och, vid inloggning, per e-postadress och IP-adress. Rättslig grund: berättigat intresse (säkerhet). Räkningarna försvinner efter högst en timme.
+- **Meddelanden i chatten.** Vissa spel har en chatt för spelarna i ett parti. Om du skriver där sparar vi texten och vilken plats i partiet som skrev den. Bara de som har en plats i partiet kan läsa den. Rättslig grund: berättigat intresse (att spelarna i ett spel ska kunna prata med varandra). Dina meddelanden tas bort 24 timmar efter att partiet är slut, eller direkt när du tar bort ditt konto. Ett parti som aldrig tar slut tas bort efter 7 dagar utan drag, och dess meddelanden med det.
+- **Begränsningar mot missbruk.** För att stoppa missbruk räknar vi förfrågningar per IP-adress, per gästnyckel eller konto och, vid inloggning, per e-postadress och IP-adress. Rättslig grund: berättigat intresse (säkerhet). Räkningarna försvinner efter högst en timme.
 - **Loggar.** Serverns loggar, även webbserverns, kan innehålla tekniska uppgifter som IP-adresser, så att vi kan driva sidan och rätta fel. Rättslig grund: berättigat intresse (att driva sidan). Loggarna sparas i 14 dagar.
 - **Spel i realtid.** Spelets uppdateringar når din webbläsare över en direktanslutning till vår egen server. Servern ser din IP-adress medan du är ansluten.
 
@@ -51,6 +52,7 @@ Din webbläsare sparar också några saker i sin egen lagring. Inget av det är 
 - ditt val av utseende, om du gör ett;
 - om dess 3D-vy fungerade;
 - `guide-offered` (lokal lagring): att guiden har erbjudits, så att den inte erbjuds igen;
+- `chat` (lokal lagring): vilka spelare du har dolt i chatten i ett parti, och hur långt du har läst;
 - `flight-seen` (sessionslagring): att flygturen från ett spel har visats; det försvinner när du stänger fliken.
 
 ## Vilka fler som hanterar dina uppgifter

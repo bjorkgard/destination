@@ -9,8 +9,9 @@ use Illuminate\Testing\TestResponse;
 use Tests\Fixtures\Games\CounterGame;
 
 /*
- * Who may join the private channel of a match. The null broadcaster of the tests refuses nobody, so these run against
- * Reverb's, which signs an answer without asking the server. A broadcaster keeps its own channels, so they are loaded again.
+ * Who may join the private channel of a match, and that of its chat. The null broadcaster of the tests refuses nobody, so
+ * these run against Reverb's, which signs an answer without asking the server. A broadcaster keeps its own channels, so
+ * they are loaded again.
  */
 
 beforeEach(function () {
@@ -23,6 +24,8 @@ beforeEach(function () {
     ]);
     require base_path('routes/channels.php');
 });
+
+const CHANNEL_SUFFIXES = ['the match' => '', 'the chat' => '.chat'];
 
 /**
  * A running match of the counter game, which is beta. The user, if any, has the first seat.
@@ -40,62 +43,62 @@ function joinChannel(string $channel): TestResponse
     return test()->postJson('/broadcasting/auth', ['socket_id' => '1234.5678', 'channel_name' => $channel]);
 }
 
-it('lets a user with beta access join the channel of a match they sit in', function () {
+it('lets a user with beta access join the channel of a match they sit in', function (string $suffix) {
     $tester = User::factory()->betaTester()->create();
     $game = counterMatchWith($tester);
 
     $this->actingAs($tester);
 
-    joinChannel("private-games.{$game->id}")->assertOk()->assertJsonStructure(['auth']);
-});
+    joinChannel("private-games.{$game->id}{$suffix}")->assertOk()->assertJsonStructure(['auth']);
+})->with(CHANNEL_SUFFIXES);
 
-it('refuses a guest with 403, also for a public game and under the name without the prefix', function (string $prefix, string $key) {
+it('refuses a guest with 403, also for a public game and under the name without the prefix', function (string $prefix, string $key, string $suffix) {
     // The seats belong to guests, so they have no user either.
     $game = counterMatchWith(null);
     $game->update(['board_game_key' => $key]);
 
-    joinChannel("{$prefix}games.{$game->id}")->assertForbidden();
-})->with(['private-', ''])->with([CounterGame::KEY, 'destination-goteborg']);
+    joinChannel("{$prefix}games.{$game->id}{$suffix}")->assertForbidden();
+})->with(['private-', ''])->with([CounterGame::KEY, 'destination-goteborg'])->with(CHANNEL_SUFFIXES);
 
-it('refuses a user without beta access with 403, also in their own seat', function () {
+it('refuses a user without beta access with 403, also in their own seat', function (string $suffix) {
     $user = User::factory()->create();
     $game = counterMatchWith($user);
 
     $this->actingAs($user);
 
-    joinChannel("private-games.{$game->id}")->assertForbidden();
-});
+    joinChannel("private-games.{$game->id}{$suffix}")->assertForbidden();
+})->with(CHANNEL_SUFFIXES);
 
-it('refuses a user with beta access who has no seat with 403', function () {
+it('refuses a user with beta access who has no seat with 403', function (string $suffix) {
     $game = counterMatchWith(User::factory()->betaTester()->create());
 
     $this->actingAs(User::factory()->betaTester()->create());
 
-    joinChannel("private-games.{$game->id}")->assertForbidden();
-});
+    joinChannel("private-games.{$game->id}{$suffix}")->assertForbidden();
+})->with(CHANNEL_SUFFIXES);
 
-it('refuses a user with beta access who left the match with 403', function () {
+it('refuses a user with beta access who left the match with 403', function (string $suffix) {
     $tester = User::factory()->betaTester()->create();
     $game = counterMatchWith($tester);
     $game->seats[0]->forceFill(['left_at' => now()])->save();
 
     $this->actingAs($tester);
 
-    joinChannel("private-games.{$game->id}")->assertForbidden();
-});
+    joinChannel("private-games.{$game->id}{$suffix}")->assertForbidden();
+})->with(CHANNEL_SUFFIXES);
 
-it('refuses the channel of a match that does not exist with 403', function (string $id) {
+it('refuses the channel of a match that does not exist with 403', function (string $id, string $suffix) {
     $this->actingAs(User::factory()->betaTester()->create());
 
-    joinChannel("private-games.{$id}")->assertForbidden();
-})->with(['an unknown id' => fn () => (string) Str::uuid(), 'no id' => 'nothing']);
+    joinChannel("private-games.{$id}{$suffix}")->assertForbidden();
+})->with(['an unknown id' => fn () => (string) Str::uuid(), 'no id' => 'nothing'])->with(CHANNEL_SUFFIXES);
 
-it('refuses everyone with 403 while the manifest of the match cannot be read', function () {
+it('refuses everyone with 403 while the manifest of the match cannot be read', function (string $suffix) {
     $tester = User::factory()->betaTester()->create();
     $game = counterMatchWith($tester);
     config(['games.manifests' => [DestinationGoteborg::class]]);
 
     $this->actingAs($tester);
 
-    joinChannel("private-games.{$game->id}")->assertForbidden();
-});
+    joinChannel("private-games.{$game->id}{$suffix}")->assertForbidden();
+})->with(CHANNEL_SUFFIXES);

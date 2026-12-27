@@ -11,7 +11,11 @@ const { calls, socket, react } = vi.hoisted(() => {
     return {
         calls: [] as string[],
         /** Tells the page that the server let it in on the channel. */
-        socket: { join: () => {} },
+        socket: {
+            join: () => {},
+            /** What the page listens to, by the name of the event. */
+            events: {} as Record<string, (news: unknown) => void>,
+        },
         /** What the hook keeps between renders, in the order it asks. */
         react: { slots: [] as Slot[], next: 0, isStale: false },
     };
@@ -50,7 +54,11 @@ vi.mock('@/lib/live', () => import('../lib/live'));
 
 vi.mock('@laravel/echo-react', () => {
     const channel = {
-        listen: () => channel,
+        listen: (event: string, callback: (news: unknown) => void) => {
+            socket.events[event] = callback;
+
+            return channel;
+        },
         subscribed: (callback: () => void) => {
             socket.join = callback;
 
@@ -87,12 +95,17 @@ beforeEach(() => {
 afterEach(() => {
     leavePage();
     calls.length = 0;
+    socket.events = {};
     vi.unstubAllGlobals();
     vi.useRealTimers();
 });
 
 /** Runs the hook until nothing changes. */
-function render(channel: string | null, request = () => Promise.resolve('')) {
+function render(
+    channel: string | null,
+    request = () => Promise.resolve(''),
+    options: Partial<Parameters<typeof useUpdates>[0]> = {},
+) {
     do {
         react.isStale = false;
         react.next = 0;
@@ -102,6 +115,7 @@ function render(channel: string | null, request = () => Promise.resolve('')) {
             isPaused: false,
             request,
             onAnswer: () => {},
+            ...options,
         });
     } while (react.isStale);
 }
@@ -146,4 +160,61 @@ it('asks every few seconds until it is on the channel, and then only once more',
     socket.join();
     await wait(30);
     expect(request).toHaveBeenCalledTimes(3);
+});
+
+/** On the channel, and with the question of the start answered. */
+async function join(
+    request: () => Promise<string>,
+    options?: Partial<Parameters<typeof useUpdates>[0]>,
+) {
+    render('games.1', request, options);
+    socket.join();
+    render('games.1', request, options);
+    await vi.advanceTimersByTimeAsync(0);
+    render('games.1', request, options);
+}
+
+it('asks for a newer version of the match, and not for the one it shows', async () => {
+    const request = vi.fn(() => Promise.resolve(''));
+
+    await join(request);
+    expect(Object.keys(socket.events)).toEqual(['GameChanged']);
+
+    socket.events.GameChanged({ version: 1 });
+    render('games.1', request);
+    expect(request).toHaveBeenCalledTimes(1);
+
+    socket.events.GameChanged({ version: 2 });
+    render('games.1', request);
+    expect(request).toHaveBeenCalledTimes(2);
+});
+
+// Laravel sends an empty payload as a list.
+it.each([[[]], [{}]])(
+    'asks at once on another event, whose news has no version: %j',
+    async (news) => {
+        const request = vi.fn(() => Promise.resolve(''));
+        const options = { event: 'ChatChanged' };
+
+        await join(request, options);
+        expect(Object.keys(socket.events)).toEqual(['ChatChanged']);
+
+        socket.events.ChatChanged(news);
+        render('games.1', request, options);
+
+        expect(request).toHaveBeenCalledTimes(2);
+    },
+);
+
+it('tells about a signal, and asks for nothing', async () => {
+    const request = vi.fn(() => Promise.resolve(''));
+    const onSignal = vi.fn();
+    const options = { event: 'ChatChanged', signal: 'ChatTyping', onSignal };
+
+    await join(request, options);
+    socket.events.ChatTyping([]);
+    render('games.1', request, options);
+
+    expect(onSignal).toHaveBeenCalledOnce();
+    expect(request).toHaveBeenCalledTimes(1);
 });

@@ -492,6 +492,11 @@ Effect helpers in `resources/js/lib/motion.ts`: `lift` (rises), `move` (travels)
 
 **The slip** is the strip that shows what will happen and holds the one button. It is `card-stock` with `key` text in both appearances, because it must win over the table when the lamp is down. Height 4, corner as a sheet.
 
+**The chat of a match** has two parts, in `resources/js/components/chat/`. The game chooses their places.
+
+- `ChatButton` is a white enamel plate, at least 44 x 44 px. The number of new messages stands on its corner, on blue enamel with a white line.
+- `ChatPanel` is a sheet at height 1, with the messages over the field. It is not a dialog, so the match goes on beside it. The game gives its height, down to 100 px. Under 11rem the heading is only for screen readers. Each name stands beside a dot in the colour of the seat, so the colour is never alone. Three dots pulse while someone is writing, and stand still with reduced motion. What went wrong stands in text over the field, and what was written stays.
+
 ### From picking to done
 
 The same for every move with a choice, in every game:

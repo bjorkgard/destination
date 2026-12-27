@@ -3,6 +3,7 @@
 namespace App\Games;
 
 use App\Games\Contracts\GameManifest;
+use App\Games\Contracts\HasChat;
 use App\Games\Contracts\SharesResult;
 use App\Http\Middleware\EnsureGameIsVisible;
 use App\Models\BoardGame;
@@ -221,6 +222,16 @@ class GameRegistry
         $class = $this->classOf($key);
 
         return $class !== null && is_a($class, SharesResult::class, true);
+    }
+
+    /**
+     * Whether the people in a match of the game may write to each other. A game that cannot be read has no chat.
+     */
+    public function hasChat(string $key): bool
+    {
+        $class = $this->classOf($key);
+
+        return $class !== null && is_a($class, HasChat::class, true);
     }
 
     /**

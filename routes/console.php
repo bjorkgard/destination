@@ -12,6 +12,7 @@ Artisan::command('inspire', function () {
 
 Schedule::command('game:play-overdue')->everyMinute();
 Schedule::command('game:clean')->hourly();
+Schedule::command('chat:clean')->everyMinute();
 // A deploy that never ran games:sync leaves the catalog behind without a sign, and it ran no check either.
 Schedule::command('games:sync --check')->hourly()
     ->onFailure(fn (Stringable $output) => Log::error("games:sync --check failed.\n{$output}"));
