@@ -2,6 +2,16 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.6.0.0] - 2026-12-27
+
+### Added
+
+- **Game Room is ready for games where the players in a match can write to each other.** The chat works for guests and signed-in players alike. It has a mark for new messages, dots when someone is writing, and a way to hide a player's messages. Messages are deleted about 24 hours after the match has ended. No game has the chat yet, so nothing changes at the tables.
+
+### Changed
+
+- **The privacy policy says how chat messages are handled:** who can read them, how long they are kept, and what the browser remembers.
+
 ## [0.5.32.0] - 2026-12-27
 
 ### Added
