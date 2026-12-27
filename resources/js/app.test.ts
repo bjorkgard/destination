@@ -3,8 +3,12 @@ import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
-const { app } = vi.hoisted(() => ({
+const { app, loadGameParts } = vi.hoisted(() => ({
+    loadGameParts: vi.fn<(slugs: string[]) => Promise<void>>(),
     app: {
+        resolve: null as
+            | null
+            | ((name: string, page: unknown) => Promise<unknown>),
         layout: null as null | ((name: string) => unknown),
         defaults: undefined as unknown,
     },
@@ -14,7 +18,9 @@ vi.mock('@inertiajs/react', () => ({
     createInertiaApp: async (options: {
         layout: (name: string) => unknown;
         defaults?: unknown;
+        resolve: (name: string, page: unknown) => Promise<unknown>;
     }) => {
+        app.resolve = options.resolve;
         app.layout = options.layout;
         app.defaults = options.defaults;
     },
@@ -23,7 +29,14 @@ vi.mock('@inertiajs/react', () => ({
 vi.mock('@laravel/echo-react', () => ({ configureEcho: () => {} }));
 vi.mock('@/hooks/use-appearance', () => ({
     initializeTheme: () => {},
-    withPageAppearance: () => {},
+    withPageAppearance: (_: unknown, code: unknown) => code,
+}));
+vi.mock('laravel-vite-plugin/inertia-helpers', () => ({
+    resolvePageComponent: async () => 'the page',
+}));
+vi.mock('@/components/players/game-parts', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    loadGameParts,
 }));
 vi.mock('@/hooks/use-arrival', () => ({ trackVisits: () => {} }));
 
@@ -61,4 +74,41 @@ it('says that something was saved for four seconds', async () => {
     expect(app.defaults).toEqual({
         form: { recentlySuccessfulDuration: 4000 },
     });
+});
+
+const shown = {
+    props: { games: [{ slug: 'one' }, { slug: 'two' }], selected: null },
+};
+
+it('holds the profile back until the parts of the games shown are there', async () => {
+    await import('./app');
+    let arrive = () => {};
+    loadGameParts.mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+            arrive = resolve;
+        }),
+    );
+    let resolved: unknown;
+
+    const page = app.resolve?.('players/show', shown).then((value) => {
+        resolved = value;
+    });
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(loadGameParts).toHaveBeenCalledWith(['one', 'two']);
+    expect(resolved).toBeUndefined();
+
+    arrive();
+    await page;
+
+    expect(resolved).toBe('the page');
+});
+
+it('fetches no parts of games for another page', async () => {
+    await import('./app');
+    loadGameParts.mockClear();
+
+    await app.resolve?.('lobby', shown);
+
+    expect(loadGameParts).not.toHaveBeenCalled();
 });

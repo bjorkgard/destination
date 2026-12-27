@@ -535,7 +535,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - A fixed match with bots where each step teaches one thing: move, treat, share, cure, outbreak and roles. It can be left and started again at any time.
     - The page `/games/four-fevers/how-to-play` also has the short rules as text. Reachable from the front page and from a match, for guests too.
     - Done when: a test plays the guide to its end, and three people who do not know the game finish it without help.
-- [ ] **T71 Split and isolate each game's profile part** [#132](https://github.com/bjorkgard/destination/issues/132)
+- [x] **T71 Split and isolate each game's profile part** [#132](https://github.com/bjorkgard/destination/issues/132)
     - Load a game's part of the profile only when it is needed, and keep a broken one from breaking the page.
     - Today every visitor to a profile downloads every game's `profile.tsx`, and one that fails breaks the page (`resources/js/components/players/game-parts.ts`).
     - Done when: a profile loads only the parts of the games it shows, a part that throws leaves the rest of the page standing, a part that comes late does not make the page jump, tests cover a failing part and a profile without games, and the profile of Destination Göteborg looks as before.

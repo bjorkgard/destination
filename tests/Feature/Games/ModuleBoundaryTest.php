@@ -85,7 +85,7 @@ it('lets the lobby, its preview and its boxes load no code of a game', function 
         ...array_map(fn (string $page) => new SplFileInfo(resource_path("js/pages/{$page}.tsx"), '', "{$page}.tsx"), ['lobby', 'dev/lobby']),
     ];
 
-    // gameParts() and GameLid load the profile.tsx of every game.
+    // gameParts() and GameLid draw what a game's profile.tsx adds, which only the profile page fetches.
     $loaders = array_filter($files, fn (SplFileInfo $file) => Str::contains($file->getContents(), ['GameLid', 'gameParts', 'game-lid', 'game-parts']));
 
     expect(gameImports($files))->toBe([])

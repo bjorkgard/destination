@@ -20,6 +20,13 @@ class HandleInertiaRequests extends Middleware
     protected $rootView = 'app';
 
     /**
+     * The profile. Only the browser knows which games' parts it could fetch, so the server must not draw them first.
+     *
+     * @var array<int, string>
+     */
+    protected $withoutSsr = ['profile', 'players/*'];
+
+    /**
      * Every page holds the player's name and email, so the browser keeps a signed-in player's pages encrypted in its
      * history, and no cache keeps them at all.
      *
