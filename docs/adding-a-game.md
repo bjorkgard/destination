@@ -188,6 +188,7 @@ use App\Games\TicTacToe\TicTacToe;
 
 'manifests' => [
     DestinationGoteborg::class,
+    FourFevers::class,
     TicTacToe::class,
 ],
 ```
@@ -298,11 +299,12 @@ manifest first and writes all of them or nothing. For the quickstart it prints a
 
 ```text
 destination-goteborg: unchanged
+four-fevers: unchanged
 tic-tac-toe: created
-Synced 2 manifests: 1 created, 0 updated, 1 unchanged, 0 retired, 0 restored.
+Synced 3 manifests: 1 created, 0 updated, 2 unchanged, 0 retired, 0 restored.
 ```
 
-The Destination Göteborg line says `updated` instead when your database held an older version. A failure prints a
+A line for a game you already had says `updated` instead when your database held an older version of it. A failure prints a
 line like `[<field>.<rule>] <class>: ... Fix: ...` and `No changes written.`, and exits 1.
 
 `php artisan games:sync --check` writes nothing. It exits 1 and names every difference between the manifests and the active

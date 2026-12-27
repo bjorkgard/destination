@@ -1,6 +1,6 @@
 # Four Fevers: the rules
 
-Task T44. Approved by the owner 2026-12-27, plan in [`t44-four-fevers-rules.md`](t44-four-fevers-rules.md). It replaces the draft of 2026-12-26.
+Task T44. Approved by the owner 2026-12-27, plan in [`t44-four-fevers-rules.md`](../../../../docs/designs/t44-four-fevers-rules.md). It replaces the draft of 2026-12-26.
 
 The game works as in the printed rulebook that the owner supplied. The page after each heading is the page there. The wording, the map and the art are our own.
 

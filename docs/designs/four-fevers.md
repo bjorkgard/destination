@@ -15,7 +15,7 @@ Two to four people, or one person with bots, hold back four diseases on a world 
 
 ## What makes it its own game
 
-The rules are in [`four-fevers-rules.md`](four-fevers-rules.md), and the table is in [`four-fevers-table-design.md`](four-fevers-table-design.md).
+The rules are in [`rules.md`](../../app/Games/FourFevers/docs/rules.md), and the table is in [`table-design.md`](../../app/Games/FourFevers/docs/table-design.md).
 
 How it plays is not new. What is ours:
 

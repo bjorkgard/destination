@@ -315,13 +315,13 @@ Design record: `docs/designs/game-room-platform.md`. For Four Fevers: `docs/desi
 
 ## Phase 7: Four Fevers, decisions
 
-A co-op game with our own map, words and art: name Four Fevers, slug `four-fevers`, folder `FourFevers`. Design record: `docs/designs/four-fevers.md`. Rules: `docs/designs/four-fevers-rules.md`.
+A co-op game with our own map, words and art: name Four Fevers, slug `four-fevers`, folder `FourFevers`. Design record: `docs/designs/four-fevers.md`. Rules: `app/Games/FourFevers/docs/rules.md`.
 
 For every task from T46 on: the game stays in closed beta, a change to the module bumps its version and changelog, new text exists in Swedish and English, tests cover the behaviour, and a visual change is looked at on computer and phone. A task marked **Changes Game Room** does not start before the owner has said yes in its issue. Open questions are answered before the task starts, and the answer is written here.
 
 - [x] **T44 Rules, cities and roles of Four Fevers** [#105](https://github.com/bjorkgard/destination/issues/105)
     - Settle the rules in our own words: the turn, the seven roles, the events and Epidemic cards, the city network, the ways to win and lose, and the levels of difficulty.
-    - The rules: `docs/designs/four-fevers-rules.md`. The plan: `docs/designs/t44-four-fevers-rules.md`. T46 moves the rules to `app/Games/FourFevers/docs/rules.md`.
+    - The rules: `app/Games/FourFevers/docs/rules.md`. The plan: `docs/designs/t44-four-fevers-rules.md`.
     - Decided by the owner 2026-12-26: the name Four Fevers, real cities of our own choice, and all seven roles in the first release. Outbreak was dropped as a name, since other games and trademarks use it.
     - Decided by the owner 2026-12-27, after a round on paper: the game follows the printed rulebook they supplied, with its roles, events and Epidemic cards. This replaces the draft of 2026-12-26, its own roles and its win rates of 60%, 40% and 20%.
     - Our own: the wording, the city network and the art. No text, picture or board is taken from another game, and the rulebook and photos of its cards are never added to this repository.
@@ -330,7 +330,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
 - [x] **T45 Table and board design spec** [#106](https://github.com/bjorkgard/destination/issues/106)
       Blocked by: T44.
     - Design the whole match screen for computer and phone before anything is drawn.
-    - `docs/designs/four-fevers-table-design.md`, which T46 moves to `app/Games/FourFevers/docs/table-design.md`: the board, the open hands, the role cards, the turn with its checklist, the outbreak and infection tracks, the decks, the chat and the sound switch, on a wide screen and at 375 px.
+    - `app/Games/FourFevers/docs/table-design.md`: the board, the open hands, the role cards, the turn with its checklist, the outbreak and infection tracks, the decks, the chat and the sound switch, on a wide screen and at 375 px.
     - What a player must always see, and what waits for a press. Colour is never the only signal: each disease also has a shape and a symbol.
     - The disease pieces: translucent, sick and dangerous, lit by the table's lamp. The look of pawns, cards, vehicles and effects, each with its version for reduced motion.
     - Follows `docs/design/design-language.md`, section 12 for what a game may change.
@@ -340,7 +340,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
 
 ## Phase 8: Four Fevers, playable core
 
-- [ ] **T46 Module skeleton, registered as beta** [#107](https://github.com/bjorkgard/destination/issues/107)
+- [x] **T46 Module skeleton, registered as beta** [#107](https://github.com/bjorkgard/destination/issues/107)
       Blocked by: T44.
     - Add the empty game module with manifest, routes, a simple front page and the beta check, so every later step can be merged safely.
     - First: search the trademark registers (EUIPO, PRV and USPTO) for Four Fevers, before the slug becomes permanent. A web search on 2026-12-26 and the owner's own search found no game with the name.
@@ -348,12 +348,13 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - The quickstart in `docs/adding-a-game.md`: manifest (2 to 4 players, `isBeta()` true, `1.0.0`), match rules that do nothing yet, changelog, routes, front page, Swedish description, and the line in `config/games.php`.
     - Tests: a guest and a user without beta access get 404, a user with access gets the page.
     - Note where the guide was unclear or wrong. T75 uses the notes.
+    - Register search 2026-12-27 in TMview, which covers EUIPO, PRV and USPTO, for "four fevers" and "4 fevers" as "contains". Both gave the same single hit: FOUR FEVERS, USPTO 73556658, filed 1985 by General Travel Company, Inc. for wholesaling tours (class 42), status ended. No live mark was found. This is a search and not legal advice, and TMview says that its data has no legal force.
     - Done when: `games:sync --check` and `games:check-versions` pass, and the game is in the lobby for a beta user only.
 - [ ] **T47 City network as checked data** [#108](https://github.com/bjorkgard/destination/issues/108)
       Blocked by: T46.
     - Put the cities, links, regions and populations in a data file that the server and the page both read.
     - `resources/games/four-fevers/map.json` and the classes that read it.
-    - Also the place of each city on the board, the curved link and the three links over the edge, from section 2 of `four-fevers-table-design.md`.
+    - Also the place of each city on the board, the curved link and the three links over the edge, from section 2 of `app/Games/FourFevers/docs/table-design.md`.
     - Each link is land or sea, which only decides how it looks. The populations and their source are in the rules.
     - Tests: 48 cities, twelve in each region, no two populations alike, every link goes both ways, every city has 2 to 6 links, and every city can still be reached when any one link is taken away.
     - Done when: the tests pass and the data matches the approved rules.
@@ -412,6 +413,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
 - [ ] **T55 Plain playable board** [#116](https://github.com/bjorkgard/destination/issues/116)
       Blocked by: T45, T54.
     - Show the match on a simple but clear board where a whole solo match can be played.
+    - Write the final description, in the manifest and in `lang/sv/games.php`, since the first one says that the game cannot be played yet.
     - Plain buttons to play an event, wait, go on, discard down to 7 and answer a question.
     - Cities, links, disease counts, pawns, research stations, tracks, decks and all open hands, drawn simply with the shared table primitives. No illustrations yet.
     - Try 14 px where the table design has words at 12 px, and ask the owner for an exception only where that fails.
@@ -564,6 +566,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - `docs/adding-a-game.md` gets what is missing: a list of what every game needs (start page table, front page, how to play, easy, normal and hard bots, guests, rooms, results and profile, chat, sound, reduced motion, its document), and a section for each of bots, how to play, chat, sound and co-op results.
     - A list of tasks in order that can be copied into `TODOS.md` for a new game, with their blockers.
     - Uses the notes from T46. Update `.ai/rules/game-modules.md` where a rule changed.
+    - Note from T46: the lobby says "Play" for a game that has a front page but cannot be played.
     - Done when: someone who has not seen this game can list every step for a third one from the guide alone, and `AddingAGameGuideTest` passes.
     - Open question: Must every game have hard bots, chat and sound, or are they recommended? Destination Göteborg has none of them. Proposal: how to play, bots, the start page and the profile are required, chat and sound are recommended.
 - [ ] **T76 A document for each game** [#137](https://github.com/bjorkgard/destination/issues/137)

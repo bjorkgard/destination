@@ -4,16 +4,16 @@ Status: written 2026-12-27 for T45 (#106). Approved by the owner 2026-12-27. T47
 
 ## 1. What this document decides
 
-Where each part of the match lies, how big it is and what it says. How things look and move is in the [design language](../design/design-language.md) and is not repeated here. If the two disagree, the design language wins. What the game does is in the [rules](four-fevers-rules.md), and R-numbers point there. The shapes, the map, the layout and the words are our own.
+Where each part of the match lies, how big it is and what it says. How things look and move is in the [design language](../../../../docs/design/design-language.md) and is not repeated here. If the two disagree, the design language wins. What the game does is in the [rules](rules.md), and R-numbers point there. The shapes, the map, the layout and the words are our own.
 
 - "Units" are board units: the map is 1200 x 900. "Scale" is pixels per unit. Sizes are CSS pixels, width x height.
 - **Measured** numbers come from a trial page with flat shapes: 15 states, and 3 of them with the chat open, at seven sizes, in English and Swedish. Colours were also looked at in the evening. Unmarked sizes in sections 2 to 6 are measured. Low windows (375 x 553, 512 x 384, 1366 x 650 and 1024 x 570) and a hand of ten were measured afterwards, in both languages and by day.
 - **Calculated** means worked out from the trial's numbers, but not seen.
 - **Not laid out** means decided here and never drawn. The task that builds it tries it first, and changes this document if it is wrong.
 
-| 1440 x 900                                                       | 768 x 1024                                                 | 375 x 812                                                 | 1440 x 900, evening                                                    |
-| ---------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------- |
-| ![The table on a wide screen](four-fevers-table/board-1440.webp) | ![The table on a tablet](four-fevers-table/board-768.webp) | ![The table on a phone](four-fevers-table/board-375.webp) | ![The table in the evening](four-fevers-table/board-1440-evening.webp) |
+| 1440 x 900                                           | 768 x 1024                                     | 375 x 812                                     | 1440 x 900, evening                                        |
+| ---------------------------------------------------- | ---------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------- |
+| ![The table on a wide screen](table/board-1440.webp) | ![The table on a tablet](table/board-768.webp) | ![The table on a phone](table/board-375.webp) | ![The table in the evening](table/board-1440-evening.webp) |
 
 The pictures show the layout, not finished art.
 

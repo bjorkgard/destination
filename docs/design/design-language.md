@@ -792,19 +792,19 @@ The existing `components/ui` components keep working because their variables poi
 
 ## 16. Where each task takes its answers
 
-| Task                                                          | Sections                                                                     |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| T15 Primitives                                                | 2 to 9, 12, 13, 14. All of section 13 is T15's work                          |
-| T16 Shell                                                     | 3, 4, 5, 7, 9, 11                                                            |
-| T17, T18 Landing                                              | 2 to 11, 14                                                                  |
-| T20 Lobby, T21 front page, T22 statistics                     | 7, 9, 11, 12                                                                 |
-| T23, T24 Auth and settings, T13 Admin                         | 4, 5, 7, 9, 11                                                               |
-| T26 Avatars                                                   | 3, 4, 10                                                                     |
-| T31 Card art                                                  | 2, 6, 10, 12                                                                 |
-| T27 to T30, T32, T33 Destination Göteborg                     | 1 to 12                                                                      |
-| Room and join pages, waiting room, shared flight, share image | 3, 5, 7, 8, 9, 11                                                            |
-| T34 Effects                                                   | 3, 8, 9                                                                      |
-| T47, T55 to T57, T61 to T69 Four Fevers                       | 1 to 12. Places, sizes and words: `docs/designs/four-fevers-table-design.md` |
+| Task                                                          | Sections                                                                      |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| T15 Primitives                                                | 2 to 9, 12, 13, 14. All of section 13 is T15's work                           |
+| T16 Shell                                                     | 3, 4, 5, 7, 9, 11                                                             |
+| T17, T18 Landing                                              | 2 to 11, 14                                                                   |
+| T20 Lobby, T21 front page, T22 statistics                     | 7, 9, 11, 12                                                                  |
+| T23, T24 Auth and settings, T13 Admin                         | 4, 5, 7, 9, 11                                                                |
+| T26 Avatars                                                   | 3, 4, 10                                                                      |
+| T31 Card art                                                  | 2, 6, 10, 12                                                                  |
+| T27 to T30, T32, T33 Destination Göteborg                     | 1 to 12                                                                       |
+| Room and join pages, waiting room, shared flight, share image | 3, 5, 7, 8, 9, 11                                                             |
+| T34 Effects                                                   | 3, 8, 9                                                                       |
+| T47, T55 to T57, T61 to T69 Four Fevers                       | 1 to 12. Places, sizes and words: `app/Games/FourFevers/docs/table-design.md` |
 
 Parts of a game screen that are not in T15's list: T27 places the slip, the status line, the edge marker with "Show move" and the list of routes for the keyboard; T28 and T29 give the board the order of drawing in section 3 and the casing; T33 builds the rest. T15 touches every page through section 13, so it is easier to review as two pull requests: first tokens and move, then primitives.
 
