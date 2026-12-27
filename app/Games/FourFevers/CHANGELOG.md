@@ -2,6 +2,12 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.2.0] - 2026-12-27
+
+### Added
+
+- The rules engine can set up a match and take turns: up to four actions, with drive or ferry, direct flight, charter flight and shuttle flight. The game still cannot be played.
+
 ## [1.1.0] - 2026-12-27
 
 ### Added
