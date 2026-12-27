@@ -708,5 +708,10 @@
     "Wait a moment before you write again.": "Vänta en stund innan du skriver igen.",
     "We do not know if your message was sent.": "Vi vet inte om ditt meddelande skickades.",
     "This message cannot be sent. Change it and try again.": "Meddelandet kan inte skickas. Ändra det och försök igen.",
-    "You are now playing as someone else. Load the page again.": "Du spelar nu som någon annan. Ladda om sidan."
+    "You are now playing as someone else. Load the page again.": "Du spelar nu som någon annan. Ladda om sidan.",
+    "Sound": "Ljud",
+    "Volume": "Volym",
+    "Low": "Låg",
+    "Medium": "Medel",
+    "High": "Hög"
 }

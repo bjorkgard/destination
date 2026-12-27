@@ -590,6 +590,37 @@ the chat has closed. Those of a match that is deleted, or of an account, go with
 
 There is no word filter and no way to report. Both must be looked at before a game ever matches strangers with each other.
 
+<a id="sound"></a>
+
+## Sound
+
+Every game plays its sounds through the same player, so one switch and one volume count for all of them. There is nothing
+to do on the server. A game does three things:
+
+1. **Its files** are short MP3 files among its own pages and components. Import each with `?url&no-inline`. Without it a
+   file under 4 KB ends up inside the script, and everyone downloads it.
+2. **The table** calls `useSounds()` from `resources/js/hooks/use-sounds.ts` once, and plays a sound when its event is
+   shown:
+
+    ```tsx
+    import moveUrl from './move.mp3?url&no-inline';
+
+    const play = useSounds({ move: moveUrl });
+
+    play('move');
+    ```
+
+3. **The switch and the volume** are in `resources/js/components/sound/`. `SoundButton` is always in view in a match, and
+   `SoundVolume` is in the game's menu.
+
+**When nothing is heard.** The browser starts no sound before the visitor has pressed something, so the files are fetched
+at the first press if sound is on, and otherwise when it is turned on. `play()` leaves a sound out when sound is off, its
+file has not arrived or the browser has paused the audio. It never waits and never throws, so a move can never depend on
+it.
+
+The rules are under "Sound" in section 10 of `docs/design/design-language.md`. Each licence must allow the file in a
+public repository, and each source goes in the credits. To hear it, open `/dev/table`.
+
 ## Boundaries and discovery
 
 The platform finds a game's parts in three ways:

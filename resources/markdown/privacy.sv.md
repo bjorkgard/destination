@@ -53,6 +53,7 @@ Din webbläsare sparar också några saker i sin egen lagring. Inget av det är 
 - om dess 3D-vy fungerade;
 - `guide-offered` (lokal lagring): att guiden har erbjudits, så att den inte erbjuds igen;
 - `chat` (lokal lagring): vilka spelare du har dolt i chatten i ett parti, och hur långt du har läst;
+- `sound` (lokal lagring): om ljudet är på, och volymen, om du väljer något av dem;
 - `flight-seen` (sessionslagring): att flygturen från ett spel har visats; det försvinner när du stänger fliken.
 
 ## Vilka fler som hanterar dina uppgifter
