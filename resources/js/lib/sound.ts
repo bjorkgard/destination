@@ -61,13 +61,13 @@ export function listenForPresses(files: () => string[]): () => void {
 
     presses.add(press);
     // On the way down, so that nothing on the page can keep a press from it.
-    window.addEventListener('click', press, true);
-    window.addEventListener('keydown', press, true);
+    window.addEventListener('click', press, { capture: true });
+    window.addEventListener('keydown', press, { capture: true });
 
     return () => {
         presses.delete(press);
-        window.removeEventListener('click', press, true);
-        window.removeEventListener('keydown', press, true);
+        window.removeEventListener('click', press, { capture: true });
+        window.removeEventListener('keydown', press, { capture: true });
         latestTap++;
     };
 }
