@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 use Tests\Fixtures\Games\ConfigurableGame;
 use Tests\Fixtures\Games\KeylessGame;
 use Tests\Fixtures\Games\NotAGame;
+use Tests\Fixtures\Games\SharedResultGame;
 use Tests\Fixtures\Games\UnbuildableGame;
 use Tests\Fixtures\Games\UnroutableGame;
 
@@ -48,6 +49,16 @@ it('logs a broken manifest once in a request, however often the games are asked 
     (new GameRegistry(app()))->visibleKeys(null);
 
     Log::shouldHaveReceived('warning')->times(3);
+});
+
+it('tells whether the team of a game shares the result, also while other manifests are broken', function () {
+    config(['games.manifests' => [UnbuildableGame::class, KeylessGame::class, DestinationGoteborg::class, SharedResultGame::class]]);
+
+    expect(app(GameRegistry::class)->hasSharedResult(SharedResultGame::KEY))->toBeTrue()
+        ->and(app(GameRegistry::class)->hasSharedResult('destination-goteborg'))->toBeFalse()
+        ->and(app(GameRegistry::class)->hasSharedResult('gone-game'))->toBeFalse()
+        // The key of the game whose manifest throws.
+        ->and(app(GameRegistry::class)->hasSharedResult('configurable-game'))->toBeFalse();
 });
 
 it('names the key and the fix when no game has the key', function () {

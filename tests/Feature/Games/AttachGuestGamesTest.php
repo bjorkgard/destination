@@ -16,6 +16,7 @@ use Laravel\Fortify\Features;
 use Laravel\Passkeys\Contracts\PasskeyLoginResponse;
 use Tests\Fixtures\Games\CounterGame;
 use Tests\Fixtures\Games\CounterRules;
+use Tests\Fixtures\Games\SharedResultGame;
 use Tests\Fixtures\Games\ThrowingRulesGame;
 
 beforeEach(function () {
@@ -55,10 +56,36 @@ it('offers the guest games of this browser after logging in, before the page tha
     $this->get(route('attach-games.create'))->assertOk()->assertInertia(fn ($page) => $page
         ->component('auth/attach-games')
         ->where('games', [
-            ['id' => $playing->id, 'date' => $playing->created_at->format('j F Y'), 'name' => 'Anna', 'players' => 2, 'placement' => null, 'isFinished' => false],
-            ['id' => $finished->id, 'date' => $finished->created_at->format('j F Y'), 'name' => 'Anna', 'players' => 2, 'placement' => 1, 'isFinished' => true],
+            ['id' => $playing->id, 'date' => $playing->created_at->format('j F Y'), 'name' => 'Anna', 'players' => 2, 'placement' => null, 'hasWon' => null, 'isFinished' => false],
+            ['id' => $finished->id, 'date' => $finished->created_at->format('j F Y'), 'name' => 'Anna', 'players' => 2, 'placement' => 1, 'hasWon' => null, 'isFinished' => true],
         ]));
     $this->post(route('attach-games.store'), ['listed' => [$finished->id, $playing->id], 'games' => [$finished->id, $playing->id]])->assertRedirect(route('profile.edit'));
+});
+
+it('says won or lost instead of a place for a game whose team shares the result', function (int $placement, array $seat, GameStatus $status, ?bool $hasWon) {
+    config(['games.manifests' => [DestinationGoteborg::class, SharedResultGame::class]]);
+    $game = SharedResultGame::createFinished($placement);
+    $game->update(['status' => $status]);
+    $game->seats[0]->update(['guest_hash' => $this->guestHash('me'), ...$seat]);
+    logIn($this->player);
+
+    $this->get(route('attach-games.create'))->assertInertia(fn ($page) => $page
+        ->where('games.0.placement', null)
+        ->where('games.0.hasWon', $hasWon));
+})->with([
+    'a win' => [1, [], GameStatus::Finished, true],
+    'a loss' => [2, [], GameStatus::Finished, false],
+    'a match in progress' => [1, ['placement' => null, 'finished_at' => null], GameStatus::Playing, null],
+    'a match without a result' => [1, ['placement' => null, 'finished_at' => null], GameStatus::Finished, null],
+    'a player who left a winning team' => [1, ['left_early' => true], GameStatus::Finished, null],
+    'a player who left a losing team' => [2, ['left_early' => true], GameStatus::Finished, null],
+]);
+
+it('stores the same place for every seat of a shared result, and no score', function () {
+    $game = SharedResultGame::createFinished(2);
+
+    expect($game->seats()->get()->map->only(['placement', 'score'])->all())
+        ->toBe(array_fill(0, 2, ['placement' => 2, 'score' => null]));
 });
 
 it('logs in as before when this browser has nothing to offer', function () {

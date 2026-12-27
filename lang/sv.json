@@ -350,6 +350,8 @@
     "In progress": "Pågår",
     "Finished": "Avslutat",
     "Finished, :place place": "Avslutat, :place plats",
+    "Finished, won": "Avslutat, vunnet",
+    "Finished, lost": "Avslutat, förlorat",
     "Attach your games": "Koppla dina partier",
     "Games played in this browser": "Partier spelade i den här webbläsaren",
     ":date as :name": ":date som :name",

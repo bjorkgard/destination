@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Games;
 
 use App\Actions\Players\AttachGuestGames;
 use App\Enums\GameStatus;
+use App\Games\GameRegistry;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\IdentifyGuest;
 use App\Http\Requests\Games\StoreAttachGamesRequest;
@@ -20,7 +21,7 @@ class AttachGamesController extends Controller
      * Ask which guest games of this browser to attach to the account, after the handle is chosen. With nothing to ask,
      * go on to the page that was asked for.
      */
-    public function create(Request $request, AttachGuestGames $attachGuestGames): Response|RedirectResponse
+    public function create(Request $request, AttachGuestGames $attachGuestGames, GameRegistry $registry): Response|RedirectResponse
     {
         if ($request->user()->handle === null) {
             return to_route('handle.create');
@@ -36,15 +37,21 @@ class AttachGamesController extends Controller
         }
 
         return Inertia::render('auth/attach-games', [
-            'games' => $seats->values()->map(fn (GameSeat $seat) => [
-                'id' => $seat->game_id,
-                'date' => $seat->game->created_at?->translatedFormat('j F Y'),
-                // A guest's solo seat is named for the reader.
-                'name' => $seat->name === 'You' ? __('you') : $seat->name,
-                'players' => $seat->game->seats_count,
-                'placement' => $seat->placement,
-                'isFinished' => $seat->game->status === GameStatus::Finished,
-            ]),
+            'games' => $seats->values()->map(function (GameSeat $seat) use ($registry) {
+                $isShared = $registry->hasSharedResult($seat->game->board_game_key);
+
+                return [
+                    'id' => $seat->game_id,
+                    'date' => $seat->game->created_at?->translatedFormat('j F Y'),
+                    // A guest's solo seat is named for the reader.
+                    'name' => $seat->name === 'You' ? __('you') : $seat->name,
+                    'players' => $seat->game->seats_count,
+                    'placement' => $isShared ? null : $seat->placement,
+                    // Null for a ranked game, without a result yet, and for someone who left early: that never counts as a win.
+                    'hasWon' => $isShared && $seat->placement !== null && ! $seat->left_early ? $seat->placement === 1 : null,
+                    'isFinished' => $seat->game->status === GameStatus::Finished,
+                ];
+            }),
         ]);
     }
 

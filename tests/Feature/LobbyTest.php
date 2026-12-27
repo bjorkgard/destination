@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Tests\Fixtures\Games\CounterGame;
 use Tests\Fixtures\Games\PublicCounterGame;
+use Tests\Fixtures\Games\SharedResultGame;
 use Tests\Fixtures\Games\UnroutableGame;
 
 beforeEach(function () {
@@ -212,6 +213,16 @@ it('counts the results of the account only, when a player is logged in', functio
     finishedMatch($this->player, '2026-12-02 12:00:00');
 
     $this->get(route('lobby'))->assertInertia(fn ($page) => $page->where('statistics.bots', ['games' => 1, 'wins' => 0]));
+});
+
+it('counts a win and a loss of a team that shares the result', function () {
+    lobbyGames(SharedResultGame::class);
+    foreach ([1, 2] as $placement) {
+        SharedResultGame::createFinished($placement)->seats[0]->update(['user_id' => $this->player->id]);
+    }
+
+    $this->actingAs($this->player)->get(route('lobby'))
+        ->assertInertia(fn ($page) => $page->where('statistics.bots', ['games' => 2, 'wins' => 1]));
 });
 
 it('counts nothing for a browser without a guest cookie that can be used', function (?string $cookie) {
