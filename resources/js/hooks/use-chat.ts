@@ -110,7 +110,7 @@ export function useChat({
     const isFollowing = chat !== null && !isClosed && problem !== 'expired';
     const messages = isClosed || loaded === null ? [] : loaded;
     const newest = messages.at(-1)?.id ?? 0;
-    const isReading = isOpen && isInView;
+    const isReading = chat !== null && isOpen && isInView;
 
     const { isLost, askNow } = useUpdates({
         channel: isFollowing ? chat.channel : null,

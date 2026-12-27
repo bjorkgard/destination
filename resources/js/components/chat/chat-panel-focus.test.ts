@@ -10,6 +10,7 @@ import {
 } from 'vite-plus/test';
 import type { Chat } from '@/hooks/use-chat';
 import { setLocaleFrom } from '@/lib/i18n';
+import { ChatButton } from './chat-button';
 import { ChatPanel } from './chat-panel';
 
 /** Something drawn on the page, for as long as it stays in the same place with the same key. */
@@ -183,7 +184,15 @@ function draw(changes: Partial<Chat> = {}) {
         const seen = new Set<string>();
 
         react.isStale = false;
-        visit(createElement(ChatPanel, { chat }), '', null, seen);
+        visit(
+            [
+                createElement(ChatPanel, { key: 'panel', chat }),
+                createElement(ChatButton, { key: 'button', chat }),
+            ],
+            '',
+            null,
+            seen,
+        );
 
         for (const [place, node] of nodes) {
             if (!seen.has(place)) {
@@ -396,4 +405,45 @@ it('has a new log when the messages have loaded, so that old ones are not read o
 
     draw({ messages: [...messages, { id: 2, seat: 1, text: 'New' }] });
     expect(log()).toBe(loaded);
+});
+
+it('opens and closes by its button, which the panel can give the focus to', () => {
+    draw();
+    press(button('Chat'));
+
+    expect(chat.toggle).toHaveBeenCalledOnce();
+    expect(chat.buttonRef.current).toBe(button('Chat'));
+});
+
+it('closes by the cross, and gives the focus back to the button', () => {
+    draw();
+    press(button('Close'));
+
+    expect(chat.close).toHaveBeenCalledOnce();
+    expect(active).toBe(button('Chat'));
+});
+
+it('hands over what is written, and sends it without leaving the page', () => {
+    const preventDefault = vi.fn();
+
+    draw();
+    (field().props.onChange as (event: unknown) => void)({
+        target: { value: 'Hi' },
+    });
+    expect(chat.write).toHaveBeenCalledWith('Hi');
+
+    const form = find(({ props }) => 'onSubmit' in props);
+
+    (form.props.onSubmit as (event: unknown) => void)({ preventDefault });
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect(chat.send).toHaveBeenCalledOnce();
+});
+
+it('takes the way to hide a player away again when the name is pressed twice', () => {
+    draw();
+    press(button('Bo'));
+    expect(button('Hide messages from Bo')).toBeDefined();
+
+    press(button('Bo'));
+    expect(button('Hide messages from Bo')).toBeUndefined();
 });

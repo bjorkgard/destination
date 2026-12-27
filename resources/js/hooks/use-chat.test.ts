@@ -31,7 +31,12 @@ const { calls, sent, socket, react } = vi.hoisted(() => {
             events: {} as Record<string, (news: unknown) => void>,
         },
         /** What the hooks keep between renders, in the order they ask. */
-        react: { slots: [] as Slot[], next: 0, isStale: false },
+        react: {
+            slots: [] as Slot[],
+            next: 0,
+            isStale: false,
+            effects: [] as (() => void)[],
+        },
     };
 });
 
@@ -63,9 +68,11 @@ vi.mock('react', () => ({
             return;
         }
 
-        slot.cleanup?.();
-        slot.deps = deps;
-        slot.cleanup = effect();
+        react.effects.push(() => {
+            slot.cleanup?.();
+            slot.deps = deps;
+            slot.cleanup = effect();
+        });
     },
 }));
 
@@ -228,7 +235,13 @@ function render() {
     do {
         react.isStale = false;
         react.next = 0;
+        react.effects = [];
         chat = useChat({ chat: chatData, seats: SEATS, ownSeat });
+
+        // React too runs no effects of a render that has set a state itself.
+        if (!react.isStale) {
+            react.effects.forEach((run) => run());
+        }
     } while (react.isStale);
 
     return chat!;
@@ -327,6 +340,16 @@ it('asks when the panel opens, and every 30 seconds while the page is in view', 
     expect(fetched()).toHaveLength(3);
 });
 
+it('closes the panel and keeps what was written', async () => {
+    await join();
+    render().toggle();
+    render().write('Hi');
+    expect(render().isOpen).toBe(true);
+
+    render().close();
+    expect(render()).toMatchObject({ isOpen: false, text: 'Hi' });
+});
+
 it('takes a message as read when the panel is open and the page in view', async () => {
     expect((await join([HI])).unread).toBe(1);
 
@@ -399,16 +422,22 @@ it('sends the text with the seat that the page shows, and empties the field afte
     expect(fetched()).toHaveLength(2);
 });
 
-it('keeps what was written while the message was on its way', async () => {
-    await join();
-    render().write('One');
-    render().send();
-    render().write('One two');
-    render();
-    posted()[0].answer(204);
+it.each([
+    ['after it', 'One two', ' two'],
+    ['in place of it', 'Two', 'Two'],
+])(
+    'keeps what was written %s while the message was on its way',
+    async (_name, draft, expected) => {
+        await join();
+        render().write('One');
+        render().send();
+        render().write(draft);
+        render();
+        posted()[0].answer(204);
 
-    expect((await settle()).text).toBe(' two');
-});
+        expect((await settle()).text).toBe(expected);
+    },
+);
 
 it('does not send an empty text', async () => {
     await join();
@@ -526,6 +555,51 @@ it('closes also after it was told of another player', async () => {
 
     expect(await settle()).toMatchObject({ problem: 'closed', messages: [] });
 });
+
+it.each([429, 500])(
+    'says nothing when a fetch or a typing signal answers %i',
+    async (status) => {
+        await join([HI]);
+        render().toggle();
+        render();
+        fetched().at(-1)!.answer(status);
+        expect(await settle()).toMatchObject({ problem: null, messages: [HI] });
+
+        render().write('H');
+        typed()[0].answer(status);
+        expect((await settle()).problem).toBeNull();
+    },
+);
+
+it.each([
+    [404, 'closed'],
+    [419, 'expired'],
+])('ends the chat when a typing signal answers %i', async (status, problem) => {
+    await join();
+    render().write('H');
+    typed()[0].answer(status);
+
+    expect((await settle()).problem).toBe(problem);
+    expect(calls.at(-1)).toBe('leave games.match-1.chat');
+});
+
+// The typing signal tells it first here, since nothing more is sent afterwards.
+it.each([
+    [419, 'expired'],
+    [409, 'other_player'],
+])(
+    'still says why nothing can be sent when the message on its way fails after a %i',
+    async (status, problem) => {
+        await join();
+        render().write('Hi');
+        render().send();
+        typed()[0].answer(status);
+        expect((await settle()).problem).toBe(problem);
+
+        posted()[0].answer(500);
+        expect((await settle()).problem).toBe(problem);
+    },
+);
 
 it('loads the page when the site password is asked for again, and never sends the text by itself', async () => {
     await join();
@@ -690,4 +764,30 @@ it('counts a match as used when its page opens', () => {
     render();
 
     expect(stored()).toEqual([own, other]);
+});
+
+it('uses what is stored for a match that gets its chat later', async () => {
+    chatData = null;
+    storeElsewhere(7, [2]);
+    render();
+    chatData = CHAT;
+
+    const chat = await join([
+        HI,
+        { id: 8, seat: 2, text: 'Hidden' },
+        { id: 9, seat: 1, text: 'New' },
+    ]);
+
+    expect(chat).toMatchObject({ unread: 1, hiddenSeats: [2] });
+    expect(stored()).toEqual([{ id: GAME, read: 7, hidden: [2] }]);
+});
+
+it('stores nothing more when the chat goes while the panel is open', async () => {
+    await join([HI]);
+    render().toggle();
+    render();
+    chatData = null;
+    render();
+
+    expect(stored()).toEqual([{ id: GAME, read: 7, hidden: [] }]);
 });

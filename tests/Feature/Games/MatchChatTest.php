@@ -141,6 +141,20 @@ it('lets a user with beta access write in a match of a beta game', function () {
     sendChat(chatMatch($tester, attributes: ['board_game_key' => BetaChatGame::KEY]), seat: 1)->assertNoContent();
 });
 
+it('sends a user without a handle to choose one, whatever the route', function () {
+    $user = User::factory()->withoutHandle()->create();
+    $game = chatMatch($user);
+    $broadcasts = $this->recordBroadcasts();
+    $this->actingAs($user);
+
+    $this->getJson(route('matches.chat.index', $game))->assertRedirect(route('handle.create'));
+    sendChat($game, seat: 1)->assertRedirect(route('handle.create'));
+    $this->postJson(route('matches.chat.typing.store', $game))->assertRedirect(route('handle.create'));
+
+    expect($broadcasts)->toHaveCount(0);
+    $this->assertDatabaseEmpty('chat_messages');
+});
+
 it('answers an unknown match exactly as a match of others', function () {
     $this->actAsGuest('Stranger');
 
