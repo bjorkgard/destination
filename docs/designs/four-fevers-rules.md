@@ -31,7 +31,7 @@ The fevers are invented: **Ember**, **Glass**, **Moss** and **Static**. Each has
 - **R3.1** Chance gives each region one of the four fevers for the whole match. A fever can still spread into other regions.
 - **R3.2** Göteborg gets a research station, and all pawns start there.
 - **R3.3** The outbreak track starts at 0, and the infection rate on the first step of its track.
-- **R3.4** Nine infection cards are turned over. The first three cities get 3 pieces of their region's fever, the next three get 2 and the last three get 1. The nine cards form the infection discard pile.
+- **R3.4** All 48 infection cards are shuffled, and nine are turned over from the top. The first three cities get 3 pieces of their region's fever, the next three get 2 and the last three get 1. The nine cards form the infection discard pile.
 - **R3.5** Each player gets a different role by chance. The other roles are left out.
 - **R3.6** The city and event cards are shuffled together and dealt: 4 each to two players, 3 each to three, 2 each to four.
 - **R3.7** The match has 4, 5 or 6 Epidemic cards, as the table below says. The rest of the player cards are split into as many piles, as equal as they can be. One Epidemic card is shuffled into each pile, and the piles are stacked with the smaller ones at the bottom.
