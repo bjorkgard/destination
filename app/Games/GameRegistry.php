@@ -3,6 +3,7 @@
 namespace App\Games;
 
 use App\Games\Contracts\GameManifest;
+use App\Games\Contracts\SharesResult;
 use App\Http\Middleware\EnsureGameIsVisible;
 use App\Models\BoardGame;
 use App\Models\User;
@@ -210,6 +211,16 @@ class GameRegistry
         }
 
         throw new UnknownGame($key);
+    }
+
+    /**
+     * Whether the team of the game shares the result. A game that cannot be read counts as ranked.
+     */
+    public function hasSharedResult(string $key): bool
+    {
+        $class = $this->classOf($key);
+
+        return $class !== null && is_a($class, SharesResult::class, true);
     }
 
     /**

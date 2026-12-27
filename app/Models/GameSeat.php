@@ -26,7 +26,7 @@ use Illuminate\Support\Carbon;
  * @property int $acted_version The version of the game that the person made their last move in, or 0.
  * @property int|null $user_id The player who sits here, null for a guest or a bot. One account has one seat in a game at most.
  * @property int|null $score The final results, null until the game is finished.
- * @property int|null $placement From 1. Seats that tie on everything share it.
+ * @property int|null $placement From 1. Seats that tie on everything share it. A game that implements SharesResult gives all 1 on a win and 2 on a loss.
  * @property int|null $trips_completed
  * @property int|null $trips_missed
  * @property int|null $longest_route In cars.

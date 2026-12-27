@@ -588,6 +588,11 @@ fills in any that are missing:
 | `left_early`  | true when a bot held the seat of the person at the end. It counts as played, never as a win |
 | `score`       | the points, or null for a game without points                                               |
 
+**A co-op game**, where the whole team wins or loses, has a manifest that also implements
+`App\Games\Contracts\SharesResult`. It gives every seat, bots too, `placement` 1 on a win and 2 on a loss, and leaves
+`score` null. The page that attaches guest games to an account then says won or lost instead of a place, or only finished
+to someone who left early.
+
 Anything else that a game wants to show lives in the game's own tables, found by `game_id`. Do not add columns for it to
 `game_seats`. The trip, route and vehicle columns there belong to Destination Göteborg, and are older than this rule.
 
