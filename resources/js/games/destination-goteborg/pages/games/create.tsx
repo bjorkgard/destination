@@ -12,6 +12,7 @@ import { GameTypeLinks } from '@/games/destination-goteborg/components/rooms/gam
 import { PageHeading } from '@/components/rooms/page-heading';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useStartGame } from '@/hooks/use-start-game';
+import { botLevelName } from '@/lib/bot-level';
 import { cn } from '@/lib/utils';
 import type { BotLevel } from '@/types/game';
 import { t } from '@/lib/i18n';
@@ -81,10 +82,13 @@ export default function CreateGame() {
                                             number: index + 1,
                                         })}
                                         options={[
-                                            { value: 'easy', label: t('Easy') },
+                                            {
+                                                value: 'easy',
+                                                label: botLevelName('easy'),
+                                            },
                                             {
                                                 value: 'normal',
-                                                label: t('Normal'),
+                                                label: botLevelName('normal'),
                                             },
                                         ]}
                                         value={bot}

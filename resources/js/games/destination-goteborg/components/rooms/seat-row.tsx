@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { PlayerMarker } from '@/components/game/badges';
+import { botName } from '@/lib/bot-level';
 import type { RoomSeat } from '@/types/room';
 import { t } from '@/lib/i18n';
 
@@ -16,9 +17,7 @@ export function SeatRow({
     const tags = [
         ...(isHost ? [t('Host')] : []),
         ...(isYou ? [t('You')] : []),
-        ...(botLevel === null
-            ? []
-            : [botLevel === 'easy' ? t('Easy bot') : t('Normal bot')]),
+        ...(botLevel === null ? [] : [botName(botLevel)]),
     ];
 
     return (

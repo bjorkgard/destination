@@ -9,6 +9,7 @@ import {
     SheetDialogTrigger,
 } from '@/components/table/sheet-dialog';
 import { TableSurface } from '@/components/table/table-surface';
+import { botLevelName, botName } from '@/lib/bot-level';
 import { isChoosing, scoreOf, signed } from '@/lib/game';
 import { t, tc } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -23,14 +24,6 @@ function seatsFromOwn({ view: { seat, turnOrder } }: GameData): number[] {
     const start = turnOrder.indexOf(seat);
 
     return [...turnOrder.slice(start), ...turnOrder.slice(0, start)];
-}
-
-function botLevelName(level: 'easy' | 'normal', isRoom: boolean): string {
-    if (level === 'easy') {
-        return isRoom ? t('Easy bot') : t('Easy');
-    }
-
-    return isRoom ? t('Normal bot') : t('Normal');
 }
 
 /** Everyone at the table, by section 10 of the game's table-design.md. A press on a seat opens its sheet. */
@@ -142,7 +135,11 @@ function whoPlays(game: GameData, seat: number): string | null {
         return left ? t('Left. Bot is playing') : t('Bot is playing');
     }
 
-    return botLevel === null ? null : botLevelName(botLevel, game.isRoom);
+    if (botLevel === null) {
+        return null;
+    }
+
+    return game.isRoom ? botName(botLevel) : botLevelName(botLevel);
 }
 
 function SeatFace({ game, seat }: { game: GameData; seat: number }) {

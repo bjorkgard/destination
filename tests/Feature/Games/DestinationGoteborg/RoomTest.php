@@ -269,6 +269,8 @@ it('refuses a sixth seat and an unknown level for a bot', function () {
     $room = $this->createRoom(['Anna'], ['easy']);
 
     $this->post(route('destination-goteborg.rooms.seats.store', $room), ['bot' => 'impossible'])->assertSessionHasErrors('bot');
+    $this->post(route('destination-goteborg.rooms.seats.store', $room), ['bot' => 'hard'])->assertSessionHasErrors('bot');
+    expect($room->refresh()->seats)->toHaveCount(2);
     $this->post(route('destination-goteborg.rooms.seats.store', $room), ['bot' => 'easy', 'name' => 'Bo'])->assertSessionHasErrors('bot');
 
     foreach (range(1, 3) as $ignored) {

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\BotLevel;
 use App\Games\DestinationGoteborg\Actions\Action;
 use App\Games\DestinationGoteborg\Actions\ClaimRoute;
 use App\Games\DestinationGoteborg\Actions\DrawBlind;
@@ -9,6 +10,7 @@ use App\Games\DestinationGoteborg\Actions\KeepTrips;
 use App\Games\DestinationGoteborg\Bots\Bot;
 use App\Games\DestinationGoteborg\Bots\CheapestTrip;
 use App\Games\DestinationGoteborg\Bots\EasyBot;
+use App\Games\DestinationGoteborg\Bots\LevelBots;
 use App\Games\DestinationGoteborg\Bots\NormalBot;
 use App\Games\DestinationGoteborg\Engine;
 use App\Games\DestinationGoteborg\Map\GameMap;
@@ -245,3 +247,10 @@ it('finds the trip that takes the fewest cars from the routes of the seat', func
     'the fewest points when none is possible' => [['offeredTrips' => ['t05', 't12', 't09'], 'carsLeft' => 1], 't12'],
     'a path longer than the cars left' => [['offeredTrips' => ['t08', 't12'], 'carsLeft' => 2], 't12'],
 ]);
+
+it('offers a bot for easy and normal only', function () {
+    expect(LevelBots::levels())->toBe([BotLevel::Easy, BotLevel::Normal])
+        ->and(LevelBots::for(BotLevel::Easy))->toBeInstanceOf(EasyBot::class)
+        ->and(LevelBots::for(BotLevel::Normal))->toBeInstanceOf(NormalBot::class)
+        ->and(fn () => LevelBots::for(BotLevel::Hard))->toThrow(LogicException::class, 'hard');
+});

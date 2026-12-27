@@ -4,6 +4,7 @@ namespace App\Games\DestinationGoteborg\Http\Requests;
 
 use App\Concerns\DisplayNameValidationRules;
 use App\Enums\BotLevel;
+use App\Games\DestinationGoteborg\Bots\LevelBots;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -35,7 +36,7 @@ class StoreRoomSeatRequest extends FormRequest
     {
         return [
             'name' => $this->user() === null ? ['required_without:bot', ...$this->displayNameRules()] : ['exclude'],
-            'bot' => ['nullable', 'prohibits:name', Rule::enum(BotLevel::class)],
+            'bot' => ['nullable', 'prohibits:name', Rule::enum(BotLevel::class)->only(LevelBots::levels())],
         ];
     }
 

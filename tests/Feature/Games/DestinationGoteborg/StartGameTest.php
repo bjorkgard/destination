@@ -88,6 +88,7 @@ it('rejects an invalid choice of bots', function (array $input, string $field) {
     'five bots' => [['bots' => ['easy', 'easy', 'easy', 'easy', 'easy']], 'bots'],
     'named keys' => [['bots' => ['first' => 'easy']], 'bots'],
     'an unknown level' => [['bots' => ['easy', 'impossible']], 'bots.1'],
+    'a level the game does not offer' => [['bots' => ['easy', 'hard']], 'bots.1'],
     'an empty level' => [['bots' => ['']], 'bots.0'],
 ]);
 
