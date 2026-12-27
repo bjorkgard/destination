@@ -31,6 +31,13 @@ vi.mock('@radix-ui/react-dropdown-menu', async (importOriginal) => {
     };
 });
 
+// A static render always sees the default choice, so the hook hands over the choice as it is now.
+vi.mock('@/hooks/use-sounds', async () => {
+    const { soundChoice } = await import('@/lib/sound');
+
+    return { useSoundChoice: soundChoice };
+});
+
 beforeEach(() => {
     menu.items = [];
     setLocaleFrom({ locale: 'en', translations: { locale: 'en', texts: {} } });
@@ -78,6 +85,17 @@ it('is a group named Volume, with the level in use checked', () => {
         ['Medium', 'false'],
         ['High', 'false'],
     ]);
+});
+
+it('moves the check mark to the level that was chosen', () => {
+    chooseSound({ volume: 'high' });
+
+    expect(levels()).toEqual([
+        ['Low', 'false'],
+        ['Medium', 'false'],
+        ['High', 'true'],
+    ]);
+    expect(draw().match(/>([^<>]+)<svg/g)).toEqual(['>High<svg']);
 });
 
 it('saves a level picked while sound is off, and leaves sound off', () => {
