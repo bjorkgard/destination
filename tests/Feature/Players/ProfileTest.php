@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Str;
 use Tests\Fixtures\Games\CounterGame;
 use Tests\Fixtures\Games\PublicCounterGame;
+use Tests\Fixtures\Games\SharedResultGame;
 
 beforeEach(function () {
     $this->withoutVite();
@@ -165,6 +166,19 @@ describe('statistics', function () {
             ->where('points.bots.recent.0.isWin', false)
             ->where('points.bots.recent.0.leftEarly', true)
             ->where('points.bots.recent.1.isWin', true));
+    });
+
+    test('a team that wins and then loses without a score has one win, no streak and no points', function () {
+        registerGames(SharedResultGame::class);
+        foreach ([SharedResultGame::createFinished(1, now()->subMinute()), SharedResultGame::createFinished(2)] as $game) {
+            $game->seats[0]->update(['user_id' => $this->player->id]);
+        }
+
+        $this->actingAs($this->player)->get(route('profile'))->assertInertia(fn ($page) => $page
+            ->where('statistics.bots.games', 2)
+            ->where('statistics.bots.wins', 1)
+            ->where('statistics.bots.streak', 0)
+            ->where('points.bots', null));
     });
 
     test('a shared first place is a win', function () {

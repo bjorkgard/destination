@@ -11,12 +11,17 @@ type GuestGame = {
     name: string;
     players: number;
     placement: number | null;
+    hasWon: boolean | null;
     isFinished: boolean;
 };
 
-function gameStatus({ isFinished, placement }: GuestGame): string {
+function gameStatus({ isFinished, placement, hasWon }: GuestGame): string {
     if (!isFinished) {
         return t('In progress');
+    }
+
+    if (hasWon !== null) {
+        return hasWon ? t('Finished, won') : t('Finished, lost');
     }
 
     return placement === null

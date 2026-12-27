@@ -99,6 +99,7 @@ it('sends the listed games with both answers, all ticked at first', () => {
         name: 'Anna',
         players: 2,
         placement: null,
+        hasWon: null,
         isFinished: false,
     };
 
@@ -117,4 +118,28 @@ it('sends the listed games with both answers, all ticked at first', () => {
 
     expect(forms[0].match(/name="games\[\]"[^>]*checked=""/g)).toHaveLength(2);
     expect(forms[1]).not.toContain('games[]');
+});
+
+// Value: protects=a co-op match says won or lost and a ranked one its place; fails_when=hasWon is ignored or a lost
+// team is shown a place; why_new=AttachGuestGamesTest checks the props, not the text; seam=none; no_claim=not Swedish
+it.each([
+    [{ placement: null, hasWon: true }, 'Finished, won'],
+    [{ placement: null, hasWon: false }, 'Finished, lost'],
+    [{ placement: null, hasWon: null }, 'Finished'],
+    [{ placement: 2, hasWon: null }, 'Finished, 2nd place'],
+])('says how the match %o ended', (result, status) => {
+    const html = render(AttachGames, {
+        games: [
+            {
+                id: 'a',
+                date: '2026-12-01',
+                name: 'Anna',
+                players: 2,
+                isFinished: true,
+                ...result,
+            },
+        ],
+    });
+
+    expect(html).toContain(` · ${status}</span>`);
 });
