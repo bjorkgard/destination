@@ -350,7 +350,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Note where the guide was unclear or wrong. T75 uses the notes.
     - Register search 2026-12-27 in TMview, which covers EUIPO, PRV and USPTO, for "four fevers" and "4 fevers" as "contains". Both gave the same single hit: FOUR FEVERS, USPTO 73556658, filed 1985 by General Travel Company, Inc. for wholesaling tours (class 42), status ended. No live mark was found. This is a search and not legal advice, and TMview says that its data has no legal force.
     - Done when: `games:sync --check` and `games:check-versions` pass, and the game is in the lobby for a beta user only.
-- [ ] **T47 City network as checked data** [#108](https://github.com/bjorkgard/destination/issues/108)
+- [x] **T47 City network as checked data** [#108](https://github.com/bjorkgard/destination/issues/108)
       Blocked by: T46.
     - Put the cities, links, regions and populations in a data file that the server and the page both read.
     - `resources/games/four-fevers/map.json` and the classes that read it.
