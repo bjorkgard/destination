@@ -13,7 +13,17 @@ final class Rules
 
     public const int ACTIONS = 4;
 
+    public const int CARDS_PER_DRAW = 2;
+
+    public const int HAND_LIMIT = 7;
+
     public const int PIECES_PER_FEVER = 24;
+
+    /** The most pieces of one fever in a city. */
+    public const int PIECES_PER_CITY = 3;
+
+    /** The number on the outbreak track that loses the match. */
+    public const int OUTBREAKS_THAT_LOSE = 8;
 
     public const int STATIONS = 6;
 
@@ -24,6 +34,9 @@ final class Rules
 
     /** Pieces in each city that is infected at the start, in the order the cards are turned. */
     public const array STARTING_PIECES = [3, 3, 3, 2, 2, 2, 1, 1, 1];
+
+    /** Infection cards turned in a turn, by step on the track. */
+    public const array INFECTION_RATES = [1 => 2, 2 => 2, 3 => 2, 4 => 3, 5 => 3, 6 => 4, 7 => 4];
 
     /** The Epidemic card in a deck. All of them are alike. */
     public const string EPIDEMIC_CARD = 'epidemic';

@@ -365,7 +365,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Setup from a seed with the start in Göteborg, the hands for two, three and four players, and the first player by population. The actions of a turn, the four kinds of movement, passing, and the change of player.
     - Each event says how the pawn moved and if the link was land or sea, since T64 picks its vehicle from that.
     - Done when: every rule number in sections 2 to 4 and R5.1 to R5.4 is named by a test, unit tests cover each move, each refusal and the count of actions, and the same seed always gives the same match.
-- [ ] **T49 Engine: decks, infection, outbreaks and epidemics** [#110](https://github.com/bjorkgard/destination/issues/110)
+- [x] **T49 Engine: decks, infection, outbreaks and epidemics** [#110](https://github.com/bjorkgard/destination/issues/110)
       Blocked by: T48.
     - Let the diseases spread: both decks, the infection step, chains of outbreaks, epidemics and every way to lose.
     - Drawing two cards together, the limit of 7, the infection step and its rate, outbreaks and chains, and each loss: the 8th outbreak, a missing piece, and fewer than two cards to draw.
