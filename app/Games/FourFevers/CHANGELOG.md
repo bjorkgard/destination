@@ -2,6 +2,12 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.3.0] - 2026-12-27
+
+### Added
+
+- The rules engine carries out the rest of a turn: drawing two cards, epidemics, the hand limit of 7, the infection step and chains of outbreaks. The team can now lose, by the 8th outbreak, a missing piece or too few cards to draw. The game still cannot be played.
+
 ## [1.2.0] - 2026-12-27
 
 ### Added
