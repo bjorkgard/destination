@@ -327,16 +327,16 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Our own: the wording, the city network and the art. No text, picture or board is taken from another game, and the rulebook and photos of its cards are never added to this repository.
     - Decided by the owner 2026-12-27: the name stays. They found no other game with it. The search of the trademark registers moved to T46.
     - Every rule has a number, and T48 to T51 name each one in a test.
-- [ ] **T45 Table and board design spec** [#106](https://github.com/bjorkgard/destination/issues/106)
+- [x] **T45 Table and board design spec** [#106](https://github.com/bjorkgard/destination/issues/106)
       Blocked by: T44.
     - Design the whole match screen for computer and phone before anything is drawn.
-    - `app/Games/FourFevers/docs/table-design.md`: the board, the open hands, the role cards, the turn with its checklist, the outbreak and infection tracks, the decks, the chat and the sound switch, on a wide screen and at 375 px.
+    - `docs/designs/four-fevers-table-design.md`, which T46 moves to `app/Games/FourFevers/docs/table-design.md`: the board, the open hands, the role cards, the turn with its checklist, the outbreak and infection tracks, the decks, the chat and the sound switch, on a wide screen and at 375 px.
     - What a player must always see, and what waits for a press. Colour is never the only signal: each disease also has a shape and a symbol.
     - The disease pieces: translucent, sick and dangerous, lit by the table's lamp. The look of pawns, cards, vehicles and effects, each with its version for reduced motion.
     - Follows `docs/design/design-language.md`, section 12 for what a game may change.
     - Done when: the owner has approved a picture of the board for each width, and every later design task can take its answers from the document.
-    - Open question: The disease pieces: real 3D with three.js, or pre-rendered 3D pictures moved with CSS? Pictures are lighter on phones and work without WebGL. Real 3D allows free light and movement. Proposal: pictures, as on the start page.
-    - Open question: Day and evening, or only evening as the mood asks for?
+    - Decided 2026-12-27: the disease pieces are pictures rendered in 3D and moved with CSS.
+    - Decided 2026-12-27: both day and evening, as on every table.
 
 ## Phase 8: Four Fevers, playable core
 
@@ -344,6 +344,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
       Blocked by: T44.
     - Add the empty game module with manifest, routes, a simple front page and the beta check, so every later step can be merged safely.
     - First: search the trademark registers (EUIPO, PRV and USPTO) for Four Fevers, before the slug becomes permanent. A web search on 2026-12-26 and the owner's own search found no game with the name.
+    - Move the rules, and the table design with its pictures, from `docs/designs/` to `app/Games/FourFevers/docs/`, and update the links.
     - The quickstart in `docs/adding-a-game.md`: manifest (2 to 4 players, `isBeta()` true, `1.0.0`), match rules that do nothing yet, changelog, routes, front page, Swedish description, and the line in `config/games.php`.
     - Tests: a guest and a user without beta access get 404, a user with access gets the page.
     - Note where the guide was unclear or wrong. T75 uses the notes.
@@ -352,6 +353,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
       Blocked by: T46.
     - Put the cities, links, regions and populations in a data file that the server and the page both read.
     - `resources/games/four-fevers/map.json` and the classes that read it.
+    - Also the place of each city on the board, the curved link and the three links over the edge, from section 2 of `four-fevers-table-design.md`.
     - Each link is land or sea, which only decides how it looks. The populations and their source are in the rules.
     - Tests: 48 cities, twelve in each region, no two populations alike, every link goes both ways, every city has 2 to 6 links, and every city can still be reached when any one link is taken away.
     - Done when: the tests pass and the data matches the approved rules.
@@ -411,6 +413,8 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Show the match on a simple but clear board where a whole solo match can be played.
     - Plain buttons to play an event, wait, go on, discard down to 7 and answer a question.
     - Cities, links, disease counts, pawns, research stations, tracks, decks and all open hands, drawn simply with the shared table primitives. No illustrations yet.
+    - Try 14 px where the table design has words at 12 px, and ask the owner for an exception only where that fails.
+    - Look at small laptops, such as 1366 x 650, where the whole map shows no city names.
     - Every move works with mouse, touch and keyboard, and each change is read out for screen readers.
     - Done when: a person plays a whole solo match on a computer and at 375 px, and it was looked at in both.
 - [ ] **T56 Turn checklist and role cards** [#117](https://github.com/bjorkgard/destination/issues/117)
@@ -463,7 +467,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
 - [ ] **T62 Disease pieces in 3D** [#123](https://github.com/bjorkgard/destination/issues/123)
       Blocked by: T45, T55.
     - Draw the disease pieces as dangerous, poisoned objects in 3D.
-    - Four diseases with their own colour, shape and inner movement: translucent, glowing faintly and unpleasant. Three in one city look like a warning.
+    - Four diseases with their own colour and shape: translucent and unpleasant, with light that stays inside and no glow. Nothing moves inside a piece, because up to 96 lie on the map. Three in one city look like a warning.
     - A piece drops, settles and dissolves when it is treated. Cured and eradicated diseases look different.
     - Done when: the counts in every city can be named from a greyscale picture, and a full board runs smoothly on a mid-range phone.
 - [ ] **T63 Cards, pawns and one table** [#124](https://github.com/bjorkgard/destination/issues/124)
@@ -471,7 +475,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Draw the cards, role cards, pawns and research stations, and lay everything on one table.
     - Original art for the city cards, the event and epidemic cards, both backs, and one portrait and one pawn for each role.
     - The whole match is one scene under the lamp, without dashboard panels, as `table-design.md` says.
-    - Done when: the owner has approved it at 375, 768 and 1440 px, by day and in the evening if T45 keeps both.
+    - Done when: the owner has approved it at 375, 768 and 1440 px, by day and in the evening.
 - [ ] **T64 Plane, boat and helicopter** [#125](https://github.com/bjorkgard/destination/issues/125)
       Blocked by: T63.
     - Show how a pawn travels: a plane for the direct, charter and shuttle flight and the Operations Expert's own, a boat on a sea link, and a helicopter for Airlift and when the Dispatcher moves a pawn to another pawn.
