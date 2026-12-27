@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\Fixtures\Games\CounterGame;
 use Tests\Fixtures\Games\PublicCounterGame;
@@ -678,4 +679,17 @@ it('returns 429 after 60 public pages in a minute from one network', function ()
     $this->get(route('players.show', 'ingen-alls'))->assertTooManyRequests();
     $this->get(route('destination-goteborg.flights.show', 'ingen-alls'))->assertTooManyRequests();
     $this->get(route('destination-goteborg.how-to-play'))->assertTooManyRequests();
+});
+
+it('leaves the profile for the browser to draw, unlike other pages', function () {
+    config(['inertia.ssr.ensure_bundle_exists' => false]);
+    // Every address, because a dev server that happens to run renders at another one.
+    Http::fake(['*' => Http::response(['head' => [], 'body' => '<p>Drawn by the server</p>'])]);
+    $this->actingAs($this->player);
+
+    foreach ([route('profile'), route('players.show', ['handle' => $this->player->handle])] as $address) {
+        $this->get($address)->assertOk()->assertDontSee('Drawn by the server', false);
+    }
+
+    $this->get(route('lobby'))->assertOk()->assertSee('Drawn by the server', false);
 });

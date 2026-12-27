@@ -36,6 +36,22 @@ vi.mock('@/components/ui/dropdown-menu', () => {
 /** The platform knows no game: this one stands for any that adds to the profile. */
 vi.mock('@/components/players/game-parts', async () => {
     const { createElement: element } = await import('react');
+    const crash = () => {
+        throw new Error('broken part');
+    };
+    const whole = {
+        Mark: () => element('i', null, 'Stub mark'),
+        Actions: () => element('p', null, 'Stub actions'),
+        Showpiece: () => element('p', null, 'Stub showpiece'),
+        Details: () => element('p', null, 'Stub details'),
+    };
+    const others: Record<string, object | null> = {
+        'broken-mark': { ...whole, Mark: crash },
+        'broken-actions': { ...whole, Actions: crash },
+        'broken-showpiece': { ...whole, Showpiece: crash },
+        'broken-details': { ...whole, Details: crash },
+        'not-fetched': null,
+    };
 
     return {
         gameParts: (slug: string) =>
@@ -45,7 +61,9 @@ vi.mock('@/components/players/game-parts', async () => {
                       Details: ({ isOwner }: { isOwner: boolean }) =>
                           element('p', null, `Stub details, owner: ${isOwner}`),
                   }
-                : {},
+                : slug in others
+                  ? others[slug]
+                  : {},
     };
 });
 
@@ -318,4 +336,70 @@ it('leaves out the points of a game that has no score', () => {
     expect(html).not.toContain('Total points');
     expect(html).not.toContain('Best score');
     expect(html).not.toContain('Points over time');
+});
+
+const partFailed = 'Statistics could not be loaded';
+
+/** The owner's view of one game, whose part is broken as its slug says. */
+function brokenMarkup(slug: string): string {
+    // React writes the error there.
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const html = markup({
+        ...oneGame,
+        isOwner: true,
+        games: [{ ...stub, slug }],
+        selected: { slug, name: stub.name },
+    });
+
+    log.mockRestore();
+
+    return html;
+}
+
+it('keeps the numbers, the points and the lid when the details of a game crash', () => {
+    const html = brokenMarkup('broken-details');
+
+    expect(html.split(partFailed)).toHaveLength(2);
+    expect(html).toContain('Try again');
+    expect(html).toContain('Win rate');
+    expect(html).toContain('Total points');
+    expect(html).toContain('Points over time');
+    expect(html).toContain('Stub mark');
+    expect(html).toContain('Stub actions');
+    expect(html).toContain('Stub showpiece');
+});
+
+it('gives Play when the actions of a game crash', () => {
+    const html = brokenMarkup('broken-actions');
+
+    expect(html).toContain(`href="${home.url()}"`);
+    expect(html).toContain('Stub details');
+    expect(html).not.toContain(partFailed);
+});
+
+it('leaves the place of a showpiece that crashes empty, without a message', () => {
+    const html = brokenMarkup('broken-showpiece');
+
+    expect(html).not.toContain('Stub showpiece');
+    expect(html).not.toContain(partFailed);
+    expect(html).toContain('Stub actions');
+    expect(html).toContain('Total points');
+    expect(html).toContain('Stub details');
+});
+
+it('puts the first letter on the lid when the mark of a game crashes', () => {
+    const html = brokenMarkup('broken-mark');
+
+    expect(html).toMatch(/<span aria-hidden="true"[^>]*>S<\/span>/);
+    expect(html).toContain('Stub details');
+});
+
+it('says once that a part was not fetched, and keeps the rest', () => {
+    const html = brokenMarkup('not-fetched');
+
+    expect(html.split(partFailed)).toHaveLength(2);
+    expect(html).toContain('Try again');
+    expect(html).toContain(`href="${home.url()}"`);
+    expect(html).toContain('Total points');
+    expect(html).toMatch(/<span aria-hidden="true"[^>]*>S<\/span>/);
 });

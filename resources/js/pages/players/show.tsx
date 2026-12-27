@@ -7,6 +7,7 @@ import { GameLid } from '@/components/players/game-lid';
 import { GameMenu } from '@/components/players/game-menu';
 import { gameParts } from '@/components/players/game-parts';
 import { GamesTable } from '@/components/players/games-table';
+import { PartBoundary } from '@/components/players/part-boundary';
 import { PointsChart } from '@/components/players/points-chart';
 import { ProfilePart } from '@/components/players/profile-part';
 import { KeyNumber, SplitChoice } from '@/components/players/split-numbers';
@@ -47,8 +48,8 @@ export default function Show({
     const split = shownSplit(statistics, choice);
     const shownSlug = selected?.slug ?? null;
     const lastShownSlug = useRef(shownSlug);
-    const { Actions, Showpiece, Details } =
-        selected === null ? {} : gameParts(selected.slug);
+    const parts = selected === null ? {} : gameParts(selected.slug);
+    const { Actions, Showpiece, Details } = parts ?? {};
     const partProps =
         details === null ? null : { details, split, player, isOwner };
     const isEmpty = games.length === 0;
@@ -73,6 +74,8 @@ export default function Show({
             onChange={setChoice}
         />
     );
+
+    const play = <TactileButton href={home()}>{t('Play')}</TactileButton>;
 
     return (
         <>
@@ -128,14 +131,12 @@ export default function Show({
                         {isOwner &&
                         Actions !== undefined &&
                         partProps !== null ? (
-                            <Actions {...partProps} />
+                            <PartBoundary key={shownSlug} fallback={play}>
+                                <Actions {...partProps} />
+                            </PartBoundary>
                         ) : (
                             // An empty profile of one's own has its button in the text below.
-                            !(isOwner && isEmpty) && (
-                                <TactileButton href={home()}>
-                                    {t('Play')}
-                                </TactileButton>
-                            )
+                            !(isOwner && isEmpty) && play
                         )}
                     </div>
                 </div>
@@ -172,7 +173,12 @@ export default function Show({
                             <ViewHeading>{selected.name}</ViewHeading>
                         </div>
                         {Showpiece !== undefined && partProps !== null && (
-                            <Showpiece {...partProps} />
+                            <PartBoundary
+                                key={'showpiece-' + selected.slug}
+                                fallback={null}
+                            >
+                                <Showpiece {...partProps} />
+                            </PartBoundary>
                         )}
                         {splitChoice}
                         <div className="flex flex-col gap-4">
@@ -192,8 +198,14 @@ export default function Show({
                             </ProfilePart>
                         )}
                         {Details !== undefined && partProps !== null && (
-                            <Details {...partProps} />
+                            <PartBoundary
+                                key={'details-' + selected.slug}
+                                fallback={<PartFailed />}
+                            >
+                                <Details {...partProps} />
+                            </PartBoundary>
                         )}
+                        {parts === null && partProps !== null && <PartFailed />}
                         {detailsFailed && <DetailsFailed />}
                     </>
                 )}
@@ -321,6 +333,21 @@ function DetailsFailed() {
                         },
                     )
                 }
+            >
+                {t('Try again')}
+            </TactileButton>
+        </div>
+    );
+}
+
+/** The game's part of the page could not be fetched, or crashed. Only a full load can bring it back. */
+function PartFailed() {
+    return (
+        <div className="flex flex-col items-start gap-3">
+            <p className="text-body">{t('Statistics could not be loaded')}</p>
+            <TactileButton
+                variant="white"
+                onClick={() => window.location.reload()}
             >
                 {t('Try again')}
             </TactileButton>
