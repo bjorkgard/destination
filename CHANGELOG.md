@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.7.4.0] - 2026-12-28
+
+### Added
+
+- **More of the groundwork for the closed beta.** Nothing changes for players yet.
+
 ## [0.7.3.0] - 2026-12-28
 
 ### Added

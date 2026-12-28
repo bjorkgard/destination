@@ -3,7 +3,6 @@
 namespace App\Games\FourFevers;
 
 use App\Games\FourFevers\Actions\Action;
-use App\Games\FourFevers\Actions\Answer;
 use App\Games\FourFevers\Actions\BuildStation;
 use App\Games\FourFevers\Actions\FindCure;
 use App\Games\FourFevers\Actions\ShareKnowledge;
@@ -12,11 +11,14 @@ use App\Games\FourFevers\Map\CityMap;
 use App\Games\FourFevers\State\GameState;
 
 /**
- * Lists and carries out what a player can do in the city where they are (R5.5 to R5.8), and the answer to a question.
+ * Lists and carries out what a player can do in the city where they are (R5.5 to R5.8).
  */
 final readonly class CityActions
 {
-    public function __construct(private CityMap $map) {}
+    public function __construct(
+        private CityMap $map,
+        private Roles $roles,
+    ) {}
 
     /**
      * @return list<Action>
@@ -34,16 +36,17 @@ final readonly class CityActions
     public function buildStation(GameState $state, int $seat, BuildStation $action): Transition
     {
         $cityId = $state->seats[$seat]->cityId;
+        $card = $this->roles->buildsWithoutCard($state, $seat) ? null : $cityId;
 
         return new Transition(
-            $state->with(stations: [...array_diff($state->stations, [$action->movedFrom]), $cityId])
-                ->withDiscarded($seat, [$cityId])
+            $state->withStation($cityId, $action->movedFrom)
+                ->withDiscarded($seat, $card === null ? [] : [$card])
                 ->spendAction(),
             [new GameEvent('station_built', [
                 'seat' => $seat,
                 'cityId' => $cityId,
                 'movedFrom' => $action->movedFrom,
-                'card' => $cityId,
+                'card' => $card,
             ])],
         );
     }
@@ -51,9 +54,9 @@ final readonly class CityActions
     public function treat(GameState $state, int $seat, Treat $action): Transition
     {
         $cityId = $state->seats[$seat]->cityId;
-        $taken = $state->isCured($action->fever) ? $state->pieces[$cityId][$action->fever->value] : 1;
+        $taken = $state->isCured($action->fever) || $this->roles->treatsAll($state, $seat) ? $state->pieces[$cityId][$action->fever->value] : 1;
 
-        return $this->withEradication(new Transition(
+        return (new Transition(
             $state->withPieces($cityId, $action->fever, -$taken)->spendAction(),
             [new GameEvent('fever_treated', [
                 'seat' => $seat,
@@ -61,36 +64,19 @@ final readonly class CityActions
                 'fever' => $action->fever->value,
                 'pieces' => $taken,
             ])],
-        ), $action->fever);
+        ))->withEradication($action->fever);
     }
 
-    public function askToShare(GameState $state, int $seat, ShareKnowledge $action): Transition
+    /**
+     * Hand over the card, after a yes.
+     */
+    public function share(GameState $state, ShareKnowledge $action): Transition
     {
-        $state = $state->with(question: $action);
-
-        return new Transition($state, [new GameEvent('share_asked', [
-            'seat' => $seat,
-            'askedSeat' => $state->askedSeat(),
-            'card' => $action->card,
-            'giver' => $action->giver,
-            'receiver' => $action->receiver,
-        ])]);
-    }
-
-    public function answer(GameState $state, int $seat, Answer $action): Transition
-    {
-        $question = $state->question;
-        $state = $state->with(question: null);
-
-        if (! $action->isYes) {
-            return new Transition($state, [new GameEvent('share_refused', ['seat' => $seat])]);
-        }
-
         return new Transition(
-            $state->withSeat($question->giver, cards: array_values(array_diff($state->seats[$question->giver]->cards, [$question->card])))
-                ->withSeat($question->receiver, cards: [...$state->seats[$question->receiver]->cards, $question->card])
+            $state->withSeat($action->giver, cards: array_values(array_diff($state->seats[$action->giver]->cards, [$action->card])))
+                ->withSeat($action->receiver, cards: [...$state->seats[$action->receiver]->cards, $action->card])
                 ->spendAction(),
-            [new GameEvent('card_shared', ['giver' => $question->giver, 'receiver' => $question->receiver, 'card' => $question->card])],
+            [new GameEvent('card_shared', ['giver' => $action->giver, 'receiver' => $action->receiver, 'card' => $action->card])],
         );
     }
 
@@ -106,7 +92,7 @@ final readonly class CityActions
         // The fourth cure wins before anything else happens (R1.2).
         return $transition->state->isWon()
             ? $transition->then($transition->state, new GameEvent('match_won', ['seat' => $seat, 'fever' => $action->fever->value]))
-            : $this->withEradication($transition, $action->fever);
+            : $transition->withEradication($action->fever);
     }
 
     /**
@@ -116,11 +102,13 @@ final readonly class CityActions
     {
         $cityId = $state->seats[$seat]->cityId;
 
-        if (! in_array($cityId, $state->seats[$seat]->cards, true) || in_array($cityId, $state->stations, true)) {
+        $canPay = $this->roles->buildsWithoutCard($state, $seat) || in_array($cityId, $state->seats[$seat]->cards, true);
+
+        if (! $canPay || in_array($cityId, $state->stations, true)) {
             return [];
         }
 
-        return array_map(fn (?string $movedFrom) => new BuildStation($movedFrom), $state->stationsLeft() > 0 ? [null] : $state->stations);
+        return array_map(fn (?string $movedFrom) => new BuildStation($movedFrom), $state->stationsToMove());
     }
 
     /**
@@ -128,18 +116,19 @@ final readonly class CityActions
      */
     private function cardsToShare(GameState $state, int $seat): array
     {
-        $cityId = $state->seats[$seat]->cityId;
         $actions = [];
 
         foreach ($state->seats as $otherSeat => $other) {
-            if ($otherSeat === $seat || $other->cityId !== $cityId) {
+            if ($otherSeat === $seat || $other->cityId !== $state->seats[$seat]->cityId) {
                 continue;
             }
 
-            if (in_array($cityId, $state->seats[$seat]->cards, true)) {
-                $actions[] = new ShareKnowledge($cityId, $seat, $otherSeat);
-            } elseif (in_array($cityId, $other->cards, true)) {
-                $actions[] = new ShareKnowledge($cityId, $otherSeat, $seat);
+            foreach ($this->roles->cardsToGive($state, $seat) as $card) {
+                $actions[] = new ShareKnowledge($card, $seat, $otherSeat);
+            }
+
+            foreach ($this->roles->cardsToGive($state, $otherSeat) as $card) {
+                $actions[] = new ShareKnowledge($card, $otherSeat, $seat);
             }
         }
 
@@ -172,7 +161,7 @@ final readonly class CityActions
                 continue;
             }
 
-            foreach ($this->choicesOf(Rules::CARDS_FOR_CURE, $cards) as $choice) {
+            foreach ($this->choicesOf($this->roles->cardsForCure($state, $seat), $cards) as $choice) {
                 $actions[] = new FindCure($fever, $choice);
             }
         }
@@ -201,12 +190,5 @@ final readonly class CityActions
         }
 
         return $choices;
-    }
-
-    private function withEradication(Transition $transition, Fever $fever): Transition
-    {
-        return $transition->state->isEradicated($fever)
-            ? $transition->then($transition->state, new GameEvent('fever_eradicated', ['fever' => $fever->value]))
-            : $transition;
     }
 }

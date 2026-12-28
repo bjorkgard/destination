@@ -8,23 +8,25 @@ use App\Games\FourFevers\Actions\FindCure;
 use App\Games\FourFevers\Actions\GoOn;
 use App\Games\FourFevers\Actions\Move;
 use App\Games\FourFevers\Actions\Pass;
+use App\Games\FourFevers\Actions\PlayEvent;
 use App\Games\FourFevers\Actions\ShareKnowledge;
 use App\Games\FourFevers\Actions\Treat;
 use App\Games\FourFevers\Difficulty;
+use App\Games\FourFevers\Event;
 use App\Games\FourFevers\Fever;
 use App\Games\FourFevers\GameEvent;
-use App\Games\FourFevers\IllegalAction;
 use App\Games\FourFevers\MoveKind;
 use App\Games\FourFevers\Phase;
+use App\Games\FourFevers\Role;
 use App\Games\FourFevers\State\GameState;
+use App\Games\FourFevers\State\Question;
 use Tests\Unit\Games\FourFevers\MatchFixture;
 
 beforeEach(function () {
     $this->engine = MatchFixture::engine();
 
-    // Seat 0 of three has the turn. Seat 1 stands in Perth and seat 2 in Accra, both without cards. The board has no pieces.
-    $this->position = fn (string $cityId, array $cards = [], mixed ...$changes): GameState => $this->engine
-        ->start(3, Difficulty::Standard, 'alpha')->state
+    // Seat 0 of three has the turn. Seat 1 stands in Perth and seat 2 in Accra, both without cards. The board has no pieces. The roles change nothing in these tests.
+    $this->position = fn (string $cityId, array $cards = [], mixed ...$changes): GameState => MatchFixture::withRoles($this->engine->start(3, Difficulty::Standard, 'alpha')->state, Role::QuarantineSpecialist, Role::ContingencyPlanner, Role::Scientist)
         ->with(...[
             'activeSeat' => 0,
             'fevers' => [
@@ -43,18 +45,6 @@ beforeEach(function () {
     // Seat 0 is in Porto with seat 1 and could take every kind of action there.
     $this->meeting = fn (array $cards, array $otherCards, mixed ...$changes): GameState => ($this->position)('porto', $cards, ...$changes)
         ->withSeat(1, cityId: 'porto', cards: $otherCards);
-
-    // The legal actions of one kind.
-    $this->legal = fn (GameState $state, string $class, int $seat = 0): array => array_values(array_filter(
-        $this->engine->legalActions($state, $seat),
-        fn (Action $action) => $action instanceof $class,
-    ));
-
-    $this->refuses = function (GameState $state, int $seat, Action ...$actions): void {
-        foreach ($actions as $action) {
-            expect(fn () => $this->engine->apply($state, $seat, $action))->toThrow(IllegalAction::class, "seat {$seat}");
-        }
-    };
 });
 
 test('R5.5 a research station is built for the card of the city, and none is moved while one is left', function (array $stations) {
@@ -62,7 +52,7 @@ test('R5.5 a research station is built for the card of the city, and none is mov
 
     $transition = $this->engine->apply($state, 0, new BuildStation(null));
 
-    expect(($this->legal)($state, BuildStation::class))->toEqual([new BuildStation(null)])
+    expect(MatchFixture::legal($state, BuildStation::class))->toEqual([new BuildStation(null)])
         ->and($transition->events)->toEqual([
             new GameEvent('station_built', ['seat' => 0, 'cityId' => 'porto', 'movedFrom' => null, 'card' => 'porto']),
         ]);
@@ -80,20 +70,20 @@ test('R5.5 with all 6 stations on the board, the player chooses which one moves'
 
     $transition = $this->engine->apply($state, 0, new BuildStation('accra'));
 
-    expect(($this->legal)($state, BuildStation::class))->toEqual(array_map(fn (string $cityId) => new BuildStation($cityId), $stations))
+    expect(MatchFixture::legal($state, BuildStation::class))->toEqual(array_map(fn (string $cityId) => new BuildStation($cityId), $stations))
         ->and($transition->events)->toEqual([
             new GameEvent('station_built', ['seat' => 0, 'cityId' => 'porto', 'movedFrom' => 'accra', 'card' => 'porto']),
         ])
         ->and($transition->state->stations)->toBe(['goteborg', 'perth', 'hanoi', 'denver', 'cebu', 'porto'])
         ->and($transition->state->actionsLeft)->toBe(3);
 
-    ($this->refuses)($state, 0, new BuildStation(null), new BuildStation('porto'), new BuildStation('riga'));
+    MatchFixture::refuses($state, 0, new BuildStation(null), new BuildStation('porto'), new BuildStation('riga'));
 });
 
 test('R5.5 a station that the rules do not allow is refused', function (array $cards, array $stations, ?string $movedFrom) {
     $state = ($this->position)('porto', $cards, stations: $stations);
 
-    ($this->refuses)($state, 0, new BuildStation($movedFrom));
+    MatchFixture::refuses($state, 0, new BuildStation($movedFrom));
 })->with([
     'without the card of the city' => [['riga', 'airlift'], ['goteborg'], null],
     'where one stands already' => [['porto'], ['goteborg', 'porto'], null],
@@ -119,18 +109,18 @@ test('R5.6 a treatment takes 1 piece of one fever, or all of them when that feve
 test('R5.6 each fever in the city needs a treatment of its own, and one that is not there is refused', function () {
     $state = ($this->position)('porto', pieces: ['porto' => ['glass' => 1, 'moss' => 1], 'riga' => ['static' => 1]]);
 
-    expect(($this->legal)($state, Treat::class))->toEqual([new Treat(Fever::Glass), new Treat(Fever::Moss)]);
-    ($this->refuses)($state, 0, new Treat(Fever::Static), new Treat(Fever::Ember));
+    expect(MatchFixture::legal($state, Treat::class))->toEqual([new Treat(Fever::Glass), new Treat(Fever::Moss)]);
+    MatchFixture::refuses($state, 0, new Treat(Fever::Static), new Treat(Fever::Ember));
 
     $first = $this->engine->apply($state, 0, new Treat(Fever::Glass))->state;
 
     expect($first->pieces)->toBe(['porto' => ['moss' => 1], 'riga' => ['static' => 1]]);
-    ($this->refuses)($first, 0, new Treat(Fever::Glass));
+    MatchFixture::refuses($first, 0, new Treat(Fever::Glass));
 
     $second = $this->engine->apply($first, 0, new Treat(Fever::Moss))->state;
 
     expect($second->pieces)->toBe(['riga' => ['static' => 1]])
-        ->and(($this->legal)($second, Treat::class))->toBe([]);
+        ->and(MatchFixture::legal($second, Treat::class))->toBe([]);
 });
 
 test('R5.7 R13.4 a card is given or taken after a yes, and nothing is spent before that', function (array $cards, array $otherCards, int $giver, int $receiver, array $cardsAfter, array $otherCardsAfter) {
@@ -139,11 +129,11 @@ test('R5.7 R13.4 a card is given or taken after a yes, and nothing is spent befo
 
     $asked = $this->engine->apply($state, 0, $share);
 
-    expect(($this->legal)($state, ShareKnowledge::class))->toEqual([$share])
+    expect(MatchFixture::legal($state, ShareKnowledge::class))->toEqual([$share])
         ->and($asked->events)->toEqual([
             new GameEvent('share_asked', ['seat' => 0, 'askedSeat' => 1, 'card' => 'porto', 'giver' => $giver, 'receiver' => $receiver]),
         ]);
-    expect($asked->state)->toEqual($state->with(question: $share));
+    expect($asked->state)->toEqual($state->with(question: new Question(0, 1, $share)));
 
     $agreed = $this->engine->apply($asked->state, 1, new Answer(true));
 
@@ -164,7 +154,7 @@ test('R5.7 R13.4 after a no the turn goes on as before, and the same question ca
 
     expect($refused->events)->toEqual([new GameEvent('share_refused', ['seat' => 1])]);
     expect($refused->state)->toEqual($state);
-    expect($this->engine->apply($refused->state, 0, $share)->state->question)->toEqual($share);
+    expect($this->engine->apply($refused->state, 0, $share)->state->question)->toEqual(new Question(0, 1, $share));
 })->with([
     'give' => [['porto', 'riga'], ['cebu'], 0, 1],
     'take' => [['riga'], ['porto', 'cebu'], 1, 0],
@@ -202,9 +192,9 @@ test('R13.4 while a question waits, only the player who was asked can act, with 
         ->and($this->engine->legalActions($asked, 1))->toEqual([new Answer(true), new Answer(false)])
         ->and($this->engine->legalActions($asked, 2))->toBe([]);
 
-    ($this->refuses)($asked, 0, new Answer(true), new Answer(false), ...$others);
-    ($this->refuses)($asked, 1, ...$others);
-    ($this->refuses)($asked, 2, new Answer(true), new Answer(false), ...$others);
+    MatchFixture::refuses($asked, 0, new Answer(true), new Answer(false), ...$others);
+    MatchFixture::refuses($asked, 1, ...$others);
+    MatchFixture::refuses($asked, 2, new Answer(true), new Answer(false), ...$others);
 });
 
 test('R13.4 an answer is refused when no question waits, also a second one', function (bool $isYes) {
@@ -212,16 +202,16 @@ test('R13.4 an answer is refused when no question waits, also a second one', fun
     $answered = $this->engine->apply($this->engine->apply($state, 0, new ShareKnowledge('porto', 0, 1))->state, 1, new Answer($isYes))->state;
 
     foreach ([$state, $answered] as $withoutQuestion) {
-        ($this->refuses)($withoutQuestion, 0, new Answer(true), new Answer(false));
-        ($this->refuses)($withoutQuestion, 1, new Answer(true), new Answer(false));
+        MatchFixture::refuses($withoutQuestion, 0, new Answer(true), new Answer(false));
+        MatchFixture::refuses($withoutQuestion, 1, new Answer(true), new Answer(false));
     }
 })->with(['after a yes' => true, 'after a no' => false]);
 
 test('R5.7 a share that the rules do not allow is refused', function (string $otherCityId, array $cards, array $otherCards, ShareKnowledge $share) {
     $state = ($this->meeting)($cards, $otherCards)->withSeat(1, cityId: $otherCityId);
 
-    expect(($this->legal)($state, ShareKnowledge::class))->not->toContainEqual($share);
-    ($this->refuses)($state, 0, $share);
+    expect(MatchFixture::legal($state, ShareKnowledge::class))->not->toContainEqual($share);
+    MatchFixture::refuses($state, 0, $share);
 })->with([
     'give to a player in another city' => ['riga', ['porto'], [], new ShareKnowledge('porto', 0, 1)],
     'take from a player in another city' => ['riga', [], ['porto', 'riga'], new ShareKnowledge('porto', 1, 0)],
@@ -233,7 +223,7 @@ test('R5.7 a share that the rules do not allow is refused', function (string $ot
     'give to oneself' => ['porto', ['porto'], [], new ShareKnowledge('porto', 0, 0)],
 ]);
 
-test('R5.7 R6.3 the receiver of an eighth card discards before the turn goes on', function (int $actionsLeft, Phase $phase, Action $next) {
+test('R5.7 R6.3 the receiver of an eighth card discards or plays an event before the turn goes on', function (int $actionsLeft, Phase $phase, Action $next) {
     $hand = ['havana', 'cebu', 'tunis', 'busan', 'dakar', 'airlift', 'hanoi'];
     $state = ($this->meeting)(['porto'], $hand, actionsLeft: $actionsLeft);
 
@@ -242,15 +232,18 @@ test('R5.7 R6.3 the receiver of an eighth card discards before the turn goes on'
 
     expect($shared->phase)->toBe($phase)
         ->and($this->engine->legalActions($shared, 0))->toBe([])
-        ->and($this->engine->legalActions($shared, 1))->toEqual(array_map(fn (string $card) => new Discard($card), [...$hand, 'porto']));
-    ($this->refuses)($shared, 0, new Pass, new GoOn);
+        ->and(MatchFixture::legal($shared, Discard::class, 1))->toEqual(array_map(fn (string $card) => new Discard($card), [...$hand, 'porto']))
+        ->and(MatchFixture::legal($shared, PlayEvent::class, 1))->toHaveCount(3 * 47)->each->toHaveProperty('event', Event::Airlift)
+        ->and($this->engine->legalActions($shared, 1))->toHaveCount(8 + 3 * 47);
+    MatchFixture::refuses($shared, 0, new Pass, new GoOn);
+    MatchFixture::refuses($shared, 1, new Pass, new GoOn);
 
     $discarded = $this->engine->apply($shared, 1, new Discard('tunis'))->state;
 
     expect($discarded->seats[1]->cards)->toBe(['havana', 'cebu', 'busan', 'dakar', 'airlift', 'hanoi', 'porto'])
         ->and($discarded->actionsLeft)->toBe($actionsLeft - 1)
         ->and($this->engine->legalActions($discarded, 0))->toContainEqual($next)
-        ->and($this->engine->legalActions($discarded, 1))->toBe([]);
+        ->and($this->engine->legalActions($discarded, 1))->toHaveCount(3 * 47)->each->toBeInstanceOf(PlayEvent::class);
 })->with([
     'with actions left' => [4, Phase::Actions, new Pass],
     'as the fourth action' => [1, Phase::Draw, new GoOn],
@@ -280,7 +273,7 @@ test('R5.8 five cards of one colour cure that fever, in a research station of an
 test('R5.8 a player with more than five cards of the colour chooses which five to use, in any order', function (array $cards, int $choices) {
     $state = ($this->position)('goteborg', $cards, pieces: ['riga' => ['glass' => 1]]);
 
-    $legal = ($this->legal)($state, FindCure::class);
+    $legal = MatchFixture::legal($state, FindCure::class);
 
     expect($legal)->toHaveCount($choices)
         ->and(array_unique(array_map(fn (FindCure $action) => implode(' ', $action->cards), $legal)))->toHaveCount($choices);
@@ -303,7 +296,7 @@ test('R5.8 a player with more than five cards of the colour chooses which five t
 test('R5.8 a cure that the rules do not allow is refused', function (string $cityId, array $cards, array $cured, array $payment) {
     $state = ($this->position)($cityId, $cards, stations: ['goteborg'], cured: $cured);
 
-    ($this->refuses)($state, 0, new FindCure(Fever::Glass, $payment));
+    MatchFixture::refuses($state, 0, new FindCure(Fever::Glass, $payment));
 })->with([
     'without a station' => ['porto', ['riga', 'porto', 'athens', 'prague', 'dublin'], [], ['riga', 'porto', 'athens', 'prague', 'dublin']],
     'with four cards' => ['goteborg', ['riga', 'porto', 'athens', 'prague'], [], ['riga', 'porto', 'athens', 'prague']],

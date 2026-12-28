@@ -30,6 +30,9 @@ final class Rules
     /** City cards of one colour that pay for a cure. */
     public const int CARDS_FOR_CURE = 5;
 
+    /** Infection cards from the top of the deck that a Forecast shows. */
+    public const int CARDS_IN_FORECAST = 6;
+
     public const string START_CITY = 'goteborg';
 
     /** Cards dealt to each seat, by number of seats. */

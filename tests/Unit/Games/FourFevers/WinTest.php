@@ -12,6 +12,7 @@ use App\Games\FourFevers\Fever;
 use App\Games\FourFevers\GameEvent;
 use App\Games\FourFevers\IllegalAction;
 use App\Games\FourFevers\MoveKind;
+use App\Games\FourFevers\Role;
 use App\Games\FourFevers\State\GameState;
 use App\Games\FourFevers\Transition;
 use Tests\Unit\Games\FourFevers\MatchFixture;
@@ -19,9 +20,8 @@ use Tests\Unit\Games\FourFevers\MatchFixture;
 beforeEach(function () {
     $this->engine = MatchFixture::engine();
 
-    // Seat 1 of three has the turn in Göteborg, with the five cards for Glass.
-    $this->position = fn (array $cured, mixed ...$changes): GameState => $this->engine
-        ->start(3, Difficulty::Standard, 'alpha')->state
+    // Seat 1 of three has the turn in Göteborg, with the five cards for Glass. The roles change nothing in these tests.
+    $this->position = fn (array $cured, mixed ...$changes): GameState => MatchFixture::withRoles($this->engine->start(3, Difficulty::Standard, 'alpha')->state, Role::ContingencyPlanner, Role::QuarantineSpecialist, Role::OperationsExpert)
         ->with(...[
             'activeSeat' => 1,
             'fevers' => [

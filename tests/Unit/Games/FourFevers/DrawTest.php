@@ -5,24 +5,26 @@ use App\Games\FourFevers\Actions\Discard;
 use App\Games\FourFevers\Actions\GoOn;
 use App\Games\FourFevers\Actions\Move;
 use App\Games\FourFevers\Actions\Pass;
+use App\Games\FourFevers\Actions\PlayEvent;
 use App\Games\FourFevers\Difficulty;
 use App\Games\FourFevers\Engine;
+use App\Games\FourFevers\Event;
 use App\Games\FourFevers\Fever;
 use App\Games\FourFevers\GameEvent;
-use App\Games\FourFevers\IllegalAction;
 use App\Games\FourFevers\Loss;
 use App\Games\FourFevers\Map\CityMap;
 use App\Games\FourFevers\MoveKind;
 use App\Games\FourFevers\Phase;
+use App\Games\FourFevers\Role;
 use App\Games\FourFevers\State\GameState;
 use App\Games\FourFevers\Transition;
+use Tests\Unit\Games\FourFevers\MatchFixture;
 
 beforeEach(function () {
     $this->engine = new Engine(CityMap::fromFile(__DIR__.'/../../../../resources/games/four-fevers/map.json'));
 
-    // Seat 0 of three is about to draw. The board has no pieces, and the infection discard pile is empty.
-    $this->position = fn (array $playerDeck, array $cards = [], mixed ...$changes): GameState => $this->engine
-        ->start(3, Difficulty::Standard, 'alpha')->state
+    // Seat 0 of three is about to draw. The board has no pieces, and the infection discard pile is empty. The roles change nothing in these tests.
+    $this->position = fn (array $playerDeck, array $cards = [], mixed ...$changes): GameState => MatchFixture::withRoles($this->engine->start(3, Difficulty::Standard, 'alpha')->state, Role::ContingencyPlanner, Role::Scientist, Role::Researcher)
         ->with(...[
             'activeSeat' => 0,
             'actionsLeft' => 0,
@@ -44,6 +46,19 @@ beforeEach(function () {
 
     $this->goOn = fn (GameState $state): Transition => $this->engine->apply($state, 0, new GoOn);
 
+    // The legal actions without the events, which must all be Airlifts, one for each of three pawns and the 47 cities where it is not.
+    $this->besidesAirlift = function (GameState $state, int $seat): array {
+        [$events, $others] = [[], []];
+
+        foreach ($this->engine->legalActions($state, $seat) as $action) {
+            $action instanceof PlayEvent ? $events[] = $action->event : $others[] = $action;
+        }
+
+        expect($events)->toBe(array_fill(0, 3 * 47, Event::Airlift));
+
+        return $others;
+    };
+
     // The phase and the types of the events after each action of a turn that ends its actions at once.
     $this->turn = function (GameState $state): array {
         $transition = $this->engine->apply($state->with(phase: Phase::Actions, actionsLeft: 4), 0, new Pass);
@@ -55,12 +70,6 @@ beforeEach(function () {
         }
 
         return [$transition, $steps];
-    };
-
-    $this->refuses = function (GameState $state, int $seat, Action ...$actions): void {
-        foreach ($actions as $action) {
-            expect(fn () => $this->engine->apply($state, $seat, $action))->toThrow(IllegalAction::class, "seat {$seat}");
-        }
     };
 });
 
@@ -108,9 +117,9 @@ test('R13.1 only the seat whose turn it is can go on, and only when its actions 
     expect($this->engine->legalActions($state, 0))->toEqual([new GoOn])
         ->and($this->engine->legalActions($state, 1))->toBe([]);
 
-    ($this->refuses)($state, 1, new GoOn);
-    ($this->refuses)($state, 0, new Pass, new Move(MoveKind::DriveOrFerry, 'rotterdam'), new Discard('riga'));
-    ($this->refuses)($state->with(phase: Phase::Actions, actionsLeft: 4), 0, new GoOn);
+    MatchFixture::refuses($state, 1, new GoOn);
+    MatchFixture::refuses($state, 0, new Pass, new Move(MoveKind::DriveOrFerry, 'rotterdam'), new Discard('riga'));
+    MatchFixture::refuses($state->with(phase: Phase::Actions, actionsLeft: 4), 0, new GoOn);
 })->with([Phase::Draw, Phase::Intensify, Phase::SecondEpidemic, Phase::Spread, Phase::InfectionCard]);
 
 test('R6.1 the player draws the top 2 cards together, and the discard pile is not touched', function (array $deck, array $deckLeft) {
@@ -151,7 +160,7 @@ test('R6.2 an epidemic is carried out to its end before the hand limit is checke
     $carriedOut = ($this->goOn)($drawn)->state;
 
     expect($carriedOut->phase)->toBe(Phase::Spread)
-        ->and($this->engine->legalActions($carriedOut, 0))->toEqual([
+        ->and(($this->besidesAirlift)($carriedOut, 0))->toEqual([
             new Discard('havana'), new Discard('cebu'), new Discard('tunis'), new Discard('busan'),
             new Discard('dakar'), new Discard('airlift'), new Discard('hanoi'), new Discard('riga'),
         ]);
@@ -160,35 +169,38 @@ test('R6.2 an epidemic is carried out to its end before the hand limit is checke
     'the Epidemic card last' => [['riga', 'epidemic']],
 ]);
 
-test('R6.2 a hand over the limit waits while an epidemic is carried out', function (Phase $phase) {
-    $state = ($this->position)([], ['havana', 'cebu', 'tunis', 'busan', 'dakar', 'airlift', 'hanoi', 'riga'], phase: $phase, epidemicsLeft: 1);
+test('R6.2 a hand over the limit waits while an epidemic is carried out', function () {
+    $state = ($this->position)([], ['havana', 'cebu', 'tunis', 'busan', 'dakar', 'airlift', 'hanoi', 'riga'], phase: Phase::Intensify, epidemicsLeft: 1);
 
-    expect($this->engine->legalActions($state, 0))->toEqual([new GoOn]);
-})->with([Phase::Intensify, Phase::SecondEpidemic]);
+    expect($this->engine->legalActions($state, 0))->toEqual([new GoOn])
+        ->and(($this->besidesAirlift)($state->with(phase: Phase::SecondEpidemic), 0))->toEqual([new GoOn]);
+});
 
-test('R6.3 a player with 9 cards discards one at a time until 7 are left, and nobody can do anything else before that', function () {
+test('R6.3 a player with 9 cards discards one at a time, or plays an event, until 7 are left, and nobody can do anything else before that', function () {
     $cards = ['havana', 'cebu', 'tunis', 'busan', 'dakar', 'airlift', 'hanoi', 'riga', 'forecast'];
     $state = ($this->position)(['porto', 'perth'], $cards, phase: Phase::Spread, playerDiscard: ['accra']);
 
-    expect($this->engine->legalActions($state, 0))->toEqual([
+    // Airlift for each of three pawns and the 47 cities where it is not, and Forecast.
+    expect(array_slice($this->engine->legalActions($state, 0), 3 * 47))->toEqual([
+        new PlayEvent(Event::Forecast),
         new Discard('havana'), new Discard('cebu'), new Discard('tunis'), new Discard('busan'), new Discard('dakar'),
         new Discard('airlift'), new Discard('hanoi'), new Discard('riga'), new Discard('forecast'),
     ])->and($this->engine->legalActions($state, 1))->toBe([]);
 
-    ($this->refuses)($state, 0, new GoOn, new Pass, new Move(MoveKind::DriveOrFerry, 'rotterdam'), new Discard('porto'));
-    ($this->refuses)($state, 1, new GoOn, new Discard('havana'));
+    MatchFixture::refuses($state, 0, new GoOn, new Pass, new Move(MoveKind::DriveOrFerry, 'rotterdam'), new Discard('porto'));
+    MatchFixture::refuses($state, 1, new GoOn, new Discard('havana'));
 
     $first = $this->engine->apply($state, 0, new Discard('airlift'));
 
     expect($first->events)->toEqual([new GameEvent('card_discarded', ['seat' => 0, 'card' => 'airlift'])]);
-    ($this->refuses)($first->state, 0, new GoOn);
+    MatchFixture::refuses($first->state, 0, new GoOn);
 
     $second = $this->engine->apply($first->state, 0, new Discard('havana'));
 
     expect($second->state)->toEqual($state
         ->with(playerDiscard: ['accra', 'airlift', 'havana'])
         ->withSeat(0, cards: ['cebu', 'tunis', 'busan', 'dakar', 'hanoi', 'riga', 'forecast']));
-    expect($this->engine->legalActions($second->state, 0))->toEqual([new GoOn]);
+    expect($this->engine->legalActions($second->state, 0))->toEqual([new PlayEvent(Event::Forecast), new GoOn]);
 });
 
 test('R6.3 the hand limit also holds for a player whose turn it is not', function () {
@@ -196,9 +208,10 @@ test('R6.3 the hand limit also holds for a player whose turn it is not', functio
         ->withSeat(1, cards: ['havana', 'cebu', 'tunis', 'busan', 'dakar', 'airlift', 'hanoi', 'riga']);
 
     expect($this->engine->legalActions($state, 0))->toBe([])
-        ->and($this->engine->legalActions($state, 1))->toHaveCount(8);
+        ->and(($this->besidesAirlift)($state, 1))->toHaveCount(8)->each->toBeInstanceOf(Discard::class);
 
-    ($this->refuses)($state, 0, new Pass);
+    MatchFixture::refuses($state, 0, new Pass);
+    MatchFixture::refuses($state, 1, new Pass, new GoOn);
 
     $after = $this->engine->apply($state, 1, new Discard('riga'))->state;
 
@@ -206,7 +219,7 @@ test('R6.3 the hand limit also holds for a player whose turn it is not', functio
         ->and($after->phase)->toBe(Phase::Actions)
         ->and($after->actionsLeft)->toBe(3)
         ->and($this->engine->legalActions($after, 0))->toContainEqual(new Pass)
-        ->and($this->engine->legalActions($after, 1))->toBe([]);
+        ->and(($this->besidesAirlift)($after, 1))->toBe([]);
 });
 
 test('R7.1 R7.4 an epidemic moves the infection rate one step, and its card leaves the match without another in its place', function () {
@@ -215,7 +228,7 @@ test('R7.1 R7.4 an epidemic moves the infection rate one step, and its card leav
     expect($transition->events)->toEqual([
         new GameEvent('cards_drawn', ['seat' => 0, 'cards' => ['riga', 'epidemic']]),
         new GameEvent('rate_increased', ['step' => 4, 'rate' => 3]),
-        new GameEvent('city_infected', ['cityId' => 'perth', 'fever' => 'static', 'pieces' => 3, 'epidemic' => true]),
+        new GameEvent('city_infected', ['cityId' => 'perth', 'fever' => 'static', 'pieces' => 3, 'epidemic' => true, 'isProtected' => false]),
     ]);
     expect($transition->state->infectionStep)->toBe(4)
         ->and($transition->state->seats[0]->cards)->toBe(['havana', 'riga'])
@@ -259,7 +272,7 @@ test('R7.5 the second epidemic in a draw draws a bottom card of its own', functi
     expect($first->events[2]->data['cityId'])->toBe('perth')
         ->and($second->events)->toEqual([
             new GameEvent('rate_increased', ['step' => 3, 'rate' => 2]),
-            new GameEvent('city_infected', ['cityId' => 'accra', 'fever' => 'moss', 'pieces' => 3, 'epidemic' => true]),
+            new GameEvent('city_infected', ['cityId' => 'accra', 'fever' => 'moss', 'pieces' => 3, 'epidemic' => true, 'isProtected' => false]),
         ])
         ->and($second->state->infectionDiscard)->toBe(['accra'])
         ->and($second->state->infectionDeck)->toBe(['perth', 'denver', 'porto']);
@@ -271,7 +284,7 @@ test('R1.2 R1.3 R1.4 R1.5 a finished match has no legal action, and every action
     foreach ([0, 1, 2] as $seat) {
         expect($this->engine->legalActions($state, $seat))->toBe([]);
 
-        ($this->refuses)($state, $seat, new GoOn, new Pass, new Move(MoveKind::DriveOrFerry, 'rotterdam'), new Discard('havana'));
+        MatchFixture::refuses($state, $seat, new GoOn, new Pass, new Move(MoveKind::DriveOrFerry, 'rotterdam'), new Discard('havana'));
     }
 })->with([
     'lost by outbreaks' => [Phase::InfectionCard, ['loss' => Loss::Outbreaks]],

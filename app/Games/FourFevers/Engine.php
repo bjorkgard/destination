@@ -6,16 +6,19 @@ use App\Games\FourFevers\Actions\Action;
 use App\Games\FourFevers\Actions\Answer;
 use App\Games\FourFevers\Actions\BuildStation;
 use App\Games\FourFevers\Actions\Discard;
+use App\Games\FourFevers\Actions\FetchEvent;
 use App\Games\FourFevers\Actions\FindCure;
 use App\Games\FourFevers\Actions\GoOn;
 use App\Games\FourFevers\Actions\Move;
+use App\Games\FourFevers\Actions\OrderForecast;
 use App\Games\FourFevers\Actions\Pass;
+use App\Games\FourFevers\Actions\PlayEvent;
 use App\Games\FourFevers\Actions\ShareKnowledge;
 use App\Games\FourFevers\Actions\Treat;
 use App\Games\FourFevers\Map\CityMap;
-use App\Games\FourFevers\Map\Link;
 use App\Games\FourFevers\Map\Region;
 use App\Games\FourFevers\State\GameState;
+use App\Games\FourFevers\State\Question;
 use App\Games\FourFevers\State\SeatState;
 use InvalidArgumentException;
 use LogicException;
@@ -34,14 +37,23 @@ final readonly class Engine
     /** The first pile with an Epidemic card. Each pile after it has the next number. */
     private const int FIRST_PILE_SHUFFLE = 4;
 
+    private Movement $movement;
+
+    private Roles $roles;
+
+    private EventCards $eventCards;
+
     private Spread $spread;
 
     private CityActions $cityActions;
 
     public function __construct(private CityMap $map)
     {
-        $this->spread = new Spread($map);
-        $this->cityActions = new CityActions($map);
+        $this->movement = new Movement($map);
+        $this->roles = new Roles($map, $this->movement);
+        $this->eventCards = new EventCards($map, $this->movement);
+        $this->spread = new Spread($map, $this->roles);
+        $this->cityActions = new CityActions($map, $this->roles);
     }
 
     public function start(int $seats, Difficulty $difficulty, string $seed): Transition
@@ -100,65 +112,44 @@ final readonly class Engine
     }
 
     /**
-     * @return list<Action> Empty when the seat may not act.
+     * The first of these that fits decides who may act: a question, a Forecast, a hand over the limit, and then the turn.
+     *
+     * @return list<Action> Empty when the seat may not act. For a seat that must act, the last one is never an event.
      */
     public function legalActions(GameState $state, int $seat): array
     {
-        if ($state->loss !== null || $state->isWon()) {
+        if ($state->isOver() || ! isset($state->seats[$seat])) {
             return [];
+        }
+
+        if ($state->question !== null) {
+            return $state->question->askedSeat === $seat ? [new Answer(true), new Answer(false)] : [];
+        }
+
+        if ($state->forecastSeat !== null) {
+            return $state->forecastSeat === $seat ? $this->eventCards->orders($state) : [];
         }
 
         $seatOverHandLimit = $state->seatOverHandLimit();
 
-        if ($seatOverHandLimit !== null) {
-            return $seatOverHandLimit === $seat
-                ? array_map(fn (string $card) => new Discard($card), $state->seats[$seat]->cards)
-                : [];
-        }
-
-        if ($state->question !== null) {
-            return $state->askedSeat() === $seat ? [new Answer(true), new Answer(false)] : [];
-        }
-
-        if ($state->activeSeat !== $seat) {
+        if ($seatOverHandLimit !== null && $seatOverHandLimit !== $seat) {
             return [];
         }
 
-        return $state->phase === Phase::Actions ? $this->turnActions($state, $seat) : [new GoOn];
-    }
+        $events = $this->eventCards->legalActions($state, $seat);
 
-    /**
-     * @return non-empty-list<Action>
-     */
-    private function turnActions(GameState $state, int $seat): array
-    {
-        $from = $state->seats[$seat]->cityId;
-        $cards = $state->seats[$seat]->cards;
-        $actions = [];
-
-        foreach ($this->map->neighboursOf($from) as $cityId) {
-            $actions[] = new Move(MoveKind::DriveOrFerry, $cityId);
-        }
-
-        if (in_array($from, $state->stations, true)) {
-            foreach (array_diff($state->stations, [$from]) as $cityId) {
-                $actions[] = new Move(MoveKind::ShuttleFlight, $cityId);
-            }
-        }
-
-        foreach (array_diff($cards, [$from]) as $card) {
-            if (isset($this->map->cities[$card])) {
-                $actions[] = new Move(MoveKind::DirectFlight, $card);
-            }
-        }
-
-        if (in_array($from, $cards, true)) {
-            foreach (array_diff(array_keys($this->map->cities), [$from]) as $cityId) {
-                $actions[] = new Move(MoveKind::CharterFlight, $cityId);
-            }
-        }
-
-        return [...$actions, ...$this->cityActions->legalActions($state, $seat), new Pass];
+        return match (true) {
+            $seatOverHandLimit === $seat => [...$events, ...array_map(fn (string $card) => new Discard($card), $state->seats[$seat]->cards)],
+            $state->activeSeat !== $seat => $events,
+            $state->phase === Phase::Actions => [
+                ...$this->movement->legalMoves($state, $seat),
+                ...$this->cityActions->legalActions($state, $seat),
+                ...$this->roles->legalActions($state, $seat),
+                ...$events,
+                new Pass,
+            ],
+            default => [...$events, new GoOn],
+        };
     }
 
     /**
@@ -166,51 +157,91 @@ final readonly class Engine
      */
     public function apply(GameState $state, int $seat, Action $action): Transition
     {
-        // Loose comparison is safe because no city ID or card looks like a number ("1" == "01").
-        $action = array_find($this->legalActions($state, $seat), fn (Action $legal) => $legal == $action)
+        $action = array_find($this->legalActions($state, $seat), fn (Action $legal) => $this->isSame($legal, $action))
             ?? throw new IllegalAction("The action is not legal for seat {$seat}.");
 
+        $question = $this->questionFor($seat, $action);
+
+        $transition = match (true) {
+            $action instanceof Answer => $this->answer($state, $seat, $action),
+            $question !== null => $this->ask($state, $question),
+            default => $this->carryOut($state, $seat, $action),
+        };
+
+        return $transition->state->isOver() ? $transition : $this->roles->clearCured($transition);
+    }
+
+    /**
+     * A loose comparison would take the own pawn (null) for that of seat 0.
+     */
+    private function isSame(Action $legal, Action $action): bool
+    {
+        return $legal::class === $action::class && get_object_vars($legal) === get_object_vars($action);
+    }
+
+    /**
+     * Get what another player must agree to before the action is carried out (R13.4).
+     */
+    private function questionFor(int $seat, Action $action): ?Question
+    {
         return match (true) {
-            $action instanceof Move => $this->move($state, $seat, $action),
+            $action instanceof ShareKnowledge => new Question($seat, $action->giver === $seat ? $action->receiver : $action->giver, $action),
+            ($action instanceof Move || $action instanceof PlayEvent) && $action->pawn !== null => new Question($seat, $action->pawn, $action),
+            default => null,
+        };
+    }
+
+    private function ask(GameState $state, Question $question): Transition
+    {
+        $seats = ['seat' => $question->seat, 'askedSeat' => $question->askedSeat];
+        $action = $question->action;
+
+        if ($action instanceof ShareKnowledge) {
+            $event = new GameEvent('share_asked', [...$seats, ...get_object_vars($action)]);
+        } else {
+            $move = $action instanceof PlayEvent ? $this->eventCards->airliftMove($action) : $action;
+            $event = new GameEvent('move_asked', [
+                ...$seats,
+                'kind' => $move->kind->value,
+                'cityId' => $move->cityId,
+                'card' => $this->movement->cardFor($state, $question->seat, $move),
+            ]);
+        }
+
+        return new Transition($state->with(question: $question), [$event]);
+    }
+
+    /**
+     * Nothing was spent when the question was asked, so after a no the turn goes on as before.
+     */
+    private function answer(GameState $state, int $seat, Answer $answer): Transition
+    {
+        $question = $state->question;
+        $state = $state->with(question: null);
+
+        return $answer->isYes
+            ? $this->carryOut($state, $question->seat, $question->action)
+            : new Transition($state, [new GameEvent($question->action instanceof ShareKnowledge ? 'share_refused' : 'move_refused', ['seat' => $seat])]);
+    }
+
+    private function carryOut(GameState $state, int $seat, Action $action): Transition
+    {
+        return match (true) {
+            $action instanceof Move => $this->movement->move($state, $seat, $action),
             $action instanceof Pass => new Transition($state->with(actionsLeft: 0, phase: Phase::Draw), [
                 new GameEvent('passed', ['seat' => $seat, 'actionsLeft' => $state->actionsLeft]),
             ]),
             $action instanceof BuildStation => $this->cityActions->buildStation($state, $seat, $action),
             $action instanceof Treat => $this->cityActions->treat($state, $seat, $action),
-            $action instanceof ShareKnowledge => $this->cityActions->askToShare($state, $seat, $action),
-            $action instanceof Answer => $this->cityActions->answer($state, $seat, $action),
+            $action instanceof ShareKnowledge => $this->cityActions->share($state, $action),
             $action instanceof FindCure => $this->cityActions->findCure($state, $seat, $action),
+            $action instanceof FetchEvent => $this->roles->fetchEvent($state, $seat, $action),
+            $action instanceof PlayEvent => $this->eventCards->play($state, $seat, $action),
+            $action instanceof OrderForecast => $this->eventCards->order($state, $seat, $action),
             $action instanceof Discard => $this->discard($state, $seat, $action),
             $action instanceof GoOn => $this->goOn($state),
             default => throw new LogicException('Unhandled action '.$action::class.'.'),
         };
-    }
-
-    private function move(GameState $state, int $seat, Move $action): Transition
-    {
-        $from = $state->seats[$seat]->cityId;
-        $card = match ($action->kind) {
-            MoveKind::DriveOrFerry, MoveKind::ShuttleFlight => null,
-            MoveKind::DirectFlight => $action->cityId,
-            MoveKind::CharterFlight => $from,
-        };
-        $link = $action->kind === MoveKind::DriveOrFerry
-            ? array_find($this->map->linksOf($from), fn (Link $link) => $link->otherEnd($from) === $action->cityId)
-            : null;
-
-        return new Transition(
-            $state->withDiscarded($seat, $card === null ? [] : [$card])
-                ->withSeat($seat, cityId: $action->cityId)
-                ->spendAction(),
-            [new GameEvent('pawn_moved', [
-                'seat' => $seat,
-                'from' => $from,
-                'to' => $action->cityId,
-                'kind' => $action->kind->value,
-                'link' => $link?->kind->value,
-                'card' => $card,
-            ])],
-        );
     }
 
     private function discard(GameState $state, int $seat, Discard $action): Transition
@@ -227,10 +258,7 @@ final readonly class Engine
             Phase::Draw => $this->draw($state),
             Phase::Intensify => $this->intensify($state),
             Phase::SecondEpidemic => $this->startEpidemic(new Transition($state)),
-            Phase::Spread => new Transition(
-                $state->with(phase: Phase::InfectionCard, infectionCardsLeft: $state->infectionRate()),
-                [new GameEvent('spread_started', ['cards' => $state->infectionRate()])],
-            ),
+            Phase::Spread => $this->startSpread($state),
             Phase::InfectionCard => $this->turnInfectionCard($state),
             Phase::Actions => throw new LogicException('There is no pause to leave during the actions.'),
         };
@@ -289,6 +317,23 @@ final readonly class Engine
     }
 
     /**
+     * Begin the infection step, or skip it for One Quiet Night (R10.7).
+     */
+    private function startSpread(GameState $state): Transition
+    {
+        if ($state->quietNights === 0) {
+            return new Transition(
+                $state->with(phase: Phase::InfectionCard, infectionCardsLeft: $state->infectionRate()),
+                [new GameEvent('spread_started', ['cards' => $state->infectionRate()])],
+            );
+        }
+
+        $state = $state->with(quietNights: $state->quietNights - 1);
+
+        return $this->startNextTurn(new Transition($state, [new GameEvent('spread_skipped', ['quietNights' => $state->quietNights])]));
+    }
+
+    /**
      * Turn one infection card. After the last one it is the next seat's turn.
      */
     private function turnInfectionCard(GameState $state): Transition
@@ -296,14 +341,16 @@ final readonly class Engine
         $transition = $this->spread->turnCard(new Transition($state->with(infectionCardsLeft: $state->infectionCardsLeft - 1)));
         $state = $transition->state;
 
-        if ($state->loss !== null || $state->infectionCardsLeft > 0) {
-            return $transition;
-        }
+        return $state->loss !== null || $state->infectionCardsLeft > 0 ? $transition : $this->startNextTurn($transition);
+    }
 
+    private function startNextTurn(Transition $transition): Transition
+    {
+        $state = $transition->state;
         $nextSeat = ($state->activeSeat + 1) % count($state->seats);
 
         return $transition->then(
-            $state->with(activeSeat: $nextSeat, actionsLeft: Rules::ACTIONS, phase: Phase::Actions),
+            $state->with(activeSeat: $nextSeat, actionsLeft: Rules::ACTIONS, phase: Phase::Actions, isStationFlightUsed: false),
             new GameEvent('turn_started', ['seat' => $nextSeat]),
         );
     }

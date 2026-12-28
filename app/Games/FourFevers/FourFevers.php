@@ -33,7 +33,7 @@ class FourFevers implements GameManifest, SharesResult
 
     public function version(): string
     {
-        return '1.4.0';
+        return '1.5.0';
     }
 
     public function isBeta(): bool

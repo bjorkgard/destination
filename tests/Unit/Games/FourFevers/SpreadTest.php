@@ -8,16 +8,17 @@ use App\Games\FourFevers\GameEvent;
 use App\Games\FourFevers\Loss;
 use App\Games\FourFevers\Map\CityMap;
 use App\Games\FourFevers\Phase;
+use App\Games\FourFevers\Role;
 use App\Games\FourFevers\State\GameState;
 use App\Games\FourFevers\Transition;
+use Tests\Unit\Games\FourFevers\MatchFixture;
 
 beforeEach(function () {
     $this->map = CityMap::fromFile(__DIR__.'/../../../../resources/games/four-fevers/map.json');
     $this->engine = new Engine($this->map);
 
-    // Seat 0 is about to turn the first of two infection cards.
-    $this->position = fn (array $infectionDeck, array $pieces = [], mixed ...$changes): GameState => $this->engine
-        ->start(3, Difficulty::Standard, 'alpha')->state
+    // Seat 0 is about to turn the first of two infection cards. The roles change nothing in these tests.
+    $this->position = fn (array $infectionDeck, array $pieces = [], mixed ...$changes): GameState => MatchFixture::withRoles($this->engine->start(3, Difficulty::Standard, 'alpha')->state, Role::ContingencyPlanner, Role::Scientist, Role::Researcher)
         ->with(...[
             'activeSeat' => 0,
             'actionsLeft' => 0,
@@ -70,7 +71,7 @@ test('R8.1 R8.2 as many infection cards as the rate says are turned one at a tim
 
         $transition = ($this->goOn)($transition->state);
 
-        expect($transition->events[0])->toEqual(new GameEvent('city_infected', ['cityId' => $cityId, 'fever' => $fevers[$cityId], 'pieces' => 1, 'epidemic' => false]))
+        expect($transition->events[0])->toEqual(new GameEvent('city_infected', ['cityId' => $cityId, 'fever' => $fevers[$cityId], 'pieces' => 1, 'epidemic' => false, 'isProtected' => false]))
             ->and($transition->state->infectionDiscard)->toBe(array_slice($deck, 0, $turned))
             ->and($transition->state->infectionDeck)->toBe(array_slice($deck, $turned))
             ->and($transition->state->pieces)->toBe($pieces);
@@ -92,7 +93,7 @@ test('R8.3 a city takes up to 3 pieces of each fever without an outbreak', funct
     $transition = ($this->goOn)(($this->position)(['denver', 'porto'], ['denver' => $before]));
 
     expect($transition->events)->toEqual([
-        new GameEvent('city_infected', ['cityId' => 'denver', 'fever' => 'ember', 'pieces' => 1, 'epidemic' => false]),
+        new GameEvent('city_infected', ['cityId' => 'denver', 'fever' => 'ember', 'pieces' => 1, 'epidemic' => false, 'isProtected' => false]),
     ]);
     expect($transition->state->pieces)->toEqual(['denver' => $after])
         ->and($transition->state->outbreaks)->toBe(0);
@@ -109,10 +110,10 @@ test('R8.3 R9.1 a fourth piece is an outbreak, which gives each linked city 1 pi
     ], outbreaks: 2));
 
     expect($transition->events)->toEqual([
-        new GameEvent('city_infected', ['cityId' => 'salvador', 'fever' => 'ember', 'pieces' => 0, 'epidemic' => false]),
+        new GameEvent('city_infected', ['cityId' => 'salvador', 'fever' => 'ember', 'pieces' => 0, 'epidemic' => false, 'isProtected' => false]),
         new GameEvent('outbreak', [
             'cityId' => 'salvador', 'fever' => 'ember', 'number' => 3,
-            'infected' => ['accra', 'dakar', 'manaus', 'montevideo'], 'waiting' => [],
+            'infected' => ['accra', 'dakar', 'manaus', 'montevideo'], 'waiting' => [], 'protected' => [],
         ]),
     ]);
     expect($transition->state->outbreaks)->toBe(3)
@@ -133,13 +134,13 @@ test('R9.2 R9.3 R12.1 a chain that comes back, with two outbreaks waiting at onc
     ]));
 
     expect($transition->events)->toEqual([
-        new GameEvent('city_infected', ['cityId' => 'halifax', 'fever' => 'ember', 'pieces' => 0, 'epidemic' => false]),
+        new GameEvent('city_infected', ['cityId' => 'halifax', 'fever' => 'ember', 'pieces' => 0, 'epidemic' => false, 'isProtected' => false]),
         new GameEvent('outbreak', [
             'cityId' => 'halifax', 'fever' => 'ember', 'number' => 1,
-            'infected' => ['denver', 'dublin', 'reykjavik', 'vancouver'], 'waiting' => ['havana', 'houston'],
+            'infected' => ['denver', 'dublin', 'reykjavik', 'vancouver'], 'waiting' => ['havana', 'houston'], 'protected' => [],
         ]),
-        new GameEvent('outbreak', ['cityId' => 'havana', 'fever' => 'ember', 'number' => 2, 'infected' => ['panama-city'], 'waiting' => []]),
-        new GameEvent('outbreak', ['cityId' => 'houston', 'fever' => 'ember', 'number' => 3, 'infected' => ['denver', 'panama-city'], 'waiting' => []]),
+        new GameEvent('outbreak', ['cityId' => 'havana', 'fever' => 'ember', 'number' => 2, 'infected' => ['panama-city'], 'waiting' => [], 'protected' => []]),
+        new GameEvent('outbreak', ['cityId' => 'houston', 'fever' => 'ember', 'number' => 3, 'infected' => ['denver', 'panama-city'], 'waiting' => [], 'protected' => []]),
     ]);
     expect($transition->state->pieces)->toEqual([
         'halifax' => ['ember' => 3],
@@ -163,9 +164,9 @@ test('R9.2 a city that gets its third piece in a chain breaks out when the chain
     ]));
 
     expect(array_slice($transition->events, 2))->toEqual([
-        new GameEvent('outbreak', ['cityId' => 'havana', 'fever' => 'ember', 'number' => 2, 'infected' => ['panama-city'], 'waiting' => []]),
-        new GameEvent('outbreak', ['cityId' => 'houston', 'fever' => 'ember', 'number' => 3, 'infected' => ['denver'], 'waiting' => ['panama-city']]),
-        new GameEvent('outbreak', ['cityId' => 'panama-city', 'fever' => 'ember', 'number' => 4, 'infected' => ['guayaquil', 'manaus', 'vancouver'], 'waiting' => []]),
+        new GameEvent('outbreak', ['cityId' => 'havana', 'fever' => 'ember', 'number' => 2, 'infected' => ['panama-city'], 'waiting' => [], 'protected' => []]),
+        new GameEvent('outbreak', ['cityId' => 'houston', 'fever' => 'ember', 'number' => 3, 'infected' => ['denver'], 'waiting' => ['panama-city'], 'protected' => []]),
+        new GameEvent('outbreak', ['cityId' => 'panama-city', 'fever' => 'ember', 'number' => 4, 'infected' => ['guayaquil', 'manaus', 'vancouver'], 'waiting' => [], 'protected' => []]),
     ]);
     expect($transition->state->pieces['panama-city'])->toBe(['ember' => 3])
         ->and($transition->state->pieces['vancouver'])->toBe(['ember' => 2]);
@@ -215,7 +216,7 @@ test('R12.1 the alphabetical order of the city IDs is that of the English names,
 test('R7.2 an epidemic fills the city of the bottom card up to 3, with an outbreak if it had any piece of the fever', function (array $before, int $placed, array $outbreaks) {
     $transition = ($this->goOn)(($this->epidemic)(['porto', 'accra', 'anchorage'], $before));
 
-    expect($transition->events[2])->toEqual(new GameEvent('city_infected', ['cityId' => 'anchorage', 'fever' => 'ember', 'pieces' => $placed, 'epidemic' => true]))
+    expect($transition->events[2])->toEqual(new GameEvent('city_infected', ['cityId' => 'anchorage', 'fever' => 'ember', 'pieces' => $placed, 'epidemic' => true, 'isProtected' => false]))
         ->and(($this->outbreakCities)($transition))->toBe($outbreaks)
         ->and($transition->state->outbreaks)->toBe(count($outbreaks))
         ->and($transition->state->pieces['anchorage']['ember'])->toBe(3)
@@ -245,9 +246,9 @@ test('R1.3 the 8th outbreak loses the match at once in the middle of a chain, an
     expect(array_slice($transition->events, 1))->toEqual([
         new GameEvent('outbreak', [
             'cityId' => 'halifax', 'fever' => 'ember', 'number' => 7,
-            'infected' => ['denver', 'dublin', 'reykjavik', 'vancouver'], 'waiting' => ['havana', 'houston'],
+            'infected' => ['denver', 'dublin', 'reykjavik', 'vancouver'], 'waiting' => ['havana', 'houston'], 'protected' => [],
         ]),
-        new GameEvent('outbreak', ['cityId' => 'havana', 'fever' => 'ember', 'number' => 8, 'infected' => [], 'waiting' => []]),
+        new GameEvent('outbreak', ['cityId' => 'havana', 'fever' => 'ember', 'number' => 8, 'infected' => [], 'waiting' => [], 'protected' => []]),
         new GameEvent('match_lost', ['reason' => 'outbreaks', 'cityId' => 'havana']),
     ]);
     expect($transition->state->loss)->toBe(Loss::Outbreaks)
@@ -272,7 +273,7 @@ test('R1.4 the last piece of a fever may be placed, and the match is lost when t
     $missing = ($this->goOn)($last->state);
 
     expect($missing->events)->toEqual([
-        new GameEvent('city_infected', ['cityId' => 'houston', 'fever' => 'ember', 'pieces' => 0, 'epidemic' => false]),
+        new GameEvent('city_infected', ['cityId' => 'houston', 'fever' => 'ember', 'pieces' => 0, 'epidemic' => false, 'isProtected' => false]),
         new GameEvent('match_lost', ['reason' => 'pieces', 'cityId' => 'houston', 'fever' => 'ember', 'missing' => 1]),
     ]);
     expect($missing->state->loss)->toBe(Loss::Pieces)
@@ -288,7 +289,7 @@ test('R1.4 a chain places the last piece and is lost at the next city that needs
     ]));
 
     expect(array_slice($transition->events, 1))->toEqual([
-        new GameEvent('outbreak', ['cityId' => 'anchorage', 'fever' => 'ember', 'number' => 1, 'infected' => ['sapporo'], 'waiting' => []]),
+        new GameEvent('outbreak', ['cityId' => 'anchorage', 'fever' => 'ember', 'number' => 1, 'infected' => ['sapporo'], 'waiting' => [], 'protected' => []]),
         new GameEvent('match_lost', ['reason' => 'pieces', 'cityId' => 'vancouver', 'fever' => 'ember', 'missing' => 1]),
     ]);
     expect($transition->state->loss)->toBe(Loss::Pieces)
@@ -303,8 +304,8 @@ test('R1.4 an outbreak whose linked cities need no piece does not lose when none
     )));
 
     expect(array_slice($transition->events, 1))->toEqual([
-        new GameEvent('outbreak', ['cityId' => 'anchorage', 'fever' => 'ember', 'number' => 1, 'infected' => [], 'waiting' => ['sapporo', 'vancouver']]),
-        new GameEvent('outbreak', ['cityId' => 'sapporo', 'fever' => 'ember', 'number' => 2, 'infected' => [], 'waiting' => []]),
+        new GameEvent('outbreak', ['cityId' => 'anchorage', 'fever' => 'ember', 'number' => 1, 'infected' => [], 'waiting' => ['sapporo', 'vancouver'], 'protected' => []]),
+        new GameEvent('outbreak', ['cityId' => 'sapporo', 'fever' => 'ember', 'number' => 2, 'infected' => [], 'waiting' => [], 'protected' => []]),
         new GameEvent('match_lost', ['reason' => 'pieces', 'cityId' => 'busan', 'fever' => 'ember', 'missing' => 1]),
     ]);
 });
@@ -317,7 +318,7 @@ test('R1.4 R7.2 an epidemic that finds too few pieces places those that are left
     ]));
 
     expect(array_slice($transition->events, 2))->toEqual([
-        new GameEvent('city_infected', ['cityId' => 'denver', 'fever' => 'ember', 'pieces' => $placed, 'epidemic' => true]),
+        new GameEvent('city_infected', ['cityId' => 'denver', 'fever' => 'ember', 'pieces' => $placed, 'epidemic' => true, 'isProtected' => false]),
         new GameEvent('match_lost', ['reason' => 'pieces', 'cityId' => 'denver', 'fever' => 'ember', 'missing' => 1]),
     ]);
     expect($transition->state->loss)->toBe(Loss::Pieces)
@@ -333,8 +334,8 @@ test('R5.9 a cured fever still gets pieces and breaks out', function () {
     $transition = ($this->goOn)(($this->position)(['anchorage', 'porto'], ['anchorage' => ['ember' => 3]], cured: [Fever::Ember]));
 
     expect($transition->events)->toEqual([
-        new GameEvent('city_infected', ['cityId' => 'anchorage', 'fever' => 'ember', 'pieces' => 0, 'epidemic' => false]),
-        new GameEvent('outbreak', ['cityId' => 'anchorage', 'fever' => 'ember', 'number' => 1, 'infected' => ['sapporo', 'vancouver'], 'waiting' => []]),
+        new GameEvent('city_infected', ['cityId' => 'anchorage', 'fever' => 'ember', 'pieces' => 0, 'epidemic' => false, 'isProtected' => false]),
+        new GameEvent('outbreak', ['cityId' => 'anchorage', 'fever' => 'ember', 'number' => 1, 'infected' => ['sapporo', 'vancouver'], 'waiting' => [], 'protected' => []]),
     ]);
     expect($transition->state->pieces)->toEqual(['anchorage' => ['ember' => 3], 'sapporo' => ['ember' => 1], 'vancouver' => ['ember' => 1]]);
 });
@@ -361,7 +362,7 @@ test('R5.10 R8.2 the card of an eradicated fever places nothing and goes to the 
     $transition = ($this->goOn)($state);
 
     expect($transition->events)->toEqual([
-        new GameEvent('city_infected', ['cityId' => 'denver', 'fever' => 'ember', 'pieces' => 0, 'epidemic' => false]),
+        new GameEvent('city_infected', ['cityId' => 'denver', 'fever' => 'ember', 'pieces' => 0, 'epidemic' => false, 'isProtected' => false]),
     ]);
     expect($transition->state)->toEqual($state->with(infectionDeck: ['porto'], infectionDiscard: ['denver'], infectionCardsLeft: 1));
 });
@@ -373,7 +374,7 @@ test('R5.10 R7.2 an epidemic of an eradicated fever places nothing, and its othe
 
     expect(array_slice($infected->events, 1))->toEqual([
         new GameEvent('rate_increased', ['step' => 2, 'rate' => 2]),
-        new GameEvent('city_infected', ['cityId' => 'denver', 'fever' => 'ember', 'pieces' => 0, 'epidemic' => true]),
+        new GameEvent('city_infected', ['cityId' => 'denver', 'fever' => 'ember', 'pieces' => 0, 'epidemic' => true, 'isProtected' => false]),
     ]);
     expect($infected->state->pieces)->toBe(['denver' => ['glass' => 3]])
         ->and($infected->state->infectionDiscard)->toBe(['denver'])
