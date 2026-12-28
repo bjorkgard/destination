@@ -11,6 +11,7 @@ use App\Games\FourFevers\Fever;
 use App\Games\FourFevers\IllegalAction;
 use App\Games\FourFevers\Loss;
 use App\Games\FourFevers\MoveKind;
+use App\Games\FourFevers\Phase;
 use App\Games\FourFevers\Role;
 use App\Games\FourFevers\State\GameState;
 use App\Games\FourFevers\State\Question;
@@ -103,3 +104,45 @@ test('R4.1 a match goes on in the same way from a position that was read back', 
 
     expect($reshuffles)->toBeGreaterThan(0);
 });
+
+test('R4.3 without its secrets, a position does not tell the seed or the order of the decks', function () {
+    $state = ($this->asked)();
+    $shuffled = $state->with(
+        seed: 'beta',
+        playerDeck: array_reverse($state->playerDeck),
+        infectionDeck: array_reverse($state->infectionDeck),
+    );
+    $seen = $state->withoutSecrets();
+
+    expect($seen->toArray())->toBe($shuffled->withoutSecrets()->toArray())
+        ->and($seen->seed)->toBe('')
+        ->and($seen->playerDeck)->toEqualCanonicalizing($state->playerDeck)
+        ->and($seen->infectionDeck)->toEqualCanonicalizing($state->infectionDeck)
+        ->and($seen->with(seed: $state->seed, playerDeck: $state->playerDeck, infectionDeck: $state->infectionDeck))->toEqual($state);
+});
+
+test('R12.5 a Forecast that waits keeps its six cards on top, and hides the order of the rest', function () {
+    $deck = ['riga', 'denver', 'tunis', 'cebu', 'havana', 'dakar', 'porto', 'busan', 'athens'];
+    $state = ($this->asked)()->with(question: null, infectionDeck: $deck);
+
+    expect($state->with(forecastSeat: 1)->withoutSecrets()->infectionDeck)->toBe(['riga', 'denver', 'tunis', 'cebu', 'havana', 'dakar', 'athens', 'busan', 'porto'])
+        ->and($state->withoutSecrets()->infectionDeck)->toBe(['athens', 'busan', 'cebu', 'dakar', 'denver', 'havana', 'porto', 'riga', 'tunis']);
+});
+
+test('R4.1 R6.3 R12.5 R13.4 the seat to act is the one asked, then the one with a Forecast, then the one over the hand limit, then the active one', function (array $changes, int $seat) {
+    $full = ['riga', 'porto', 'tunis', 'accra', 'dakar', 'cebu', 'busan', 'hanoi'];
+    $state = $this->engine->start(4, Difficulty::Standard, 'alpha')->state->with(...['activeSeat' => 0, ...$changes]);
+
+    expect($state->withSeat(1, cards: $full)->seatToAct())->toBe($seat);
+})->with([
+    'asked' => [['question' => new Question(0, 3, new ShareKnowledge('goteborg', 0, 3)), 'forecastSeat' => 2], 3],
+    'a Forecast' => [['forecastSeat' => 2], 2],
+    'over the hand limit' => [[], 1],
+    'active, since an epidemic comes before the hand limit' => [['phase' => Phase::Intensify], 0],
+]);
+
+test('R13.1 in every position of a match that is not over, the seat to act has a legal action', function (int $match) {
+    foreach (array_column(MatchFixture::random($match), 'state') as $state) {
+        expect($this->engine->legalActions($state, $state->seatToAct()) === [])->toBe($state->isOver());
+    }
+})->with(range(1, 20));

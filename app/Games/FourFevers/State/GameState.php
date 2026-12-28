@@ -127,6 +127,29 @@ final readonly class GameState
         return array_find_key($this->seats, fn (SeatState $seat) => count($seat->cards) > Rules::HAND_LIMIT);
     }
 
+    /**
+     * Get the seat that the match waits for, in the order that Engine::legalActions() uses.
+     */
+    public function seatToAct(): int
+    {
+        return $this->question->askedSeat ?? $this->forecastSeat ?? $this->seatOverHandLimit() ?? $this->activeSeat;
+    }
+
+    /**
+     * Get the position as every player sees it. Hands are open (R4.3), and so is what is left in a deck, but not its order.
+     */
+    public function withoutSecrets(): self
+    {
+        // Everyone sees the cards of a Forecast that waits for its order (R12.5).
+        $shown = $this->forecastSeat === null ? [] : array_slice($this->infectionDeck, 0, Rules::CARDS_IN_FORECAST);
+        $hidden = array_slice($this->infectionDeck, count($shown));
+        $playerDeck = $this->playerDeck;
+        sort($hidden);
+        sort($playerDeck);
+
+        return $this->with(seed: '', playerDeck: $playerDeck, infectionDeck: [...$shown, ...$hidden]);
+    }
+
     public function isCured(Fever $fever): bool
     {
         return in_array($fever, $this->cured, true);

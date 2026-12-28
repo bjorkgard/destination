@@ -217,9 +217,30 @@ it('has the name places of the table design, in English and Swedish', function (
     }
 });
 
+it('counts the links to every city along the shortest way', function () {
+    $distances = $this->map->distancesFrom('goteborg');
+
+    // Göteborg, Helsinki, Tashkent, Hanoi, Cebu, Brisbane, and no shorter way over the Atlantic.
+    expect(array_intersect_key($distances, array_flip(['goteborg', 'helsinki', 'halifax', 'tashkent', 'hanoi', 'cebu', 'brisbane'])))
+        ->toEqual(['goteborg' => 0, 'helsinki' => 1, 'halifax' => 2, 'tashkent' => 2, 'hanoi' => 3, 'cebu' => 4, 'brisbane' => 5])
+        ->and($this->map->distancesFrom('auckland')['vancouver'])->toBe(1);
+});
+
+it('has a distance to every city from every city, the same both ways', function () {
+    $distances = array_map(fn ($city) => $this->map->distancesFrom($city->id), $this->map->cities);
+
+    foreach ($distances as $from => $others) {
+        expect($others)->toHaveCount(48);
+
+        foreach ($others as $to => $distance) {
+            expect($distances[$to][$from])->toBe($distance, "{$from} {$to}");
+        }
+    }
+});
+
 it('rejects an ID that is not on the map', function (string $method) {
     $this->map->{$method}('atlantis');
-})->with(['city', 'linksOf', 'neighboursOf'])->throws(InvalidArgumentException::class, '"atlantis"');
+})->with(['city', 'linksOf', 'neighboursOf', 'distancesFrom'])->throws(InvalidArgumentException::class, '"atlantis"');
 
 it('rejects an invalid map', function (array $cities, array $links, string $message) {
     expect(fn () => CityMap::fromArray(['cities' => $cities, 'links' => $links]))
