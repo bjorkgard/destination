@@ -1,6 +1,9 @@
 import type { BotLevel } from '@/types/game';
 
-export type Fever = 'ember' | 'glass' | 'moss' | 'static';
+/** In the order that they always stand in. */
+export const FEVERS = ['ember', 'glass', 'moss', 'static'] as const;
+
+export type Fever = (typeof FEVERS)[number];
 
 export type Region =
     | 'americas'

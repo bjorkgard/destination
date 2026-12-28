@@ -840,5 +840,10 @@
     ":count cards, the limit is :limit": ":count kort, gränsen är :limit",
     "Draw :count cards": "Dra :count kort",
     "Spread to :count cities": "Sprid i :count städer",
-    "The state of the world": "Läget i världen"
+    "The state of the world": "Läget i världen",
+    "Tools": "Verktyg",
+    "Close view": "Nära",
+    "Whole map": "Hela kartan",
+    "Cities": "Städer",
+    "Map of the world. The button Cities has every city in a list.": "Världskarta. Knappen Städer har alla städer i en lista."
 }
