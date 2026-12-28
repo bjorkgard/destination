@@ -20,13 +20,13 @@ Nothing on the screen changes, and nobody can play yet.
 
 ## Before → after
 
-| Before                                                            | After                                                                      |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| No computer player                                                | An easy bot that can hold any seat and any role                            |
-| 20 random matches are checked in a test, and all are lost         | 3,000 matches are checked after every move, and some are won               |
-| "The infection deck never runs out" is worked out on paper        | It is also checked in every match                                          |
-| Nobody knows how our map plays or how fast the engine is          | A table for 4, 5 and 6 Epidemic cards, saved in the game's `docs/` folder  |
-| Code that gets a position also gets the seed and the decks' order | A position can be asked for without its secrets                            |
+| Before                                                            | After                                                                     |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| No computer player                                                | An easy bot that can hold any seat and any role                           |
+| 20 random matches are checked in a test, and all are lost         | 3,000 matches are checked after every move, and some are won              |
+| "The infection deck never runs out" is worked out on paper        | It is also checked in every match                                         |
+| Nobody knows how our map plays or how fast the engine is          | A table for 4, 5 and 6 Epidemic cards, saved in the game's `docs/` folder |
+| Code that gets a position also gets the seed and the decks' order | A position can be asked for without its secrets                           |
 
 ## Why it matters
 
@@ -58,24 +58,24 @@ The engine can list and carry out every action, but nothing chooses one and noth
 
 Under `app/Games/FourFevers/` unless a path says otherwise.
 
-| File                                                            | Change                                                                                              |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `Bots/Bot.php` (new)                                            | `choose(GameState $seen, int $seat, array $legalActions, Randomizer $random): Action`. Its comment says that the caller leaves out an action that was declined, until the position changes |
-| `Bots/EasyBot.php` (new)                                        | See "What the bot does"                                                                             |
-| `Simulation/Simulator.php` (new)                                | `run(int $matches, Difficulty $difficulty, Bot $bot, string $seed): SimulationReport`. All seats use the same bot |
-| `Simulation/SimulatedMatch.php` (new)                           | Roles by seat, the loss or null, turns, cures                                                       |
-| `Simulation/SimulationReport.php` (new)                         | The measures, and why a match failed, by its seed                                                   |
-| `Simulation/PositionCheck.php` (new)                            | Follows one match. Throws when a position breaks the rules. Remembers the cards that left by the rules |
-| `Console/SimulateMatches.php` (new)                             | `four-fevers:simulate {--matches=1000} {--seed=1}`. Found by itself, as every `Games/*/Console`      |
-| `State/GameState.php`                                           | `seatToAct()` and `withoutSecrets()`                                                                |
-| `Map/CityMap.php`                                               | `distancesFrom(string $id)`: the number of links to every city                                      |
-| `docs/simulation.md` (new)                                      | The results, the command, the seed, the commit and how to read them                                 |
-| `FourFevers.php`, `CHANGELOG.md`                                | 1.6.0                                                                                               |
-| `tests/Unit/Games/FourFevers/EasyBotTest.php` (new)             | See Tests                                                                                           |
-| `tests/Feature/Games/FourFevers/SimulateMatchesTest.php` (new)  | See Tests                                                                                           |
-| `tests/Unit/Games/FourFevers/CityMapTest.php`, `StateSerializationTest.php` | Tests for the three new methods                                                         |
-| `docs/adding-a-game.md`                                         | A row in the command table                                                                          |
-| `TODOS.md`, `graphify-out/`                                     | T52 ticked, and the code graph rebuilt                                                              |
+| File                                                                        | Change                                                                                                                                                                                     |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Bots/Bot.php` (new)                                                        | `choose(GameState $seen, int $seat, array $legalActions, Randomizer $random): Action`. Its comment says that the caller leaves out an action that was declined, until the position changes |
+| `Bots/EasyBot.php` (new)                                                    | See "What the bot does"                                                                                                                                                                    |
+| `Simulation/Simulator.php` (new)                                            | `run(int $matches, Difficulty $difficulty, Bot $bot, string $seed): SimulationReport`. All seats use the same bot                                                                          |
+| `Simulation/SimulatedMatch.php` (new)                                       | Roles by seat, the loss or null, turns, cures                                                                                                                                              |
+| `Simulation/SimulationReport.php` (new)                                     | The measures, and why a match failed, by its seed                                                                                                                                          |
+| `Simulation/PositionCheck.php` (new)                                        | Follows one match. Throws when a position breaks the rules. Remembers the cards that left by the rules                                                                                     |
+| `Console/SimulateMatches.php` (new)                                         | `four-fevers:simulate {--matches=1000} {--seed=1}`. Found by itself, as every `Games/*/Console`                                                                                            |
+| `State/GameState.php`                                                       | `seatToAct()` and `withoutSecrets()`                                                                                                                                                       |
+| `Map/CityMap.php`                                                           | `distancesFrom(string $id)`: the number of links to every city                                                                                                                             |
+| `docs/simulation.md` (new)                                                  | The results, the command, the seed, the commit and how to read them                                                                                                                        |
+| `FourFevers.php`, `CHANGELOG.md`                                            | 1.6.0                                                                                                                                                                                      |
+| `tests/Unit/Games/FourFevers/EasyBotTest.php` (new)                         | See Tests                                                                                                                                                                                  |
+| `tests/Feature/Games/FourFevers/SimulateMatchesTest.php` (new)              | See Tests                                                                                                                                                                                  |
+| `tests/Unit/Games/FourFevers/CityMapTest.php`, `StateSerializationTest.php` | Tests for the three new methods                                                                                                                                                            |
+| `docs/adding-a-game.md`                                                     | A row in the command table                                                                                                                                                                 |
+| `TODOS.md`, `graphify-out/`                                                 | T52 ticked, and the code graph rebuilt                                                                                                                                                     |
 
 `README.md` stays as it is, since it never names a beta game. No rule changes in `docs/rules.md`.
 
@@ -140,15 +140,15 @@ Tests first in each step: see them fail, then write the code.
 
 ### Failures
 
-| What can fail                               | What happens                                                                             |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| The bot picks an action that is not legal   | The engine refuses it. The match is reported with its seed, and the others go on         |
-| The infection deck is empty                 | The position check throws as soon as it is, and does not wait for the next draw. Reported in the same way |
-| A card is lost or doubled                   | The position check throws and says which rule. Reported in the same way                  |
-| A match never ends                          | It stops after 2,000 actions and is reported as stuck. The prototype needed about 180    |
-| `--matches` is not a positive whole number  | An error that says what is allowed, and exit code 2                                      |
-| A person declines a bot's trade             | Cannot happen here, since bots always say yes. T54 must leave out the declined action    |
-| Few wins make the role numbers uncertain    | The results give the number of matches behind each rate, and say that small gaps are chance |
+| What can fail                              | What happens                                                                                              |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| The bot picks an action that is not legal  | The engine refuses it. The match is reported with its seed, and the others go on                          |
+| The infection deck is empty                | The position check throws as soon as it is, and does not wait for the next draw. Reported in the same way |
+| A card is lost or doubled                  | The position check throws and says which rule. Reported in the same way                                   |
+| A match never ends                         | It stops after 2,000 actions and is reported as stuck. The prototype needed about 180                     |
+| `--matches` is not a positive whole number | An error that says what is allowed, and exit code 2                                                       |
+| A person declines a bot's trade            | Cannot happen here, since bots always say yes. T54 must leave out the declined action                     |
+| Few wins make the role numbers uncertain   | The results give the number of matches behind each rate, and say that small gaps are chance               |
 
 ### Tests
 
@@ -170,11 +170,11 @@ Tests first in each step: see them fail, then write the code.
 - **Q3, strongest evidence against:** two games now have a similar simulator. The shared part is a loop of about 20 lines around two different engines, too little for a platform class.
 - **Q4, what the research changed:**
 
-| Decision                       | Changed (yes/no) | Origin                    | Note                                                           |
-| ------------------------------ | ---------------- | ------------------------- | -------------------------------------------------------------- |
-| How a bot sees the position    | yes              | internal peer/code audit  | The test that forbids role names rules out a separate view     |
-| Cures per match in the table   | yes              | internal peer/code audit  | The prototype wins too seldom for the win rate alone           |
-| Speeding up the engine         | yes              | internal peer/code audit  | Dropped. About 100 matches a second is enough                  |
+| Decision                     | Changed (yes/no) | Origin                   | Note                                                       |
+| ---------------------------- | ---------------- | ------------------------ | ---------------------------------------------------------- |
+| How a bot sees the position  | yes              | internal peer/code audit | The test that forbids role names rules out a separate view |
+| Cures per match in the table | yes              | internal peer/code audit | The prototype wins too seldom for the win rate alone       |
+| Speeding up the engine       | yes              | internal peer/code audit | Dropped. About 100 matches a second is enough              |
 
 External decision shifts: 0
 
