@@ -1,0 +1,42 @@
+{
+    "id": "saved",
+    "version": 2,
+    "status": "playing",
+    "difficulty": "standard",
+    "seat": 0,
+    "seats": [
+        {"name":"You","avatar":null,"botLevel":null,"role":"medic","cityId":"riga","cards":[],"storedEvent":null},
+        {"name":"Ingrid","avatar":null,"botLevel":"easy","role":"dispatcher","cityId":"goteborg","cards":["airlift"],"storedEvent":null}
+    ],
+    "activeSeat": 1,
+    "seatToAct": 0,
+    "phase": "actions",
+    "actionsLeft": 4,
+    "pieces": {},
+    "fevers": {"americas":"ember","europe":"glass","africa-and-the-gulf":"moss","asia-and-the-pacific":"static"},
+    "cured": [],
+    "stations": ["goteborg"],
+    "outbreaks": 0,
+    "infectionStep": 1,
+    "infectionRate": 2,
+    "infectionCardsLeft": 0,
+    "epidemicsLeft": 0,
+    "isStationFlightUsed": false,
+    "playerDiscard": [],
+    "infectionDiscard": ["marseille","bucharest","accra","singapore","dublin","salvador","riga","guayaquil","busan"],
+    "playerDeckCount": 50,
+    "infectionDeckCount": 39,
+    "quietNights": 0,
+    "question": {"seat":1,"askedSeat":0,"type":"event","action":{"event":"airlift","pawn":0,"cityId":"cebu","movedFrom":null}},
+    "forecast": null,
+    "loss": null,
+    "legalActions": [
+        {"kind":"answer","isYes":true},
+        {"kind":"answer","isYes":false}
+    ],
+    "events": [
+        {"sequence":1,"type":"move_asked","data":{"seat":1,"askedSeat":0,"kind":"to-pawn","cityId":"goteborg","card":null}},
+        {"sequence":2,"type":"move_refused","data":{"seat":0}},
+        {"sequence":3,"type":"move_asked","data":{"seat":1,"askedSeat":0,"kind":"airlift","cityId":"cebu","card":null}}
+    ]
+}

@@ -1,0 +1,38 @@
+{
+    "id": "saved",
+    "version": 2,
+    "status": "finished",
+    "difficulty": "standard",
+    "seat": 0,
+    "seats": [
+        {"name":"You","avatar":null,"botLevel":null,"role":"medic","cityId":"goteborg","cards":[],"storedEvent":null},
+        {"name":"Ingrid","avatar":null,"botLevel":"easy","role":"scientist","cityId":"riga","cards":[],"storedEvent":null}
+    ],
+    "activeSeat": 0,
+    "seatToAct": 0,
+    "phase": "infection-card",
+    "actionsLeft": 4,
+    "pieces": {"accra":{"moss":3},"alexandria":{"moss":3},"cape-town":{"moss":3},"casablanca":{"moss":3},"luanda":{"moss":3},"muscat":{"moss":3},"nairobi":{"moss":3},"tunis":{"moss":3}},
+    "fevers": {"americas":"ember","europe":"glass","africa-and-the-gulf":"moss","asia-and-the-pacific":"static"},
+    "cured": [],
+    "stations": ["goteborg"],
+    "outbreaks": 0,
+    "infectionStep": 1,
+    "infectionRate": 2,
+    "infectionCardsLeft": 1,
+    "epidemicsLeft": 0,
+    "isStationFlightUsed": false,
+    "playerDiscard": [],
+    "infectionDiscard": ["marseille","bucharest","accra","singapore","dublin","salvador","riga","guayaquil","busan","dakar"],
+    "playerDeckCount": 50,
+    "infectionDeckCount": 1,
+    "quietNights": 0,
+    "question": null,
+    "forecast": null,
+    "loss": "pieces",
+    "legalActions": [],
+    "events": [
+        {"sequence":1,"type":"city_infected","data":{"cityId":"dakar","fever":"moss","pieces":0,"epidemic":false,"isProtected":false}},
+        {"sequence":2,"type":"match_lost","data":{"reason":"pieces","cityId":"dakar","fever":"moss","missing":1}}
+    ]
+}

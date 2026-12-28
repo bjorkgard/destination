@@ -1,0 +1,50 @@
+{
+    "id": "saved",
+    "version": 2,
+    "status": "playing",
+    "difficulty": "standard",
+    "seat": 0,
+    "seats": [
+        {"name":"You","avatar":null,"botLevel":null,"role":"medic","cityId":"goteborg","cards":["one-quiet-night","resilient-population","porto","cebu","hanoi","dakar","accra","busan"],"storedEvent":null},
+        {"name":"Ingrid","avatar":null,"botLevel":"easy","role":"scientist","cityId":"riga","cards":[],"storedEvent":null}
+    ],
+    "activeSeat": 0,
+    "seatToAct": 0,
+    "phase": "spread",
+    "actionsLeft": 4,
+    "pieces": {},
+    "fevers": {"americas":"ember","europe":"glass","africa-and-the-gulf":"moss","asia-and-the-pacific":"static"},
+    "cured": [],
+    "stations": ["goteborg"],
+    "outbreaks": 0,
+    "infectionStep": 1,
+    "infectionRate": 2,
+    "infectionCardsLeft": 0,
+    "epidemicsLeft": 0,
+    "isStationFlightUsed": false,
+    "playerDiscard": ["riga"],
+    "infectionDiscard": ["denver","tunis"],
+    "playerDeckCount": 1,
+    "infectionDeckCount": 39,
+    "quietNights": 0,
+    "question": null,
+    "forecast": null,
+    "loss": null,
+    "legalActions": [
+        {"kind":"play_event","event":"one-quiet-night","pawn":null,"cityId":null,"movedFrom":null},
+        {"kind":"play_event","event":"resilient-population","pawn":null,"cityId":"denver","movedFrom":null},
+        {"kind":"play_event","event":"resilient-population","pawn":null,"cityId":"tunis","movedFrom":null},
+        {"kind":"discard","card":"one-quiet-night"},
+        {"kind":"discard","card":"resilient-population"},
+        {"kind":"discard","card":"porto"},
+        {"kind":"discard","card":"cebu"},
+        {"kind":"discard","card":"hanoi"},
+        {"kind":"discard","card":"dakar"},
+        {"kind":"discard","card":"accra"},
+        {"kind":"discard","card":"busan"}
+    ],
+    "events": [
+        {"sequence":1,"type":"cards_drawn","data":{"seat":0,"cards":["accra","busan"]}},
+        {"sequence":2,"type":"card_discarded","data":{"seat":0,"card":"riga"}}
+    ]
+}

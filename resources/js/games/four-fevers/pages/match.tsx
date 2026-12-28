@@ -19,10 +19,10 @@ type Match = {
 
 export default function ShowMatch({
     match,
-    totals,
+    rules,
 }: {
     match: Match;
-    totals: { cures: number; outbreaks: number };
+    rules: { cures: number; outbreaks: number };
 }) {
     const isFinished = match.status === 'finished';
 
@@ -41,14 +41,14 @@ export default function ShowMatch({
                 <dd>
                     {t(':count of :total', {
                         count: match.cured.length,
-                        total: totals.cures,
+                        total: rules.cures,
                     })}
                 </dd>
                 <dt>{t('Outbreaks')}</dt>
                 <dd>
                     {t(':count of :total', {
                         count: match.outbreaks,
-                        total: totals.outbreaks,
+                        total: rules.outbreaks,
                     })}
                 </dd>
                 <dt>{t('Player cards left')}</dt>

@@ -172,6 +172,14 @@ final readonly class Engine
     }
 
     /**
+     * Get the city card that a move by the seat costs.
+     */
+    public function cardFor(GameState $state, int $seat, Move $action): ?string
+    {
+        return $this->movement->cardFor($state, $seat, $action);
+    }
+
+    /**
      * @throws IllegalAction
      */
     public function apply(GameState $state, int $seat, Action $action): Transition

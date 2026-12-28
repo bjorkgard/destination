@@ -317,3 +317,41 @@ it('treats the fever at its place in the last answer when the city got a second 
     'the first fever' => ['static', ['glass' => 1]],
     'the second fever' => ['glass', ['static' => 1]],
 ]);
+
+it('sends the card that each way to move takes', function () {
+    $game = $this->playAsGuest()->matchAt([
+        [Role::OperationsExpert, 'goteborg', ['goteborg', 'riga']],
+        [Role::Scientist, 'hanoi', []],
+    ], stations: ['goteborg', 'hanoi']);
+    $moves = collect($this->getJson(route('four-fevers.matches.state.show', $game))->assertOk()->json('legalActions'))->where('kind', 'move');
+    $costs = fn (string $way): array => $moves->where('way', $way)->pluck('cost')->unique()->values()->all();
+
+    expect($costs('drive-or-ferry'))->toBe([null])
+        ->and($costs('shuttle-flight'))->toBe([null])
+        ->and($costs('direct-flight'))->toBe(['riga'])
+        ->and($costs('charter-flight'))->toBe(['goteborg'])
+        ->and($costs('station-flight'))->toBe(['goteborg', 'riga']);
+});
+
+it('sends that a charter flight of another pawn takes the card of the city it leaves', function () {
+    $game = $this->playAsGuest()->matchAt([
+        [Role::Dispatcher, 'goteborg', ['porto']],
+        [Role::Scientist, 'porto', []],
+    ]);
+    $moves = collect($this->getJson(route('four-fevers.matches.state.show', $game))->assertOk()->json('legalActions'))->where('pawn', 1);
+
+    expect($moves->where('way', 'charter-flight')->pluck('cost')->unique()->all())->toBe(['porto'])
+        ->and($moves->where('way', 'to-pawn')->pluck('cost')->all())->toBe([null]);
+});
+
+it('sends how far the turn has come', function () {
+    $game = $this->playAsGuest()->matchAt([
+        [Role::OperationsExpert, 'goteborg', []],
+        [Role::Scientist, 'riga', []],
+    ], phase: Phase::InfectionCard, infectionCardsLeft: 3, epidemicsLeft: 1, isStationFlightUsed: true);
+
+    $this->getJson(route('four-fevers.matches.state.show', $game))->assertOk()
+        ->assertJsonPath('infectionCardsLeft', 3)
+        ->assertJsonPath('epidemicsLeft', 1)
+        ->assertJsonPath('isStationFlightUsed', true);
+});

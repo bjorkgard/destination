@@ -1,0 +1,40 @@
+{
+    "id": "saved",
+    "version": 2,
+    "status": "playing",
+    "difficulty": "standard",
+    "seat": 0,
+    "seats": [
+        {"name":"You","avatar":null,"botLevel":null,"role":"medic","cityId":"goteborg","cards":[],"storedEvent":null},
+        {"name":"Ingrid","avatar":null,"botLevel":"easy","role":"scientist","cityId":"riga","cards":[],"storedEvent":null}
+    ],
+    "activeSeat": 0,
+    "seatToAct": 0,
+    "phase": "actions",
+    "actionsLeft": 4,
+    "pieces": {},
+    "fevers": {"americas":"ember","europe":"glass","africa-and-the-gulf":"moss","asia-and-the-pacific":"static"},
+    "cured": [],
+    "stations": ["goteborg"],
+    "outbreaks": 0,
+    "infectionStep": 1,
+    "infectionRate": 2,
+    "infectionCardsLeft": 0,
+    "epidemicsLeft": 0,
+    "isStationFlightUsed": false,
+    "playerDiscard": ["forecast"],
+    "infectionDiscard": ["marseille","bucharest","accra","singapore","dublin","salvador","riga","guayaquil","busan"],
+    "playerDeckCount": 50,
+    "infectionDeckCount": 3,
+    "quietNights": 0,
+    "question": null,
+    "forecast": ["havana","denver","salvador"],
+    "loss": null,
+    "legalActions": [
+        {"kind":"order_forecast"}
+    ],
+    "events": [
+        {"sequence":1,"type":"event_played","data":{"seat":0,"event":"forecast","leftMatch":false}},
+        {"sequence":2,"type":"forecast_shown","data":{"seat":0,"cards":["havana","denver","salvador"]}}
+    ]
+}

@@ -1,0 +1,43 @@
+{
+    "id": "saved",
+    "version": 2,
+    "status": "playing",
+    "difficulty": "standard",
+    "seat": 0,
+    "seats": [
+        {"name":"You","avatar":null,"botLevel":null,"role":"quarantine-specialist","cityId":"athens","cards":["riga","one-quiet-night"],"storedEvent":null},
+        {"name":"Ingrid","avatar":null,"botLevel":"easy","role":"scientist","cityId":"riga","cards":[],"storedEvent":null}
+    ],
+    "activeSeat": 0,
+    "seatToAct": 0,
+    "phase": "infection-card",
+    "actionsLeft": 4,
+    "pieces": {"krakow":{"glass":3},"prague":{"glass":3},"riga":{"glass":1},"tashkent":{"glass":1},"rotterdam":{"glass":1}},
+    "fevers": {"americas":"ember","europe":"glass","africa-and-the-gulf":"moss","asia-and-the-pacific":"static"},
+    "cured": [],
+    "stations": ["goteborg"],
+    "outbreaks": 2,
+    "infectionStep": 1,
+    "infectionRate": 2,
+    "infectionCardsLeft": 1,
+    "epidemicsLeft": 0,
+    "isStationFlightUsed": false,
+    "playerDiscard": [],
+    "infectionDiscard": ["marseille","bucharest","accra","singapore","dublin","salvador","riga","guayaquil","busan","krakow"],
+    "playerDeckCount": 50,
+    "infectionDeckCount": 2,
+    "quietNights": 0,
+    "question": null,
+    "forecast": null,
+    "loss": null,
+    "legalActions": [
+        {"kind":"play_event","event":"one-quiet-night","pawn":null,"cityId":null,"movedFrom":null},
+        {"kind":"go_on"}
+    ],
+    "events": [
+        {"sequence":1,"type":"spread_started","data":{"cards":2}},
+        {"sequence":2,"type":"city_infected","data":{"cityId":"krakow","fever":"glass","pieces":0,"epidemic":false,"isProtected":false}},
+        {"sequence":3,"type":"outbreak","data":{"cityId":"krakow","fever":"glass","number":1,"infected":["riga","tashkent"],"waiting":["prague"],"protected":["bucharest"]}},
+        {"sequence":4,"type":"outbreak","data":{"cityId":"prague","fever":"glass","number":2,"infected":["rotterdam"],"waiting":[],"protected":["bucharest","marseille"]}}
+    ]
+}

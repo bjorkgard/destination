@@ -1,0 +1,40 @@
+{
+    "id": "saved",
+    "version": 2,
+    "status": "playing",
+    "difficulty": "standard",
+    "seat": 0,
+    "seats": [
+        {"name":"You","avatar":null,"botLevel":null,"role":"medic","cityId":"goteborg","cards":[],"storedEvent":null},
+        {"name":"Ingrid","avatar":null,"botLevel":"easy","role":"scientist","cityId":"riga","cards":[],"storedEvent":null}
+    ],
+    "activeSeat": 1,
+    "seatToAct": 1,
+    "phase": "actions",
+    "actionsLeft": 4,
+    "pieces": {},
+    "fevers": {"americas":"ember","europe":"glass","africa-and-the-gulf":"moss","asia-and-the-pacific":"static"},
+    "cured": [],
+    "stations": ["goteborg"],
+    "outbreaks": 0,
+    "infectionStep": 1,
+    "infectionRate": 2,
+    "infectionCardsLeft": 0,
+    "epidemicsLeft": 0,
+    "isStationFlightUsed": false,
+    "playerDiscard": ["resilient-population"],
+    "infectionDiscard": ["denver","cebu"],
+    "playerDeckCount": 50,
+    "infectionDeckCount": 39,
+    "quietNights": 0,
+    "question": null,
+    "forecast": null,
+    "loss": null,
+    "legalActions": [],
+    "events": [
+        {"sequence":1,"type":"event_played","data":{"seat":0,"event":"resilient-population","leftMatch":false}},
+        {"sequence":2,"type":"infection_card_removed","data":{"seat":0,"cityId":"tunis"}},
+        {"sequence":3,"type":"spread_skipped","data":{"quietNights":0}},
+        {"sequence":4,"type":"turn_started","data":{"seat":1}}
+    ]
+}
