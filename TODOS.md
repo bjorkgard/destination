@@ -31,8 +31,11 @@ Design record: `docs/designs/game-room-platform.md`. For Four Fevers: `docs/desi
     1. Run `gh api --method POST repos/bjorkgard/destination/rulesets --input .github/rulesets/protect-main.json`. (Or in `https://github.com/bjorkgard/destination/settings/rules` choose **New ruleset > Import a ruleset** and pick the file.)
     2. The ruleset targets the default branch with no bypass actors. It blocks deletion and force pushes, requires a pull request (0 approvals for a solo developer, 1 once there is a team; stale approvals dismissed) and requires the `ci` check from `.github/workflows/tests.yml` on an up-to-date branch. Change rules in the JSON file, then update the live ruleset with `gh api --method PUT repos/bjorkgard/destination/rulesets/<id> --input .github/rulesets/protect-main.json`.
     3. Done when: `gh api repos/bjorkgard/destination/rulesets` lists `Protect main` as active, and `git push origin main` is refused.
-- [ ] **T05 Open the site to the public (remove site password)** [#2](https://github.com/bjorkgard/destination/issues/2)
-      Existing issue, kept here so TODOS.md stays complete.
+- [x] **T05 Open the site to the public (remove site password)** [#2](https://github.com/bjorkgard/destination/issues/2)
+    - Plan: [docs/designs/t05-open-the-site.md](docs/designs/t05-open-the-site.md). Open since 2026-12-28: no password is asked, and search engines may list the public pages.
+    - While no game is public, the start page says so and offers no guest play. The guest button comes back by itself when a game is released.
+    - The Nginx settings in Forge still send `X-Robots-Tag: noindex, nofollow` for `/storage/flights/`, since those file names hold the secret code of a shared link. Keep that when the settings change.
+    - To close the site again: set `SITE_PASSWORD` in Forge and deploy.
 
 ## Phase 1: Platform foundation
 
