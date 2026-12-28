@@ -1,0 +1,115 @@
+import { Link } from '@inertiajs/react';
+import { Menu } from 'lucide-react';
+import { LanguageMenuItem } from '@/components/language-switch';
+import { PaperPanel } from '@/components/table/paper-panel';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { t, tc } from '@/lib/i18n';
+import { lobby } from '@/routes';
+import type { Match, Rules } from '../types';
+import { Pawn } from './pawn';
+
+/** Whose turn it is, what they do now, and the menu. */
+export function StatusLine({ match, rules }: { match: Match; rules: Rules }) {
+    const { title, line } = statusText(match, rules);
+
+    return (
+        <PaperPanel className="flex min-w-0 items-center gap-2 ps-2 table-tablet:gap-3 table-tablet:ps-3 table-wide:gap-3 table-wide:ps-3">
+            <Pawn seat={match.activeSeat} className="size-5" />
+            <div className="min-w-0 flex-1">
+                <h1 className="truncate text-label/5">{title}</h1>
+                <p className="truncate text-small/5 text-ink-soft">{line}</p>
+            </div>
+            <TableMenu />
+        </PaperPanel>
+    );
+}
+
+export function statusText(
+    match: Match,
+    rules: Rules,
+): { title: string; line: string } {
+    if (match.status === 'finished') {
+        return {
+            title: t('The match is over'),
+            line: match.loss === null ? t('The team won') : t('The team lost'),
+        };
+    }
+
+    return {
+        title:
+            match.activeSeat === match.seat
+                ? t('Your turn')
+                : t(":name's turn (bot)", {
+                      name: match.seats[match.activeSeat].name,
+                  }),
+        line: stepText(match, rules),
+    };
+}
+
+/** What the table waits for. A question and a hand over the limit come before the step of the turn. */
+function stepText(match: Match, rules: Rules): string {
+    const { question, phase, seatToAct, seats, seat } = match;
+    const { cards, name } = seats[seatToAct];
+
+    if (question !== null) {
+        return seatToAct === seat
+            ? t(':name asks you', { name: seats[question.seat].name })
+            : t('Waiting for :name', { name });
+    }
+
+    if (match.forecast !== null) {
+        return t('Orders the infection cards');
+    }
+
+    if (cards.length > rules.handLimit) {
+        return t(':count cards, the limit is :limit', {
+            count: cards.length,
+            limit: rules.handLimit,
+        });
+    }
+
+    switch (phase) {
+        case 'actions':
+            return tc(
+                ':count action left|:count actions left',
+                match.actionsLeft,
+            );
+        case 'draw':
+            return t('Draw :count cards', { count: rules.cardsPerDraw });
+        case 'intensify':
+        case 'second-epidemic':
+            return t('Epidemic');
+        case 'spread':
+        case 'infection-card':
+            return match.quietNights > 0
+                ? t('No spread')
+                : t('Spread to :count cities', { count: match.infectionRate });
+    }
+}
+
+function TableMenu() {
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <button
+                    type="button"
+                    aria-label={t('Menu')}
+                    className="grid size-11 shrink-0 cursor-pointer place-items-center self-center rounded-sheet text-ink outline-none hover:bg-sheet-soft focus-visible:focus-table data-[state=open]:bg-sheet-soft"
+                >
+                    <Menu className="size-6" aria-hidden />
+                </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" collisionPadding={8}>
+                <LanguageMenuItem />
+                <DropdownMenuItem asChild>
+                    <Link href={lobby()}>{t('Lobby')}</Link>
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}

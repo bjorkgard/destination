@@ -18,6 +18,9 @@
 @custom-variant table-tablet (@media (640px <= width < 1024px) and (height >= 834px));
 @custom-variant table-wide (@media (width >= 1024px) and (height >= 560px));
 
+/* The table of Four Fevers has room for its list of actions under the checklist. Otherwise a button opens it. */
+@custom-variant four-fevers-list (@media ((width >= 1435px) and (height >= 782px)) or ((1024px <= width < 1435px) and (height >= 760px)));
+
 @theme {
     --font-sans:
         'Familjen Grotesk', ui-sans-serif, system-ui, sans-serif,
@@ -384,6 +387,24 @@
         --color-board-line: #9db0cf;
         --lamp-felt: rgb(var(--lamp-light) / 0.25);
         --lamp-felt-shade: rgb(4 9 14 / 0.45);
+    }
+
+    /* The board of Four Fevers, its fevers and the land of the region that has each. Section 9 of the game's table-design.md. */
+    .four-fevers {
+        --color-felt: #10212b;
+        --color-on-board: #ffffff;
+        --color-board-line: #9db0cf;
+        --lamp-felt: rgb(var(--lamp-light) / 0.25);
+        --lamp-felt-shade: rgb(4 9 14 / 0.45);
+
+        --color-fever-ember: #ff8c5e;
+        --color-fever-glass: #6fd3ff;
+        --color-fever-moss: #a6d93f;
+        --color-fever-static: #d98cff;
+        --color-land-ember: #2b2f36;
+        --color-land-glass: #1d3440;
+        --color-land-moss: #243728;
+        --color-land-static: #2a2c43;
     }
 
     .game {

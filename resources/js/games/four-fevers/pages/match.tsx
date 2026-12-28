@@ -1,85 +1,61 @@
-import { Link } from '@inertiajs/react';
-import { CardPage } from '@/components/rooms/card-page';
-import { t } from '@/lib/i18n';
-import { lobby } from '@/routes';
+import { Head } from '@inertiajs/react';
+import { cn } from '@/lib/utils';
+import { StatusLine } from '../components/status-line';
+import { Table } from '../components/table';
+import type { Table as TableProps } from '../types';
 
-/** What this page reads of the match. The server sends more, for the board. */
-type Match = {
-    status: 'playing' | 'finished';
-    /** The own place in `seats`. */
-    seat: number;
-    seats: { name: string }[];
-    activeSeat: number;
-    cured: string[];
-    outbreaks: number;
-    playerDeckCount: number;
-    /** Null unless the team lost. */
-    loss: 'outbreaks' | 'pieces' | 'player-cards' | null;
-};
-
-export default function ShowMatch({
-    match,
-    rules,
-}: {
-    match: Match;
-    rules: { cures: number; outbreaks: number };
-}) {
-    const isFinished = match.status === 'finished';
-
+export default function ShowMatch({ match, rules }: TableProps) {
     return (
-        <CardPage title="Four Fevers">
-            <div className="flex flex-col gap-1">
-                <h2 className="text-xl font-semibold">{headline(match)}</h2>
-                <p>
-                    {isFinished
-                        ? reason(match)
-                        : t('The board is not drawn yet.')}
-                </p>
-            </div>
-            <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 tabular-nums [&>dd]:text-right">
-                <dt>{t('Cures found')}</dt>
-                <dd>
-                    {t(':count of :total', {
-                        count: match.cured.length,
-                        total: rules.cures,
-                    })}
-                </dd>
-                <dt>{t('Outbreaks')}</dt>
-                <dd>
-                    {t(':count of :total', {
-                        count: match.outbreaks,
-                        total: rules.outbreaks,
-                    })}
-                </dd>
-                <dt>{t('Player cards left')}</dt>
-                <dd>{match.playerDeckCount}</dd>
-            </dl>
-            <Link href={lobby()} className="self-start py-2 underline">
-                {t('Back to the lobby')}
-            </Link>
-        </CardPage>
+        <>
+            <Head title="Four Fevers" />
+            <Table
+                status={<StatusLine match={match} rules={rules} />}
+                seats={<Flat />}
+                board={<Flat className="h-full" />}
+                world={
+                    <>
+                        <Flat
+                            part="tracks"
+                            className="hidden h-9 table-wide:block table-wide:min-[1435px]:hidden"
+                        />
+                        <Flat
+                            part="fevers"
+                            className="table-wide:my-2.5 table-wide:h-13 table-wide:min-[1435px]:my-0 table-wide:min-[1435px]:[grid-area:fevers]"
+                        />
+                        <Flat
+                            part="decks"
+                            className="hidden table-wide:block table-wide:h-14.5 table-wide:min-[1435px]:h-auto table-wide:min-[1435px]:[grid-area:decks]"
+                        />
+                    </>
+                }
+                turn={<Flat />}
+                actions={<Flat className="h-75 min-[1435px]:h-[366px]" />}
+                hand={
+                    <div className="flex gap-3 table-wide:gap-4">
+                        <Flat
+                            part="role"
+                            className="hidden h-31 w-28 table-tablet:block table-wide:block"
+                        />
+                        <Flat
+                            part="cards"
+                            className="h-25 flex-1 max-[340px]:h-51 table-side:mb-2 table-side:h-35 table-tablet:h-31 table-wide:h-31"
+                        />
+                    </div>
+                }
+                tools={
+                    <Flat className="h-full min-h-11 table-side:[grid-area:tools]" />
+                }
+            />
+        </>
     );
 }
 
-function headline(match: Match): string {
-    if (match.status === 'finished') {
-        return match.loss === null ? t('The team won') : t('The team lost');
-    }
-
-    return match.activeSeat === match.seat
-        ? t('Your turn')
-        : t(":name's turn", { name: match.seats[match.activeSeat].name });
-}
-
-function reason({ loss }: Match): string {
-    switch (loss) {
-        case null:
-            return t('All 4 cures are found.');
-        case 'outbreaks':
-            return t('There were 8 outbreaks.');
-        case 'pieces':
-            return t('A fever ran out of pieces.');
-        case 'player-cards':
-            return t('The player cards ran out.');
-    }
+/** A part that is not on the table yet, at its size. */
+function Flat({ part, className }: { part?: string; className?: string }) {
+    return (
+        <div
+            data-part={part}
+            className={cn('rounded-piece bg-sheet/60', className)}
+        />
+    );
 }
