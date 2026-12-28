@@ -7,7 +7,7 @@
 
 Destination Göteborg is a board game for one to five people, played in the browser: claim the tram and ferry lines of Göteborg, Sweden, connect your secret trips, and let bots take the seats your friends leave empty.
 
-**Not open to the public yet.** Destination Göteborg is in closed beta while its screen is redesigned: only signed-in players with beta access see and play it. [Run it locally](#run-it-yourself) and you can give yourself access.
+**The site is open, and Destination Göteborg is in closed beta** while its screen is redesigned: only signed-in players with beta access see and play it. [Run it locally](#run-it-yourself) and you can give yourself access.
 
 <img src="docs/images/table.webp" alt="A dark wooden table under warm light. Two illustrated cards, a yellow tram and a turquoise ferry, lie on a board map with a harbour, a suspension bridge and coloured routes. Four small green wooden trams stand in front." width="100%">
 
@@ -121,7 +121,7 @@ composer setup
 composer dev
 ```
 
-Open <http://localhost:8000>. The site speaks Swedish unless your browser asks for English; the switch is at the top of the page. The game is in closed beta, so **Play as guest** leads to a lobby with no games. To get in:
+Open <http://localhost:8000>. The site speaks Swedish unless your browser asks for English; the switch is at the top of the page. The game is in closed beta, so the start page says that there are no games to play right now. To get in:
 
 1. Register an account.
 2. Confirm your email address with the link that the command under [Accounts and mail](#good-to-know) prints.

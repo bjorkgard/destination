@@ -31,7 +31,8 @@ export type LandingVisitor = {
     name: string | null;
     /** Whether this browser has played as a guest. */
     isReturningGuest: boolean;
-    playAddress: string;
+    /** Null while no game is public, for a visitor who is not signed in: "Log in" is then the first way in. */
+    playAddress: string | null;
 };
 
 /** Other than normal is for the preview, as the zones are. */
@@ -206,21 +207,29 @@ function Words({ name, isReturningGuest, playAddress }: LandingVisitor) {
     return (
         <div className={classes.words}>
             <h1 className={classes.heading}>{t('Play board games online')}</h1>
+            {/* Outside the ways in, which are hidden without scripts. */}
+            {playAddress === null && (
+                <p className={classes.noGames}>
+                    {t('There are no games to play right now.')}
+                </p>
+            )}
             <div className={classes.buttons}>
-                <TactileButton href={playAddress}>
-                    {/* Only a name may be cut with dots. */}
-                    <span
-                        className={
-                            name === null ? undefined : classes.playLabel
-                        }
-                    >
-                        {name !== null
-                            ? t('Play as :handle', { handle: name })
-                            : isReturningGuest
-                              ? t('Continue as guest')
-                              : t('Play as guest')}
-                    </span>
-                </TactileButton>
+                {playAddress !== null && (
+                    <TactileButton href={playAddress}>
+                        {/* Only a name may be cut with dots. */}
+                        <span
+                            className={
+                                name === null ? undefined : classes.playLabel
+                            }
+                        >
+                            {name !== null
+                                ? t('Play as :handle', { handle: name })
+                                : isReturningGuest
+                                  ? t('Continue as guest')
+                                  : t('Play as guest')}
+                        </span>
+                    </TactileButton>
+                )}
                 {/* A sheet and not an enamel plate, so that playing is what the eye finds first. */}
                 {name === null && (
                     <Link href={login()} className={classes.login}>

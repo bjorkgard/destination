@@ -51,9 +51,13 @@ export default function Landing({
                         </h2>
                         {/* 68 letters at most: a letter is narrower than the 0 that ch measures. */}
                         <p className="mt-2 max-w-[48ch] text-body">
-                            {t(
-                                'Board games in your browser. Play against bots, or send a link to your friends and play together. You can play as a guest, without an account.',
-                            )}
+                            {boxes.length > 0
+                                ? t(
+                                      'Board games in your browser. Play against bots, or send a link to your friends and play together. You can play as a guest, without an account.',
+                                  )
+                                : t(
+                                      'Board games in your browser. Play against bots, or send a link to your friends and play together.',
+                                  )}
                         </p>
                     </PaperPanel>
                     {boxes.length > 0 && (
