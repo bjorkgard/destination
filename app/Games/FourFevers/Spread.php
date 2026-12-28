@@ -23,7 +23,7 @@ final readonly class Spread
         $fever = $state->fevers[$this->map->city($cityId)->region->value];
 
         $before = $state->pieces[$cityId][$fever->value] ?? 0;
-        $needed = min($epidemic ? Rules::PIECES_PER_CITY : 1, Rules::PIECES_PER_CITY - $before);
+        $needed = $state->isEradicated($fever) ? 0 : min($epidemic ? Rules::PIECES_PER_CITY : 1, Rules::PIECES_PER_CITY - $before);
         $placed = min($needed, $state->piecesLeft($fever));
 
         $transition = $transition->then(

@@ -328,3 +328,60 @@ test('R1.4 R7.2 an epidemic that finds too few pieces places those that are left
     '2 of the 3 for an empty city' => [[], 1, 2, 2],
     '1 of the 2 for a city with 1' => [['denver' => ['ember' => 1]], 1, 1, 2],
 ]);
+
+test('R5.9 a cured fever still gets pieces and breaks out', function () {
+    $transition = ($this->goOn)(($this->position)(['anchorage', 'porto'], ['anchorage' => ['ember' => 3]], cured: [Fever::Ember]));
+
+    expect($transition->events)->toEqual([
+        new GameEvent('city_infected', ['cityId' => 'anchorage', 'fever' => 'ember', 'pieces' => 0, 'epidemic' => false]),
+        new GameEvent('outbreak', ['cityId' => 'anchorage', 'fever' => 'ember', 'number' => 1, 'infected' => ['sapporo', 'vancouver'], 'waiting' => []]),
+    ]);
+    expect($transition->state->pieces)->toEqual(['anchorage' => ['ember' => 3], 'sapporo' => ['ember' => 1], 'vancouver' => ['ember' => 1]]);
+});
+
+test('R5.9 R7.2 an epidemic of a cured fever that is still on the board places 3 pieces', function () {
+    $transition = ($this->goOn)(($this->epidemic)(['porto', 'anchorage'], ['denver' => ['ember' => 1]], cured: [Fever::Ember]));
+
+    expect($transition->state->pieces)->toEqual(['denver' => ['ember' => 1], 'anchorage' => ['ember' => 3]]);
+});
+
+test('R1.4 R5.9 a cured fever can lose the match for want of pieces', function () {
+    $transition = ($this->goOn)(($this->position)(['denver', 'porto'], array_fill_keys(
+        ['perth', 'cebu', 'hanoi', 'busan', 'kathmandu', 'chittagong', 'colombo', 'singapore'],
+        ['ember' => 3],
+    ), cured: [Fever::Ember]));
+
+    expect(array_last($transition->events))->toEqual(new GameEvent('match_lost', ['reason' => 'pieces', 'cityId' => 'denver', 'fever' => 'ember', 'missing' => 1]))
+        ->and($transition->state->loss)->toBe(Loss::Pieces);
+});
+
+test('R5.10 R8.2 the card of an eradicated fever places nothing and goes to the discard pile', function () {
+    $state = ($this->position)(['denver', 'porto'], ['denver' => ['glass' => 3]], cured: [Fever::Ember]);
+
+    $transition = ($this->goOn)($state);
+
+    expect($transition->events)->toEqual([
+        new GameEvent('city_infected', ['cityId' => 'denver', 'fever' => 'ember', 'pieces' => 0, 'epidemic' => false]),
+    ]);
+    expect($transition->state)->toEqual($state->with(infectionDeck: ['porto'], infectionDiscard: ['denver'], infectionCardsLeft: 1));
+});
+
+test('R5.10 R7.2 an epidemic of an eradicated fever places nothing, and its other steps are carried out', function () {
+    $state = ($this->epidemic)(['porto', 'accra', 'denver'], ['denver' => ['glass' => 3]], cured: [Fever::Ember]);
+
+    $infected = ($this->goOn)($state);
+
+    expect(array_slice($infected->events, 1))->toEqual([
+        new GameEvent('rate_increased', ['step' => 2, 'rate' => 2]),
+        new GameEvent('city_infected', ['cityId' => 'denver', 'fever' => 'ember', 'pieces' => 0, 'epidemic' => true]),
+    ]);
+    expect($infected->state->pieces)->toBe(['denver' => ['glass' => 3]])
+        ->and($infected->state->infectionDiscard)->toBe(['denver'])
+        ->and($infected->state->phase)->toBe(Phase::Intensify);
+
+    $intensified = ($this->goOn)($infected->state);
+
+    expect($intensified->events)->toEqual([new GameEvent('infection_shuffled', ['cards' => 1])])
+        ->and($intensified->state->infectionDeck)->toBe(['denver', 'porto', 'accra'])
+        ->and($intensified->state->infectionDiscard)->toBe([]);
+});

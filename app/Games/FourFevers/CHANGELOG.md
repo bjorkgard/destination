@@ -2,6 +2,12 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.4.0] - 2026-12-28
+
+### Added
+
+- The rules engine lets the team fight back: treating, building research stations, sharing a card with a player who agrees, finding cures and eradicating fevers. The fourth cure wins the match, and a position can be saved as plain data and read back. The game still cannot be played.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added

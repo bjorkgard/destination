@@ -265,8 +265,8 @@ test('R7.5 the second epidemic in a draw draws a bottom card of its own', functi
         ->and($second->state->infectionDeck)->toBe(['perth', 'denver', 'porto']);
 });
 
-test('R1.3 R1.4 R1.5 a lost match has no legal action, and every action is refused', function (Loss $loss, Phase $phase) {
-    $state = ($this->position)(['riga', 'porto'], ['havana', 'cebu', 'tunis', 'busan', 'dakar', 'airlift', 'hanoi', 'riga'], phase: $phase, loss: $loss);
+test('R1.2 R1.3 R1.4 R1.5 a finished match has no legal action, and every action is refused', function (Phase $phase, array $result) {
+    $state = ($this->position)(['riga', 'porto'], ['havana', 'cebu', 'tunis', 'busan', 'dakar', 'airlift', 'hanoi', 'riga'], ...['phase' => $phase, ...$result]);
 
     foreach ([0, 1, 2] as $seat) {
         expect($this->engine->legalActions($state, $seat))->toBe([]);
@@ -274,7 +274,9 @@ test('R1.3 R1.4 R1.5 a lost match has no legal action, and every action is refus
         ($this->refuses)($state, $seat, new GoOn, new Pass, new Move(MoveKind::DriveOrFerry, 'rotterdam'), new Discard('havana'));
     }
 })->with([
-    [Loss::Outbreaks, Phase::InfectionCard],
-    [Loss::Pieces, Phase::SecondEpidemic],
-    [Loss::PlayerCards, Phase::Draw],
+    'lost by outbreaks' => [Phase::InfectionCard, ['loss' => Loss::Outbreaks]],
+    'lost by pieces' => [Phase::SecondEpidemic, ['loss' => Loss::Pieces]],
+    'lost by player cards' => [Phase::Draw, ['loss' => Loss::PlayerCards]],
+    'won' => [Phase::Actions, ['cured' => Fever::cases()]],
+    'won with the last action' => [Phase::Draw, ['cured' => Fever::cases()]],
 ]);
