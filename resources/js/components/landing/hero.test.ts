@@ -63,11 +63,18 @@ it.each(Object.entries(visitors))(
         }));
 
         expect(links).toEqual(actions);
+        expect(html.includes('There are no games to play right now.')).toBe(
+            playAddress === null,
+        );
     },
 );
 
 it('draws the first screen with the classes that the server uses', () => {
-    const drawn = [visitor, { ...visitor, name: 'Anna' }].flatMap((one) =>
+    const drawn = [
+        visitor,
+        { ...visitor, name: 'Anna' },
+        { ...visitor, playAddress: null },
+    ].flatMap((one) =>
         attributes(
             renderToStaticMarkup(
                 createElement(AppLayout, null, createElement(LandingHero, one)),

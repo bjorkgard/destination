@@ -9,6 +9,7 @@
     "words": "landing-words relative z-2 grid w-fit justify-items-start gap-4 wrap-anywhere contrast-more:bg-table contrast-more:shadow-[0_0_0_0.5rem_var(--color-table)] lg:gap-6 forced-colors:-m-2 forced-colors:box-content forced-colors:bg-[Canvas] forced-colors:p-2",
     "heading": "text-display text-balance hyphens-auto",
     "needsScripts": "grid max-w-[48ch] gap-4 rounded-sheet border border-line bg-sheet p-4 text-body shadow-rest",
+    "noGames": "rounded-sheet border border-line bg-sheet px-3 py-1.5 text-small shadow-rest",
     "buttons": "landing-way flex flex-wrap gap-4",
     "plate": "relative inline-flex min-h-12 min-w-11 touch-manipulation items-center justify-center rounded-enamel px-6 py-2.5 text-center text-label outline-none focus-visible:focus-table transition-transform duration-(--time-press) ease-out before:pointer-events-none before:absolute before:inset-0.5 before:rounded-[calc(var(--radius-enamel)-2px)] before:border before:border-current after:pointer-events-none after:absolute after:inset-x-1 after:top-1 after:h-1.5 after:rounded-t-[calc(var(--radius-enamel)-4px)] after:bg-linear-to-b after:to-transparent after:opacity-50 hover:after:opacity-100 cursor-pointer shadow-rest active:translate-x-px active:translate-y-0.5 active:shadow-none bg-enamel text-white after:from-white/50",
     "plateLabel": "relative inline-flex items-center gap-2",

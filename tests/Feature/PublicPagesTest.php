@@ -10,6 +10,8 @@ beforeEach(function () {
 
 it('opens the landing page to everyone and to search engines while the password is empty', function () {
     config(['site.password' => '']);
+    // Without a game in the catalog, the page would say that there are none to play.
+    $this->artisan('games:sync')->assertSuccessful();
 
     $this->get(route('home'))
         ->assertOk()
@@ -20,6 +22,7 @@ it('opens the landing page to everyone and to search engines while the password 
 });
 
 it('describes the landing page in its language, with its own still', function (string $locale, string $title, string $description) {
+    $this->artisan('games:sync')->assertSuccessful();
     $version = File::json(resource_path('games/destination-goteborg/landing/stills.json'))['version'];
 
     $this->withCookie(HandleLocale::COOKIE, $locale)

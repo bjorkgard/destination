@@ -51,16 +51,23 @@
                         {{-- The ways in lead to pages that are blank without scripts. --}}
                         <style>.landing-way { display: none }</style>
                         <div class="{{ $classes['needsScripts'] }}">
-                            <p>{{ __('Board games in your browser. Play against bots, or send a link to your friends and play together. You can play as a guest, without an account.') }}</p>
+                            <p>{{ $page['props']['games'] === []
+                                ? __('Board games in your browser. Play against bots, or send a link to your friends and play together.')
+                                : __('Board games in your browser. Play against bots, or send a link to your friends and play together. You can play as a guest, without an account.') }}</p>
                             <p>{{ __('Game Room needs JavaScript to play. Turn it on and reload the page.') }}</p>
                         </div>
                     </noscript>
+                    @if ($page['props']['playAddress'] === null)
+                    <p class="{{ $classes['noGames'] }}">{{ __('There are no games to play right now.') }}</p>
+                    @endif
                     <div class="{{ $classes['buttons'] }}">
+                        @if ($page['props']['playAddress'] !== null)
                         <a href="{{ $page['props']['playAddress'] }}" class="{{ $classes['plate'] }}"><span class="{{ $classes['plateLabel'] }}"><span @if ($name !== null) class="{{ $classes['playLabel'] }}" @endif>{{ match (true) {
                             $name !== null => __('Play as :handle', ['handle' => $name]),
                             $page['props']['isReturningGuest'] => __('Continue as guest'),
                             default => __('Play as guest'),
                         } }}</span></span></a>
+                        @endif
                         @if ($name === null)
                         <a href="{{ route('login', absolute: false) }}" class="{{ $classes['login'] }}">{{ __('Log in') }}</a>
                         @endif

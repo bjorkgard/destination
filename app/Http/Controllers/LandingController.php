@@ -17,7 +17,7 @@ class LandingController extends Controller
     /**
      * Show what Game Room is, the public games, the ways in and the table of one of those games, at random. Beta games are
      * left out for everyone, and so is a game that cannot be opened. It only reads the guest cookie, so a visit makes
-     * nobody a guest.
+     * nobody a guest. While no game is public, a visitor who is not signed in gets no address to play at.
      */
     public function __invoke(Request $request, GameRegistry $registry, LandingScenes $landingScenes): Response
     {
@@ -34,10 +34,17 @@ class LandingController extends Controller
             ]),
             'scene' => $landingScenes->props(Arr::random($scenes)),
             'isReturningGuest' => $isReturningGuest,
-            'playAddress' => $request->user() === null && ! $isReturningGuest ? route('play-as-guest') : route('lobby'),
+            'playAddress' => match (true) {
+                $request->user() !== null => route('lobby'),
+                $games->isEmpty() => null,
+                $isReturningGuest => route('lobby'),
+                default => route('play-as-guest'),
+            },
         ])->withViewData(['og' => PublicPage::og(
             __('Play board games online'),
-            __('Play board games in your browser, with friends or against bots. No account needed.'),
+            $games->isEmpty()
+                ? __('Board games in your browser, with friends or against bots. There are no games to play right now.')
+                : __('Play board games in your browser, with friends or against bots. No account needed.'),
             // Always the first game's: a preview is fetched once and kept, so two friends see the same picture.
             ['image' => $landingScenes->props($scenes[0])['image'], 'width' => 1280, 'height' => 720],
         )]);
