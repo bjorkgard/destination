@@ -379,7 +379,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Every remaining action in the rules, a cured disease, an eradicated one, and the win. A cure takes five cards of one colour, and there are six research stations.
     - Sharing knowledge asks the other player, and waits for the answer (R13.4).
     - Done when: R1.1, R1.2 and R5.5 to R5.10 are each named by a test, unit tests cover each action and refusal, a whole match can be won and lost in a test, and a saved position reads back unchanged.
-- [ ] **T51 Engine: roles and events** [#112](https://github.com/bjorkgard/destination/issues/112)
+- [x] **T51 Engine: roles and events** [#112](https://github.com/bjorkgard/destination/issues/112)
       Blocked by: T50.
     - Give each player a role whose ability changes what the engine allows, and let the five events be played.
     - Roles: Contingency Planner, Dispatcher, Medic, Operations Expert, Quarantine Specialist, Researcher and Scientist. Events: Airlift, Forecast, Government Grant, One Quiet Night and Resilient Population.

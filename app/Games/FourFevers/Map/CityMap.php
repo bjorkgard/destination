@@ -89,6 +89,14 @@ final readonly class CityMap
     }
 
     /**
+     * @return list<string>
+     */
+    public function citiesExcept(string ...$ids): array
+    {
+        return array_values(array_diff(array_keys($this->cities), $ids));
+    }
+
+    /**
      * @return list<Link>
      */
     public function linksOf(string $id): array

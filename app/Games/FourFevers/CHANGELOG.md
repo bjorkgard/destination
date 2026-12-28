@@ -2,6 +2,12 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.5.0] - 2026-12-28
+
+### Added
+
+- The rules engine knows the seven roles and the five events. Each role changes what its player may do, and an event can be played on anyone's turn in every pause that allows it. A player is asked before another moves their pawn. The game still cannot be played.
+
 ## [1.4.0] - 2026-12-28
 
 ### Added

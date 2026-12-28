@@ -4,10 +4,17 @@ namespace Tests\Unit\Games\FourFevers;
 
 use App\Games\FourFevers\Actions\Action;
 use App\Games\FourFevers\Actions\FindCure;
+use App\Games\FourFevers\Actions\Move;
 use App\Games\FourFevers\Actions\Pass;
+use App\Games\FourFevers\Actions\PlayEvent;
 use App\Games\FourFevers\Difficulty;
 use App\Games\FourFevers\Engine;
+use App\Games\FourFevers\Fever;
+use App\Games\FourFevers\IllegalAction;
 use App\Games\FourFevers\Map\CityMap;
+use App\Games\FourFevers\MoveKind;
+use App\Games\FourFevers\Role;
+use App\Games\FourFevers\Rules;
 use App\Games\FourFevers\State\GameState;
 use App\Games\FourFevers\Transition;
 use Random\Engine\Mt19937;
@@ -23,6 +30,65 @@ final class MatchFixture
     public static function engine(): Engine
     {
         return new Engine(CityMap::fromFile(__DIR__.'/../../../../resources/games/four-fevers/map.json'));
+    }
+
+    /**
+     * Give the seats these roles in place of those that the seed dealt.
+     */
+    public static function withRoles(GameState $state, Role ...$roles): GameState
+    {
+        foreach ($roles as $seat => $role) {
+            $state = $state->withSeat($seat, role: $role);
+        }
+
+        return $state;
+    }
+
+    /**
+     * A match where seat 0 has the turn with four actions, set up by hand. The board has no pieces, and the only station is in Göteborg.
+     *
+     * @param  list<array{Role, string, list<string>}>  $seats  The role, the city and the cards of each.
+     */
+    public static function position(array $seats, mixed ...$changes): GameState
+    {
+        $state = self::engine()->start(count($seats), Difficulty::Standard, 'alpha')->state->with(...[
+            'activeSeat' => 0,
+            'fevers' => [
+                'americas' => Fever::Ember,
+                'europe' => Fever::Glass,
+                'africa-and-the-gulf' => Fever::Moss,
+                'asia-and-the-pacific' => Fever::Static,
+            ],
+            'pieces' => [],
+            ...$changes,
+        ]);
+
+        foreach ($seats as $seat => [$role, $cityId, $cards]) {
+            $state = $state->withSeat($seat, role: $role, cityId: $cityId, cards: $cards);
+        }
+
+        return $state;
+    }
+
+    /**
+     * The legal actions of one class for the seat.
+     *
+     * @param  class-string<Action>  $class
+     * @return list<Action>
+     */
+    public static function legal(GameState $state, string $class, int $seat = 0): array
+    {
+        return array_values(array_filter(
+            self::engine()->legalActions($state, $seat),
+            fn (Action $action) => $action instanceof $class,
+        ));
+    }
+
+    public static function refuses(GameState $state, int $seat, Action ...$actions): void
+    {
+        foreach ($actions as $action) {
+            expect(fn () => self::engine()->apply($state, $seat, $action))->toThrow(IllegalAction::class, "seat {$seat}");
+        }
     }
 
     /**
@@ -55,7 +121,7 @@ final class MatchFixture
     public static function won(): array
     {
         // Seat 0 is dealt Havana, Montevideo, Salvador and Busan, and seat 1 Brisbane, Perth, Sapporo and Bucharest.
-        $start = self::engine()->start(2, Difficulty::Introductory, self::TWO_PLAYER_SEED);
+        $start = self::startOfTwo();
         $draws = [
             'denver', 'houston',
             'cebu', 'hanoi',
@@ -76,13 +142,43 @@ final class MatchFixture
     }
 
     /**
+     * The won match up to the second turn of seat 1, a Medic, who then drives to a city with pieces of a cured fever.
+     *
+     * @return non-empty-list<Transition>
+     */
+    public static function wonUpToMedicClearing(): array
+    {
+        $transitions = self::won();
+        $turnOfMedic = array_find_key($transitions, fn (Transition $transition) => count($transition->state->cured) === 2
+            && $transition->state->activeSeat === 1
+            && $transition->state->actionsLeft === Rules::ACTIONS);
+        $transitions = array_slice($transitions, 0, $turnOfMedic + 1);
+
+        foreach (['helsinki', 'tashkent', 'kathmandu', 'chittagong'] as $cityId) {
+            $transitions[] = self::engine()->apply(array_last($transitions)->state, 1, new Move(MoveKind::DriveOrFerry, $cityId));
+        }
+
+        return $transitions;
+    }
+
+    /**
      * The same two players with the decks as they were shuffled.
      *
      * @return non-empty-list<Transition>
      */
     public static function lost(): array
     {
-        return self::play([self::engine()->start(2, Difficulty::Introductory, self::TWO_PLAYER_SEED)], self::cureOrPass(...));
+        return self::play([self::startOfTwo()], self::cureOrPass(...));
+    }
+
+    /**
+     * The seed deals a Scientist, but here every cure costs five cards.
+     */
+    private static function startOfTwo(): Transition
+    {
+        $start = self::engine()->start(2, Difficulty::Introductory, self::TWO_PLAYER_SEED);
+
+        return new Transition(self::withRoles($start->state, Role::ContingencyPlanner, Role::Medic), $start->events);
     }
 
     /**
@@ -118,13 +214,14 @@ final class MatchFixture
     }
 
     /**
-     * The last legal action is to pass, to go on, or to discard the newest card.
+     * The last legal action that is not an event is to pass, to go on, or to discard the newest card.
      *
      * @param  non-empty-list<array{int, Action}>  $choices
      * @return array{int, Action}
      */
     private static function cureOrPass(array $choices): array
     {
-        return array_find($choices, fn (array $choice) => $choice[1] instanceof FindCure) ?? array_last($choices);
+        return array_find($choices, fn (array $choice) => $choice[1] instanceof FindCure)
+            ?? array_last(array_filter($choices, fn (array $choice) => ! $choice[1] instanceof PlayEvent));
     }
 }

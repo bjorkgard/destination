@@ -2,7 +2,6 @@
 
 namespace App\Games\FourFevers\State;
 
-use App\Games\FourFevers\Actions\ShareKnowledge;
 use App\Games\FourFevers\Difficulty;
 use App\Games\FourFevers\Fever;
 use App\Games\FourFevers\Loss;
@@ -32,7 +31,10 @@ final readonly class GameState
      * @param  int  $infectionCardsLeft  Infection cards still to turn in this turn.
      * @param  Loss|null  $loss  Null unless the match is lost.
      * @param  list<Fever>  $cured  In the order they were cured.
-     * @param  ShareKnowledge|null  $question  Waits for an answer. The active seat asked it, see askedSeat().
+     * @param  Question|null  $question  Waits for an answer.
+     * @param  int|null  $forecastSeat  The seat that is putting the top infection cards in order.
+     * @param  int  $quietNights  How many infection steps will be skipped (R12.6).
+     * @param  bool  $isStationFlightUsed  Whether the station flight has been used this turn (R11.10).
      */
     public function __construct(
         public string $seed,
@@ -55,7 +57,10 @@ final readonly class GameState
         public int $infectionCardsLeft = 0,
         public ?Loss $loss = null,
         public array $cured = [],
-        public ?ShareKnowledge $question = null,
+        public ?Question $question = null,
+        public ?int $forecastSeat = null,
+        public int $quietNights = 0,
+        public bool $isStationFlightUsed = false,
     ) {}
 
     public function with(mixed ...$changes): self
@@ -90,6 +95,14 @@ final readonly class GameState
     }
 
     /**
+     * @param  string|null  $movedFrom  The city that gives up its station.
+     */
+    public function withStation(string $cityId, ?string $movedFrom): self
+    {
+        return $this->with(stations: [...array_diff($this->stations, [$movedFrom]), $cityId]);
+    }
+
+    /**
      * Use one action. After the last one it is time to draw (R4.1).
      */
     public function spendAction(): self
@@ -103,7 +116,7 @@ final readonly class GameState
     }
 
     /**
-     * Get the seat that must discard before the match goes on. Epidemics are carried out first (R6.2).
+     * Get the seat that must discard or play an event before the match goes on. Epidemics are carried out first (R6.2).
      */
     public function seatOverHandLimit(): ?int
     {
@@ -112,18 +125,6 @@ final readonly class GameState
         }
 
         return array_find_key($this->seats, fn (SeatState $seat) => count($seat->cards) > Rules::HAND_LIMIT);
-    }
-
-    /**
-     * Get the seat that must answer the question before the match goes on.
-     */
-    public function askedSeat(): ?int
-    {
-        if ($this->question === null) {
-            return null;
-        }
-
-        return $this->question->giver === $this->activeSeat ? $this->question->receiver : $this->question->giver;
     }
 
     public function isCured(Fever $fever): bool
@@ -144,6 +145,11 @@ final readonly class GameState
         return count($this->cured) === count(Fever::cases());
     }
 
+    public function isOver(): bool
+    {
+        return $this->loss !== null || $this->isWon();
+    }
+
     public function piecesLeft(Fever $fever): int
     {
         return Rules::PIECES_PER_FEVER - array_sum(array_column($this->pieces, $fever->value));
@@ -152,6 +158,16 @@ final readonly class GameState
     public function stationsLeft(): int
     {
         return Rules::STATIONS - count($this->stations);
+    }
+
+    /**
+     * Get the cities that can give up their station for a new one. Only null while one is left to place (R5.5).
+     *
+     * @return list<string|null>
+     */
+    public function stationsToMove(): array
+    {
+        return $this->stationsLeft() > 0 ? [null] : $this->stations;
     }
 
     /**
@@ -167,7 +183,7 @@ final readonly class GameState
             'phase' => $this->phase->value,
             'loss' => $this->loss?->value,
             'cured' => array_column($this->cured, 'value'),
-            'question' => $this->question === null ? null : get_object_vars($this->question),
+            'question' => $this->question?->toArray(),
         ];
     }
 
@@ -184,7 +200,7 @@ final readonly class GameState
             'phase' => Phase::from($data['phase']),
             'loss' => $data['loss'] === null ? null : Loss::from($data['loss']),
             'cured' => array_map(Fever::from(...), $data['cured']),
-            'question' => $data['question'] === null ? null : new ShareKnowledge(...$data['question']),
+            'question' => $data['question'] === null ? null : Question::fromArray($data['question']),
         ]);
     }
 }
