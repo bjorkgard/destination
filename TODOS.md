@@ -390,7 +390,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Moving another player's pawn needs that player's yes. It is an event of its own, since the helicopter shows it.
     - A small test reads the rule numbers from the rules document and fails if one that belongs to the engine has no test. R12.8, R13.5 and R13.6 belong to T57.
     - Done when: that test passes, and each ability and each event has tests for use, limit and refusal, and for each pair of roles that touch the same rule.
-- [ ] **T52 Easy bot and match simulator** [#113](https://github.com/bjorkgard/destination/issues/113)
+- [x] **T52 Easy bot and match simulator** [#113](https://github.com/bjorkgard/destination/issues/113)
       Blocked by: T51.
     - Add the first bot and a command that plays thousands of matches, to prove the rules and measure our map.
     - An easy bot that picks sensible legal moves and sees only what a person in its seat sees.

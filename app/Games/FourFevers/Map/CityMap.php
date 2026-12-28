@@ -113,4 +113,34 @@ final readonly class CityMap
     {
         return array_map(fn (Link $link) => $link->otherEnd($id), $this->linksOf($id));
     }
+
+    /**
+     * Get the number of links on the shortest way to every city that can be reached, the city itself included.
+     *
+     * @return array<string, int>
+     */
+    public function distancesFrom(string $id): array
+    {
+        $distances = [$this->city($id)->id => 0];
+        $neighbours = [];
+
+        // linksOf() goes through every link, which is slow to do for each city.
+        foreach ($this->links as $link) {
+            $neighbours[$link->from][] = $link->to;
+            $neighbours[$link->to][] = $link->from;
+        }
+
+        for ($queue = [$id]; $queue !== [];) {
+            $cityId = array_shift($queue);
+
+            foreach ($neighbours[$cityId] ?? [] as $neighbour) {
+                if (! isset($distances[$neighbour])) {
+                    $distances[$neighbour] = $distances[$cityId] + 1;
+                    $queue[] = $neighbour;
+                }
+            }
+        }
+
+        return $distances;
+    }
 }

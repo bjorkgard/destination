@@ -2,6 +2,12 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.6.0] - 2026-12-28
+
+### Added
+
+- An easy bot that can hold any seat and any role. It treats sick cities and finds a cure when it can, and it sees only what a player at the table sees. A command lets teams of it play whole matches, checks every position against the rules and prints how the matches went. The results are in `docs/simulation.md`. The game still cannot be played.
+
 ## [1.5.0] - 2026-12-28
 
 ### Added
