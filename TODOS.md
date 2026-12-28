@@ -373,7 +373,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - The pauses in section 13 of the rules, where T51 lets events be played.
     - One event for each step of a chain, in order, so T65 can show it.
     - Done when: every rule number in sections 6 to 9 and R1.3 to R1.5 is named by a test, and unit tests cover a chain that comes back to its start, two outbreaks at once, an epidemic in a full city, the last card and each loss.
-- [ ] **T50 Engine: treating, research stations, cures, eradication and winning** [#111](https://github.com/bjorkgard/destination/issues/111)
+- [x] **T50 Engine: treating, research stations, cures, eradication and winning** [#111](https://github.com/bjorkgard/destination/issues/111)
       Blocked by: T49.
     - Let the team fight back: treat, build research stations, share knowledge, find cures, eradicate and win.
     - Every remaining action in the rules, a cured disease, an eradicated one, and the win. A cure takes five cards of one colour, and there are six research stations.

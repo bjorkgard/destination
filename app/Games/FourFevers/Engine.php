@@ -3,10 +3,15 @@
 namespace App\Games\FourFevers;
 
 use App\Games\FourFevers\Actions\Action;
+use App\Games\FourFevers\Actions\Answer;
+use App\Games\FourFevers\Actions\BuildStation;
 use App\Games\FourFevers\Actions\Discard;
+use App\Games\FourFevers\Actions\FindCure;
 use App\Games\FourFevers\Actions\GoOn;
 use App\Games\FourFevers\Actions\Move;
 use App\Games\FourFevers\Actions\Pass;
+use App\Games\FourFevers\Actions\ShareKnowledge;
+use App\Games\FourFevers\Actions\Treat;
 use App\Games\FourFevers\Map\CityMap;
 use App\Games\FourFevers\Map\Link;
 use App\Games\FourFevers\Map\Region;
@@ -31,9 +36,12 @@ final readonly class Engine
 
     private Spread $spread;
 
+    private CityActions $cityActions;
+
     public function __construct(private CityMap $map)
     {
         $this->spread = new Spread($map);
+        $this->cityActions = new CityActions($map);
     }
 
     public function start(int $seats, Difficulty $difficulty, string $seed): Transition
@@ -96,7 +104,7 @@ final readonly class Engine
      */
     public function legalActions(GameState $state, int $seat): array
     {
-        if ($state->loss !== null) {
+        if ($state->loss !== null || $state->isWon()) {
             return [];
         }
 
@@ -106,6 +114,10 @@ final readonly class Engine
             return $seatOverHandLimit === $seat
                 ? array_map(fn (string $card) => new Discard($card), $state->seats[$seat]->cards)
                 : [];
+        }
+
+        if ($state->question !== null) {
+            return $state->askedSeat() === $seat ? [new Answer(true), new Answer(false)] : [];
         }
 
         if ($state->activeSeat !== $seat) {
@@ -146,9 +158,7 @@ final readonly class Engine
             }
         }
 
-        $actions[] = new Pass;
-
-        return $actions;
+        return [...$actions, ...$this->cityActions->legalActions($state, $seat), new Pass];
     }
 
     /**
@@ -165,6 +175,11 @@ final readonly class Engine
             $action instanceof Pass => new Transition($state->with(actionsLeft: 0, phase: Phase::Draw), [
                 new GameEvent('passed', ['seat' => $seat, 'actionsLeft' => $state->actionsLeft]),
             ]),
+            $action instanceof BuildStation => $this->cityActions->buildStation($state, $seat, $action),
+            $action instanceof Treat => $this->cityActions->treat($state, $seat, $action),
+            $action instanceof ShareKnowledge => $this->cityActions->askToShare($state, $seat, $action),
+            $action instanceof Answer => $this->cityActions->answer($state, $seat, $action),
+            $action instanceof FindCure => $this->cityActions->findCure($state, $seat, $action),
             $action instanceof Discard => $this->discard($state, $seat, $action),
             $action instanceof GoOn => $this->goOn($state),
             default => throw new LogicException('Unhandled action '.$action::class.'.'),
@@ -173,8 +188,7 @@ final readonly class Engine
 
     private function move(GameState $state, int $seat, Move $action): Transition
     {
-        $seatState = $state->seats[$seat];
-        $from = $seatState->cityId;
+        $from = $state->seats[$seat]->cityId;
         $card = match ($action->kind) {
             MoveKind::DriveOrFerry, MoveKind::ShuttleFlight => null,
             MoveKind::DirectFlight => $action->cityId,
@@ -184,16 +198,10 @@ final readonly class Engine
             ? array_find($this->map->linksOf($from), fn (Link $link) => $link->otherEnd($from) === $action->cityId)
             : null;
 
-        if ($card !== null) {
-            $state = $state->with(playerDiscard: [...$state->playerDiscard, $card])
-                ->withSeat($seat, cards: array_values(array_diff($seatState->cards, [$card])));
-        }
-
-        $actionsLeft = $state->actionsLeft - 1;
-
         return new Transition(
-            $state->with(actionsLeft: $actionsLeft, phase: $actionsLeft === 0 ? Phase::Draw : Phase::Actions)
-                ->withSeat($seat, cityId: $action->cityId),
+            $state->withDiscarded($seat, $card === null ? [] : [$card])
+                ->withSeat($seat, cityId: $action->cityId)
+                ->spendAction(),
             [new GameEvent('pawn_moved', [
                 'seat' => $seat,
                 'from' => $from,
@@ -208,8 +216,7 @@ final readonly class Engine
     private function discard(GameState $state, int $seat, Discard $action): Transition
     {
         return new Transition(
-            $state->with(playerDiscard: [...$state->playerDiscard, $action->card])
-                ->withSeat($seat, cards: array_values(array_diff($state->seats[$seat]->cards, [$action->card]))),
+            $state->withDiscarded($seat, [$action->card]),
             [new GameEvent('card_discarded', ['seat' => $seat, 'card' => $action->card])],
         );
     }

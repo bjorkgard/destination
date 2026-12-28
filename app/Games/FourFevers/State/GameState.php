@@ -2,6 +2,7 @@
 
 namespace App\Games\FourFevers\State;
 
+use App\Games\FourFevers\Actions\ShareKnowledge;
 use App\Games\FourFevers\Difficulty;
 use App\Games\FourFevers\Fever;
 use App\Games\FourFevers\Loss;
@@ -29,7 +30,9 @@ final readonly class GameState
      * @param  Phase  $phase  What happens next in the turn. A lost match stays in the phase where it was lost.
      * @param  int  $epidemicsLeft  Epidemic cards of this draw that still wait to be carried out.
      * @param  int  $infectionCardsLeft  Infection cards still to turn in this turn.
-     * @param  Loss|null  $loss  Null while the match goes on.
+     * @param  Loss|null  $loss  Null unless the match is lost.
+     * @param  list<Fever>  $cured  In the order they were cured.
+     * @param  ShareKnowledge|null  $question  Waits for an answer. The active seat asked it, see askedSeat().
      */
     public function __construct(
         public string $seed,
@@ -51,6 +54,8 @@ final readonly class GameState
         public int $epidemicsLeft = 0,
         public int $infectionCardsLeft = 0,
         public ?Loss $loss = null,
+        public array $cured = [],
+        public ?ShareKnowledge $question = null,
     ) {}
 
     public function with(mixed ...$changes): self
@@ -63,16 +68,33 @@ final readonly class GameState
         return $this->with(seats: array_replace($this->seats, [$seat => $this->seats[$seat]->with(...$changes)]));
     }
 
-    public function withPieces(string $cityId, Fever $fever, int $added): self
+    /**
+     * @param  int  $change  Pieces to place, or to take away when it is negative.
+     */
+    public function withPieces(string $cityId, Fever $fever, int $change): self
     {
-        if ($added === 0) {
-            return $this;
-        }
-
         $pieces = $this->pieces;
-        $pieces[$cityId][$fever->value] = ($pieces[$cityId][$fever->value] ?? 0) + $added;
+        $pieces[$cityId][$fever->value] = ($pieces[$cityId][$fever->value] ?? 0) + $change;
+        $pieces[$cityId] = array_filter($pieces[$cityId]);
 
-        return $this->with(pieces: $pieces);
+        return $this->with(pieces: array_filter($pieces));
+    }
+
+    /**
+     * @param  list<string>  $cards
+     */
+    public function withDiscarded(int $seat, array $cards): self
+    {
+        return $this->with(playerDiscard: [...$this->playerDiscard, ...$cards])
+            ->withSeat($seat, cards: array_values(array_diff($this->seats[$seat]->cards, $cards)));
+    }
+
+    /**
+     * Use one action. After the last one it is time to draw (R4.1).
+     */
+    public function spendAction(): self
+    {
+        return $this->with(actionsLeft: $this->actionsLeft - 1, phase: $this->actionsLeft === 1 ? Phase::Draw : Phase::Actions);
     }
 
     public function infectionRate(): int
@@ -92,6 +114,36 @@ final readonly class GameState
         return array_find_key($this->seats, fn (SeatState $seat) => count($seat->cards) > Rules::HAND_LIMIT);
     }
 
+    /**
+     * Get the seat that must answer the question before the match goes on.
+     */
+    public function askedSeat(): ?int
+    {
+        if ($this->question === null) {
+            return null;
+        }
+
+        return $this->question->giver === $this->activeSeat ? $this->question->receiver : $this->question->giver;
+    }
+
+    public function isCured(Fever $fever): bool
+    {
+        return in_array($fever, $this->cured, true);
+    }
+
+    /**
+     * No piece of an eradicated fever is placed again (R5.10), so this stays true.
+     */
+    public function isEradicated(Fever $fever): bool
+    {
+        return $this->isCured($fever) && $this->piecesLeft($fever) === Rules::PIECES_PER_FEVER;
+    }
+
+    public function isWon(): bool
+    {
+        return count($this->cured) === count(Fever::cases());
+    }
+
     public function piecesLeft(Fever $fever): int
     {
         return Rules::PIECES_PER_FEVER - array_sum(array_column($this->pieces, $fever->value));
@@ -100,5 +152,39 @@ final readonly class GameState
     public function stationsLeft(): int
     {
         return Rules::STATIONS - count($this->stations);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        return [
+            ...get_object_vars($this),
+            'difficulty' => $this->difficulty->value,
+            'fevers' => array_map(fn (Fever $fever) => $fever->value, $this->fevers),
+            'seats' => array_map(fn (SeatState $seat) => $seat->toArray(), $this->seats),
+            'phase' => $this->phase->value,
+            'loss' => $this->loss?->value,
+            'cured' => array_column($this->cured, 'value'),
+            'question' => $this->question === null ? null : get_object_vars($this->question),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function fromArray(array $data): self
+    {
+        return new self(...[
+            ...$data,
+            'difficulty' => Difficulty::from($data['difficulty']),
+            'fevers' => array_map(Fever::from(...), $data['fevers']),
+            'seats' => array_map(SeatState::fromArray(...), $data['seats']),
+            'phase' => Phase::from($data['phase']),
+            'loss' => $data['loss'] === null ? null : Loss::from($data['loss']),
+            'cured' => array_map(Fever::from(...), $data['cured']),
+            'question' => $data['question'] === null ? null : new ShareKnowledge(...$data['question']),
+        ]);
     }
 }

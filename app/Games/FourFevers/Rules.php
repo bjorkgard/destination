@@ -27,6 +27,9 @@ final class Rules
 
     public const int STATIONS = 6;
 
+    /** City cards of one colour that pay for a cure. */
+    public const int CARDS_FOR_CURE = 5;
+
     public const string START_CITY = 'goteborg';
 
     /** Cards dealt to each seat, by number of seats. */

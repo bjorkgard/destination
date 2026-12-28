@@ -20,4 +20,20 @@ final readonly class SeatState
     {
         return new self(...[...get_object_vars($this), ...$changes]);
     }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        return [...get_object_vars($this), 'role' => $this->role->value];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function fromArray(array $data): self
+    {
+        return new self(...[...$data, 'role' => Role::from($data['role'])]);
+    }
 }
