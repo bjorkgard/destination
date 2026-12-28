@@ -1,0 +1,304 @@
+import type { BotLevel } from '@/types/game';
+
+export type Fever = 'ember' | 'glass' | 'moss' | 'static';
+
+export type Region =
+    | 'americas'
+    | 'europe'
+    | 'africa-and-the-gulf'
+    | 'asia-and-the-pacific';
+
+export type Role =
+    | 'contingency-planner'
+    | 'dispatcher'
+    | 'medic'
+    | 'operations-expert'
+    | 'quarantine-specialist'
+    | 'researcher'
+    | 'scientist';
+
+export type EventCard =
+    | 'airlift'
+    | 'forecast'
+    | 'government-grant'
+    | 'one-quiet-night'
+    | 'resilient-population';
+
+export type MoveWay =
+    | 'drive-or-ferry'
+    | 'direct-flight'
+    | 'charter-flight'
+    | 'shuttle-flight'
+    | 'to-pawn'
+    | 'station-flight';
+
+export type Phase =
+    | 'actions'
+    | 'draw'
+    | 'intensify'
+    | 'second-epidemic'
+    | 'spread'
+    | 'infection-card';
+
+export type Loss = 'outbreaks' | 'pieces' | 'player-cards';
+
+type PlayedEvent = {
+    event: EventCard;
+    /** The seat of the pawn that Airlift moves. Null is the own pawn. */
+    pawn: number | null;
+    /** Where the pawn or the station goes, or the infection card that is taken out. */
+    cityId: string | null;
+    /** The city that gives up its station. Null unless all of them are on the board. */
+    movedFrom: string | null;
+};
+
+type SharedCard = { card: string; giver: number; receiver: number };
+
+/** One thing that the person can do. Its place in the list is what the page sends. */
+export type LegalAction =
+    | {
+          kind: 'move';
+          way: MoveWay;
+          cityId: string;
+          /** The seat of the pawn. Null is the own pawn. */
+          pawn: number | null;
+          /** The card that was chosen to pay with. Only a station flight has one. */
+          card: string | null;
+          /** The city card that it takes, whatever the way. */
+          cost: string | null;
+      }
+    | { kind: 'build_station'; movedFrom: string | null }
+    | { kind: 'treat'; fever: Fever }
+    | ({ kind: 'share_knowledge' } & SharedCard)
+    | { kind: 'find_cure'; fever: Fever; cards: string[] }
+    | { kind: 'fetch_event'; event: EventCard }
+    | ({ kind: 'play_event' } & PlayedEvent)
+    | { kind: 'answer'; isYes: boolean }
+    | { kind: 'order_forecast' }
+    | { kind: 'discard'; card: string }
+    | { kind: 'pass' }
+    | { kind: 'go_on' };
+
+/** What each type of event tells. A card is a city ID, an event or "epidemic". */
+export type EventData = {
+    game_started: {
+        roles: Role[];
+        hands: string[][];
+        fevers: Record<Region, Fever>;
+        infected: { cityId: string; pieces: number }[];
+        startingSeat: number;
+    };
+    pawn_moved: Trip;
+    pawn_moved_by_other: Trip & { movedBy: number };
+    station_built: {
+        seat: number;
+        cityId: string;
+        movedFrom: string | null;
+        card: string | null;
+    };
+    /** `pieces` is how many were taken away. */
+    fever_treated: {
+        seat: number;
+        cityId: string;
+        fever: Fever;
+        pieces: number;
+    };
+    medic_cleared: {
+        seat: number;
+        cityId: string;
+        fever: Fever;
+        pieces: number;
+    };
+    share_asked: { seat: number; askedSeat: number } & SharedCard;
+    share_refused: { seat: number };
+    card_shared: SharedCard;
+    move_asked: {
+        seat: number;
+        askedSeat: number;
+        kind: MoveWay | 'airlift';
+        cityId: string;
+        card: string | null;
+    };
+    move_refused: { seat: number };
+    cure_found: { seat: number; fever: Fever; cards: string[] };
+    fever_eradicated: { fever: Fever };
+    event_stored: { seat: number; event: EventCard };
+    event_played: { seat: number; event: EventCard; leftMatch: boolean };
+    forecast_shown: { seat: number; cards: string[] };
+    forecast_ordered: { seat: number; cards: string[] };
+    infection_card_removed: { seat: number; cityId: string };
+    passed: { seat: number; actionsLeft: number };
+    cards_drawn: { seat: number; cards: string[] };
+    card_discarded: { seat: number; card: string };
+    rate_increased: { step: number; rate: number };
+    infection_shuffled: { cards: number };
+    spread_started: { cards: number };
+    spread_skipped: { quietNights: number };
+    /** `pieces` is how many were placed. */
+    city_infected: {
+        cityId: string;
+        fever: Fever;
+        pieces: number;
+        epidemic: boolean;
+        isProtected: boolean;
+    };
+    /** The cities in `waiting` are full, and break out after this one. */
+    outbreak: {
+        cityId: string;
+        fever: Fever;
+        number: number;
+        infected: string[];
+        waiting: string[];
+        protected: string[];
+    };
+    turn_started: { seat: number };
+    match_won: { seat: number; fever: Fever };
+    match_lost:
+        | { reason: 'outbreaks'; cityId: string }
+        | { reason: 'pieces'; cityId: string; fever: Fever; missing: number }
+        | { reason: 'player-cards'; seat: number; cardsLeft: number };
+};
+
+type Trip = {
+    /** Whose pawn it is. */
+    seat: number;
+    from: string;
+    to: string;
+    kind: MoveWay | 'airlift';
+    link: LinkKind | null;
+    card: string | null;
+};
+
+export type EventType = keyof EventData;
+
+export type MatchEvent = {
+    [Type in EventType]: {
+        sequence: number;
+        type: Type;
+        data: EventData[Type];
+    };
+}[EventType];
+
+export type Question = { seat: number; askedSeat: number } & (
+    | { type: 'share'; action: SharedCard }
+    | {
+          type: 'move';
+          action: {
+              kind: MoveWay;
+              cityId: string;
+              pawn: number;
+              card: string | null;
+          };
+      }
+    | { type: 'event'; action: PlayedEvent }
+);
+
+export type Seat = {
+    /** "You" for the own seat, in the language of the page. */
+    name: string;
+    avatar: string | null;
+    botLevel: BotLevel | null;
+    role: Role;
+    cityId: string;
+    /** City IDs and events. */
+    cards: string[];
+    /** The event on the role card. It is not in `cards`. */
+    storedEvent: EventCard | null;
+};
+
+/** The match as the server sends it, with the page and after every move. */
+export type Match = {
+    id: string;
+    version: number;
+    status: 'playing' | 'finished';
+    difficulty: 'introductory' | 'standard' | 'heroic';
+    /** The own place in `seats`. */
+    seat: number;
+    seats: Seat[];
+    activeSeat: number;
+    /** Who the match waits for: the one asked, with a Forecast or over the hand limit, and else the one whose turn it is. */
+    seatToAct: number;
+    phase: Phase;
+    actionsLeft: number;
+    /** By city, without the cities and the fevers that have none. */
+    pieces: Record<string, Partial<Record<Fever, number>>>;
+    fevers: Record<Region, Fever>;
+    cured: Fever[];
+    /** The cities with a research station. */
+    stations: string[];
+    outbreaks: number;
+    /** The place on the track of the infection rate. The first is 1. */
+    infectionStep: number;
+    infectionRate: number;
+    infectionCardsLeft: number;
+    /** Epidemic cards of this draw that still wait. */
+    epidemicsLeft: number;
+    isStationFlightUsed: boolean;
+    /** The newest card is last, as in `infectionDiscard`. */
+    playerDiscard: string[];
+    infectionDiscard: string[];
+    playerDeckCount: number;
+    infectionDeckCount: number;
+    quietNights: number;
+    question: Question | null;
+    /** The cards that a Forecast shows, the first turned first. Null when none waits for its order. */
+    forecast: string[] | null;
+    /** Null unless the team lost. */
+    loss: Loss | null;
+    legalActions: LegalAction[];
+    events: MatchEvent[];
+};
+
+export type LabelScale = '0.55' | '0.60' | '0.70' | '0.75';
+
+/** The side of the city where its name stands, and how far it is pushed along that side. */
+export type Label = {
+    side: 'n' | 'e' | 's' | 'w';
+    push: number;
+    twoLines?: boolean;
+    /** It may lie over the pawns and the station. */
+    free?: boolean;
+};
+
+export type City = {
+    id: string;
+    /** In English. `cityName()` has the name to show. */
+    name: string;
+    region: Region;
+    x: number;
+    y: number;
+    labels: Record<LabelScale, Label>;
+};
+
+export type LinkKind = 'land' | 'sea';
+
+export type Link = {
+    from: string;
+    to: string;
+    kind: LinkKind;
+    /** The control point of a curved line. */
+    curve: [number, number] | null;
+    /** Where the line leaves the map, for `from` and then `to`. */
+    edges: [[number, number], [number, number]] | null;
+};
+
+export type WorldMap = { cities: City[]; links: Link[] };
+
+/** The rules in numbers, and how many Epidemic cards the match has. */
+export type Rules = {
+    cures: number;
+    outbreaks: number;
+    actions: number;
+    cardsPerDraw: number;
+    handLimit: number;
+    piecesPerFever: number;
+    piecesPerCity: number;
+    stations: number;
+    cardsForCure: number;
+    /** By step on the track. The first is step 1. */
+    infectionRates: number[];
+    epidemicCards: number;
+};
+
+/** All that the page gets. The map and the rules never change. */
+export type Table = { match: Match; map: WorldMap; rules: Rules };
