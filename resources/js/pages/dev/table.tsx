@@ -2,6 +2,7 @@ import { Head, usePage } from '@inertiajs/react';
 import { useEffect, useSyncExternalStore } from 'react';
 import { PreviewChat } from '@/components/chat/preview-chat';
 import { PlatformBar } from '@/components/shell/platform-bar';
+import { PreviewSound } from '@/components/sound/preview-sound';
 import { PreviewButton } from '@/components/table/preview-button';
 import { PreviewLampCases } from '@/components/table/preview-lamp-cases';
 import { PreviewRound } from '@/components/table/preview-round';
@@ -65,6 +66,7 @@ export default function Table() {
                 <PreviewRound />
                 <PreviewStates />
                 <PreviewChat />
+                <PreviewSound />
                 <PreviewLampCases />
                 <FocusList />
             </main>
@@ -175,6 +177,12 @@ function FocusList() {
                     In a chat with messages, press Enter on Bo and hide the
                     messages. One row takes their place, and Show brings them
                     back. The focus is never lost.
+                </li>
+                <li>
+                    Under Sound, press Enter and then Space on the loudspeaker.
+                    It turns off and on, and keeps the focus. In the menu, go
+                    through the levels with the arrow keys and press Enter on
+                    each. The menu stays open until Escape.
                 </li>
             </ol>
             <p>

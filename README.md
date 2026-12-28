@@ -171,6 +171,6 @@ To find it by hand, go to the last `text/plain` part of the file and copy the wh
 
 ## Credits and licence
 
-The city is built on open data. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database Licence. Map tiles made with [Protomaps](https://protomaps.com). Terrain from Höjdmodell 2022 © Göteborgs Stad (CC0) and the Copernicus DEM. The [full credits](resources/markdown/credits.en.md) name every source, down to the wood of the table.
+The city is built on open data. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database Licence. Map tiles made with [Protomaps](https://protomaps.com). Terrain from Höjdmodell 2022 © Göteborgs Stad (CC0) and the Copernicus DEM. The click of the sound switch is from Casino Audio by [Kenney](https://kenney.nl) (CC0). The [full credits](resources/markdown/credits.en.md) name every source, down to the wood of the table.
 
 © Nathanael Björkgård. All rights reserved. The code is public to read. You may not copy, change or share it, or the artwork, without permission.

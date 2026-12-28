@@ -1,4 +1,4 @@
-Last updated 27 December 2026.
+Last updated 28 December 2026.
 
 Game Room is a free hobby game platform. This notice says what we keep about you, why, for how long, and what you can do about it.
 
@@ -53,6 +53,7 @@ Your browser also keeps some things in its own storage. None of it is personal d
 - whether its 3D view worked;
 - `guide-offered` (local storage): that the guide has been offered, so that it is not offered again;
 - `chat` (local storage): which players you have hidden in the chat of a match, and how far you have read;
+- `sound` (local storage): whether sound is on, and the volume, if you choose either;
 - `flight-seen` (session storage): that the flight of a game has been shown; it ends when you close the tab.
 
 ## Who else handles your data
