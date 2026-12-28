@@ -17,6 +17,7 @@ use App\Games\FourFevers\Actions\ShareKnowledge;
 use App\Games\FourFevers\Actions\Treat;
 use App\Games\FourFevers\Map\CityMap;
 use App\Games\FourFevers\Map\Region;
+use App\Games\FourFevers\Map\WorldMap;
 use App\Games\FourFevers\State\GameState;
 use App\Games\FourFevers\State\Question;
 use App\Games\FourFevers\State\SeatState;
@@ -47,7 +48,7 @@ final readonly class Engine
 
     private CityActions $cityActions;
 
-    public function __construct(private CityMap $map)
+    public function __construct(#[WorldMap] private CityMap $map)
     {
         $this->movement = new Movement($map);
         $this->roles = new Roles($map, $this->movement);
@@ -153,11 +154,29 @@ final readonly class Engine
     }
 
     /**
+     * List what a person can choose from. On the turn of another seat, an event comes with a way to let that turn go on,
+     * which apply() refuses. The one order of a waiting Forecast stands for all of them, since six cards have 720.
+     *
+     * @return list<Action> Empty when the match does not wait for the seat.
+     */
+    public function personActions(GameState $state, int $seat): array
+    {
+        $actions = $this->legalActions($state, $seat);
+
+        return match (true) {
+            $actions === [] => [],
+            $state->seatToAct() !== $seat => [...$actions, new GoOn],
+            $actions[0] instanceof OrderForecast => array_slice($actions, 0, 1),
+            default => $actions,
+        };
+    }
+
+    /**
      * @throws IllegalAction
      */
     public function apply(GameState $state, int $seat, Action $action): Transition
     {
-        $action = array_find($this->legalActions($state, $seat), fn (Action $legal) => $this->isSame($legal, $action))
+        $action = array_find($this->legalActions($state, $seat), fn (Action $legal) => self::isSame($legal, $action))
             ?? throw new IllegalAction("The action is not legal for seat {$seat}.");
 
         $question = $this->questionFor($seat, $action);
@@ -174,7 +193,7 @@ final readonly class Engine
     /**
      * A loose comparison would take the own pawn (null) for that of seat 0.
      */
-    private function isSame(Action $legal, Action $action): bool
+    public static function isSame(Action $legal, Action $action): bool
     {
         return $legal::class === $action::class && get_object_vars($legal) === get_object_vars($action);
     }

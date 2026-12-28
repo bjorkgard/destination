@@ -6,6 +6,7 @@ use App\Games\FourFevers\Bots\EasyBot;
 use App\Games\FourFevers\Difficulty;
 use App\Games\FourFevers\Loss;
 use App\Games\FourFevers\Map\CityMap;
+use App\Games\FourFevers\Map\WorldMap;
 use App\Games\FourFevers\Role;
 use App\Games\FourFevers\Rules;
 use App\Games\FourFevers\Simulation\SimulationReport;
@@ -22,7 +23,7 @@ use Illuminate\Support\Str;
 #[Description('Play Four Fevers matches with easy bots only, check every position and print the results')]
 class SimulateMatches extends Command
 {
-    public function handle(): int
+    public function handle(#[WorldMap] CityMap $map): int
     {
         $matches = filter_var($this->option('matches'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
@@ -40,8 +41,7 @@ class SimulateMatches extends Command
             return self::INVALID;
         }
 
-        $map = CityMap::fromFile(resource_path('games/four-fevers/map.json'));
-        $bot = $this->laravel->make(EasyBot::class, ['map' => $map]);
+        $bot = $this->laravel->make(EasyBot::class);
         $simulator = new Simulator($map);
         $reports = array_map(fn (Difficulty $difficulty) => $simulator->run($matches, $difficulty, $bot, $seed), Difficulty::cases());
         $columns = array_map(fn (Difficulty $difficulty) => "{$difficulty->epidemicCards()} Epidemic cards", Difficulty::cases());

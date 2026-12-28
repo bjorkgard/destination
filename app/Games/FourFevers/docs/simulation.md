@@ -1,12 +1,12 @@
 # Four Fevers: simulated matches
 
-Task T52. The easy bot played 3,000 whole matches, 1,000 at each difficulty, and every position was checked against the rules. No match failed: no card was lost or doubled, the pieces stayed within their limits, and the infection deck never ran out.
+Task T52, run again in T54. The easy bot played 3,000 whole matches, 1,000 at each difficulty, and every position was checked against the rules. No match failed: no card was lost or doubled, the pieces stayed within their limits, and the infection deck never ran out.
 
 ```
 php artisan four-fevers:simulate --matches=1000 --seed=1
 ```
 
-Run on 2026-12-28 with version 1.6.0, on the branch `feat/four-fevers-easy-bot` on top of commit `b937a2d`. The same seed plays the same matches, as long as the bot, the engine and the map are the same.
+Run on 2026-12-28 with version 1.7.0, on the branch `feat/four-fevers-solo-match` on top of commit `bb4c0a9`. The same seed plays the same matches, as long as the bot, the engine and the map are the same.
 
 ## Results
 
@@ -16,8 +16,8 @@ Run on 2026-12-28 with version 1.6.0, on the branch `feat/four-fevers-easy-bot` 
 | Win rate, 2 seats                   | 12.6% of 334     | 5.7% of 334      | 1.8% of 334      |
 | Win rate, 3 seats                   | 3.3% of 333      | 1.5% of 333      | 0.3% of 333      |
 | Win rate, 4 seats                   | 0.0% of 333      | 0.0% of 333      | 0.0% of 333      |
-| Lost to outbreaks                   | 49.7% of 1000    | 69.9% of 1000    | 75.0% of 1000    |
-| Lost to missing pieces              | 19.3% of 1000    | 22.4% of 1000    | 23.6% of 1000    |
+| Lost to outbreaks                   | 49.7% of 1000    | 69.9% of 1000    | 74.9% of 1000    |
+| Lost to missing pieces              | 19.3% of 1000    | 22.4% of 1000    | 23.7% of 1000    |
 | Lost to too few player cards        | 25.7% of 1000    | 5.3% of 1000     | 0.7% of 1000     |
 | Turns per match                     | 18.4             | 14.7             | 12.8             |
 | Cures per match                     | 1.43             | 0.92             | 0.63             |

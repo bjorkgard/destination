@@ -2,6 +2,16 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.7.0] - 2026-12-28
+
+### Added
+
+- A solo match on the server. Beta testers can start a match with one to three bots on `/games/four-fevers/play`, with the bot level and the match difficulty as two choices. The match is saved after every move and can be resumed from the lobby. In the turn of a bot it stops before each step while you hold an event that fits. A trade that you decline is not asked for again until the position has changed. The result counts in the profile. There is no board yet, only a page that says how the match stands.
+
+### Changed
+
+- The fevers that can be treated in a city are always listed in the same order. The easy bot can therefore choose otherwise with the same seed, and two numbers in `docs/simulation.md` are new.
+
 ## [1.6.0] - 2026-12-28
 
 ### Added

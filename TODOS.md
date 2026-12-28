@@ -405,7 +405,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Done when: tests cover a co-op win and loss in each of them, and Destination Göteborg shows the same as before.
     - **Changes Game Room**, approved by the owner 2026-12-26. The platform assumes that players are ranked. A match that everyone loses has no rule, and some texts would be wrong.
     - Decided: a co-op game says so with a separate, optional contract on its manifest, as `ShowsProfileDetails` works. Existing manifests do not change.
-- [ ] **T54 Solo match on the server** [#115](https://github.com/bjorkgard/destination/issues/115)
+- [x] **T54 Solo match on the server** [#115](https://github.com/bjorkgard/destination/issues/115)
       Blocked by: T52, T53.
     - Save a match, play it through the server and let bots take their turns, for guests and signed-in players.
     - Create a solo match with one to three bots, a role each and a difficulty. Send a move, fetch the position, resume later, and store the result.
