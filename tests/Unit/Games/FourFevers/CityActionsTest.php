@@ -106,6 +106,14 @@ test('R5.6 a treatment takes 1 piece of one fever, or all of them when that feve
     'cured' => [[Fever::Glass], 3, ['porto' => ['moss' => 2], 'riga' => ['glass' => 1]]],
 ]);
 
+test('R5.6 the fevers to treat are listed in the same order, however the stored pieces are ordered', function (array $pieces) {
+    expect(MatchFixture::legal(($this->position)('porto', pieces: ['porto' => $pieces]), Treat::class))
+        ->toEqual([new Treat(Fever::Ember), new Treat(Fever::Moss), new Treat(Fever::Static)]);
+})->with([
+    'as they came' => [['static' => 1, 'ember' => 2, 'moss' => 3]],
+    'as MySQL stores them' => [['moss' => 3, 'ember' => 2, 'static' => 1]],
+]);
+
 test('R5.6 each fever in the city needs a treatment of its own, and one that is not there is refused', function () {
     $state = ($this->position)('porto', pieces: ['porto' => ['glass' => 1, 'moss' => 1], 'riga' => ['static' => 1]]);
 

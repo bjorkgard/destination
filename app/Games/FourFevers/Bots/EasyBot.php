@@ -15,6 +15,7 @@ use App\Games\FourFevers\Actions\Treat;
 use App\Games\FourFevers\Event;
 use App\Games\FourFevers\Fever;
 use App\Games\FourFevers\Map\CityMap;
+use App\Games\FourFevers\Map\WorldMap;
 use App\Games\FourFevers\MoveKind;
 use App\Games\FourFevers\Movement;
 use App\Games\FourFevers\Phase;
@@ -37,7 +38,7 @@ final readonly class EasyBot implements Bot
 
     private Roles $roles;
 
-    public function __construct(private CityMap $map)
+    public function __construct(#[WorldMap] private CityMap $map)
     {
         $this->roles = new Roles($map, new Movement($map));
     }

@@ -1,0 +1,319 @@
+<?php
+
+use App\Games\FourFevers\Actions\Action;
+use App\Games\FourFevers\Bots\Bot;
+use App\Games\FourFevers\Bots\EasyBot;
+use App\Games\FourFevers\MatchState;
+use App\Games\FourFevers\Phase;
+use App\Games\FourFevers\Role;
+use App\Games\FourFevers\State\GameState;
+use App\Models\Game;
+use App\Models\User;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Testing\TestResponse;
+use Random\Randomizer;
+
+/**
+ * @return array<mixed> Everything that is stored about a match.
+ */
+function storedFeverMatch(Game $game): array
+{
+    return [$game->fresh()->getAttributes(), $game->seats()->get()->toArray(), $game->events()->orderBy('sequence')->get()->toArray()];
+}
+
+/**
+ * Turn the epidemics away and give the infection step cities that are far from each other, so that every pause is known.
+ *
+ * @return array<string, mixed>
+ */
+function quietDecks(): array
+{
+    return [
+        'playerDeck' => ['cebu', 'perth', 'hanoi', 'busan', 'tunis', 'accra', 'dakar', 'luanda'],
+        'infectionDeck' => ['havana', 'denver', 'salvador', 'manaus', 'houston', 'halifax'],
+        'infectionDiscard' => [],
+    ];
+}
+
+beforeEach(function () {
+    // Seat 1 wants the card of the city where both stand, and has a piece to treat there.
+    $this->matchWithAskingBot = fn (string ...$events): Game => $this->playAsGuest()->matchAt([
+        [Role::Scientist, 'goteborg', ['goteborg', ...$events]],
+        [Role::OperationsExpert, 'goteborg', ['porto']],
+    ], ...[...quietDecks(), 'pieces' => ['goteborg' => ['moss' => 1]], 'phase' => Phase::InfectionCard, 'infectionCardsLeft' => 1]);
+
+    $this->matchWithForecast = fn (string ...$deck): Game => $this->playAsGuest()->matchAt([
+        [Role::Scientist, 'goteborg', []],
+        [Role::OperationsExpert, 'goteborg', []],
+    ], ...[...quietDecks(), 'infectionDeck' => $deck, 'forecastSeat' => 0]);
+});
+
+it('plays a whole match as a guest or a player who is logged in', function (int $bots, bool $isGuest) {
+    $isGuest ? $this->playAsGuest() : $this->actingAs(User::factory()->betaTester()->create(['handle' => 'Åsa']));
+    $game = $this->startMatch($bots);
+    $version = $game->version;
+    $sequence = $game->events()->max('sequence');
+
+    $this->playToTheEnd($game, function (TestResponse $response) use (&$version, &$sequence) {
+        $events = $response->json('events');
+
+        $response->assertJsonPath('version', ++$version);
+        expect(array_column($events, 'sequence'))->toBe(range($sequence + 1, $sequence + count($events)))
+            ->and($response->json('legalActions') === [])->toBe($response->json('status') === 'finished');
+        $sequence += count($events);
+    });
+
+    $isWon = MatchState::of($game->refresh())->position->isWon();
+    expect($game->events()->orderBy('sequence')->pluck('sequence')->all())->toBe(range(1, $sequence))
+        ->and($game->seats()->pluck('placement')->all())->toBe(array_fill(0, $bots + 1, $isWon ? 1 : 2))
+        ->and($game->seats()->whereNotNull('score')->count())->toBe(0);
+})->with([
+    'a guest with one bot' => [1, true],
+    'a guest with three bots' => [3, true],
+    'a player with two bots' => [2, false],
+]);
+
+it('stops before each step of a bot while the person holds an event that fits, and "go on" passes one', function () {
+    $game = $this->playAsGuest()->matchAt([
+        [Role::Scientist, 'goteborg', ['one-quiet-night']],
+        [Role::OperationsExpert, 'goteborg', []],
+    ], ...[...quietDecks(), 'activeSeat' => 1]);
+    $steps = [];
+
+    do {
+        $response = $this->choose($game, ['kind' => 'go_on'])->assertOk();
+        $steps[] = array_column($response->json('events'), 'type');
+        $isPersonsTurn = $response->json('activeSeat') === 0;
+
+        if (! $isPersonsTurn) {
+            expect($response->json('legalActions'))->toBe([
+                ['kind' => 'play_event', 'event' => 'one-quiet-night', 'pawn' => null, 'cityId' => null, 'movedFrom' => null],
+                ['kind' => 'go_on'],
+            ]);
+        }
+    } while (! $isPersonsTurn);
+
+    expect($steps)->toBe([['passed'], ['cards_drawn'], ['spread_started'], ['city_infected'], ['city_infected', 'turn_started']]);
+});
+
+it('stops again after the person has played one of two events', function () {
+    $game = $this->playAsGuest()->matchAt([
+        [Role::Scientist, 'goteborg', ['one-quiet-night', 'forecast']],
+        [Role::OperationsExpert, 'goteborg', []],
+    ], ...[...quietDecks(), 'activeSeat' => 1]);
+
+    $response = $this->choose($game, ['kind' => 'play_event', 'event' => 'one-quiet-night'])->assertOk();
+
+    expect(array_column($response->json('events'), 'type'))->toBe(['event_played'])
+        ->and(array_column($response->json('legalActions'), 'kind'))->toBe(['play_event', 'go_on'])
+        ->and($response->json('quietNights'))->toBe(1);
+});
+
+it('does not stop in the turn of a bot when the person holds no event', function () {
+    $game = $this->playAsGuest()->matchAt([
+        [Role::Scientist, 'goteborg', ['riga']],
+        [Role::OperationsExpert, 'goteborg', []],
+        [Role::Dispatcher, 'goteborg', []],
+    ], ...[...quietDecks(), 'phase' => Phase::InfectionCard, 'infectionCardsLeft' => 1, 'stations' => ['goteborg']]);
+
+    $response = $this->choose($game, ['kind' => 'go_on'])->assertOk()
+        ->assertJsonPath('activeSeat', 0)
+        ->assertJsonPath('phase', 'actions');
+
+    expect(array_values(array_filter($response->json('events'), fn (array $event) => $event['type'] === 'turn_started')))
+        ->toHaveCount(3)
+        ->and(array_column(array_column($response->json('events'), 'data'), 'seat'))->toContain(1, 2);
+});
+
+it('lets the person play Resilient Population between Infect and Intensify in the turn of a bot', function () {
+    $game = $this->playAsGuest()->matchAt([
+        [Role::Scientist, 'goteborg', ['one-quiet-night', 'resilient-population']],
+        [Role::OperationsExpert, 'goteborg', []],
+    ], ...[
+        ...quietDecks(),
+        'activeSeat' => 1,
+        'phase' => Phase::Draw,
+        'playerDeck' => ['epidemic', 'cebu', 'perth', 'hanoi'],
+        'infectionDeck' => ['havana', 'denver', 'salvador', 'busan'],
+        'infectionDiscard' => ['riga', 'porto'],
+    ]);
+
+    $drawn = $this->choose($game, ['kind' => 'go_on'])->assertOk()->assertJsonPath('phase', 'intensify');
+
+    $resilient = fn (string $cityId): array => ['kind' => 'play_event', 'event' => 'resilient-population', 'pawn' => null, 'cityId' => $cityId, 'movedFrom' => null];
+    expect($drawn->json('legalActions'))->toBe([$resilient('riga'), $resilient('porto'), $resilient('busan'), ['kind' => 'go_on']]);
+
+    $played = $this->choose($game, $resilient('busan'))->assertOk()->assertJsonPath('phase', 'spread');
+
+    $position = MatchState::of($game->refresh())->position;
+    expect(array_column($played->json('events'), 'type'))->toBe(['event_played', 'infection_card_removed', 'infection_shuffled'])
+        ->and($position->infectionDiscard)->toBe([])
+        ->and($position->infectionDeck)->toEqualCanonicalizing(['riga', 'porto', 'havana', 'denver', 'salvador'])
+        ->and(array_slice($position->infectionDeck, 2))->toBe(['havana', 'denver', 'salvador']);
+});
+
+it('does something else after a no to a trade, and may ask again when the position has changed', function () {
+    $game = ($this->matchWithAskingBot)();
+
+    $asked = $this->choose($game, ['kind' => 'go_on'])->assertOk()
+        ->assertJsonPath('question.type', 'share')
+        ->assertJsonPath('question.askedSeat', 0)
+        ->assertJsonPath('legalActions', [['kind' => 'answer', 'isYes' => true], ['kind' => 'answer', 'isYes' => false]]);
+    $declined = $this->choose($game, ['kind' => 'answer', 'isYes' => false])->assertOk();
+
+    expect(array_last($asked->json('events'))['type'])->toBe('share_asked')
+        ->and(array_column($declined->json('events'), 'type'))->toBe(['share_refused', 'fever_treated', 'share_asked']);
+
+    $again = $this->choose($game, ['kind' => 'answer', 'isYes' => false])->assertOk();
+
+    expect(array_slice(array_column($again->json('events'), 'type'), 0, 2))->toBe(['share_refused', 'pawn_moved']);
+});
+
+it('remembers a no to a trade when the match stops before the next step of the bot', function () {
+    $game = ($this->matchWithAskingBot)('one-quiet-night');
+    $types = fn (array $values): array => array_column($this->choose($game, $values)->assertOk()->json('events'), 'type');
+
+    expect($types(['kind' => 'go_on']))->toBe(['city_infected', 'turn_started'])
+        ->and($types(['kind' => 'go_on']))->toBe(['share_asked'])
+        ->and($types(['kind' => 'answer', 'isYes' => false]))->toBe(['share_refused'])
+        ->and(MatchState::of($game->refresh())->declined)->toHaveCount(1)
+        ->and($types(['kind' => 'go_on']))->toBe(['fever_treated'])
+        ->and(MatchState::of($game->refresh())->declined)->toBe([])
+        ->and($types(['kind' => 'go_on']))->toBe(['share_asked']);
+});
+
+it('lays the cards of a Forecast in the order that was sent', function (array $deck, int $shown) {
+    $game = ($this->matchWithForecast)(...$deck);
+    $order = array_reverse(array_slice($deck, 0, $shown));
+
+    $this->getJson(route('four-fevers.matches.state.show', $game))
+        ->assertJsonPath('forecast', array_slice($deck, 0, $shown))
+        ->assertJsonPath('legalActions', [['kind' => 'order_forecast']]);
+    $this->choose($game, ['kind' => 'order_forecast'], ['cards' => $order])->assertOk()
+        ->assertJsonPath('forecast', null);
+
+    expect(MatchState::of($game->refresh())->position->infectionDeck)->toBe([...$order, ...array_slice($deck, $shown)]);
+})->with([
+    'six of eight' => [['havana', 'denver', 'salvador', 'manaus', 'houston', 'halifax', 'riga', 'porto'], 6],
+    'the three that are left' => [['havana', 'denver', 'salvador'], 3],
+]);
+
+it('answers 422 to cards that are not exactly those of the Forecast, and changes nothing', function (array $extra) {
+    $game = ($this->matchWithForecast)('havana', 'denver', 'salvador', 'manaus', 'houston', 'halifax', 'riga', 'porto');
+    $before = storedFeverMatch($game);
+
+    $this->sendAction($game, 1, 0, $extra)->assertUnprocessable();
+
+    expect(storedFeverMatch($game))->toBe($before);
+})->with([
+    'five of six' => [['cards' => ['havana', 'denver', 'salvador', 'manaus', 'houston']]],
+    'a card that is not shown' => [['cards' => ['havana', 'denver', 'salvador', 'manaus', 'houston', 'riga']]],
+    'a card twice' => [['cards' => ['havana', 'denver', 'salvador', 'manaus', 'houston', 'houston']]],
+    'a list in a list' => [['cards' => [['havana'], 'denver', 'salvador', 'manaus', 'houston', 'halifax']]],
+    'no list' => [['cards' => 'havana']],
+    'no cards' => [[]],
+]);
+
+it('answers 422 to a place outside the list, and changes nothing', function (mixed $action) {
+    $game = $this->playAsGuest()->matchAt([
+        [Role::Scientist, 'goteborg', ['one-quiet-night']],
+        [Role::OperationsExpert, 'goteborg', []],
+    ], ...[...quietDecks(), 'activeSeat' => 1]);
+    $before = storedFeverMatch($game);
+
+    $this->sendAction($game, 1, $action)->assertUnprocessable()->assertJsonValidationErrors('action');
+
+    expect(storedFeverMatch($game))->toBe($before);
+})->with(['the first after the list' => 2, 'a negative number' => -1, 'text' => 'go_on', 'nothing' => null]);
+
+it('answers 409 with the position now to another version, so a double "go on" passes one pause', function () {
+    $game = $this->playAsGuest()->matchAt([
+        [Role::Scientist, 'goteborg', ['one-quiet-night']],
+        [Role::OperationsExpert, 'goteborg', []],
+    ], ...[...quietDecks(), 'activeSeat' => 1]);
+    $goOn = 1;
+    $this->sendAction($game, 1, $goOn)->assertOk()->assertJsonPath('phase', 'draw');
+    $before = storedFeverMatch($game);
+
+    foreach (['outdated' => 1, 'not reached' => 3] as $version) {
+        $this->sendAction($game, $version, $goOn)
+            ->assertConflict()
+            ->assertJsonPath('version', 2)
+            ->assertJsonPath('phase', 'draw')
+            ->assertJsonPath('legalActions.1.kind', 'go_on');
+    }
+
+    expect(storedFeverMatch($game))->toBe($before);
+});
+
+it('keeps the match as it was when a bot fails in the middle of its turn', function () {
+    Exceptions::fake();
+    $game = $this->playAsGuest()->matchAt([
+        [Role::Scientist, 'goteborg', []],
+        [Role::OperationsExpert, 'goteborg', []],
+    ], ...[...quietDecks(), 'phase' => Phase::InfectionCard, 'infectionCardsLeft' => 1]);
+    $before = storedFeverMatch($game);
+    $this->app->bind(EasyBot::class, fn () => new class implements Bot
+    {
+        private int $steps = 0;
+
+        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random): Action
+        {
+            return ++$this->steps < 3 ? array_last($legalActions) : throw new RuntimeException('The bot failed.');
+        }
+    });
+
+    $this->sendAction($game, 1, 0)->assertInternalServerError();
+
+    Exceptions::assertReported(fn (RuntimeException $exception) => $exception->getMessage() === 'The bot failed.');
+    expect(storedFeverMatch($game))->toBe($before);
+});
+
+it('shows a bot neither the seed nor the order of the decks', function () {
+    $bot = new class implements Bot
+    {
+        public ?GameState $seen = null;
+
+        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random): Action
+        {
+            $this->seen ??= $seen;
+
+            return array_last($legalActions);
+        }
+    };
+    $game = $this->playAsGuest()->matchAt([
+        [Role::Scientist, 'goteborg', []],
+        [Role::OperationsExpert, 'goteborg', []],
+    ], ...[...quietDecks(), 'phase' => Phase::InfectionCard, 'infectionCardsLeft' => 1]);
+    $this->app->bind(EasyBot::class, fn () => $bot);
+
+    $this->choose($game, ['kind' => 'go_on'])->assertOk();
+
+    expect($bot->seen->seed)->toBe('')
+        ->and($bot->seen->infectionDeck)->toBe(['denver', 'halifax', 'houston', 'manaus', 'salvador']);
+});
+
+// MySQL gives the keys of a stored object in an order of its own, so only there would the two lists differ.
+it('treats the fever at its place in the last answer when the city got a second one in that request', function (string $fever, array $left) {
+    $game = $this->playAsGuest()->matchAt([
+        [Role::Scientist, 'goteborg', ['one-quiet-night']],
+        [Role::OperationsExpert, 'riga', []],
+    ], ...[
+        ...quietDecks(),
+        'activeSeat' => 1,
+        'phase' => Phase::InfectionCard,
+        'infectionCardsLeft' => 1,
+        'pieces' => ['goteborg' => ['static' => 1]],
+        'infectionDeck' => ['goteborg', 'denver'],
+    ]);
+
+    $answer = $this->choose($game, ['kind' => 'go_on'])->assertOk()->assertJsonPath('activeSeat', 0);
+    $place = array_search(['kind' => 'treat', 'fever' => $fever], $answer->json('legalActions'), true);
+    $treated = $this->sendAction($game, $answer->json('version'), $place)->assertOk();
+
+    expect($treated->json('pieces.goteborg'))->toBe($left)
+        ->and($treated->json('events.0.data.fever'))->toBe($fever);
+})->with([
+    'the first fever' => ['static', ['glass' => 1]],
+    'the second fever' => ['glass', ['static' => 1]],
+]);

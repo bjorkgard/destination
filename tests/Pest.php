@@ -3,6 +3,7 @@
 use App\Games\DestinationGoteborg\DestinationGoteborg;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Games\DestinationGoteborg\PlaysGames;
+use Tests\Feature\Games\FourFevers\PlaysMatches;
 use Tests\Fixtures\Games\ConfigurableGame;
 use Tests\TestCase;
 
@@ -22,6 +23,8 @@ pest()->extend(TestCase::class)
     ->in('Feature');
 
 pest()->use(PlaysGames::class)->in('Feature/Games/DestinationGoteborg', 'Feature/Games/CleanGamesTest.php', 'Feature/Games/AttachGuestGamesTest.php', 'Feature/Games/MatchChatTest.php');
+
+pest()->use(PlaysMatches::class)->in('Feature/Games/FourFevers');
 
 /*
 |--------------------------------------------------------------------------
