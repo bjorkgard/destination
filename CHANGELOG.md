@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.7.6.0] - 2026-12-28
+
+### Added
+
+- **More groundwork for the closed beta: a match can now be saved and picked up again.** Nothing changes for other players yet.
+
 ## [0.7.5.0] - 2026-12-28
 
 ### Added
