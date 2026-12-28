@@ -33,3 +33,7 @@ it('has a print that can be read on each fever', function (string $fever) {
 
     expect(contrast(colourOf($blocks['@theme static']['--color-key']), colourOf($blocks['.four-fevers']["--color-fever-{$fever}"])))->toBeGreaterThanOrEqual(4.5);
 })->with(FEVER_NAMES);
+
+it('has white text that can be read on both decks', function (string $deck) {
+    expect(contrast(colourOf('#ffffff'), colourOf(tokenBlocks(TOKEN_FILE)['.four-fevers']["--color-deck-{$deck}"])))->toBeGreaterThanOrEqual(4.5);
+})->with(['player', 'infection']);

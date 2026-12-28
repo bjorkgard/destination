@@ -1,0 +1,455 @@
+import type { ReactNode } from 'react';
+import { t } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+import { feverName } from '../lib/names';
+import { FEVERS } from '../types';
+import type { Fever, Match, Rules } from '../types';
+import { FeverShape, feverColor } from './fever';
+import { Shade } from './shade';
+import { useArrowKeys } from './use-arrow-keys';
+
+type FeverState = 'spreading' | 'cured' | 'eradicated';
+
+/** All of them can be pressed, for a sheet that says what the number means. */
+const NUMBER =
+    'relative cursor-pointer outline-none hover:bg-white/10 focus-visible:z-1 focus-visible:rounded-piece focus-visible:focus-table-inset';
+
+/** The panels give 44 px to a finger where they are lower, into the gaps above and below. */
+const TARGET =
+    '-my-1.5 min-h-11 max-[358px]:-my-0 table-side:-my-0 table-tablet:my-0 table-tablet:min-h-12 table-wide:my-0';
+
+/**
+ * Outbreaks and rate, the four fevers and the four piles. One row on phones and tablets, and three panels in wide
+ * windows. From 1435 px wide the two tracks lie on the edges of the board, and the group is no box of its own.
+ */
+export function StateOfWorld({
+    match,
+    rules,
+    isShaded,
+    onOpen,
+}: {
+    match: Match;
+    rules: Rules;
+    isShaded: boolean;
+    onOpen: () => void;
+}) {
+    const keys = useArrowKeys<HTMLElement>();
+    const { outbreaks, infectionRate: rate } = match;
+    const outbreakName = t('Outbreaks: :count of :total', {
+        count: outbreaks,
+        total: rules.outbreaks,
+    });
+    const rateName = t('Infection rate: :count', { count: rate });
+
+    const outbreaksText = `${outbreaks}/${rules.outbreaks}`;
+    const number = (text: string, isBesideWord: boolean) => (
+        <b
+            className={cn(
+                'text-small/4',
+                isBesideWord
+                    ? 'hidden table-tablet:inline table-wide:inline'
+                    : 'table-tablet:hidden table-wide:hidden',
+            )}
+        >
+            {text}
+        </b>
+    );
+
+    return (
+        <section
+            aria-label={t('The state of the world')}
+            {...keys}
+            className={cn(
+                'relative isolate grid min-w-0 grid-cols-[auto_auto_auto_repeat(4,minmax(44px,1fr))] rounded-piece text-on-felt [grid-area:world]',
+                // The panel itself, since the buttons need more height than it has where they lie in rows.
+                'before:absolute before:inset-0 before:-z-1 before:rounded-piece before:bg-felt before:shadow-rest table-wide:before:hidden',
+                // Under 358 px, as on a phone on its side, seven of them do not fit in a row.
+                'max-[358px]:-my-2 max-[358px]:auto-rows-[44px] max-[358px]:grid-cols-12 max-[358px]:before:inset-y-2',
+                'max-[340px]:-mx-[3px] max-[340px]:-my-2 max-[340px]:auto-rows-[44px] max-[340px]:grid-cols-4 max-[340px]:before:inset-x-[3px] max-[340px]:before:inset-y-2',
+                'table-side:-my-2 table-side:auto-rows-[44px] table-side:grid-cols-12 table-side:before:inset-y-2',
+                'table-wide:grid-cols-1 table-wide:grid-rows-[36px_minmax(52px,auto)_minmax(58px,auto)] table-wide:gap-2.5',
+                'table-wide:min-[1435px]:contents',
+            )}
+        >
+            <button
+                type="button"
+                data-part="tracks"
+                aria-label={`${outbreakName}. ${rateName}`}
+                onClick={onOpen}
+                className={cn(
+                    NUMBER,
+                    TARGET,
+                    'grid content-center px-1 text-start text-count/4 whitespace-nowrap max-[374px]:px-0.5 max-[358px]:col-span-5 max-[358px]:pt-2 max-[340px]:col-span-2 max-[340px]:text-small/4 min-[384px]:text-small/4 table-side:col-span-5 table-side:pt-2 table-tablet:px-3 table-wide:-my-1 table-wide:flex table-wide:items-center table-wide:justify-between table-wide:px-3 table-wide:text-small table-wide:before:absolute table-wide:before:inset-x-0 table-wide:before:inset-y-1 table-wide:before:-z-1 table-wide:before:rounded-piece table-wide:before:bg-felt table-wide:before:shadow-rest table-wide:min-[1435px]:hidden',
+                )}
+            >
+                {/* On a phone both numbers stand under the word, since the fevers need 44 px each. */}
+                <span>
+                    {t('Outbreaks')} {number(outbreaksText, true)}
+                </span>
+                <span>
+                    {number(outbreaksText, false)} {t('Rate')}{' '}
+                    <b className="text-small/4">{rate}</b>
+                </span>
+                <Shade
+                    isShaded={isShaded}
+                    className="hidden table-wide:inset-y-1 table-wide:block"
+                />
+            </button>
+            <Track
+                side="left"
+                name={outbreakName}
+                title={t('Outbreaks')}
+                now={outbreaks}
+                isShaded={isShaded}
+                places={Array.from({ length: rules.outbreaks + 1 }, (_, step) =>
+                    step === rules.outbreaks ? `${step} !` : `${step}`,
+                )}
+                onOpen={onOpen}
+            />
+            <Track
+                side="right"
+                name={rateName}
+                title={t('Infection rate')}
+                now={match.infectionStep - 1}
+                isShaded={isShaded}
+                places={rules.infectionRates.map(String)}
+                onOpen={onOpen}
+            />
+            <div
+                data-part="fevers"
+                className="relative contents table-wide:grid table-wide:grid-cols-4 table-wide:rounded-piece table-wide:bg-felt table-wide:shadow-rest table-wide:min-[1435px]:[grid-area:fevers]"
+            >
+                {FEVERS.map((fever) => (
+                    <FeverNumber
+                        key={fever}
+                        fever={fever}
+                        match={match}
+                        rules={rules}
+                        onOpen={onOpen}
+                    />
+                ))}
+                <Shade
+                    isShaded={isShaded}
+                    className="hidden table-wide:block"
+                />
+            </div>
+            <div
+                data-part="decks"
+                className="contents table-wide:grid table-wide:grid-cols-2 table-wide:gap-2 table-wide:min-[1435px]:[grid-area:decks]"
+            >
+                <Deck
+                    name={t('Player cards: :left left, :used used', {
+                        left: match.playerDeckCount,
+                        used: match.playerDiscard.length,
+                    })}
+                    title={t('Player cards')}
+                    shortTitle={t('Cards')}
+                    left={match.playerDeckCount}
+                    used={match.playerDiscard.length}
+                    lamp="player-cards"
+                    className="table-wide:bg-(--color-deck-player)"
+                    isShaded={isShaded}
+                    onOpen={onOpen}
+                />
+                <Deck
+                    name={t('Infection cards: :left left, :used used', {
+                        left: match.infectionDeckCount,
+                        used: match.infectionDiscard.length,
+                    })}
+                    title={t('Infection')}
+                    shortTitle={t('Infect')}
+                    left={match.infectionDeckCount}
+                    used={match.infectionDiscard.length}
+                    className="table-wide:bg-(--color-deck-infection)"
+                    isShaded={isShaded}
+                    onOpen={onOpen}
+                />
+            </div>
+            <Shade
+                isShaded={isShaded}
+                className="z-1 max-[358px]:inset-y-2 table-side:inset-y-2 table-wide:hidden"
+            />
+        </section>
+    );
+}
+
+/** A track on the edge of the board. The other layouts have its number instead. */
+function Track({
+    side,
+    name,
+    title,
+    now,
+    places,
+    isShaded,
+    onOpen,
+}: {
+    side: 'left' | 'right';
+    name: string;
+    title: string;
+    /** The place now, from 0. */
+    now: number;
+    places: string[];
+    isShaded: boolean;
+    onOpen: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            data-part={`track-${side}`}
+            aria-label={name}
+            onClick={onOpen}
+            className={cn(
+                NUMBER,
+                'z-1 hidden w-15 flex-col gap-1.5 px-1.5 pt-2 pb-4 text-start [grid-area:board] table-wide:min-[1435px]:flex',
+                side === 'right' && 'justify-self-end text-end',
+            )}
+        >
+            {/* "Outbreaks" needs 61 px at 14 px, and the edge has 60. */}
+            <span className="text-count/3.5">{title}</span>
+            <ol
+                className="flex min-h-0 w-full flex-1 flex-col border-x border-t border-board-line text-center text-small font-semibold"
+                style={{ maxHeight: places.length * 63 }}
+            >
+                {places.map((place, index) => (
+                    <li
+                        key={index}
+                        data-now={index === now ? '' : undefined}
+                        className={cn(
+                            'grid min-h-0 flex-1 place-items-center border-b border-board-line',
+                            index === now && 'bg-white text-key',
+                        )}
+                    >
+                        {place}
+                    </li>
+                ))}
+            </ol>
+            <Shade isShaded={isShaded} />
+        </button>
+    );
+}
+
+function FeverNumber({
+    fever,
+    match: { pieces, cured },
+    rules,
+    onOpen,
+}: {
+    fever: Fever;
+    match: Match;
+    rules: Rules;
+    onOpen: () => void;
+}) {
+    const total = rules.piecesPerFever;
+    const onMap = Object.values(pieces).reduce(
+        (sum, city) => sum + (city[fever] ?? 0),
+        0,
+    );
+    const left = total - onMap;
+    const state: FeverState = !cured.includes(fever)
+        ? 'spreading'
+        : onMap === 0
+          ? 'eradicated'
+          : 'cured';
+    const isFew = state !== 'eradicated' && left === 1;
+
+    return (
+        <button
+            type="button"
+            aria-label={feverLabel(feverName(fever), state, left, total)}
+            onClick={onOpen}
+            className={cn(
+                NUMBER,
+                TARGET,
+                'order-1 grid content-center justify-items-center max-[358px]:col-span-3 max-[358px]:pb-2 max-[340px]:order-2 max-[340px]:col-span-1 table-side:col-span-3 table-side:pb-2 table-wide:order-none',
+                state === 'eradicated' && 'text-on-felt-soft',
+            )}
+        >
+            <span
+                data-few={isFew ? '' : undefined}
+                className={cn(
+                    'grid justify-items-center rounded-[2px] px-0.5',
+                    isFew && 'outline-[1.5px] -outline-offset-1 outline-white',
+                )}
+            >
+                <span className="flex items-center gap-1 text-label/4 font-semibold table-tablet:text-[1.0625rem]/5 table-tablet:font-bold table-wide:text-[1.0625rem]/5 table-wide:font-bold">
+                    <FeverShape
+                        fever={fever}
+                        className="size-3 table-tablet:size-4 table-wide:size-4"
+                        style={
+                            state === 'eradicated'
+                                ? undefined
+                                : { color: feverColor(fever) }
+                        }
+                    />
+                    {state === 'eradicated' ? '✕' : left}
+                </span>
+                <FeverText state={state} left={left} total={total} />
+            </span>
+        </button>
+    );
+}
+
+/** Under the number. Short on a phone, and longer where there is room. */
+function FeverText({
+    state,
+    left,
+    total,
+}: {
+    state: FeverState;
+    left: number;
+    total: number;
+}) {
+    const long = 'hidden table-tablet:inline table-wide:inline';
+    const short = 'table-tablet:hidden table-wide:hidden';
+
+    return (
+        <span className="text-count/4 whitespace-nowrap max-[340px]:text-small/4 min-[384px]:text-small/4">
+            {state === 'cured' ? (
+                <>
+                    <span className={long}>✓ </span>
+                    {t('Cured')}
+                </>
+            ) : state === 'eradicated' ? (
+                <>
+                    <span className={long}>{t('Eradicated')}</span>
+                    <span className={short}>{t('gone')}</span>
+                </>
+            ) : left === 0 ? (
+                t('none')
+            ) : (
+                <>
+                    <span className={long}>
+                        {t('left of :total', { total })}
+                    </span>
+                    <span className={short}>{t('of :total', { total })}</span>
+                </>
+            )}
+        </span>
+    );
+}
+
+function feverLabel(
+    fever: string,
+    state: FeverState,
+    count: number,
+    total: number,
+): string {
+    switch (state) {
+        case 'spreading':
+            return t(':fever: :count left of :total, not cured', {
+                fever,
+                count,
+                total,
+            });
+        case 'cured':
+            return t(':fever: :count left of :total, cured', {
+                fever,
+                count,
+                total,
+            });
+        case 'eradicated':
+            return t(':fever: eradicated', { fever });
+    }
+}
+
+/** A deck and its used cards, which open the same sheet. */
+function Deck({
+    name,
+    title,
+    shortTitle,
+    left,
+    used,
+    lamp,
+    className,
+    isShaded,
+    onOpen,
+}: {
+    name: string;
+    title: string;
+    shortTitle: string;
+    left: number;
+    used: number;
+    lamp?: string;
+    /** The colour of its back. */
+    className: string;
+    isShaded: boolean;
+    onOpen: () => void;
+}) {
+    const pile =
+        'table-wide:flex table-wide:min-w-0 table-wide:flex-col table-wide:justify-between table-wide:rounded-piece table-wide:px-1.5 table-wide:py-1 table-wide:shadow-rest';
+    const number =
+        'text-small/4 font-bold table-wide:text-[1.125rem]/5 table-wide:min-[1435px]:text-[1.25rem]/6';
+
+    return (
+        <button
+            type="button"
+            data-lamp={lamp}
+            aria-label={name}
+            onClick={onOpen}
+            className={cn(
+                NUMBER,
+                TARGET,
+                'grid content-center px-1 text-start text-count/4 whitespace-nowrap max-[374px]:px-0.5 max-[358px]:pt-2 max-[340px]:order-1 max-[340px]:col-span-2 max-[340px]:text-small/4 min-[384px]:text-small/4 table-side:pt-2 table-tablet:px-3 table-wide:grid-cols-2 table-wide:content-stretch table-wide:gap-2 table-wide:p-0',
+                lamp === undefined
+                    ? 'max-[358px]:col-span-4 max-[340px]:col-span-4 max-[340px]:pt-0 table-side:col-span-4'
+                    : 'max-[358px]:col-span-3 table-side:col-span-3',
+            )}
+        >
+            <PileText
+                className={cn(pile, className)}
+                title={
+                    <>
+                        <span className="table-wide:min-[1435px]:hidden">
+                            {shortTitle}
+                        </span>
+                        <span className="hidden table-wide:min-[1435px]:inline">
+                            {title}
+                        </span>
+                    </>
+                }
+                numberClass={number}
+                count={left}
+                unit={t('left')}
+            />
+            <PileText
+                className={cn(
+                    pile,
+                    'table-wide:bg-card-stock table-wide:text-key',
+                )}
+                title={t('Used')}
+                numberClass={number}
+                count={used}
+            />
+            <Shade isShaded={isShaded} className="hidden table-wide:block" />
+        </button>
+    );
+}
+
+function PileText({
+    title,
+    count,
+    unit,
+    numberClass,
+    className,
+}: {
+    title: ReactNode;
+    count: number;
+    unit?: string;
+    numberClass: string;
+    className: string;
+}) {
+    return (
+        <span className={className}>
+            <span>{title}</span>{' '}
+            <span>
+                <span className={numberClass}>{count}</span>
+                {unit && (
+                    <span className="hidden table-wide:min-[1435px]:inline">
+                        {' '}
+                        {unit}
+                    </span>
+                )}
+            </span>
+        </span>
+    );
+}

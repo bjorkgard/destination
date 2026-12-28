@@ -32,3 +32,21 @@ export function FeverShape({
         </svg>
     );
 }
+
+/** A card with an exclamation mark: an event, beside the four shapes. */
+export function EventShape({ className }: { className?: string }) {
+    return (
+        <svg
+            viewBox="0 0 24 24"
+            aria-hidden
+            className={cn('size-4 shrink-0', className)}
+            strokeWidth={2.5}
+        >
+            <path
+                d="M4.5 1.5H19.5V22.5H4.5ZM12 6V13.5M12 16.5V19"
+                fill="none"
+                stroke="currentColor"
+            />
+        </svg>
+    );
+}

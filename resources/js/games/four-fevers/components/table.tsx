@@ -1,14 +1,13 @@
 import type { ReactNode } from 'react';
 import { TableSurface } from '@/components/table/table-surface';
 import type { TableSurfaceProps } from '@/components/table/table-surface';
-import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 type TableProps = Omit<TableSurfaceProps, 'children' | 'material'> & {
     status: ReactNode;
     seats: ReactNode;
     board: ReactNode;
-    /** The state of the world. From 1435 px it takes places of its own in the grid: the tracks lie on the board's edge. */
+    /** The state of the world. It takes its own places in the grid: from 1435 px the tracks lie on the board's edge. */
     world: ReactNode;
     turn: ReactNode;
     /** The list of what can be done. It lies here only in wide windows with room for it, and else opens as the slip. */
@@ -67,15 +66,10 @@ export function Table({
             >
                 {board}
             </div>
-            <section
-                aria-label={t('The state of the world')}
-                className="grid min-w-0 [grid-area:world] table-wide:min-[1435px]:contents"
-            >
-                {world}
-            </section>
+            {world}
             <div className="grid min-w-0 [grid-area:turn]">{turn}</div>
             {!slip && (
-                <div className="hidden min-w-0 self-start [grid-area:actions] four-fevers-list:grid">
+                <div className="hidden min-w-0 [grid-area:actions] four-fevers-list:grid">
                     {actions}
                 </div>
             )}

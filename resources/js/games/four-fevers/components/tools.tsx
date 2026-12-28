@@ -3,15 +3,19 @@ import { SoundButton } from '@/components/sound/sound-button';
 import { TactileButton } from '@/components/table/tactile-button';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { Shade } from './shade';
 import { useArrowKeys } from './use-arrow-keys';
 
 /** What is about the table and not about the turn. On a phone on its side the first two lie on the board. */
 export function Tools({
     isWholeMap,
+    isShaded,
     onToggleMap,
     onOpenCities,
 }: {
     isWholeMap: boolean;
+    /** Also in the shade they can be pressed. */
+    isShaded: boolean;
     onToggleMap: () => void;
     onOpenCities: () => void;
 }) {
@@ -23,41 +27,53 @@ export function Tools({
             className="grid auto-cols-fr grid-flow-col gap-2 max-[340px]:grid-flow-row max-[340px]:auto-rows-fr max-[340px]:grid-cols-2 max-[340px]:gap-1.5 table-side:contents"
         >
             <Tool
+                isShaded={isShaded}
                 onClick={onToggleMap}
                 className="table-side:self-end table-side:justify-self-start"
             >
                 {isWholeMap ? t('Close view') : t('Whole map')}
             </Tool>
             <Tool
+                isShaded={isShaded}
                 onClick={onOpenCities}
                 className="table-side:self-start table-side:justify-self-end"
             >
                 {t('Cities')}
             </Tool>
-            <SoundButton className="table-side:[grid-area:tools]" />
+            <div className="relative grid table-side:[grid-area:tools]">
+                <SoundButton />
+                <Shade isShaded={isShaded} className="rounded-enamel" />
+            </div>
         </div>
     );
 }
 
 function Tool({
+    isShaded,
     onClick,
     className,
     children,
 }: {
+    isShaded: boolean;
     onClick: () => void;
     className: string;
     children: ReactNode;
 }) {
     return (
-        <TactileButton
-            variant="white"
-            onClick={onClick}
+        <div
             className={cn(
-                'min-h-11 px-2 table-side:z-1 table-side:m-2 table-side:[grid-area:board]',
+                'relative grid table-side:z-1 table-side:m-2 table-side:[grid-area:board]',
                 className,
             )}
         >
-            {children}
-        </TactileButton>
+            <TactileButton
+                variant="white"
+                onClick={onClick}
+                className="min-h-11 px-2 whitespace-nowrap"
+            >
+                {children}
+            </TactileButton>
+            <Shade isShaded={isShaded} className="rounded-enamel" />
+        </div>
     );
 }

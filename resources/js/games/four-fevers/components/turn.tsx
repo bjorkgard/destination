@@ -1,0 +1,243 @@
+import type { ReactNode } from 'react';
+import { PaperPanel } from '@/components/table/paper-panel';
+import { TactileButton } from '@/components/table/tactile-button';
+import { t } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+import { placeOf } from '../lib/choices';
+import type { Picked } from '../lib/moment';
+import type { Match, Rules } from '../types';
+import { useArrowKeys } from './use-arrow-keys';
+
+type Step = 'actions' | 'draw' | 'spread';
+
+const BUTTON =
+    'min-h-11 px-2 whitespace-nowrap table-tablet:min-[768px]:px-3 table-wide:px-3';
+
+/** The three steps of a turn with the one now marked, and the buttons that belong to it. */
+export function Turn({
+    match,
+    rules,
+    picked,
+    onPick,
+    onDraw,
+}: {
+    match: Match;
+    rules: Rules;
+    picked: Picked | null;
+    onPick: (picked: Picked) => void;
+    /** Carries out the draw. */
+    onDraw: () => void;
+}) {
+    const keys = useArrowKeys<HTMLElement>();
+    const canAct = placeOf(match, 'pass') !== null;
+    const canDraw =
+        match.phase === 'draw' &&
+        match.activeSeat === match.seat &&
+        placeOf(match, 'go_on') !== null;
+    const now = match.status === 'playing' ? stepNow(match) : null;
+    const isQuiet = match.quietNights > 0;
+    const actions = (
+        <>
+            {t('Actions')}
+            <Rings match={match} rules={rules} />
+        </>
+    );
+
+    return (
+        <PaperPanel className="min-w-0 table-wide:px-3 table-wide:py-2">
+            <section
+                aria-label={t('The turn')}
+                {...keys}
+                className={cn(
+                    '-my-px grid h-full items-center gap-x-1',
+                    canAct
+                        ? [
+                              // "Actions" is a button, and stands first where all is in one row.
+                              'grid-cols-[auto_1fr_1fr_auto] [grid-template-areas:"actions_draw_spread_end"]',
+                              'max-[340px]:grid-cols-2 max-[340px]:gap-y-1 max-[340px]:[grid-template-areas:"draw_spread"_"actions_actions"_"end_end"]',
+                              'table-side:grid-cols-2 table-side:grid-rows-[16px_44px] table-side:[grid-template-areas:"draw_spread"_"actions_end"]',
+                              'table-wide:grid-cols-2 table-wide:[grid-template-areas:"draw_spread"_"actions_end"]',
+                              'four-fevers-list:grid-cols-[1fr_auto] four-fevers-list:[grid-template-areas:"steps_steps"_"note_end"]',
+                          ]
+                        : [
+                              'grid-cols-[auto_1fr_1fr_auto] [grid-template-areas:"actions_draw_spread_end"]',
+                              'max-[340px]:grid-cols-2 max-[340px]:gap-y-1 max-[340px]:[grid-template-areas:"actions_actions"_"draw_spread"_"end_end"]',
+                              'table-side:grid-cols-[auto_1fr_1fr] table-side:grid-rows-[16px_44px] table-side:[grid-template-areas:"actions_draw_spread"_"end_end_end"]',
+                              'table-wide:grid-cols-[auto_1fr_1fr] table-wide:[grid-template-areas:"actions_draw_spread"_"end_end_end"]',
+                          ],
+                )}
+            >
+                <ol
+                    className={cn(
+                        'contents',
+                        canAct &&
+                            'four-fevers-list:flex four-fevers-list:justify-between four-fevers-list:[grid-area:steps]',
+                    )}
+                >
+                    <li
+                        aria-current={now === 'actions' ? 'step' : undefined}
+                        className="[grid-area:actions]"
+                    >
+                        {canAct && (
+                            <TactileButton
+                                variant="white"
+                                onClick={() => onPick({ kind: 'actions' })}
+                                aria-pressed={picked?.kind === 'actions'}
+                                className={cn(
+                                    BUTTON,
+                                    'w-full four-fevers-list:hidden',
+                                )}
+                            >
+                                {actions}
+                            </TactileButton>
+                        )}
+                        <StepText
+                            isNow={now === 'actions'}
+                            className={cn(
+                                'inline-flex items-center gap-2 ps-2 table-wide:ps-0',
+                                canAct && 'hidden four-fevers-list:inline-flex',
+                            )}
+                        >
+                            {actions}
+                        </StepText>
+                    </li>
+                    <li
+                        aria-current={now === 'draw' ? 'step' : undefined}
+                        className="text-center [grid-area:draw]"
+                    >
+                        <StepText isNow={now === 'draw'}>
+                            <Text
+                                short={t('Draw :count', {
+                                    count: rules.cardsPerDraw,
+                                })}
+                                long={t('Draw :count cards', {
+                                    count: rules.cardsPerDraw,
+                                })}
+                            />
+                        </StepText>
+                    </li>
+                    <li
+                        aria-current={now === 'spread' ? 'step' : undefined}
+                        className="text-center [grid-area:spread]"
+                    >
+                        <StepText isNow={now === 'spread'}>
+                            {isQuiet ? (
+                                t('No spread')
+                            ) : (
+                                <Text
+                                    short={t('Spread :count', {
+                                        count: match.infectionRate,
+                                    })}
+                                    long={t('Spread to :count cities', {
+                                        count: match.infectionRate,
+                                    })}
+                                />
+                            )}
+                        </StepText>
+                    </li>
+                </ol>
+                {canAct && (
+                    <>
+                        <p className="hidden text-small text-ink-soft [grid-area:note] table-wide:min-[1435px]:four-fevers-list:block">
+                            {t('Stop early and go on to the draw')}
+                        </p>
+                        <TactileButton
+                            variant="white"
+                            onClick={() => onPick({ kind: 'stop' })}
+                            aria-pressed={picked?.kind === 'stop'}
+                            className={cn(BUTTON, '[grid-area:end]')}
+                        >
+                            {t('End actions')}
+                        </TactileButton>
+                    </>
+                )}
+                {canDraw && (
+                    <TactileButton
+                        onClick={onDraw}
+                        className={cn(
+                            BUTTON,
+                            '[grid-area:end] table-wide:justify-self-end',
+                        )}
+                    >
+                        {t('Draw :count cards', { count: rules.cardsPerDraw })}
+                    </TactileButton>
+                )}
+            </section>
+        </PaperPanel>
+    );
+}
+
+function stepNow({ phase }: Match): Step {
+    switch (phase) {
+        case 'actions':
+            return 'actions';
+        case 'draw':
+        case 'intensify':
+        case 'second-epidemic':
+            return 'draw';
+        case 'spread':
+        case 'infection-card':
+            return 'spread';
+    }
+}
+
+function StepText({
+    isNow,
+    className,
+    children,
+}: {
+    isNow: boolean;
+    className?: string;
+    children: ReactNode;
+}) {
+    return (
+        <span
+            className={cn(
+                'inline-block text-small/5 whitespace-nowrap table-side:text-small/3',
+                isNow
+                    ? 'border-b-3 border-link font-semibold'
+                    : 'text-ink-soft',
+                className,
+            )}
+        >
+            {children}
+        </span>
+    );
+}
+
+/** The long words only where the column is wide. */
+function Text({ short, long }: { short: string; long: string }) {
+    return (
+        <>
+            <span className="table-wide:min-[1435px]:hidden">{short}</span>
+            <span className="hidden table-wide:min-[1435px]:inline">
+                {long}
+            </span>
+        </>
+    );
+}
+
+/** One for each action, filled when it is taken. The status line has the number in words. */
+function Rings({ match, rules }: { match: Match; rules: Rules }) {
+    return (
+        <span
+            aria-hidden
+            className="inline-flex gap-1 table-tablet:max-[767px]:hidden"
+        >
+            {Array.from({ length: rules.actions }, (_, index) => {
+                const isTaken = index < rules.actions - match.actionsLeft;
+
+                return (
+                    <span
+                        key={index}
+                        data-ring={isTaken ? 'taken' : 'left'}
+                        className={cn(
+                            'size-2.5 rounded-full border-2 border-current',
+                            isTaken && 'bg-current',
+                        )}
+                    />
+                );
+            })}
+        </span>
+    );
+}

@@ -1,15 +1,27 @@
 import { Head } from '@inertiajs/react';
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { MouseEvent } from 'react';
-import { cn } from '@/lib/utils';
+import { Actions } from '../components/actions';
+import { Hand } from '../components/hand';
+import { Seats } from '../components/seats';
+import { StateOfWorld } from '../components/state-of-world';
 import { StatusLine } from '../components/status-line';
 import { Table } from '../components/table';
 import { Tools } from '../components/tools';
+import { Turn } from '../components/turn';
 import { useMapView } from '../components/use-map-view';
 import { WorldMap } from '../components/world-map';
-import { cityMarks, waysTo } from '../lib/choices';
+import {
+    cityMarks,
+    cures,
+    discards,
+    playableEvents,
+    waysTo,
+} from '../lib/choices';
+import type { RowName } from '../lib/choices';
 import { NO_PAUSE, tableMoment } from '../lib/moment';
 import type { Picked } from '../lib/moment';
+import { isEventCard } from '../lib/names';
 import type { Table as TableProps } from '../types';
 
 /** Everything that lies on the table. A press beside it lets go of what is picked. */
@@ -19,8 +31,10 @@ export default function ShowMatch(table: TableProps) {
     const { match, map, rules } = table;
     const own = match.seats[match.seat];
     const [picked, setPicked] = useState<Picked | null>(null);
+    /** The cards that are chosen to discard or to pay for a cure. */
+    const [cards, setCards] = useState<string[]>([]);
     const view = useMapView(map, own.cityId);
-    const { lamp } = tableMoment({
+    const { slip, lamp } = tableMoment({
         match,
         events: match.events,
         picked,
@@ -31,26 +45,92 @@ export default function ShowMatch(table: TableProps) {
         isTabHidden: false,
         ending: 'new',
     });
+    const isDown = lamp?.isDown ?? false;
+    /** What a press on a card puts down and takes up, while cards are chosen. Null while none are. */
+    const choosable =
+        slip === 'discard'
+            ? discards(match).map(({ id }) => id)
+            : slip === 'cure'
+              ? cures(match).flatMap((cure) => cure.cards)
+              : null;
+    const chosen =
+        choosable !== null
+            ? cards
+            : picked?.kind === 'city'
+              ? [picked.cityId]
+              : picked?.kind === 'event'
+                ? [picked.event]
+                : [];
+
+    function pick(next: Picked | null, paying: string[] = []) {
+        setPicked(next);
+        setCards(paying);
+    }
+
+    function letGo() {
+        pick(null);
+    }
 
     function pickCity(cityId: string) {
         const isReachable = waysTo(match, cityId).length > 0;
 
-        setPicked({ kind: 'city', cityId, pawn: null });
+        // A press on the own city opens what can be done there.
+        pick(
+            cityId === own.cityId
+                ? { kind: 'actions' }
+                : { kind: 'city', cityId, pawn: null },
+        );
         view.show(cityId, isReachable ? own.cityId : null);
     }
 
     function pressMap(cityIds: string[]) {
         if (cityIds.length === 0) {
-            setPicked(null);
+            letGo();
         } else if (cityIds.length === 1) {
             pickCity(cityIds[0]);
         }
+
+        // With several the slip asks which one, and none is picked in silence.
     }
+
+    function pickRow(name: RowName) {
+        // The row only says that a press on the map does it.
+        if (name === 'move') {
+            letGo();
+
+            return;
+        }
+
+        pick(
+            { kind: name },
+            name === 'cure' ? cures(match)[0]?.chosen : undefined,
+        );
+    }
+
+    function pressCard(card: string) {
+        if (choosable?.includes(card)) {
+            setCards((current) =>
+                current.includes(card)
+                    ? current.filter((one) => one !== card)
+                    : [...current, card],
+            );
+        } else if (isEventCard(card)) {
+            if (playableEvents(match).includes(card)) {
+                pick({ kind: 'event', event: card, cityId: null });
+            }
+        } else if (choosable === null) {
+            pickCity(card);
+        }
+    }
+
+    // The sheets and the moves to the server come with the slip.
+    function openSheet() {}
+    function sendDraw() {}
 
     const handleEscape = useEffectEvent((event: KeyboardEvent) => {
         // A menu that closes has taken the key.
         if (event.key === 'Escape' && !event.defaultPrevented) {
-            setPicked(null);
+            letGo();
         }
     });
 
@@ -70,7 +150,7 @@ export default function ShowMatch(table: TableProps) {
             currentTarget.contains(target) &&
             target.closest(OBJECTS) === null
         ) {
-            setPicked(null);
+            letGo();
         }
     }
 
@@ -81,7 +161,7 @@ export default function ShowMatch(table: TableProps) {
                 lamp={lamp}
                 onClick={pressTable}
                 status={<StatusLine match={match} rules={rules} />}
-                seats={<Flat />}
+                seats={<Seats match={match} map={map} onOpen={openSheet} />}
                 board={
                     <WorldMap
                         table={table}
@@ -99,58 +179,48 @@ export default function ShowMatch(table: TableProps) {
                                   }
                                 : null
                         }
-                        isShaded={lamp?.isDown ?? false}
+                        isShaded={isDown}
                         onPress={pressMap}
                     />
                 }
                 world={
-                    <>
-                        <Flat
-                            part="tracks"
-                            className="hidden h-9 table-wide:block table-wide:min-[1435px]:hidden"
-                        />
-                        <Flat
-                            part="fevers"
-                            className="table-wide:my-2.5 table-wide:h-13 table-wide:min-[1435px]:my-0 table-wide:min-[1435px]:[grid-area:fevers]"
-                        />
-                        <Flat
-                            part="decks"
-                            className="hidden table-wide:block table-wide:h-14.5 table-wide:min-[1435px]:h-auto table-wide:min-[1435px]:[grid-area:decks]"
-                        />
-                    </>
+                    <StateOfWorld
+                        match={match}
+                        rules={rules}
+                        isShaded={isDown}
+                        onOpen={openSheet}
+                    />
                 }
-                turn={<Flat />}
-                actions={<Flat className="h-75 min-[1435px]:h-[366px]" />}
+                turn={
+                    <Turn
+                        match={match}
+                        rules={rules}
+                        picked={picked}
+                        onPick={(next) => pick(next)}
+                        onDraw={sendDraw}
+                    />
+                }
+                actions={
+                    <Actions table={table} picked={picked} onPick={pickRow} />
+                }
                 hand={
-                    <div className="flex gap-3 table-wide:gap-4">
-                        <Flat
-                            part="role"
-                            className="hidden h-31 w-28 table-tablet:block table-wide:block"
-                        />
-                        <Flat
-                            part="cards"
-                            className="h-25 flex-1 max-[340px]:h-51 table-side:mb-2 table-side:h-35 table-tablet:h-31 table-wide:h-31"
-                        />
-                    </div>
+                    <Hand
+                        table={table}
+                        chosen={chosen}
+                        isShaded={isDown}
+                        onPress={pressCard}
+                        onOpenRole={openSheet}
+                    />
                 }
                 tools={
                     <Tools
                         isWholeMap={view.isWhole}
                         onToggleMap={view.toggle}
-                        onOpenCities={() => {}}
+                        isShaded={isDown}
+                        onOpenCities={openSheet}
                     />
                 }
             />
         </>
-    );
-}
-
-/** A part that is not on the table yet, at its size. */
-function Flat({ part, className }: { part?: string; className?: string }) {
-    return (
-        <div
-            data-part={part}
-            className={cn('rounded-piece bg-sheet/60', className)}
-        />
     );
 }

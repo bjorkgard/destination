@@ -21,8 +21,12 @@ export function StatusLine({ match, rules }: { match: Match; rules: Rules }) {
         <PaperPanel className="flex min-w-0 items-center gap-2 ps-2 table-tablet:gap-3 table-tablet:ps-3 table-wide:gap-3 table-wide:ps-3">
             <Pawn seat={match.activeSeat} className="size-5" />
             <div className="min-w-0 flex-1">
-                <h1 className="truncate text-label/5">{title}</h1>
-                <p className="truncate text-small/5 text-ink-soft">{line}</p>
+                <h1 className="truncate text-label/5 font-semibold max-[340px]:whitespace-normal table-side:text-small/3.75 table-side:font-semibold table-side:whitespace-normal">
+                    {title}
+                </h1>
+                <p className="truncate text-small/5 text-ink-soft max-[340px]:whitespace-normal table-side:text-count/3 table-side:font-normal table-side:whitespace-normal">
+                    {line}
+                </p>
             </div>
             <TableMenu />
         </PaperPanel>
@@ -99,7 +103,7 @@ function TableMenu() {
                 <button
                     type="button"
                     aria-label={t('Menu')}
-                    className="grid size-11 shrink-0 cursor-pointer place-items-center self-center rounded-sheet text-ink outline-none hover:bg-sheet-soft focus-visible:focus-table data-[state=open]:bg-sheet-soft"
+                    className="-my-px grid size-11 shrink-0 cursor-pointer place-items-center self-center rounded-sheet text-ink outline-none hover:bg-sheet-soft focus-visible:focus-table data-[state=open]:bg-sheet-soft"
                 >
                     <Menu className="size-6" aria-hidden />
                 </button>

@@ -1,5 +1,5 @@
 import { currentLocale, t } from '@/lib/i18n';
-import type { City, EventCard, Fever, WorldMap } from '../types';
+import type { City, EventCard, Fever, Match, Role, WorldMap } from '../types';
 
 /** The cities with another name in Swedish. The others have one name in both languages. */
 const CITY_NAMES: Record<string, () => string> = {
@@ -21,6 +21,26 @@ const EVENT_NAMES: Record<EventCard, () => string> = {
     'government-grant': () => t('Government Grant'),
     'one-quiet-night': () => t('One Quiet Night'),
     'resilient-population': () => t('Resilient Population'),
+};
+
+const ROLE_NAMES: Record<Role, () => string> = {
+    'contingency-planner': () => t('Contingency Planner'),
+    dispatcher: () => t('Dispatcher'),
+    medic: () => t('Medic'),
+    'operations-expert': () => t('Operations Expert'),
+    'quarantine-specialist': () => t('Quarantine Specialist'),
+    researcher: () => t('Researcher'),
+    scientist: () => t('Scientist'),
+};
+
+/** One word for a seat on a phone. */
+const SHORT_ROLE_NAMES: Record<Role, () => string> = {
+    ...ROLE_NAMES,
+    'contingency-planner': () => t('Planner'),
+    'operations-expert': () => t('Operations'),
+    'quarantine-specialist': () => t('Quarantine'),
+    // Its full name in Swedish has 13 letters.
+    scientist: () => t('Science'),
 };
 
 export function cityName({ id, name }: City): string {
@@ -53,6 +73,25 @@ export function feverName(fever: Fever): string {
         case 'static':
             return t('Static');
     }
+}
+
+export function roleName(role: Role): string {
+    return ROLE_NAMES[role]();
+}
+
+export function shortRoleName(role: Role): string {
+    return SHORT_ROLE_NAMES[role]();
+}
+
+/** The fever of a city card in this match. Null for an event. */
+export function feverOf(
+    card: string,
+    { fevers }: Pick<Match, 'fevers'>,
+    { cities }: WorldMap,
+): Fever | null {
+    const city = cities.find(({ id }) => id === card);
+
+    return city === undefined ? null : fevers[city.region];
 }
 
 /** "Riga, Prague and Athens" in the language of the page. */

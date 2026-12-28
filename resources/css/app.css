@@ -405,6 +405,8 @@
         --color-land-glass: #1d3440;
         --color-land-moss: #243728;
         --color-land-static: #2a2c43;
+        --color-deck-player: #24407c;
+        --color-deck-infection: #2a4b3a;
     }
 
     .game {

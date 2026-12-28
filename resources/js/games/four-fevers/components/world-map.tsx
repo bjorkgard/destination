@@ -110,15 +110,6 @@ export function WorldMap({
                     </div>
                 )}
             </div>
-            {/* Beside the map, where its own shade does not reach. */}
-            <span
-                className={cn(
-                    'pointer-events-none absolute inset-0 hidden border-x-[60px] border-shade-down table-wide:min-[1435px]:block',
-                    SHADE_FADE,
-                    !drawing.isShaded && 'opacity-0',
-                )}
-                style={shadeTime(drawing.isShaded)}
-            />
         </TableSurface>
     );
 }
