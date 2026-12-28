@@ -403,6 +403,9 @@ public, so someone who reads them can learn that the game exists.
 - The lobby links to `matches.show` for a match that the visitor has not finished, and to `rooms.show` for a room that has
   not started. Without the route it leaves that row out, and the log says why, with `[routes.matches.show]` or
   `[routes.rooms.show]`.
+- A solo match where the person can act in the turn of a bot must stop there. Destination Göteborg plays all bot moves in
+  one go. `app/Games/FourFevers/Actions/RunBots.php` lets the bots take one step at a time and stops when the person has
+  something to do.
 - A game's pages are named `<slug>/pages/...` and live in `resources/js/games/<slug>/pages/`. Rule 1 of
   `.ai/rules/game-modules.md` reserves that form for games; no platform page may use it.
 - Game pages get no platform layout (`resources/js/app.tsx`). They own the full screen and must offer a way back. A

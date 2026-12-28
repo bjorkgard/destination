@@ -146,3 +146,22 @@ test('R13.1 in every position of a match that is not over, the seat to act has a
         expect($this->engine->legalActions($state, $state->seatToAct()) === [])->toBe($state->isOver());
     }
 })->with(range(1, 20));
+
+test('R5.6 R13.1 every seat has the same list of actions when the keys of the saved position come back in the order of MySQL', function (int $match) {
+    // MySQL puts the shorter keys of a JSON object first, and those of one length in the order of their bytes.
+    $asMySql = function (array $data) use (&$asMySql): array {
+        if (! array_is_list($data)) {
+            uksort($data, fn (string $one, string $other) => [strlen($one), $one] <=> [strlen($other), $other]);
+        }
+
+        return array_map(fn (mixed $value) => is_array($value) ? $asMySql($value) : $value, $data);
+    };
+
+    foreach (array_column(MatchFixture::random($match), 'state') as $state) {
+        $stored = GameState::fromArray($asMySql($state->toArray()));
+
+        foreach (array_keys($state->seats) as $seat) {
+            expect($this->engine->personActions($stored, $seat))->toEqual($this->engine->personActions($state, $seat));
+        }
+    }
+})->with([1, 2, 3]);

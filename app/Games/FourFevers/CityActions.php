@@ -27,7 +27,7 @@ final readonly class CityActions
     {
         return [
             ...$this->stationsToBuild($state, $seat),
-            ...array_map(fn (string $fever) => new Treat(Fever::from($fever)), array_keys($state->pieces[$state->seats[$seat]->cityId] ?? [])),
+            ...$this->feversToTreat($state, $seat),
             ...$this->cardsToShare($state, $seat),
             ...$this->curesToFind($state, $seat),
         ];
@@ -109,6 +109,21 @@ final readonly class CityActions
         }
 
         return array_map(fn (?string $movedFrom) => new BuildStation($movedFrom), $state->stationsToMove());
+    }
+
+    /**
+     * In a fixed order, never that of the pieces: MySQL stores the keys of an object in an order of its own.
+     *
+     * @return list<Treat>
+     */
+    private function feversToTreat(GameState $state, int $seat): array
+    {
+        $pieces = $state->pieces[$state->seats[$seat]->cityId] ?? [];
+
+        return array_map(
+            fn (Fever $fever) => new Treat($fever),
+            array_values(array_filter(Fever::cases(), fn (Fever $fever) => isset($pieces[$fever->value]))),
+        );
     }
 
     /**

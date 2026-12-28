@@ -1,0 +1,280 @@
+{
+    "state": {
+        "position": {
+            "seed": "saved by 1.7.0, 8",
+            "shuffleCount": 13,
+            "difficulty": "heroic",
+            "fevers": {
+                "americas": "ember",
+                "europe": "static",
+                "africa-and-the-gulf": "glass",
+                "asia-and-the-pacific": "moss"
+            },
+            "seats": [
+                {
+                    "role": "medic",
+                    "cityId": "busan",
+                    "cards": ["dublin", "krakow", "marseille", "hanoi"],
+                    "storedEvent": null
+                },
+                {
+                    "role": "contingency-planner",
+                    "cityId": "colombo",
+                    "cards": [
+                        "dar-es-salaam",
+                        "singapore",
+                        "cebu",
+                        "alexandria",
+                        "brisbane",
+                        "casablanca",
+                        "montevideo",
+                        "havana"
+                    ],
+                    "storedEvent": null
+                },
+                {
+                    "role": "researcher",
+                    "cityId": "marseille",
+                    "cards": [
+                        "luanda",
+                        "dakar",
+                        "cape-town",
+                        "muscat",
+                        "halifax",
+                        "denver",
+                        "perth"
+                    ],
+                    "storedEvent": null
+                }
+            ],
+            "activeSeat": 1,
+            "playerDeck": [
+                "colombo",
+                "antananarivo",
+                "accra",
+                "epidemic",
+                "reykjavik",
+                "bucharest",
+                "helsinki",
+                "nairobi",
+                "vancouver",
+                "chittagong",
+                "tashkent",
+                "kathmandu",
+                "auckland",
+                "addis-ababa",
+                "sapporo",
+                "athens",
+                "la-paz",
+                "epidemic"
+            ],
+            "infectionDeck": [
+                "athens",
+                "colombo",
+                "tunis",
+                "riga",
+                "casablanca",
+                "panama-city",
+                "houston",
+                "perth",
+                "sapporo",
+                "antananarivo",
+                "dublin",
+                "luanda",
+                "hanoi",
+                "prague",
+                "bucharest",
+                "salvador",
+                "addis-ababa",
+                "cape-town",
+                "guayaquil",
+                "singapore",
+                "la-paz",
+                "havana",
+                "dar-es-salaam",
+                "auckland",
+                "muscat",
+                "manaus",
+                "brisbane",
+                "goteborg",
+                "accra",
+                "helsinki",
+                "rotterdam"
+            ],
+            "infectionDiscard": [
+                "porto",
+                "reykjavik",
+                "halifax",
+                "cebu",
+                "montevideo",
+                "vancouver",
+                "marseille",
+                "kathmandu",
+                "anchorage",
+                "denver",
+                "tashkent",
+                "busan",
+                "chittagong",
+                "krakow",
+                "nairobi",
+                "dakar"
+            ],
+            "pieces": {
+                "marseille": {
+                    "static": 2
+                },
+                "athens": {
+                    "static": 2
+                },
+                "colombo": {
+                    "moss": 1
+                },
+                "alexandria": {
+                    "glass": 3
+                },
+                "denver": {
+                    "ember": 2
+                },
+                "nairobi": {
+                    "glass": 2
+                },
+                "montevideo": {
+                    "ember": 3
+                },
+                "cape-town": {
+                    "ember": 2
+                },
+                "la-paz": {
+                    "ember": 2
+                },
+                "salvador": {
+                    "ember": 2
+                },
+                "porto": {
+                    "static": 3
+                },
+                "casablanca": {
+                    "static": 2
+                },
+                "dublin": {
+                    "static": 2
+                },
+                "reykjavik": {
+                    "static": 1
+                },
+                "halifax": {
+                    "ember": 1
+                },
+                "cebu": {
+                    "moss": 1
+                },
+                "vancouver": {
+                    "ember": 1
+                },
+                "prague": {
+                    "static": 1
+                },
+                "tunis": {
+                    "static": 1
+                },
+                "anchorage": {
+                    "ember": 1
+                },
+                "tashkent": {
+                    "moss": 1
+                },
+                "krakow": {
+                    "static": 1
+                },
+                "dakar": {
+                    "glass": 3
+                }
+            },
+            "stations": ["goteborg", "vancouver", "busan"],
+            "playerDiscard": [
+                "government-grant",
+                "forecast",
+                "panama-city",
+                "one-quiet-night",
+                "busan",
+                "resilient-population",
+                "prague",
+                "goteborg",
+                "tunis",
+                "porto",
+                "airlift",
+                "rotterdam",
+                "riga",
+                "anchorage",
+                "guayaquil",
+                "houston",
+                "manaus",
+                "salvador"
+            ],
+            "actionsLeft": 0,
+            "outbreaks": 5,
+            "infectionStep": 5,
+            "phase": "intensify",
+            "epidemicsLeft": 0,
+            "infectionCardsLeft": 0,
+            "loss": null,
+            "cured": ["ember"],
+            "question": null,
+            "forecastSeat": null,
+            "quietNights": 0,
+            "isStationFlightUsed": false
+        },
+        "declined": [
+            {
+                "seat": 1,
+                "askedSeat": 0,
+                "type": "share",
+                "action": {
+                    "card": "goteborg",
+                    "giver": 0,
+                    "receiver": 1
+                }
+            },
+            {
+                "seat": 1,
+                "askedSeat": 0,
+                "type": "move",
+                "action": {
+                    "kind": "to-pawn",
+                    "cityId": "riga",
+                    "pawn": 0,
+                    "card": null
+                }
+            },
+            {
+                "seat": 1,
+                "askedSeat": 0,
+                "type": "event",
+                "action": {
+                    "event": "airlift",
+                    "pawn": 0,
+                    "cityId": "riga",
+                    "movedFrom": null
+                }
+            }
+        ]
+    },
+    "infectionCardsAfterReshuffle": [
+        "denver",
+        "halifax",
+        "nairobi",
+        "cebu",
+        "reykjavik",
+        "krakow",
+        "porto",
+        "kathmandu",
+        "chittagong",
+        "marseille",
+        "anchorage",
+        "vancouver",
+        "tashkent",
+        "busan",
+        "montevideo",
+        "dakar"
+    ]
+}

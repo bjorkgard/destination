@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Games\FourFevers\Http\Resources;
+
+use App\Avatars\Avatars;
+use App\Games\FourFevers\Actions\Action;
+use App\Games\FourFevers\Actions\Move;
+use App\Games\FourFevers\Actions\OrderForecast;
+use App\Games\FourFevers\Engine;
+use App\Games\FourFevers\MatchState;
+use App\Games\FourFevers\Rules;
+use App\Http\Middleware\IdentifyGuest;
+use App\Models\Game;
+use App\Models\GameEvent;
+use App\Models\GameSeat;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Str;
+
+/**
+ * A match as the person who asks may see it. Only the fields listed here are sent, from the position without its secrets.
+ * The events are those after the version in the query parameter "since", or else those from the person's own last move on.
+ *
+ * @mixin Game
+ */
+class MatchResource extends JsonResource
+{
+    public static $wrap = null;
+
+    /**
+     * Transform the resource into an array.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        $position = MatchState::of($this->resource)->position;
+        $seen = $position->withoutSecrets();
+        $own = $this->seatOf(IdentifyGuest::hash($request), $request->user()) ?? abort(404);
+        $since = $request->query('since') === null ? $own->acted_version : min($request->integer('since'), $this->version);
+        $avatars = app(Avatars::class);
+        $this->seats->loadMissing('user:id,avatar');
+
+        return [
+            'id' => $this->id,
+            'version' => $this->version,
+            'status' => $this->status,
+            'difficulty' => $seen->difficulty,
+            'seat' => $own->seat,
+            'seats' => $this->seats->map(fn (GameSeat $seat) => [
+                'name' => $seat->is($own) ? __('You') : $seat->name,
+                'avatar' => $avatars->shownTo($seat->user?->avatar, $request->user()),
+                'botLevel' => $seat->bot_level,
+                'role' => $seen->seats[$seat->seat]->role,
+                'cityId' => $seen->seats[$seat->seat]->cityId,
+                'cards' => $seen->seats[$seat->seat]->cards,
+                'storedEvent' => $seen->seats[$seat->seat]->storedEvent,
+            ])->all(),
+            'activeSeat' => $seen->activeSeat,
+            // The one asked, with a Forecast or over the hand limit goes before the one whose turn it is.
+            'seatToAct' => $seen->seatToAct(),
+            'phase' => $seen->phase,
+            'actionsLeft' => $seen->actionsLeft,
+            'pieces' => (object) $seen->pieces, // An object also when it is empty.
+            'fevers' => $seen->fevers,
+            'cured' => $seen->cured,
+            'stations' => $seen->stations,
+            'outbreaks' => $seen->outbreaks,
+            'infectionStep' => $seen->infectionStep,
+            'infectionRate' => $seen->infectionRate(),
+            'playerDiscard' => $seen->playerDiscard,
+            'infectionDiscard' => $seen->infectionDiscard,
+            'playerDeckCount' => count($seen->playerDeck),
+            'infectionDeckCount' => count($seen->infectionDeck),
+            'quietNights' => $seen->quietNights,
+            'question' => $seen->question?->toArray(),
+            'forecast' => $seen->forecastSeat === null ? null : array_slice($seen->infectionDeck, 0, Rules::CARDS_IN_FORECAST),
+            'loss' => $seen->loss,
+            // From the real position, as PlayAction reads the list.
+            'legalActions' => array_map(self::action(...), app(Engine::class)->personActions($position, $own->seat)),
+            'events' => $this->events()
+                ->where('version', '>', $since)
+                ->where('version', '<=', $this->version) // The match may have moved on since it was loaded.
+                ->orderBy('sequence')
+                ->get()
+                ->map(fn (GameEvent $event) => [
+                    'sequence' => $event->sequence,
+                    'type' => $event->type,
+                    'data' => $event->public,
+                ])->all(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function action(Action $action): array
+    {
+        return match (true) {
+            // The page sends the order. The cards are in "forecast".
+            $action instanceof OrderForecast => ['kind' => 'order_forecast'],
+            $action instanceof Move => ['kind' => 'move', 'way' => $action->kind, 'cityId' => $action->cityId, 'pawn' => $action->pawn, 'card' => $action->card],
+            default => ['kind' => Str::snake(class_basename($action)), ...get_object_vars($action)],
+        };
+    }
+}
