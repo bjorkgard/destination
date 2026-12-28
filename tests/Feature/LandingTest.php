@@ -156,16 +156,68 @@ it('sends a signed-in player to the lobby, also in a browser that has played as 
         ->assertInertia(fn (Assert $page) => $page->where('isReturningGuest', false)->where('playAddress', route('lobby')));
 })->with(['without a cookie' => [false], 'with a cookie' => [true]]);
 
-it('gives a new visitor the same way in, however many games there are', function (Closure $arrange, int $count) {
-    $arrange();
+it('gives a new visitor the same way in when there are two public games', function () {
+    secondLandingGame();
 
     $this->get(route('home'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->has('games', $count)->where('playAddress', route('play-as-guest')));
+        ->assertInertia(fn (Assert $page) => $page->has('games', 2)->where('playAddress', route('play-as-guest')));
+});
+
+/** What the start page says in place of the guest button. */
+const NO_GAMES = ['sv' => 'Det finns inga spel att spela just nu.', 'en' => 'There are no games to play right now.'];
+
+it('offers no guest play to a visitor who is not signed in while no game is public', function (string $visitor, string $locale) {
+    landingGames();
+    ['isReturningGuest' => $isReturning, 'actions' => $actions] = File::json(base_path('tests/Fixtures/landing/first-screen.json'))[$visitor];
+
+    if ($isReturning) {
+        $this->withCookie(IdentifyGuest::COOKIE, landingToken());
+    }
+
+    $response = $this->withHeader('Accept-Language', $locale)->get(route('home'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('games', 0)->where('isReturningGuest', $isReturning)->where('playAddress', null));
+    $sentences = array_filter(inFirstScreen($response, 'p'), fn (Element $text) => trim($text->textContent) === NO_GAMES[$locale]);
+
+    expect(array_column(waysIn($response), 'address'))->toBe(array_column($actions, 'address'))
+        ->and($sentences)->toHaveCount(1)
+        // It stays when the page has no scripts, which hides the ways in.
+        ->and(array_values($sentences)[0]->closest('.landing-way, noscript'))->toBeNull();
+})->with(['new, no public game', 'returning, no public game'])->with(['sv', 'en']);
+
+it('promises no guest play in the description and without scripts while no game is public', function (string $locale, string $description, string $about) {
+    landingGames();
+
+    $response = $this->withHeader('Accept-Language', $locale)->get(route('home'))->assertOk()
+        ->assertSee("<meta name=\"description\" content=\"{$description}\">", false)
+        ->assertSee("<meta property=\"og:description\" content=\"{$description}\">", false);
+
+    expect(array_map(fn (Element $text) => $text->textContent, inFirstScreen($response, 'noscript p'))[0])->toBe($about)
+        ->and(inFirstScreen($response, 'noscript')[0]->textContent)->not->toContain(NO_GAMES[$locale]);
 })->with([
-    'none' => [fn () => landingGames(), 0],
-    'two' => [fn () => secondLandingGame(), 2],
+    'Swedish' => ['sv', 'Brädspel i webbläsaren, med vänner eller mot datorn. Det finns inga spel att spela just nu.', 'Brädspel direkt i webbläsaren. Spela mot datorn, eller skicka en länk till vännerna och spela tillsammans.'],
+    'English' => ['en', 'Board games in your browser, with friends or against bots. There are no games to play right now.', 'Board games in your browser. Play against bots, or send a link to your friends and play together.'],
 ]);
+
+it('keeps the button of a signed-in player while no game is public', function () {
+    landingGames();
+    $this->actingAs(User::factory()->create(['handle' => 'Anna']));
+
+    $response = $this->withHeader('Accept-Language', 'en')->get(route('home'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('games', 0)->where('playAddress', route('lobby')));
+
+    expect(waysIn($response))->toBe([['text' => 'Play as Anna', 'address' => '/lobby']])
+        ->and(inFirstScreen($response, 'main')[0]->textContent)->not->toContain(NO_GAMES['en']);
+});
+
+it('offers no guest play while Destination Göteborg is in beta', function () {
+    // The real manifest, not the public one that TestCase binds. Goes when the game is released.
+    app()->bind(DestinationGoteborg::class, DestinationGoteborg::class);
+    landingGames(DestinationGoteborg::class);
+
+    $this->get(route('home'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('games', 0)->where('playAddress', null));
+});
 
 it('never tells about a game that is not public or cannot be opened', function (?bool $hasBetaAccess) {
     app()->instance(ConfigurableGame::class, new ConfigurableGame(slug: 'no-front-page', name: 'No Front Page', description: 'Has no address.'));

@@ -29,5 +29,23 @@
         "actions": [
             { "text": "Play as Kungsportsavenyn2026", "address": "/lobby" }
         ]
+    },
+    "new, no public game": {
+        "handle": null,
+        "isReturningGuest": false,
+        "playAddress": null,
+        "actions": [
+            { "text": "Log in", "address": "/login" },
+            { "text": "Sign up", "address": "/register" }
+        ]
+    },
+    "returning, no public game": {
+        "handle": null,
+        "isReturningGuest": true,
+        "playAddress": null,
+        "actions": [
+            { "text": "Log in", "address": "/login" },
+            { "text": "Sign up", "address": "/register" }
+        ]
     }
 }

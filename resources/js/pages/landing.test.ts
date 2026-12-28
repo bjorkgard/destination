@@ -100,6 +100,17 @@ it('says what Game Room is, and leaves the games out when none is public', () =>
     expect(boxes(html)).toEqual([]);
 });
 
+it('says that a guest can play only while a game is public', () => {
+    const sentence = 'You can play as a guest, without an account.';
+
+    expect(markup()).toContain(sentence);
+
+    const html = markup({ games: [], playAddress: null });
+
+    expect(html).toContain('send a link to your friends and play together.');
+    expect(html).not.toContain(sentence);
+});
+
 it('does not take the name of the site, which every page gets, for a player', () => {
     const shared: object = { name: 'Game Room' };
 

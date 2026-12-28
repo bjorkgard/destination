@@ -2,11 +2,18 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
-## [0.7.1.0] - 2026-12-28
+## [0.7.3.0] - 2026-12-28
 
 ### Added
 
 - **Another part of the groundwork for the closed beta.** Nothing changes for players yet.
+
+## [0.7.2.0] - 2026-12-28
+
+### Changed
+
+- **The start page no longer offers guest play while there is no game for guests.** Before, "Play as guest" led to an empty lobby. Now the page says that there are no games to play right now, and offers "Log in" and "Sign up". The guest button comes back by itself when a game is public. Signed-in players see no difference.
+- **The text that search engines and shared links show says the same.**
 
 ## [0.7.0.0] - 2026-12-28
 

@@ -11,6 +11,7 @@ import { lobby } from '@/routes';
 const CHOICES = {
     language: ['sv', 'en'],
     visitor: ['new', 'returning', 'player'],
+    games: ['public', 'none'],
     picture: ['normal', 'not-loaded', 'failed'],
     zones: ['off', 'on'],
 } as const;
@@ -40,7 +41,11 @@ export default function Landing({ scene }: { scene: LandingScene }) {
                 scene={scene}
                 name={chosen('visitor') === 'player' ? LONGEST_HANDLE : null}
                 isReturningGuest={chosen('visitor') === 'returning'}
-                playAddress={lobby.url()}
+                playAddress={
+                    chosen('games') === 'none' && chosen('visitor') !== 'player'
+                        ? null
+                        : lobby.url()
+                }
                 picture={chosen('picture')}
                 hasZones={chosen('zones') === 'on'}
             />
