@@ -32,7 +32,7 @@ export function Choice({
                     onChange={({ target }) => onChoose(target.value)}
                     className={cn(
                         FIELD,
-                        'min-h-11 cursor-pointer appearance-none bg-card-stock ps-2 pe-8',
+                        'min-h-11 cursor-pointer appearance-none bg-card-stock ps-2 pe-7 @max-[21.25rem]/table:text-label',
                     )}
                 >
                     <option value="" disabled>

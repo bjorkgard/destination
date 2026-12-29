@@ -24,6 +24,7 @@ import type { MatchEvent, Table } from '../types';
 import { RadioRow } from './choice';
 import { EventShape, FeverShape } from './fever';
 import { Pawn } from './pawn';
+import { useArrowKeys } from './use-arrow-keys';
 
 /** What lies above the table. Only one is open at a time. */
 export type Sheet =
@@ -141,29 +142,41 @@ function contentOf(sheet: Sheet, props: SheetProps): ReactNode {
 function Cities({ table, goals, onPressCity }: SheetProps) {
     return cityGroups(table, goals).map(({ name, cities }) => (
         <Part key={name} heading={name}>
-            <ul className="grid gap-1">
-                {cities.map(({ id, name: city }) => (
-                    <li key={id} className="grid">
-                        <button
-                            type="button"
-                            onClick={() => onPressCity(id)}
-                            className="min-h-11 cursor-pointer rounded-enamel border border-line px-3 py-1.5 text-start outline-none hover:bg-sheet-soft focus-visible:focus-table"
-                        >
-                            <span className="text-label font-semibold">
-                                {city}
-                            </span>
-                            <span className="block text-small text-ink-soft">
-                                {[
-                                    ...cityFacts(id, table),
-                                    linksOf(id, table.map),
-                                ].join('. ')}
-                            </span>
-                        </button>
-                    </li>
-                ))}
-            </ul>
+            <CityList cities={cities} table={table} onPressCity={onPressCity} />
         </Part>
     ));
+}
+
+function CityList({
+    cities,
+    table,
+    onPressCity,
+}: Pick<SheetProps, 'table' | 'onPressCity'> & {
+    cities: ReturnType<typeof cityGroups>[number]['cities'];
+}) {
+    const keys = useArrowKeys<HTMLUListElement>();
+
+    return (
+        <ul {...keys} className="grid gap-1">
+            {cities.map(({ id, name }) => (
+                <li key={id} className="grid">
+                    <button
+                        type="button"
+                        onClick={() => onPressCity(id)}
+                        className="min-h-11 cursor-pointer rounded-enamel border border-line px-3 py-1.5 text-start outline-none hover:bg-sheet-soft focus-visible:focus-table"
+                    >
+                        <span className="text-label font-semibold">{name}</span>
+                        <span className="block text-small text-ink-soft">
+                            {[
+                                ...cityFacts(id, table),
+                                linksOf(id, table.map),
+                            ].join('. ')}
+                        </span>
+                    </button>
+                </li>
+            ))}
+        </ul>
+    );
 }
 
 /** The role and the hand of one, and the other hands below (R4.3). */
@@ -410,12 +423,13 @@ export function moved(cards: string[], index: number, step: -1 | 1): string[] {
 function Forecast({ table, order, sending, onOrder, onSend }: SheetProps) {
     const { match, map } = table;
     const place = placeOf(match, 'order_forecast');
+    const keys = useArrowKeys<HTMLOListElement>();
 
     return (
         <>
             <div className="grid gap-2">
                 <p className="text-small font-semibold">{t('Turned first')}</p>
-                <ol className="grid gap-1">
+                <ol {...keys} className="grid gap-1">
                     {/* By place and not by card, so that the button that was pressed keeps the focus and its place. */}
                     {order.map((card, index) => {
                         const name = cardName(card, map);
@@ -424,30 +438,39 @@ function Forecast({ table, order, sending, onOrder, onSend }: SheetProps) {
                         return (
                             <li
                                 key={index}
-                                className="flex items-center gap-2 rounded-enamel border border-line ps-3"
+                                // With large text the buttons go under the name.
+                                className="flex flex-wrap items-center gap-2 rounded-enamel border border-line ps-3"
                             >
                                 {fever !== null && <FeverShape fever={fever} />}
-                                <span className="min-w-0 flex-1 font-semibold">
+                                <span className="min-w-min flex-1 font-semibold">
                                     {index + 1}. {name}
                                 </span>
-                                <OrderButton
-                                    label={`${t('Up')}: ${name}`}
-                                    isDisabled={index === 0}
-                                    onClick={() =>
-                                        onOrder(moved(order, index, -1))
-                                    }
-                                >
-                                    <ArrowUp className="size-5" aria-hidden />
-                                </OrderButton>
-                                <OrderButton
-                                    label={`${t('Down')}: ${name}`}
-                                    isDisabled={index === order.length - 1}
-                                    onClick={() =>
-                                        onOrder(moved(order, index, 1))
-                                    }
-                                >
-                                    <ArrowDown className="size-5" aria-hidden />
-                                </OrderButton>
+                                <div className="ms-auto flex gap-2">
+                                    <OrderButton
+                                        label={`${t('Up')}: ${name}`}
+                                        isDisabled={index === 0}
+                                        onClick={() =>
+                                            onOrder(moved(order, index, -1))
+                                        }
+                                    >
+                                        <ArrowUp
+                                            className="size-5"
+                                            aria-hidden
+                                        />
+                                    </OrderButton>
+                                    <OrderButton
+                                        label={`${t('Down')}: ${name}`}
+                                        isDisabled={index === order.length - 1}
+                                        onClick={() =>
+                                            onOrder(moved(order, index, 1))
+                                        }
+                                    >
+                                        <ArrowDown
+                                            className="size-5"
+                                            aria-hidden
+                                        />
+                                    </OrderButton>
+                                </div>
                             </li>
                         );
                     })}

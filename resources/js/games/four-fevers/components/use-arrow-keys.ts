@@ -15,11 +15,17 @@ function shownButtons(group: Element): HTMLElement[] {
         .map((button) => ({ button, box: button.getBoundingClientRect() }));
 
     return places
-        .toSorted(
-            (a, b) =>
-                Math.round(a.box.top - b.box.top) || a.box.left - b.box.left,
-        )
+        .toSorted(({ box: a }, { box: b }) => rowOrder(a, b) || a.left - b.left)
         .map(({ button }) => button);
+}
+
+/** A card that is lifted stays in its row: another row begins below the middle of this one. */
+function rowOrder(a: DOMRect, b: DOMRect): number {
+    if (a.top + a.height / 2 < b.top) {
+        return -1;
+    }
+
+    return b.top + b.height / 2 < a.top ? 1 : 0;
 }
 
 /** Makes one of the buttons the stop for Tab. */

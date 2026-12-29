@@ -28,6 +28,7 @@ import { Choice, chooseCard } from './choice';
 import type { Sheet } from './sheets';
 import { MoveButton, SlipButton, SlipContent } from './slip-frame';
 import type { Sender } from './slip-frame';
+import { useArrowKeys } from './use-arrow-keys';
 
 type PickedOf<Kind extends Picked['kind']> = Extract<Picked, { kind: Kind }>;
 
@@ -662,9 +663,11 @@ function StopSlip({
 }
 
 function EventsSlip({ table, onPick, onClose }: ChoiceProps) {
+    const keys = useArrowKeys<HTMLUListElement>();
+
     return (
         <SlipContent title={t('Choose an event')} onClose={onClose}>
-            <ul className="grid gap-1">
+            <ul {...keys} className="grid gap-1">
                 {playableEvents(table.match).map((event) => (
                     <li key={event} className="grid">
                         <button

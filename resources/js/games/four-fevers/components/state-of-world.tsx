@@ -210,8 +210,17 @@ function Track({
             )}
         >
             {/* "Outbreaks" needs 61 px at 14 px, and the edge has 60. */}
-            <span className="text-count/3.5">{title}</span>
+            <span
+                className={
+                    side === 'left'
+                        ? 'text-count/3.5'
+                        : '-ms-2 text-small/3.5 font-semibold'
+                }
+            >
+                {title}
+            </span>
             <ol
+                aria-hidden
                 className="flex min-h-0 w-full flex-1 flex-col border-x border-t border-board-line text-center text-small font-semibold"
                 style={{ maxHeight: places.length * 63 }}
             >

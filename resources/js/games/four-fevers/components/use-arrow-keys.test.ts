@@ -4,10 +4,17 @@ import { moveFocus } from './use-arrow-keys';
 
 /** A button at a place in the window. One without a box is hidden in this layout. */
 function button(left: number, top: number, isShown = true) {
+    const height = 20;
+
     return {
         focus: vi.fn(),
         getClientRects: () => (isShown ? [{}] : []),
-        getBoundingClientRect: () => ({ left, top }),
+        getBoundingClientRect: () => ({
+            left,
+            top,
+            height,
+            bottom: top + height,
+        }),
     };
 }
 
@@ -54,4 +61,19 @@ it('follows the places in the window and not the order of the markup', () => {
     const buttons = [button(0, 40), button(9, 0), button(0, 0)];
 
     expect(press('ArrowRight', 2, buttons)).toBe(1);
+});
+
+it.each([
+    [0, 1],
+    [1, 2],
+    [2, 3],
+])('keeps a card that is lifted in its row, from %i to %i', (from, to) => {
+    expect(
+        press('ArrowRight', from, [
+            button(0, 5),
+            button(9, 0),
+            button(18, 5),
+            button(0, 30),
+        ]),
+    ).toBe(to);
 });

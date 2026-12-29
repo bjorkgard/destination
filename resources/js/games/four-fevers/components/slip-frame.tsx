@@ -19,9 +19,9 @@ export type Sender = {
 /** Whether nothing on the slip can be pressed, since the match cannot be reached any more. */
 export const IsLockedContext = createContext(false);
 
-/** The colours of what lies on the slip. It is the same slip in both appearances, so they do not follow the theme. */
+/** The colours of what lies on the slip. It is the same slip in both appearances, so they do not follow the theme, and neither do its radio buttons. */
 const SLIP_COLOURS =
-    'text-key [--color-ink:var(--color-key)] [--color-ink-soft:var(--color-game-muted)] [--color-line:var(--color-key)] [--color-sheet-soft:var(--color-game-tint)] [--focus-gap:var(--color-card-stock)]';
+    'scheme-light text-key [--color-ink:var(--color-key)] [--color-ink-soft:var(--color-game-muted)] [--color-line:var(--color-key)] [--color-sheet-soft:var(--color-game-tint)] [--focus-gap:var(--color-card-stock)]';
 
 /** The one paper on which a message, a slip or both lie, the message on top. As high as section 3 of table-design.md lets it be. */
 export function SlipPaper({

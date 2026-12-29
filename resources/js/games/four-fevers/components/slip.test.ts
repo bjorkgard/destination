@@ -253,7 +253,9 @@ describe('the actions', () => {
     it('stand as rows in the list where that is no part of the table', () => {
         const html = slip('start', { picked: { kind: 'actions' } });
 
-        expect(html).toContain('aria-label="What you can do now"');
+        // The title names the slip, so the list in it does not say the same again.
+        expect(title(html)).toBe('What you can do now');
+        expect(html).not.toContain('aria-label="What you can do now"');
         expect(buttons(html)).toHaveLength(6);
     });
 });
