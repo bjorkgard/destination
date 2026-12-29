@@ -14,10 +14,20 @@ import { Actions } from '../components/actions';
 import { Hand } from '../components/hand';
 import { Seats } from '../components/seats';
 import { Sheets } from '../components/sheets';
-import { Slip } from '../components/slip';
+import { MESSAGE_ACTION_ID, Slip } from '../components/slip';
+import { STATUS_TITLE_ID } from '../components/status-line';
+import { Turn } from '../components/turn';
 import { WorldMap } from '../components/world-map';
 import { draw, leave, server } from '../fakes.test-helper';
-import { cures, discards, placeOf } from '../lib/choices';
+import {
+    cardsToTakeOut,
+    cures,
+    discards,
+    placeOf,
+    trades,
+    treatments,
+    waysTo,
+} from '../lib/choices';
 import { EVENT_PAUSE } from '../lib/moment';
 import { saved } from '../lib/saved.test-helper';
 import type { Match, Table } from '../types';
@@ -221,6 +231,58 @@ describe('over the hand limit', () => {
         ]);
     });
 
+    it('the cards that are left stay chosen when one of them fails, and "Try again" sends those', async () => {
+        const one = next(over, {
+            legalActions: over.legalActions.filter(
+                (action) => action.kind !== 'discard' || action.card !== first,
+            ),
+        });
+
+        start('over-the-limit');
+        press(() => part(Hand).onPress(first));
+        press(() => part(Hand).onPress(second));
+        server.replies.push(one, 'offline', one);
+        press(() => slip().onDiscard());
+        await wait(100);
+        expect(slip()).toMatchObject({ message: 'not_sent', cards: [second] });
+        expect(part(Hand).chosen).toEqual([second]);
+
+        server.replies.push(next(one, { legalActions: [] }));
+        press(() => slip().onTryAgain());
+        await wait(100);
+        expect(server.requests.slice(3)).toEqual([
+            {
+                version: one.version,
+                action: discards(one).find(({ id }) => id === second)!.place,
+            },
+        ]);
+        expect(part(Hand).chosen).toEqual([]);
+    });
+
+    it('no card is chosen from the start, also when it was chosen for a cure before', async () => {
+        start('six-cards-for-cure');
+
+        const { match } = table;
+
+        press(() => part(Actions).onPick('cure'));
+        server.replies.push(
+            {
+                status: 409,
+                match: next(match, {
+                    legalActions: slip().cards.map((card) => ({
+                        kind: 'discard',
+                        card,
+                    })),
+                }),
+            },
+            'offline',
+        );
+        press(() => slip().onSend(placeOf(match, 'pass')!));
+        await wait(100);
+
+        expect(slip()).toMatchObject({ kind: 'discard', cards: [] });
+    });
+
     it.each([
         ['one city', ['riga']],
         ['several cities', ['riga', 'prague']],
@@ -376,6 +438,293 @@ describe('a failure while a sheet is open', () => {
     });
 });
 
+/** Everything that shows as chosen: on the slip, in the sheets and in the hand. */
+const shown = () => ({
+    picked: given(Slip)?.picked,
+    choice: given(Slip)?.choice,
+    cards: given(Slip)?.cards,
+    order: sheets().order,
+    inSheet: sheets().choice,
+    inHand: part(Hand).chosen,
+});
+
+describe('while a move is being sent', () => {
+    const at = (name: string) => saved(name).match;
+    const row =
+        (name: Parameters<Parameters<typeof Actions>[0]['onPick']>[0]) => () =>
+            part(Actions).onPick(name);
+    const choose = (id: string) => () => slip().onChoose(id);
+    const card = (id: string) => () => part(Hand).onPress(id);
+    const map =
+        (...cities: string[]) =>
+        () =>
+            part(WorldMap).onPress(cities);
+    const send = () => slip().onSend(0);
+    const [take, other] = cardsToTakeOut(at('epidemic-in-turn-of-bot'));
+    const [fever, otherFever] = treatments(at('six-cards-for-cure'));
+    const [station, otherStation] = at('six-stations').stations;
+    const { gives } = trades(at('researcher'));
+    const [trade, otherTrade] = gives.map(({ to }) => String(to[0].place));
+    const [cure] = cures(at('six-cards-for-cure'));
+    const [thrown, otherThrown] = discards(over);
+    const near = {
+        kind: 'city',
+        cityId: at('dispatcher').legalActions.flatMap((action) =>
+            action.kind === 'move' &&
+            waysTo(at('dispatcher'), action.cityId).length > 1
+                ? [action.cityId]
+                : [],
+        )[0],
+        pawn: null,
+    } as const;
+    const airlift = {
+        kind: 'event',
+        event: 'airlift',
+        pawn: null,
+        cityId: 'perth',
+    } as const;
+
+    it.each<[string, string, (() => void)[], () => void, () => void]>([
+        [
+            'the order of the Forecast',
+            'forecast-of-three',
+            [],
+            () => sheets().onSend(0, sheets().order),
+            () => sheets().onOrder(sheets().order.toReversed()),
+        ],
+        [
+            'the card for Resilient Population',
+            'epidemic-in-turn-of-bot',
+            [
+                () => part(Hand).onPress('resilient-population'),
+                () => sheets().onChoose(take.id),
+            ],
+            () => sheets().onSend(take.place),
+            () => sheets().onChoose(other.id),
+        ],
+        [
+            'the fever',
+            'six-cards-for-cure',
+            [row('treat'), choose(fever.fever)],
+            send,
+            choose(otherFever.fever),
+        ],
+        [
+            'the way',
+            'dispatcher',
+            [() => part(WorldMap).onPress([near.cityId])],
+            send,
+            () =>
+                slip().onPick({
+                    ...near,
+                    way: waysTo(at('dispatcher'), near.cityId)[1].way,
+                }),
+        ],
+        [
+            'the card that pays, in the field',
+            'operations-expert',
+            [row('role'), map('cebu'), choose('riga')],
+            send,
+            choose('goteborg'),
+        ],
+        [
+            'the card that pays, in the hand',
+            'operations-expert',
+            [row('role'), map('cebu'), card('riga')],
+            send,
+            card('goteborg'),
+        ],
+        [
+            'the station, in the field',
+            'six-stations',
+            [row('build'), choose(station)],
+            send,
+            choose(otherStation),
+        ],
+        [
+            'the station, on the map',
+            'six-stations',
+            [row('build'), map(station)],
+            send,
+            map(otherStation),
+        ],
+        [
+            'the trade',
+            'researcher',
+            [row('share'), choose(trade)],
+            send,
+            choose(otherTrade),
+        ],
+        [
+            'the cards for a cure',
+            'six-cards-for-cure',
+            [row('cure')],
+            send,
+            card(cure.cards[0]),
+        ],
+        [
+            'the cards for the discard',
+            'over-the-limit',
+            [card(thrown.id)],
+            () => slip().onDiscard(),
+            card(otherThrown.id),
+        ],
+        [
+            'the city of an event',
+            'stored-event',
+            [() => part(Turn).onPick(airlift)],
+            send,
+            map('cebu'),
+        ],
+        [
+            'what is picked, with a press near several cities',
+            'operations-expert',
+            [row('role'), map('cebu')],
+            send,
+            map('perth', 'hanoi'),
+        ],
+        [
+            'what is picked, with the cross',
+            'operations-expert',
+            [row('role'), map('cebu')],
+            send,
+            () => slip().onClose(),
+        ],
+    ])(
+        '%s cannot change, and "Try again" sends what shows',
+        async (_, name, choices, sendIt, change) => {
+            start(name);
+            choices.forEach(press);
+
+            const chosen = shown();
+
+            server.replies.push('offline', table.match);
+            press(sendIt);
+            press(change);
+            expect(shown()).toEqual(chosen);
+
+            await wait(100);
+            expect(sheets().message).toBe('not_sent');
+            expect(shown()).toEqual(chosen);
+
+            server.replies.push(next(table.match, { legalActions: [] }));
+            press(() => sheets().onTryAgain());
+            await wait(100);
+            expect(server.requests).toHaveLength(3);
+            expect(server.requests[2]).toEqual(server.requests[0]);
+        },
+    );
+});
+
+describe('a press on a city while an event has one', () => {
+    const airlift = { kind: 'event', event: 'airlift', pawn: null } as const;
+
+    it('moves the pawn of Airlift there, from "Which city?" and from the map', () => {
+        start('stored-event');
+        press(() => part(Turn).onPick({ ...airlift, cityId: null }));
+        press(() => part(WorldMap).onPress(['riga']));
+        press(() => part(WorldMap).onPress(['cebu', 'hanoi']));
+        press(() => slip().onPressCity('hanoi'));
+        expect(slip()).toMatchObject({
+            kind: 'event',
+            picked: { ...airlift, cityId: 'hanoi' },
+        });
+        expect(part(WorldMap).picked).toMatchObject({ cityId: 'hanoi' });
+
+        press(() => part(WorldMap).onPress(['perth']));
+        expect(slip().picked).toEqual({ ...airlift, cityId: 'perth' });
+        expect(part(WorldMap).picked).toMatchObject({ cityId: 'perth' });
+    });
+
+    it('moves the flight of the Operations Expert there', () => {
+        start('operations-expert');
+        press(() => part(Actions).onPick('role'));
+        press(() => part(WorldMap).onPress(['cebu']));
+        press(() => part(WorldMap).onPress(['perth', 'dublin']));
+        press(() => slip().onPressCity('dublin'));
+
+        expect(slip()).toMatchObject({
+            kind: 'city',
+            picked: { cityId: 'dublin' },
+        });
+    });
+
+    it('moves the station of Government Grant there, and asks again which one moves', () => {
+        const grant = { kind: 'event', event: 'government-grant' } as const;
+        const [station] = saved('six-stations').match.stations;
+
+        start('six-stations');
+        press(() => part(Turn).onPick({ ...grant, cityId: 'cebu' }));
+        press(() => part(WorldMap).onPress([station]));
+        expect(slip()).toMatchObject({
+            picked: { ...grant, cityId: 'cebu' },
+            choice: station,
+        });
+
+        press(() => part(WorldMap).onPress(['dublin', 'riga']));
+        press(() => slip().onPressCity('dublin'));
+        expect(slip()).toMatchObject({
+            picked: { ...grant, cityId: 'dublin' },
+            choice: null,
+        });
+    });
+});
+
+describe('the focus', () => {
+    /** Lets every element with these selectors show, and keeps which of them got the focus. */
+    function watchFocus(...shows: string[]): string[] {
+        const focused: string[] = [];
+        const elements = new Map(
+            shows.map((selector) => [
+                selector,
+                Object.assign(new HTMLElement(), {
+                    isConnected: true,
+                    getClientRects: () => [{}],
+                    focus: () => focused.push(selector),
+                }),
+            ]),
+        );
+
+        Object.assign(document, {
+            getElementById: (id: string) => elements.get(`#${id}`) ?? null,
+            querySelectorAll: (selector: string) =>
+                elements.has(selector) ? [elements.get(selector)] : [],
+        });
+
+        return focused;
+    }
+
+    const wayOn = `#${MESSAGE_ACTION_ID}`;
+    const status = `#${STATUS_TITLE_ID}`;
+
+    it('goes to the way on after a failure, and after "OK" to what can be done next', async () => {
+        start('draw');
+
+        const focused = watchFocus(wayOn, status);
+
+        server.replies.push({ status: 422 }, table.match);
+        press(() => part(Turn).onDraw());
+        await wait(100);
+        expect(focused).toEqual([wayOn]);
+
+        press(() => slip().onDismiss());
+        expect(focused).toEqual([wayOn, status]);
+    });
+
+    it('goes to the way on when a sheet with a failure closes', async () => {
+        start('forecast-of-three');
+        server.replies.push('offline', table.match);
+        press(() => sheets().onSend(0, sheets().order));
+        await wait(100);
+
+        const focused = watchFocus(wayOn, status);
+
+        press(() => sheets().onClose());
+        sheets().onCloseAutoFocus({ preventDefault: () => {} } as Event);
+        expect(focused).toEqual([wayOn]);
+    });
+});
+
 describe('a failure on the slip', () => {
     const [first, second] = cures(saved('six-cards-for-cure').match)[0].chosen;
 
@@ -384,6 +733,8 @@ describe('a failure on the slip', () => {
         ['a card is taken up', () => part(Hand).onPress(second)],
         ['something else is chosen', () => slip().onChoose(second)],
         ['the slip is closed', () => slip().onClose()],
+        ['another action is picked', () => part(Actions).onPick('treat')],
+        ['a city is picked', () => part(WorldMap).onPress(['riga'])],
     ])('is gone when %s', async (_, change) => {
         start('six-cards-for-cure');
         press(() => part(Actions).onPick('cure'));
@@ -398,6 +749,31 @@ describe('a failure on the slip', () => {
         // Closing the cure leaves no slip at all.
         expect(given(Slip)?.message ?? null).toBeNull();
     });
+});
+
+it('lets go of what is picked for the draw, since "Try again" would not send that', async () => {
+    start('stored-event', {
+        phase: 'draw',
+        legalActions: [
+            ...saved('stored-event').match.legalActions.filter(
+                ({ kind }) => kind === 'play_event',
+            ),
+            { kind: 'go_on' },
+        ],
+    });
+    press(() =>
+        part(Turn).onPick({
+            kind: 'event',
+            event: 'airlift',
+            pawn: null,
+            cityId: 'perth',
+        }),
+    );
+    server.replies.push('offline', table.match);
+    press(() => part(Turn).onDraw());
+    await wait(100);
+
+    expect(slip()).toMatchObject({ message: 'not_sent', picked: null });
 });
 
 it.each([404, 419])(

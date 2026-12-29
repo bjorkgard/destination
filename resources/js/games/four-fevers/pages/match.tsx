@@ -42,6 +42,19 @@ import { useClock, useIsTabHidden, useMatch } from '../use-match';
 /** Everything that lies on the table. A press beside it lets go of what is picked. */
 const OBJECTS = 'button, a, label, select, [data-board], [data-part]';
 
+/** Everything that is chosen and not yet played. */
+type Choices = {
+    picked: Picked | null;
+    /** The cards that are chosen to discard or to pay for a cure. */
+    cards: string[];
+    /** What else is chosen on the slip: a card, a station, a fever or a trade. */
+    choice: string | null;
+    /** The cards of the Forecast as the person has laid them. */
+    order: string[];
+};
+
+const NOTHING = { picked: null, cards: [], choice: null };
+
 /** After the person's own move the focus goes to the first of these that shows: what can be done next. */
 const NEXT = [
     `#${RESULT_TITLE_ID}`,
@@ -56,11 +69,6 @@ export default function ShowMatch(table: TableProps) {
 }
 
 function MatchTable({ match: loaded, map, rules }: TableProps) {
-    const [picked, setPicked] = useState<Picked | null>(null);
-    /** The cards that are chosen to discard or to pay for a cure. */
-    const [cards, setCards] = useState<string[]>([]);
-    /** What else is chosen on the slip: a card, a station, a fever or a trade. */
-    const [choice, setChoice] = useState<string | null>(null);
     const [ending, setEnding] = useState<'new' | 'result' | 'board'>('new');
     /** What is to get the focus: the first of these selectors and elements that shows. */
     const [focusOn, setFocusOn] = useState<(string | Element | null)[]>([]);
@@ -78,8 +86,11 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
     const { match, events, sending, message } = play;
     // From the position that shows, which after the back button is not the one that was loaded.
     const [sheet, setSheet] = useState(() => sheetAfter(match, null));
-    /** The cards of the Forecast as the person has laid them. */
-    const [order, setOrder] = useState(match.forecast ?? []);
+    /** Set by `change`, and by a new position. */
+    const [{ picked, cards, choice, order }, setChoices] = useState<Choices>({
+        ...NOTHING,
+        order: match.forecast ?? [],
+    });
     /** Under an open sheet nobody can see, hear or press the message, so it lies in that. */
     const slipMessage = sheet === null ? message : null;
     const messageHandlers = {
@@ -161,7 +172,9 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                             : null,
                 };
             case 'event':
-                return picked.cityId === null || (goals !== null && !choice)
+                // A station that has to move is asked for on the map too.
+                return picked.cityId === null ||
+                    (choice === null && goals?.has(picked.cityId) === false)
                     ? null
                     : {
                           cityId: picked.cityId,
@@ -182,10 +195,17 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
     }
 
     function handleShown(next: Match, isOwnPress: boolean) {
-        setPicked(null);
-        setCards([]);
-        setChoice(null);
-        setOrder(next.forecast ?? []);
+        setChoices((earlier) => ({
+            ...NOTHING,
+            // Those that are still to be discarded, one after another.
+            cards:
+                earlier.picked === null
+                    ? earlier.cards.filter((card) =>
+                          discards(next).some(({ id }) => id === card),
+                      )
+                    : [],
+            order: next.forecast ?? [],
+        }));
         setSheet((earlier) => sheetAfter(next, earlier));
 
         if (isOwnPress) {
@@ -217,8 +237,30 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
               : STATUS_TITLE_ID,
     );
 
-    function pick(next: Picked) {
+    /**
+     * The only way to change a choice. Not while a move is being sent, and it takes a failure away, so that "Try again"
+     * always sends what shows. False when nothing has changed.
+     */
+    function change(next: Partial<Choices>): boolean {
         if (sending !== null) {
+            return false;
+        }
+
+        play.dismiss();
+        setChoices((earlier) => ({ ...earlier, ...next }));
+
+        return true;
+    }
+
+    function pick(next: Picked) {
+        const isPicked = change({
+            picked: next,
+            // The first cure has its cards chosen from the start.
+            cards: next.kind === 'cure' ? (cures(match)[0]?.chosen ?? []) : [],
+            choice: null,
+        });
+
+        if (!isPicked) {
             return;
         }
 
@@ -238,12 +280,6 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
             openSheet({ kind: 'resilient-population' });
         }
 
-        play.dismiss();
-        setPicked(next);
-        // The first cure has its cards chosen from the start.
-        setCards(next.kind === 'cure' ? (cures(match)[0]?.chosen ?? []) : []);
-        setChoice(null);
-
         const isSameSlip =
             picked?.kind === 'city' &&
             next.kind === 'city' &&
@@ -258,43 +294,30 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
         }
     }
 
-    /** "Try again" would send what was chosen before. */
-    function choose(next: string | null) {
-        play.dismiss();
-        setChoice(next);
-    }
-
-    /** Lets go of what is picked, but not while a move is being sent. */
+    /** Lets go of what is picked. */
     function letGo() {
-        if (picked === null || sending !== null) {
-            return;
+        if (picked !== null && change(NOTHING)) {
+            setFocusOn([
+                slipOpener.current,
+                // The rows were not there while the slip was, so the pressed one is another element now.
+                `[data-row="${picked.kind}"]`,
+                `#${STATUS_TITLE_ID}`,
+            ]);
         }
-
-        play.dismiss();
-        setPicked(null);
-        setCards([]);
-        setChoice(null);
-        setFocusOn([
-            slipOpener.current,
-            // The rows were not there while the slip was, so the pressed one is another element now.
-            `[data-row="${picked.kind}"]`,
-            `#${STATUS_TITLE_ID}`,
-        ]);
     }
 
     function pickCity(cityId: string) {
         const press = pressCity(match, picked, cityId);
 
-        if (press === null || sending !== null) {
+        if (press === null) {
             return;
         }
 
         if ('choice' in press) {
-            if (picked?.kind === 'cities' && picked.before !== null) {
-                setPicked(picked.before);
-            }
-
-            choose(press.choice);
+            change({
+                picked: picked?.kind === 'cities' ? picked.before : picked,
+                choice: press.choice,
+            });
         } else {
             pick(press.picked);
         }
@@ -329,17 +352,12 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
     }
 
     function pressCard(card: string) {
-        if (sending !== null) {
-            return;
-        }
-
         if (choosable?.includes(card)) {
-            play.dismiss();
-            setCards((current) =>
-                current.includes(card)
-                    ? current.filter((one) => one !== card)
-                    : [...current, card],
-            );
+            change({
+                cards: cards.includes(card)
+                    ? cards.filter((one) => one !== card)
+                    : [...cards, card],
+            });
         } else if (payWith(card)) {
             return;
         } else if (isEventCard(card)) {
@@ -359,7 +377,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
             );
 
             if (way?.options?.some(({ id }) => id === card)) {
-                choose(card);
+                change({ choice: card });
 
                 return true;
             }
@@ -375,7 +393,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                 trades.find((one) => one.seat === seat) ?? trades.at(0);
 
             if (trade !== undefined) {
-                choose(String(trade.place));
+                change({ choice: String(trade.place) });
 
                 return true;
             }
@@ -504,6 +522,8 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                             const place = placeOf(match, 'go_on');
 
                             if (place !== null) {
+                                // It is not what is picked that "Try again" would send.
+                                change(NOTHING);
                                 play.press(place);
                             }
                         }}
@@ -532,7 +552,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                             onDiscard={() => play.discard(cards)}
                             onStop={play.stopAndDraw}
                             onPick={pick}
-                            onChoose={choose}
+                            onChoose={(next) => change({ choice: next })}
                             onPressCity={pickCity}
                             onClose={letGo}
                             onWait={play.holdOn}
@@ -598,12 +618,8 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                     setSheet(null);
                     pickCity(cityId);
                 }}
-                // "Try again" would send the old order.
-                onOrder={(cards) => {
-                    play.dismiss();
-                    setOrder(cards);
-                }}
-                onChoose={choose}
+                onOrder={(next) => change({ order: next })}
+                onChoose={(next) => change({ choice: next })}
                 onSend={play.press}
             />
             <Announcements announcements={announcements} />
