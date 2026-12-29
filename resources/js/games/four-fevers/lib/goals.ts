@@ -28,20 +28,15 @@ export function cityGoals(match: Match, picked: Picked | null): Goals | null {
             return match.seats[match.seat].role === 'operations-expert'
                 ? goalsBy(match, 'station-flight')
                 : null;
-        case 'event':
-            if (picked.event === 'airlift') {
-                return picked.pawn === undefined
-                    ? null
-                    : allFree(eventCities(match, 'airlift', picked.pawn));
-            }
+        case 'event': {
+            const cities = citiesOfEvent(match, picked);
+            const stations =
+                picked.event === 'government-grant' && picked.cityId !== null
+                    ? stationsOf(grantIn(match, picked.cityId))
+                    : null;
 
-            if (picked.event !== 'government-grant') {
-                return null;
-            }
-
-            return picked.cityId === null
-                ? allFree(eventCities(match, 'government-grant'))
-                : stationsOf(grantIn(match, picked.cityId));
+            return stations ?? (cities.length === 0 ? null : allFree(cities));
+        }
         default:
             return null;
     }
@@ -58,6 +53,14 @@ export function pressCity(
 ): { picked: Picked } | { choice: string } | null {
     const before = picked?.kind === 'cities' ? picked.before : picked;
     const goals = cityGoals(match, before);
+
+    // Also when it has a city. None of them is a station that can move instead.
+    if (
+        before?.kind === 'event' &&
+        citiesOfEvent(match, before).includes(cityId)
+    ) {
+        return { picked: { ...before, cityId } };
+    }
 
     if (goals === null) {
         if (discards(match).length > 0) {
@@ -93,9 +96,22 @@ export function pressCity(
         };
     }
 
-    return before?.kind === 'event' && before.cityId === null
-        ? { picked: { ...before, cityId } }
-        : { choice: cityId };
+    return { choice: cityId };
+}
+
+/** Where the event can be played. None before Airlift has its pawn, and for an event without a city. */
+function citiesOfEvent(
+    match: Match,
+    { event, pawn }: Extract<Picked, { kind: 'event' }>,
+): string[] {
+    switch (event) {
+        case 'airlift':
+            return pawn === undefined ? [] : eventCities(match, event, pawn);
+        case 'government-grant':
+            return eventCities(match, event);
+        default:
+            return [];
+    }
 }
 
 /** Everywhere the pawn can go. Without a card counts as free, also to another pawn. */

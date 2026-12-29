@@ -134,6 +134,38 @@ describe('a press on a city', () => {
         });
     });
 
+    it.each([
+        ['stored-event', { event: 'airlift', pawn: null, cityId: 'perth' }],
+        ['researcher', { event: 'government-grant', cityId: 'perth' }],
+        ['six-stations', { event: 'government-grant', cityId: 'cebu' }],
+    ] as const)(
+        'moves the event to that city when one was chosen before: %s, %o',
+        (name, chosen) => {
+            const event = { kind: 'event', ...chosen } satisfies Picked;
+            const moved = { picked: { ...event, cityId: 'dublin' } };
+            const asked = {
+                kind: 'cities',
+                cityIds: ['dublin', 'cebu'],
+                before: event,
+            } satisfies Picked;
+
+            expect(press(name, event, 'dublin')).toEqual(moved);
+            expect(press(name, asked, 'dublin')).toEqual(moved);
+        },
+    );
+
+    it('keeps Government Grant on its city when the pressed one has a station', () => {
+        const [station] = saved('researcher').match.stations;
+
+        expect(
+            press(
+                'researcher',
+                { kind: 'event', event: 'government-grant', cityId: 'cebu' },
+                station,
+            ),
+        ).toBeNull();
+    });
+
     it('chooses the station that moves', () => {
         const [station] = saved('six-stations').match.stations;
 
