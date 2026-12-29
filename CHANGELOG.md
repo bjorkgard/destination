@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.7.9.0] - 2026-12-29
+
+### Added
+
+- **The game in closed beta now has a drawn map, with coasts, mountains, woods and ships.** Beta testers see it on the board. Nothing changes for other players yet.
+
 ## [0.7.8.0] - 2026-12-29
 
 ### Added
