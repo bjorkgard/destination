@@ -16,6 +16,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\IdentifyGuest;
 use App\Models\Game;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\File;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -64,6 +65,8 @@ class MatchController extends Controller
                     'labels' => app()->isLocale('sv') ? [...$city->labels, ...$city->swedishLabels] : $city->labels,
                 ], array_values($map->cities)),
                 'links' => $map->links,
+                'land' => File::json(resource_path('games/four-fevers/land.json')),
+                'pictures' => MapPictureController::addresses(),
             ],
             'rules' => [
                 'cures' => count(Fever::cases()),

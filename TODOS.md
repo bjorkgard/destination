@@ -468,7 +468,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
 
 ## Phase 10: Four Fevers, look and feel
 
-- [ ] **T61 Illustrated world map** [#122](https://github.com/bjorkgard/destination/issues/122)
+- [x] **T61 Illustrated world map** [#122](https://github.com/bjorkgard/destination/issues/122)
       Blocked by: T55.
     - Replace the plain board with an original illustrated map.
     - Our own drawing of land, sea, regions and shipping lanes, made from the network's data, with sources in `resources/art/`.

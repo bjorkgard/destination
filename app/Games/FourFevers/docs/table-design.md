@@ -111,7 +111,8 @@ Section 14 of the rules has all 90. Every link is straight, except these four.
 
 - **At the edge** stands the other city's name with an arrow: "‹ Sapporo", "‹ Auckland" twice, "Anchorage ›", "Vancouver ›" and "Guayaquil ›". They show when city names do. The two at Auckland stand over each other, above both lines. A press on one is a press on that city (not laid out).
 - **Land** is a solid line. **Sea** is dashed: 7 px and 5 px between, or 3 and 3 below scale 0.5. Lines are 2 px wide, 1.3 px below scale 0.5, in `board-line`.
-- **Land shapes** were circles of 62 units round the cities and bands of 88 along the land links. T61 replaces them. It keeps the cities, the links and calm ground under the names.
+- **Land shapes** (T61) are drawn coasts, one shape for each region, in `resources/games/four-fevers/land.json`. Every city lies on the land of its region, every land link stays on land, and every sea link has at least 20 units of open water in one stretch. The page fills them with the tints of section 9.
+- **The drawing** lies on the land as a picture of 1200 or 2400 px: relief, woods, deserts, ice, waves, ships and a compass rose. It lets the tints through, and it ends clear at the edges of the map. No drawn thing comes within 16 units of a link, 34 of a city or under a name, but the full-size names of a picked move at 375 px may cross trees and peaks. `resources/art/four-fevers/map.py` draws it from the cities and links, so run it again when one of them changes.
 
 ### What a city shows
 
@@ -516,7 +517,7 @@ Not laid out. T65 tries it with someone who has not seen it.
 
 - The game's CSS file names the four colours, for example `--color-fever-ember`. It also sets the board to `#10212b`, `on-board` to `#ffffff` and `board-line` to `#9db0cf`.
 - The land under a region has a faint tint of its fever: `#2b2f36` Ember, `#1d3440` Glass, `#243728` Moss, `#2a2c43` Static.
-- Chance gives each region its fever (R3.1). Cities, cards and land take the colour and the shape of that match. T61 may not paint a region in one fever's colour.
+- Chance gives each region its fever (R3.1). Cities, cards and land take the colour and the shape of that match. The drawing never paints a region in one fever's colour.
 
 Lowest contrast against the board and the four tints. A shape needs 3, text 4.5.
 
@@ -529,7 +530,15 @@ Lowest contrast against the board and the four tints. A shape needs 3, text 4.5.
 | White text          | 12.71   | 7.05 | 16.37        | 18.42                         |
 | Links, `board-line` | 5.78    | 3.20 | 7.44         | 2.74                          |
 
-`key` on a fever's own colour has 7.13 or more, and 2.62 or more with the lamp down. In grey the four colours differ by 1.00 to 1.38, so **shape and place carry the meaning**. T61 may not make the land lighter than the tints without a new measurement.
+`key` on a fever's own colour has 7.13 or more, and 2.62 or more with the lamp down. In grey the four colours differ by 1.00 to 1.38, so **shape and place carry the meaning**.
+
+Lowest contrast against the lightest pixel of the drawing, in all four files of T61: within 16 units of a link, within 34 of a city and under the names, over the board and the four tints. Pawns and stations can push a name further out, and at 375 px the name of a picked move is larger. Such a name may cross trees and peaks, where only its dark outline carries it. The room that the lit fevers have left is 0.03, so the drawing may not become lighter there. In a city the pieces also have a ground of their own in the colour of the board.
+
+|                     | No lamp | Lit  | In the shade |
+| ------------------- | ------- | ---- | ------------ |
+| The four fevers     | 5.45    | 3.03 | 7.08         |
+| White text          | 12.59   | 6.99 | 16.30        |
+| Links, `board-line` | 5.70    | 3.17 | 7.40         |
 
 **Material** (T62, not laid out). Pictures made in 3D beforehand, moved with CSS. Translucent, with a cloudy core and the lamp's light gathered inside. The light never leaves the piece: no glow. There is no inner movement: the core never moves, in any condition, because up to 96 pieces lie on the map. Lit from the top left. One picture for each fever and each of these:
 

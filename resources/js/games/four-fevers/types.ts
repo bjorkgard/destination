@@ -291,7 +291,14 @@ export type Link = {
     edges: [[number, number], [number, number]] | null;
 };
 
-export type WorldMap = { cities: City[]; links: Link[] };
+export type WorldMap = {
+    cities: City[];
+    links: Link[];
+    /** The coasts of each region, as an SVG path in board units. */
+    land: Record<Region, string>;
+    /** The addresses of the drawing on it: 1200 and 2400 pixels wide. */
+    pictures: Record<'avif' | 'webp', { small: string; large: string }>;
+};
 
 /** The rules in numbers, and how many Epidemic cards the match has. */
 export type Rules = {
