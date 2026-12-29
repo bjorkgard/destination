@@ -41,7 +41,8 @@ type Job = {
     isOwnPress: boolean;
 };
 
-const isFinal = (message: Message | null) =>
+/** Whether the match cannot be reached any more, so that nothing can be sent. */
+export const isFinal = (message: Message | null) =>
     message === 'not_found' || message === 'expired';
 
 /** The position, what has happened since the person's own last move, and every way to send a move. */
@@ -188,7 +189,12 @@ export function useMatch(
     /** Whether the server has made the move. */
     async function make(move: Move, job: Job): Promise<boolean> {
         const { id, version } = shown.current.match;
-        const reply = { isAnswered: false, isRefused: false };
+        const reply = {
+            isAnswered: false,
+            isRefused: false,
+            /** The newest position, after a move from an old one. */
+            newest: null as Match | null,
+        };
 
         http.transform(() => ({ version, ...move }));
 
@@ -205,8 +211,7 @@ export function useMatch(
                         reply.isAnswered = true;
 
                         if (status === 409) {
-                            show(JSON.parse(data) as Match, false, false);
-                            warn('moved_on');
+                            reply.newest = JSON.parse(data) as Match;
                         } else {
                             handleStatus(status);
                         }
@@ -227,12 +232,17 @@ export function useMatch(
             return findOut(job);
         }
 
-        if (reply.isRefused) {
-            const latest = await fetchPosition();
+        if (reply.isRefused || reply.newest !== null) {
+            // The answer to an old move has only what came after the person's last one, also when that was in another tab.
+            const latest = (await fetchPosition()) ?? reply.newest;
 
             if (latest !== null) {
                 show(latest, false, false);
             }
+        }
+
+        if (reply.newest !== null) {
+            warn('moved_on');
         }
 
         return false;
@@ -349,7 +359,9 @@ export function useMatch(
             }
         },
         checkTable: () => void lookAgain(),
-        dismiss: () => setMessage(null),
+        /** Not after `not_found` and `expired`, so that nothing counts or is sent again. */
+        dismiss: () =>
+            setMessage((earlier) => (isFinal(earlier) ? earlier : null)),
         holdOn: () => setPause(hold(match)),
         foldSlip: () => setPause(fold(match)),
         openSlip: () => setPause(unfold),

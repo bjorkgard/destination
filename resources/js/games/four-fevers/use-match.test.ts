@@ -9,6 +9,7 @@ import {
 } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
 import { PATIENCE } from '@/lib/live';
+import { draw, hooks, inertia, leave, server } from './fakes.test-helper';
 import { discards, placeOf } from './lib/choices';
 import { EVENT_PAUSE, STEP_PAUSE, tableMoment } from './lib/moment';
 import type { Picked } from './lib/moment';
@@ -16,134 +17,8 @@ import { event, saved } from './lib/saved.test-helper';
 import type { Match, MatchEvent } from './types';
 import { useClock, useMatch } from './use-match';
 
-type Options = {
-    onCancelToken: (token: { cancel: () => void }) => void;
-    onSuccess?: (answer: unknown) => void;
-    onError?: () => void;
-    onHttpException?: (response: { status: number; data: string }) => void;
-};
-
-/** What the server does with a request: a position, a status with a position, or nothing at all. */
-type Reply = Match | { status: number; match?: Match } | 'offline' | 'silence';
-
-const { react, server } = vi.hoisted(() => ({
-    react: {
-        slots: [] as {
-            value?: unknown;
-            deps?: unknown[];
-            cleanup?: (() => void) | void;
-        }[],
-        next: 0,
-        isStale: false,
-    },
-    server: {
-        replies: [] as unknown[],
-        /** What was asked for, in order. */
-        requests: [] as unknown[],
-    },
-}));
-
-// Without a browser: state and effects are kept by the order of the calls, and render() below runs the hooks again.
-vi.mock('react', () => {
-    const slot = (first: () => unknown) =>
-        (react.slots[react.next++] ??= { value: first() });
-    const useState = (initial: unknown) => {
-        const kept = slot(() =>
-            typeof initial === 'function' ? initial() : initial,
-        );
-
-        return [
-            kept.value,
-            (next: unknown) => {
-                kept.value =
-                    typeof next === 'function' ? next(kept.value) : next;
-                react.isStale = true;
-            },
-        ];
-    };
-
-    return {
-        useState,
-        useRef: (current: unknown) => slot(() => ({ current })).value,
-        useEffectEvent: (callback: unknown) => callback,
-        useEffect: (effect: () => (() => void) | void, deps: unknown[]) => {
-            const kept = slot(() => undefined);
-
-            if (kept.deps?.every((dep, index) => dep === deps[index])) {
-                return;
-            }
-
-            kept.cleanup?.();
-            kept.deps = deps;
-            kept.cleanup = effect();
-        },
-    };
-});
-
-vi.mock('@inertiajs/react', async () => {
-    const { useState } = await import('react');
-
-    async function answer(options: Options): Promise<unknown> {
-        const reply = server.replies.shift() as Reply;
-
-        if (reply === 'silence') {
-            return new Promise((_, reject) =>
-                options.onCancelToken({
-                    cancel: () => reject(new Error('cancelled')),
-                }),
-            );
-        }
-
-        options.onCancelToken({ cancel: () => {} });
-        await Promise.resolve();
-
-        if (reply === 'offline') {
-            throw new Error('offline');
-        }
-
-        if (!('status' in reply) || typeof reply.status === 'string') {
-            options.onSuccess?.(reply);
-
-            return reply;
-        }
-
-        if (reply.status === 422) {
-            options.onError?.();
-
-            return undefined;
-        }
-
-        options.onHttpException?.({
-            status: reply.status,
-            data: JSON.stringify(reply.match ?? {}),
-        });
-
-        throw new Error(`status ${reply.status}`);
-    }
-
-    return {
-        useRemember: (initial: unknown) => useState(initial),
-        useHttp: () => {
-            let data = () => ({});
-
-            return {
-                transform: (next: typeof data) => {
-                    data = next;
-                },
-                submit: (_route: unknown, options: Options) => {
-                    server.requests.push(data());
-
-                    return answer(options);
-                },
-                get: (url: string, options: Options) => {
-                    server.requests.push(/since=(\d+)/.exec(url)![1]);
-
-                    return answer(options);
-                },
-            };
-        },
-    };
-});
+vi.mock('react', () => hooks);
+vi.mock('@inertiajs/react', () => inertia);
 
 const reload = vi.fn();
 const announce = vi.fn();
@@ -156,9 +31,7 @@ let extra: { isSheetOpen: boolean; isTabHidden: boolean };
 
 /** Runs the hooks as the page does, until nothing changes. */
 function render() {
-    do {
-        react.isStale = false;
-        react.next = 0;
+    draw(() => {
         hook = useMatch(table, { announce, onShown });
 
         const { goesOn } = tableMoment({
@@ -176,7 +49,7 @@ function render() {
             onEnd: () => hook.send(placeOf(hook.match, 'go_on')!),
             onLastSeconds: (seconds) => announce(`${seconds} left`),
         });
-    } while (react.isStale);
+    });
 }
 
 /** Lets time pass, a little at a time, as a page that is drawn again after every change. */
@@ -237,10 +110,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-    react.slots.forEach(({ cleanup }) => cleanup?.());
-    react.slots.length = 0;
-    server.replies.length = 0;
-    server.requests.length = 0;
+    leave();
     vi.clearAllMocks();
     vi.unstubAllGlobals();
     vi.useRealTimers();
@@ -496,6 +366,45 @@ describe('several cards to discard', () => {
     });
 });
 
+describe('"End actions and draw"', () => {
+    it('sends the pass and then the draw, and tells both together', async () => {
+        start('scientist');
+
+        const { match } = hook;
+        const ended = after(
+            match,
+            [event('passed', { seat: 0, actionsLeft: 4 })],
+            { phase: 'draw', legalActions: [{ kind: 'go_on' }] },
+        );
+
+        server.replies.push(ended, after(ended, [drew], { legalActions: [] }));
+        hook.stopAndDraw();
+        await settle();
+
+        expect(server.requests).toEqual([
+            { version: match.version, action: placeOf(match, 'pass') },
+            { version: ended.version, action: 0 },
+        ]);
+        expect(types()).toEqual(['passed', 'cards_drawn']);
+    });
+});
+
+describe('after the back button', () => {
+    it('shows the newest position, the one that was left or the one that was loaded', () => {
+        const { match } = saved('draw');
+        const left = after(match, [drew]);
+
+        server.remembered = { match: left, events: left.events };
+        start('draw');
+        expect(hook.match.version).toBe(left.version);
+
+        leave();
+        server.remembered = { match, events: match.events };
+        start('draw', { version: left.version });
+        expect(hook.match.version).toBe(left.version);
+    });
+});
+
 describe('when a move fails', () => {
     it('sends nothing for a second press while the first is under way', async () => {
         start('draw');
@@ -587,10 +496,16 @@ describe('when a move fails', () => {
 
     it('shows the new position after a move from an old one', async () => {
         start('draw');
-        server.replies.push({
-            status: 409,
-            match: after(hook.match, [drew], { version: 9, legalActions: [] }),
-        });
+        server.replies.push(
+            {
+                status: 409,
+                match: after(hook.match, [drew], {
+                    version: 9,
+                    legalActions: [],
+                }),
+            },
+            'offline',
+        );
         hook.send(0);
         await settle();
 
@@ -600,6 +515,30 @@ describe('when a move fails', () => {
         hook.dismiss();
         render();
         expect(hook.message).toBeNull();
+    });
+
+    it('keeps what happened between the version that shows and the last move in another tab', async () => {
+        start('draw', { events: [infected('perth')] });
+
+        const { match } = hook;
+        const lost = after(match, [drew]);
+        const last = after(lost, [spread], { legalActions: [] });
+
+        server.replies.push(
+            { status: 409, match: last },
+            { ...last, events: [...lost.events, ...last.events] },
+        );
+        hook.send(0);
+        await settle();
+
+        expect(server.requests.at(-1)).toBe(`${match.version}`);
+        expect(hook.message).toBe('moved_on');
+        expect(hook.match.version).toBe(last.version);
+        expect(types()).toEqual([
+            'city_infected',
+            'cards_drawn',
+            'spread_started',
+        ]);
     });
 
     it('keeps the choice when the move is refused, and fetches the position', async () => {
@@ -623,6 +562,11 @@ describe('when a move fails', () => {
         start('second-epidemic');
         server.replies.push({ status });
         await wait(1_200);
+        expect(hook.message).toBe(message);
+
+        // As when the person picks something else.
+        hook.dismiss();
+        render();
         expect(hook.message).toBe(message);
 
         hook.send(0);
