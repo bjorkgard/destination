@@ -83,10 +83,11 @@ export function SlipContent({
                     onOpenCities && 'four-fevers-side:pe-30',
                 )}
             >
+                {/* A thin ring is enough on the paper. The table's own would lie over the price under the title. */}
                 <h2
                     id={SLIP_TITLE_ID}
                     tabIndex={-1}
-                    className="rounded-sheet text-label/5 font-semibold outline-none focus-visible:focus-table"
+                    className="rounded-sheet text-label/5 font-semibold outline-offset-1 outline-key focus:outline-none focus-visible:outline-2 focus-visible:outline-solid"
                 >
                     {title}
                 </h2>
