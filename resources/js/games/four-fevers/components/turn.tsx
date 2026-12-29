@@ -211,9 +211,10 @@ export function Turn({
                         {t('Draw :count cards', { count: rules.cardsPerDraw })}
                     </TactileButton>
                 )}
-                {/* After the button of the step, which gets the focus after a move. In the other layouts it lies in the sheet. */}
+                {/* After the button of the step. The focus after a move never goes here. In the other layouts it lies in the sheet. */}
                 {takeBack !== null && (
                     <TactileButton
+                        data-take-back=""
                         variant="white"
                         onClick={onTakeBack}
                         isBusy={sending === takeBack}

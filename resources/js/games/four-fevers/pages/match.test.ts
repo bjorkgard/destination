@@ -15,6 +15,7 @@ import { Hand } from '../components/hand';
 import { Seats } from '../components/seats';
 import { Sheets } from '../components/sheets';
 import { MESSAGE_ACTION_ID, Slip } from '../components/slip';
+import { SLIP_TITLE_ID } from '../components/slip-frame';
 import { STATUS_TITLE_ID } from '../components/status-line';
 import { Table as TableOfMatch } from '../components/table';
 import { Turn } from '../components/turn';
@@ -770,6 +771,42 @@ describe('the focus', () => {
         expect(focused).toEqual([wayOn, status]);
     });
 
+    it('goes to the title of the slip, and not to "Take back"', async () => {
+        start('start');
+
+        const title = `#${SLIP_TITLE_ID}`;
+        const focused: string[] = [];
+        const element = (name: string) =>
+            Object.assign(new HTMLElement(), {
+                isConnected: true,
+                getClientRects: () => [{}],
+                focus: () => focused.push(name),
+            });
+        const [takeBack, heading] = [element('take back'), element(title)];
+
+        Object.assign(document, {
+            getElementById: () => null,
+            // A hand of eight: of what comes after a move, only these two show.
+            querySelectorAll: (selector: string) =>
+                selector === title
+                    ? [heading]
+                    : selector.startsWith('[data-turn] button') &&
+                        !selector.includes(':not([data-take-back])')
+                      ? [takeBack]
+                      : [],
+        });
+        server.replies.push(
+            next(table.match, {
+                phase: 'actions',
+                seats: over.seats,
+                legalActions: [...over.legalActions, { kind: 'take_back' }],
+            }),
+        );
+        press(() => sheets().onSend(0));
+        await wait(100);
+        expect(focused).toEqual([title]);
+    });
+
     it('goes to the way on when a sheet with a failure closes', async () => {
         start('forecast-of-three');
         server.replies.push('offline', table.match);
@@ -887,7 +924,7 @@ describe('"Show protected cities"', () => {
 
     it('hides what is picked, and gives it back', () => {
         start('start');
-        press(() => slipOrMap(['helsinki']));
+        press(() => pressCities(['helsinki']));
         show();
         expect(part(WorldMap)).toMatchObject({ picked: null, isShaded: false });
 
@@ -904,7 +941,7 @@ describe('"Show protected cities"', () => {
         expect(marks()).toEqual(new Set(['free', 'card']));
     });
 
-    const slipOrMap = (cityIds: string[]) => part(WorldMap).onPress(cityIds);
+    const pressCities = (cityIds: string[]) => part(WorldMap).onPress(cityIds);
     /** A press on a button of the table, which does what it does too. */
     const pressTable = () => {
         const target = Object.assign(new Element(), { closest: () => ({}) });

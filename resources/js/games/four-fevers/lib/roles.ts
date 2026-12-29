@@ -60,7 +60,7 @@ const ABILITIES: Record<Role, () => Ability[]> = {
         {
             kind: 'action',
             text: t(
-                'Once a turn, from a city with a station: fly to any city for any one city card. The Dispatcher cannot do this with the pawn.',
+                "Once a turn, from a city with a station: fly to any city for any one city card. The Dispatcher cannot do this with the Operations Expert's pawn.",
             ),
         },
     ],
@@ -68,7 +68,7 @@ const ABILITIES: Record<Role, () => Ability[]> = {
         {
             kind: 'always',
             text: t(
-                'Protects the city where the pawn stands and every city linked to it. No pieces are placed there, and nothing breaks out. Only the first pieces of the match were placed anyway.',
+                'Protects the city where the pawn stands and every city linked to it. No pieces are placed there, and nothing breaks out. The first pieces of the match were still placed there.',
             ),
         },
     ],

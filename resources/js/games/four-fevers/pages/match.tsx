@@ -60,7 +60,7 @@ const NOTHING = { picked: null, cards: [], choice: null };
 const NEXT = [
     `#${RESULT_TITLE_ID}`,
     '[data-rows] button:not([aria-disabled])',
-    '[data-turn] button:not([data-since])',
+    '[data-turn] button:not([data-since]):not([data-take-back])',
     `#${SLIP_TITLE_ID}`,
     `#${STATUS_TITLE_ID}`,
 ];
@@ -353,7 +353,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
     }
 
     /** For a move beside what is picked, which "Try again" would not send. */
-    function sendInstead(kind: 'go_on' | 'take_back') {
+    function dropPickAndSend(kind: 'go_on' | 'take_back') {
         const place = placeOf(match, kind);
 
         if (place !== null) {
@@ -561,8 +561,8 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                         rules={rules}
                         picked={picked}
                         onPick={pick}
-                        onDraw={() => sendInstead('go_on')}
-                        onTakeBack={() => sendInstead('take_back')}
+                        onDraw={() => dropPickAndSend('go_on')}
+                        onTakeBack={() => dropPickAndSend('take_back')}
                         sending={sending}
                         onOpenSince={openSince}
                     />
@@ -657,7 +657,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                 onOrder={(next) => change({ order: next })}
                 onChoose={(next) => change({ choice: next })}
                 onSend={play.press}
-                onTakeBack={() => sendInstead('take_back')}
+                onTakeBack={() => dropPickAndSend('take_back')}
                 onShowProtected={showProtected}
             />
             <Announcements announcements={announcements} />

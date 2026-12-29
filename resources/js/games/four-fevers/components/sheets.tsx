@@ -232,14 +232,14 @@ function Player({
     onShowProtected,
 }: SheetProps & { seat: number }) {
     const { seats } = table.match;
-    const card = (role: Role) => (
+    const roleCard = (role: Role) => (
         <RoleCard role={role} table={table} onShowProtected={onShowProtected} />
     );
 
     return (
         <>
             <Part heading={roleName(seats[seat].role)}>
-                {card(seats[seat].role)}
+                {roleCard(seats[seat].role)}
             </Part>
             <Hand seat={seat} table={table} />
             {seats.map(
@@ -248,7 +248,7 @@ function Player({
                         <Part key={other} heading={name}>
                             <Hand seat={other} table={table} />
                             <Fold title={t('What the role does')}>
-                                {card(role)}
+                                {roleCard(role)}
                             </Fold>
                         </Part>
                     ),
@@ -258,7 +258,7 @@ function Player({
                     seats.every((one) => one.role !== role),
                 ).map((role) => (
                     <Part key={role} heading={roleName(role)}>
-                        {card(role)}
+                        {roleCard(role)}
                     </Part>
                 ))}
             </Fold>

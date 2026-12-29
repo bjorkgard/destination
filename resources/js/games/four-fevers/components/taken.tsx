@@ -14,7 +14,7 @@ export function Taken({ table, sender }: { table: Table; sender: Sender }) {
 
     return (
         (match.taken.length > 0 || place !== null) && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-end gap-2">
                 {match.taken.length > 0 && (
                     <ol className="grid min-w-40 flex-1 list-decimal gap-1 ps-6">
                         {tell(match.taken, table).map(({ sequence, text }) => (

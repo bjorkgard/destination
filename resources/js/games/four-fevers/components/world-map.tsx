@@ -28,6 +28,9 @@ import type { MapView } from './use-map-view';
 /** How far outside the city its white line runs, in pixels. */
 const MARK_GAP = 2.5;
 
+/** Why a city is marked on the map. */
+type Mark = 'free' | 'card' | 'protected';
+
 /** The white line of each mark. Without anything it is whole. */
 const LINES: Partial<Record<string, SVGProps<SVGRectElement>>> = {
     card: { strokeDasharray: '4 3' },
@@ -50,7 +53,7 @@ type DrawingProps = {
     /** Pixels for each board unit. */
     scale: number;
     /** Where the pawn can go: for free, or with the card of the city. Or what the Quarantine Specialist protects. */
-    marks: Map<string, 'free' | 'card' | 'protected'>;
+    marks: Map<string, Mark>;
     picked: PickedCity | null;
     /** The lamp is down on a choice. */
     isShaded: boolean;
@@ -312,7 +315,7 @@ function CityMark({
     city: City;
     scale: number;
     picture: CityPicture;
-    mark: 'free' | 'card' | 'protected' | 'picked' | undefined;
+    mark: Mark | 'picked' | undefined;
 }) {
     const { places, box, pawns, station, pawnSize } = picture;
     const [width, height] = [box.right - box.left, box.bottom - box.top];

@@ -73,6 +73,10 @@ describe('the turn', () => {
         const last = (name: string) => buttonsOf(turn(name)).at(-1);
 
         expect(last('two-actions')).toBe('Take back');
+        // The mark that keeps the focus after a move off it.
+        expect(turn('two-actions')).toMatch(
+            /<button[^>]*data-take-back(?:(?!<\/button>).)*Take back/,
+        );
         expect(last('before-the-draw')).toBe('Take back');
         expect(last('start')).toBe('End actions');
         expect(last('draw')).toBe('Draw 2 cards');
