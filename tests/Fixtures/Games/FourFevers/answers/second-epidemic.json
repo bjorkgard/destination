@@ -12,6 +12,7 @@
     "seatToAct": 0,
     "phase": "second-epidemic",
     "actionsLeft": 4,
+    "turns": 1,
     "pieces": {"perth":{"static":3},"brisbane":{"static":1},"cape-town":{"static":1},"colombo":{"static":1},"singapore":{"static":1}},
     "fevers": {"americas":"ember","europe":"glass","africa-and-the-gulf":"moss","asia-and-the-pacific":"static"},
     "cured": [],

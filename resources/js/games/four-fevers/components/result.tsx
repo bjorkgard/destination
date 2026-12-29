@@ -46,11 +46,13 @@ export function Result({
                 {isWon ? t('The team won') : t('The team lost')}
             </h2>
             {line && <p className="text-small/4.5">{line}</p>}
-            <dl className="grid grid-cols-3 gap-2">
+            {/* The longest name gets its room first, so that each name has one line. */}
+            <dl className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 max-[340px]:grid-cols-2">
                 <Fact
                     name={t('Cures')}
                     value={`${match.cured.length}/${rules.cures}`}
                 />
+                <Fact name={t('Turns')} value={String(match.turns)} />
                 <Fact
                     name={t('Outbreaks')}
                     value={`${match.outbreaks}/${rules.outbreaks}`}

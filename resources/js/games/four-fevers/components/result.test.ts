@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
 import { saved } from '../lib/saved.test-helper';
+import type { Table } from '../types';
 import { Result } from './result';
 
 vi.mock('@inertiajs/react', async () => {
@@ -18,8 +19,8 @@ beforeAll(() =>
     setLocaleFrom({ locale: 'en', translations: { locale: 'en', texts: {} } }),
 );
 
-const result = (name: string) => {
-    const table = saved(name);
+const result = (of: string | Table) => {
+    const table = typeof of === 'string' ? saved(of) : of;
 
     return renderToStaticMarkup(
         createElement(Result, {
@@ -44,6 +45,16 @@ describe('the result', () => {
 
         expect(html).toContain('The team lost');
         expect(html).toContain('It happened in');
+    });
+
+    it('says how many turns the match took', () => {
+        const table = saved('won');
+        const html = result({
+            ...table,
+            match: { ...table.match, turns: 23 },
+        });
+
+        expect(html).toMatch(/Turns<\/dt><dd[^>]*>23</);
     });
 
     it('leads to the board and to a new match', () => {

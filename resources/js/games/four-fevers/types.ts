@@ -223,6 +223,8 @@ export type Match = {
     seatToAct: number;
     phase: Phase;
     actionsLeft: number;
+    /** How many have begun, the first one included. */
+    turns: number;
     /** By city, without the cities and the fevers that have none. */
     pieces: Record<string, Partial<Record<Fever, number>>>;
     fevers: Record<Region, Fever>;

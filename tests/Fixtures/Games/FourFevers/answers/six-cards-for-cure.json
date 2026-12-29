@@ -12,6 +12,7 @@
     "seatToAct": 0,
     "phase": "actions",
     "actionsLeft": 3,
+    "turns": 1,
     "pieces": {"goteborg":{"glass":3,"moss":2,"static":1}},
     "fevers": {"americas":"ember","europe":"glass","africa-and-the-gulf":"moss","asia-and-the-pacific":"static"},
     "cured": ["moss"],

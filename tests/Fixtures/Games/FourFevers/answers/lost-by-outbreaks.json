@@ -12,6 +12,7 @@
     "seatToAct": 0,
     "phase": "infection-card",
     "actionsLeft": 4,
+    "turns": 1,
     "pieces": {"hanoi":{"static":3}},
     "fevers": {"americas":"ember","europe":"glass","africa-and-the-gulf":"moss","asia-and-the-pacific":"static"},
     "cured": [],

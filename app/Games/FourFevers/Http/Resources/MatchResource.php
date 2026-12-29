@@ -62,6 +62,8 @@ class MatchResource extends JsonResource
             'seatToAct' => $seen->seatToAct(),
             'phase' => $seen->phase,
             'actionsLeft' => $seen->actionsLeft,
+            // The first turn has no event of its own.
+            'turns' => 1 + $this->events()->where('type', 'turn_started')->where('version', '<=', $this->version)->count(),
             'pieces' => (object) $seen->pieces, // An object also when it is empty.
             'fevers' => $seen->fevers,
             'cured' => $seen->cured,

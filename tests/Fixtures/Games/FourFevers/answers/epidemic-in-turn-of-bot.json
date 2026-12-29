@@ -12,6 +12,7 @@
     "seatToAct": 1,
     "phase": "intensify",
     "actionsLeft": 4,
+    "turns": 1,
     "pieces": {"perth":{"static":3}},
     "fevers": {"americas":"ember","europe":"glass","africa-and-the-gulf":"moss","asia-and-the-pacific":"static"},
     "cured": [],

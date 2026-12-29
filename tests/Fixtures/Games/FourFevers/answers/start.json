@@ -13,6 +13,7 @@
     "seatToAct": 0,
     "phase": "actions",
     "actionsLeft": 4,
+    "turns": 1,
     "pieces": {"busan":{"ember":3},"havana":{"static":3},"nairobi":{"glass":3},"cebu":{"ember":2},"marseille":{"moss":2},"alexandria":{"glass":2},"colombo":{"ember":1},"helsinki":{"moss":1},"luanda":{"glass":1}},
     "fevers": {"americas":"static","europe":"moss","africa-and-the-gulf":"glass","asia-and-the-pacific":"ember"},
     "cured": [],

@@ -12,6 +12,7 @@
     "seatToAct": 0,
     "phase": "actions",
     "actionsLeft": 4,
+    "turns": 1,
     "pieces": {},
     "fevers": {"americas":"ember","europe":"glass","africa-and-the-gulf":"moss","asia-and-the-pacific":"static"},
     "cured": [],
