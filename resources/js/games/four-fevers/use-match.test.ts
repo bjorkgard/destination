@@ -521,6 +521,27 @@ describe('when a move fails', () => {
         expect(hook.match.version).toBe(match.version + 1);
     });
 
+    it('can send the same again once the table was checked', async () => {
+        start('draw');
+        server.replies.push('offline', 'offline');
+        hook.send(0);
+        await settle();
+        // The position has not changed, so the move was never made.
+        server.replies.push(hook.match);
+        hook.checkTable();
+        await settle();
+        expect(hook.message).toBe('not_sent');
+        expect(hook.sending).toBeNull();
+
+        const { length } = server.requests;
+
+        server.replies.push(after(hook.match, [drew]));
+        hook.tryAgain();
+        await settle();
+        expect(server.requests).toHaveLength(length + 1);
+        expect(hook.message).toBeNull();
+    });
+
     it('never sends the same again in a new position', async () => {
         start('draw');
         server.replies.push('offline', 'offline');

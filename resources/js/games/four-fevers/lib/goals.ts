@@ -76,7 +76,14 @@ export function pressCity(
                     (way === 'station-flight' && way === before.way),
             )
         ) {
-            return { picked: { ...before, cityId } };
+            return {
+                picked: {
+                    ...before,
+                    cityId,
+                    // Another pawn gets the cheapest way there, as the own one does.
+                    way: before.pawn === null ? before.way : undefined,
+                },
+            };
         }
 
         const isOwn = match.seats[match.seat].cityId === cityId;

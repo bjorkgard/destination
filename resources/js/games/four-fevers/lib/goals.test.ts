@@ -181,7 +181,7 @@ describe('a press on a city', () => {
                 { kind: 'city', cityId: 'riga', pawn, way: 'to-pawn' },
                 goal,
             ),
-        ).toMatchObject({ picked: { kind: 'city', cityId: goal, pawn } });
+        ).toEqual({ picked: { kind: 'city', cityId: goal, pawn } });
     });
 
     it("keeps the Operations Expert's flight when another city is pressed", () => {

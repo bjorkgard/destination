@@ -378,9 +378,10 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
     /** The slip can ask for a card of the hand: for the flight of a role, or to give away. */
     function payWith(card: string): boolean {
         if (picked?.kind === 'city') {
-            const way = waysTo(match, picked.cityId, picked.pawn).find(
-                (one) => one.way === picked.way,
-            );
+            const ways = waysTo(match, picked.cityId, picked.pawn);
+            // The slip shows the first one until another is chosen.
+            const way =
+                ways.find((one) => one.way === picked.way) ?? ways.at(0);
 
             if (way?.options?.some(({ id }) => id === card)) {
                 change({ choice: card });

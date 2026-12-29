@@ -332,6 +332,32 @@ describe('over the hand limit', () => {
     });
 });
 
+describe('a card in the hand', () => {
+    it('pays for the way that shows, also when no way was chosen', () => {
+        // With no other way anywhere, the flight of the role is the first one.
+        start('operations-expert', {
+            legalActions: saved('operations-expert').match.legalActions.filter(
+                (action) =>
+                    action.kind === 'move' && action.way === 'station-flight',
+            ),
+        });
+
+        const { match, map } = table;
+        const [cityId, options] = map.cities.flatMap(({ id }) => {
+            const first = waysTo(match, id).at(0);
+
+            return first?.options ? [[id, first.options] as const] : [];
+        })[0];
+        const card = options.find(({ id }) => id !== cityId)!.id;
+
+        press(() => part(WorldMap).onPress([cityId]));
+        press(() => part(Hand).onPress(card));
+
+        expect(slip().picked).toMatchObject({ kind: 'city', cityId });
+        expect(slip().choice).toBe(card);
+    });
+});
+
 describe("the Dispatcher's chosen pawn", () => {
     it('has its marks on the board while its city is picked', () => {
         start('dispatcher');
