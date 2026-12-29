@@ -19,17 +19,14 @@ import {
     namePlace,
 } from '../lib/map-view';
 import { cityName } from '../lib/names';
-import { FEVERS } from '../types';
-import type { City, Link, Match, Table, WorldMap as CityMap } from '../types';
+import type { City, Link, Table, WorldMap as CityMap } from '../types';
 import { FeverShape, feverColor } from './fever';
 import { Pawn } from './pawn';
 import type { MapView } from './use-map-view';
+import { WorldGround } from './world-ground';
 
 /** How far outside the city its white line runs, in pixels. */
 const MARK_GAP = 2.5;
-
-/** The land round a city and along a land link, in board units, until T61 draws the real one. */
-const LAND = { radius: 62, band: 88 };
 
 /** A city that is picked, and the one that the pawn would leave for it. Null when it cannot go there. */
 export type PickedCity = { cityId: string; from: string | null };
@@ -99,7 +96,11 @@ export function WorldMap({
                             height: MAP.height * scale,
                         }}
                     >
-                        <Land map={map} fevers={match.fevers} />
+                        <WorldGround
+                            map={map}
+                            fevers={match.fevers}
+                            scale={scale}
+                        />
                         <svg
                             data-map=""
                             role="img"
@@ -114,66 +115,6 @@ export function WorldMap({
                 )}
             </div>
         </TableSurface>
-    );
-}
-
-/** The ground in the tint of each region's fever. It lies under the lamp of its surface, whose layers are at -z-1. */
-function Land({
-    map: { cities, links },
-    fevers,
-}: {
-    map: CityMap;
-    fevers: Match['fevers'];
-}) {
-    const cityOf = (id: string) => cities.find((city) => city.id === id)!;
-
-    return (
-        <svg
-            viewBox={`0 0 ${MAP.width} ${MAP.height}`}
-            aria-hidden
-            className="pointer-events-none absolute inset-0 -z-2 size-full overflow-visible contrast-more:hidden"
-        >
-            {FEVERS.map((fever) => {
-                const color = `var(--color-land-${fever})`;
-                const isHere = ({ region }: City) => fevers[region] === fever;
-
-                return (
-                    <g key={fever} stroke={color} strokeWidth={LAND.band}>
-                        {cities.filter(isHere).map(({ id, x, y }) => (
-                            <circle
-                                key={id}
-                                cx={x}
-                                cy={y}
-                                r={LAND.radius}
-                                fill={color}
-                                stroke="none"
-                            />
-                        ))}
-                        {links
-                            .map(({ from, to, kind }) => ({
-                                kind,
-                                from: cityOf(from),
-                                to: cityOf(to),
-                            }))
-                            .filter(
-                                ({ kind, from, to }) =>
-                                    kind === 'land' &&
-                                    from.region === to.region &&
-                                    isHere(from),
-                            )
-                            .map(({ from, to }) => (
-                                <line
-                                    key={`${from.id} ${to.id}`}
-                                    x1={from.x}
-                                    y1={from.y}
-                                    x2={to.x}
-                                    y2={to.y}
-                                />
-                            ))}
-                    </g>
-                );
-            })}
-        </svg>
     );
 }
 

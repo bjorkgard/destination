@@ -2,6 +2,12 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.10.0] - 2026-12-29
+
+### Added
+
+- A drawn world map. The board has coasts, islands, mountains, woods, deserts, ice, waves and ships, in our own drawing round the cities of the game. The land of each region has the tint of the fever that it has in this match, also under the drawing. Land routes stay on land and sea routes cross open water. The coasts show in flat colour until the picture has come, or when it fails. The rules are the same.
+
 ## [1.8.0] - 2026-12-29
 
 ### Added
