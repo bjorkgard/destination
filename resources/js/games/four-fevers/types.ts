@@ -80,7 +80,8 @@ export type LegalAction =
     | { kind: 'order_forecast' }
     | { kind: 'discard'; card: string }
     | { kind: 'pass' }
-    | { kind: 'go_on' };
+    | { kind: 'go_on' }
+    | { kind: 'take_back' };
 
 /** What each type of event tells. A card is a city ID, an event or "epidemic". */
 export type EventData = {
@@ -131,6 +132,7 @@ export type EventData = {
     forecast_ordered: { seat: number; cards: string[] };
     infection_card_removed: { seat: number; cityId: string };
     passed: { seat: number; actionsLeft: number };
+    action_taken_back: { seat: number };
     cards_drawn: { seat: number; cards: string[] };
     card_discarded: { seat: number; card: string };
     rate_increased: { step: number; rate: number };
@@ -251,6 +253,8 @@ export type Match = {
     /** Null unless the team lost. */
     loss: Loss | null;
     legalActions: LegalAction[];
+    /** The events of this turn that used an action, for whoever has the turn, without those that were taken back. */
+    taken: MatchEvent[];
     events: MatchEvent[];
 };
 

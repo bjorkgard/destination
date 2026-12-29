@@ -42,6 +42,9 @@
         {"kind":"share_knowledge","card":"riga","giver":1,"receiver":0},
         {"kind":"pass"}
     ],
+    "taken": [
+        {"sequence":2,"type":"card_shared","data":{"giver":1,"receiver":0,"card":"porto"}}
+    ],
     "events": [
         {"sequence":1,"type":"share_asked","data":{"seat":0,"askedSeat":1,"card":"porto","giver":1,"receiver":0}},
         {"sequence":2,"type":"card_shared","data":{"giver":1,"receiver":0,"card":"porto"}}

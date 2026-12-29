@@ -23,6 +23,7 @@ use App\Games\FourFevers\Phase;
 use App\Games\FourFevers\Role;
 use App\Games\FourFevers\State\GameState;
 use App\Games\FourFevers\Transition;
+use App\Models\Game;
 use Illuminate\Support\Str;
 use Symfony\Component\Finder\Finder;
 use Tests\Unit\Games\FourFevers\MatchFixture;
@@ -168,6 +169,22 @@ function positionsToSave(): array
 }
 
 /**
+ * What the person has chosen, one after another. Only a match that is played knows what can be taken back.
+ *
+ * @return array<string, list<array<string, mixed>>>
+ */
+function choicesToSave(): array
+{
+    $two = [['kind' => 'treat', 'fever' => 'glass'], ['kind' => 'move', 'way' => 'drive-or-ferry', 'cityId' => 'helsinki']];
+
+    return [
+        'two-actions' => $two,
+        'taken-back' => [...$two, ['kind' => 'take_back']],
+        'before-the-draw' => [...$two, ['kind' => 'pass']],
+    ];
+}
+
+/**
  * JSON with a line for each value, and for each item of a list of objects.
  */
 function linesOf(object $answer): string
@@ -213,21 +230,46 @@ function assertSavedAnswer(string $name, object $answer): void
     );
 }
 
-it('sends what the tests of the page read', function (string $name, Transition $transition) {
-    $game = $this->playAsGuest()->startMatch(count($transition->state->seats) - 1);
-    $game->events()->delete(); // They are of the match that chance dealt.
+beforeEach(function () {
+    $this->startToSave = function (int $seats): Game {
+        $game = $this->playAsGuest()->startMatch($seats - 1);
+        $game->events()->delete(); // They are of the match that chance dealt.
 
-    foreach (['Ingrid', 'Maximilian', 'Alexandra'] as $index => $bot) {
-        $game->seats()->where('seat', $index + 1)->update(['name' => $bot]);
+        foreach (['Ingrid', 'Maximilian', 'Alexandra'] as $index => $bot) {
+            $game->seats()->where('seat', $index + 1)->update(['name' => $bot]);
+        }
+
+        return $game->refresh();
+    };
+    $this->assertSaved = function (string $name, Game $game): void {
+        $answer = $this->getJson(route('four-fevers.matches.state.show', $game))->assertOk()->getData();
+        $answer->id = 'saved';
+
+        assertSavedAnswer($name, $answer);
+    };
+});
+
+it('sends what the tests of the page read', function (string $name, Transition $transition) {
+    $game = ($this->startToSave)(count($transition->state->seats));
+
+    app(SaveMatch::class)->handle($game, new MatchState($transition->state, events: $transition->events));
+
+    ($this->assertSaved)($name, $game);
+})->with(fn () => array_map(null, array_keys(positionsToSave()), positionsToSave()));
+
+it('sends what the tests of the page read of a turn that is played', function (string $name, array $choices) {
+    $game = ($this->startToSave)(2);
+    $this->putPosition($game, MatchFixture::position([
+        [Role::Medic, 'goteborg', ['riga', 'cebu']],
+        [Role::Scientist, 'hanoi', []],
+    ], pieces: ['goteborg' => ['glass' => 2]]));
+
+    foreach ($choices as $choice) {
+        $this->choose($game, $choice)->assertOk();
     }
 
-    app(SaveMatch::class)->handle($game->refresh(), new MatchState($transition->state, events: $transition->events));
-
-    $answer = $this->getJson(route('four-fevers.matches.state.show', $game))->assertOk()->getData();
-    $answer->id = 'saved';
-
-    assertSavedAnswer($name, $answer);
-})->with(fn () => array_map(null, array_keys(positionsToSave()), positionsToSave()));
+    ($this->assertSaved)($name, $game);
+})->with(fn () => array_map(null, array_keys(choicesToSave()), choicesToSave()));
 
 it('sends the map and the rules that the tests of the page read', function () {
     $game = $this->playAsGuest()->matchAt([[Role::Medic, 'goteborg', []], [Role::Scientist, 'riga', []]]);
@@ -239,11 +281,11 @@ it('sends the map and the rules that the tests of the page read', function () {
 it('has a saved answer for each position and no other', function () {
     $files = array_map(fn (string $path) => basename($path, '.json'), glob(base_path(SAVED_ANSWERS.'/*.json')));
 
-    expect($files)->toEqualCanonicalizing([...array_keys(positionsToSave()), 'page']);
+    expect($files)->toEqualCanonicalizing([...array_keys(positionsToSave()), ...array_keys(choicesToSave()), 'page']);
 });
 
 it('saves every kind of action and every type of event that the engine makes', function () {
-    $answers = array_map(fn (string $name) => json_decode(file_get_contents(base_path(SAVED_ANSWERS."/{$name}.json")), true), array_keys(positionsToSave()));
+    $answers = array_map(fn (string $name) => json_decode(file_get_contents(base_path(SAVED_ANSWERS."/{$name}.json")), true), [...array_keys(positionsToSave()), ...array_keys(choicesToSave())]);
     $kinds = array_column(array_merge(...array_column($answers, 'legalActions')), 'kind');
     $types = array_column(array_merge(...array_column($answers, 'events')), 'type');
 
@@ -260,6 +302,6 @@ it('saves every kind of action and every type of event that the engine makes', f
         array_push($made, ...$names[1]);
     }
 
-    expect(array_values(array_unique($kinds)))->toEqualCanonicalizing(array_map(fn (string $class) => Str::snake(class_basename($class)), array_values($actions)))->toHaveCount(12)
-        ->and(array_values(array_unique($types)))->toEqualCanonicalizing(array_values(array_unique($made)))->toHaveCount(30);
+    expect(array_values(array_unique($kinds)))->toEqualCanonicalizing(array_map(fn (string $class) => Str::snake(class_basename($class)), array_values($actions)))->toHaveCount(13)
+        ->and(array_values(array_unique($types)))->toEqualCanonicalizing(array_values(array_unique($made)))->toHaveCount(31);
 });

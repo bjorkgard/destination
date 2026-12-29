@@ -52,6 +52,9 @@
         {"kind":"find_cure","cards":["athens","dublin","krakow","porto","prague"],"fever":"glass"},
         {"kind":"pass"}
     ],
+    "taken": [
+        {"sequence":1,"type":"fever_treated","data":{"seat":0,"cityId":"goteborg","fever":"static","pieces":1}}
+    ],
     "events": [
         {"sequence":1,"type":"fever_treated","data":{"seat":0,"cityId":"goteborg","fever":"static","pieces":1}}
     ]

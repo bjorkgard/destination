@@ -1,0 +1,50 @@
+{
+    "id": "saved",
+    "version": 3,
+    "status": "playing",
+    "difficulty": "standard",
+    "seat": 0,
+    "seats": [
+        {"name":"You","avatar":null,"botLevel":null,"role":"medic","cityId":"helsinki","cards":["riga","cebu"],"storedEvent":null},
+        {"name":"Ingrid","avatar":null,"botLevel":"easy","role":"scientist","cityId":"hanoi","cards":[],"storedEvent":null}
+    ],
+    "activeSeat": 0,
+    "seatToAct": 0,
+    "phase": "actions",
+    "actionsLeft": 2,
+    "turns": 1,
+    "pieces": {},
+    "fevers": {"americas":"ember","europe":"glass","africa-and-the-gulf":"moss","asia-and-the-pacific":"static"},
+    "cured": [],
+    "stations": ["goteborg"],
+    "outbreaks": 0,
+    "infectionStep": 1,
+    "infectionRate": 2,
+    "infectionCardsLeft": 0,
+    "epidemicsLeft": 0,
+    "isStationFlightUsed": false,
+    "playerDiscard": [],
+    "infectionDiscard": ["marseille","bucharest","accra","singapore","dublin","salvador","riga","guayaquil","busan"],
+    "playerDeckCount": 50,
+    "infectionDeckCount": 39,
+    "quietNights": 0,
+    "question": null,
+    "forecast": null,
+    "loss": null,
+    "legalActions": [
+        {"kind":"move","way":"drive-or-ferry","cityId":"tashkent","pawn":null,"card":null,"cost":null},
+        {"kind":"move","way":"drive-or-ferry","cityId":"goteborg","pawn":null,"card":null,"cost":null},
+        {"kind":"move","way":"drive-or-ferry","cityId":"riga","pawn":null,"card":null,"cost":null},
+        {"kind":"move","way":"direct-flight","cityId":"riga","pawn":null,"card":null,"cost":"riga"},
+        {"kind":"move","way":"direct-flight","cityId":"cebu","pawn":null,"card":null,"cost":"cebu"},
+        {"kind":"pass"},
+        {"kind":"take_back"}
+    ],
+    "taken": [
+        {"sequence":1,"type":"fever_treated","data":{"seat":0,"cityId":"goteborg","fever":"glass","pieces":2}},
+        {"sequence":2,"type":"pawn_moved","data":{"seat":0,"from":"goteborg","to":"helsinki","kind":"drive-or-ferry","link":"sea","card":null}}
+    ],
+    "events": [
+        {"sequence":2,"type":"pawn_moved","data":{"seat":0,"from":"goteborg","to":"helsinki","kind":"drive-or-ferry","link":"sea","card":null}}
+    ]
+}

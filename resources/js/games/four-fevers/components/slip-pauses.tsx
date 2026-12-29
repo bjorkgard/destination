@@ -3,8 +3,8 @@ import { t, tc } from '@/lib/i18n';
 import { answers, placeOf, playableEvents } from '../lib/choices';
 import { lossOf, tell } from '../lib/events';
 import type { Picked } from '../lib/moment';
-import { cardName, eventText, feverName } from '../lib/names';
-import type { MatchEvent, Table } from '../types';
+import { cardName, eventText, feverName, listed } from '../lib/names';
+import type { MatchEvent, Question, Table } from '../types';
 import type { Sheet } from './sheets';
 import { MoveButton, SlipButton, SlipContent } from './slip-frame';
 import type { Sender } from './slip-frame';
@@ -61,7 +61,18 @@ export function PauseSlip(props: PauseProps) {
     );
 }
 
-function TimeLeft({ secondsLeft }: PauseProps) {
+/** Whether a bot's turn stands still because the person pressed "Wait". On the own turn nobody waits. */
+function isWaiting({ isHeld, table: { match } }: PauseProps): boolean {
+    return isHeld && match.activeSeat !== match.seat;
+}
+
+function TimeLeft(props: PauseProps) {
+    const { secondsLeft } = props;
+
+    if (isWaiting(props)) {
+        return <p className="font-semibold">{t('The match waits for you.')}</p>;
+    }
+
     return secondsLeft === null || secondsLeft < SHORTEST_TIME ? null : (
         <p className="font-semibold">
             {tc(':count second left.|:count seconds left.', secondsLeft)}
@@ -70,14 +81,14 @@ function TimeLeft({ secondsLeft }: PauseProps) {
 }
 
 /** To play comes first, then to wait where a clock runs, and last to let this one step go on. */
-function PauseButtons({
-    table: { match, map },
-    sender,
-    isHeld,
-    goOn,
-    onPick,
-    onWait,
-}: PauseProps & { goOn: string }) {
+function PauseButtons({ goOn, ...props }: PauseProps & { goOn: string }) {
+    const {
+        table: { match, map },
+        sender,
+        isHeld,
+        onPick,
+        onWait,
+    } = props;
     const offered = playableEvents(match);
     const isSending = sender.sending !== null;
 
@@ -105,7 +116,7 @@ function PauseButtons({
                 place={placeOf(match, 'go_on')}
                 sender={sender}
             >
-                {goOn}
+                {isWaiting(props) ? t('Do not play') : goOn}
             </MoveButton>
         </>
     );
@@ -343,9 +354,10 @@ export function SpreadSlip(props: PauseProps) {
 }
 
 export function QuestionSlip({
-    table: { match, map },
+    table,
     sender,
 }: Pick<PauseProps, 'table' | 'sender'>) {
+    const { match, map } = table;
     const { question } = match;
     const places = answers(match);
 
@@ -370,6 +382,12 @@ export function QuestionSlip({
                           city: cardName(question.action.cityId ?? '', map),
                       })
             }
+            text={
+                <>
+                    {yesText(question, table)}{' '}
+                    {t('If you say no, nothing is used.')}
+                </>
+            }
             buttons={
                 <>
                     <MoveButton
@@ -386,6 +404,37 @@ export function QuestionSlip({
             }
         />
     );
+}
+
+/** What happens to the pawn or the hand of the one who is asked. */
+function yesText(question: Question, { match, map, rules }: Table): string {
+    const { cityId, cards } = match.seats[match.seat];
+
+    if (question.type !== 'share') {
+        return t('Your pawn leaves :city.', { city: cardName(cityId, map) });
+    }
+
+    const { card, giver } = question.action;
+    const city = cardName(card, map);
+
+    if (giver === match.seat) {
+        return tc(
+            'You give away the :city card and have :count card left.|You give away the :city card and have :count cards left.',
+            cards.length - 1,
+            { city },
+        );
+    }
+
+    const count = cards.length + 1;
+    const got = tc(
+        'You get the :city card and have :count card.|You get the :city card and have :count cards.',
+        count,
+        { city },
+    );
+
+    return count > rules.handLimit
+        ? `${got} ${t('You then discard :count.', { count: count - rules.handLimit })}`
+        : got;
 }
 
 function shareQuestion(name: string, city: string, isGift: boolean): string {
@@ -440,6 +489,15 @@ export function DiscardSlip({
                         chosen: cards.length,
                     })}{' '}
                     {t('Press the cards in your hand.')}
+                    {cards.length > 0 && (
+                        <p className="font-semibold">
+                            {t('You throw away :cards.', {
+                                cards: listed(
+                                    cards.map((card) => cardName(card, map)),
+                                ),
+                            })}
+                        </p>
+                    )}
                 </>
             }
             buttons={

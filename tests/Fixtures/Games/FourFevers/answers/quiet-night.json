@@ -32,6 +32,7 @@
     "forecast": null,
     "loss": null,
     "legalActions": [],
+    "taken": [],
     "events": [
         {"sequence":1,"type":"event_played","data":{"seat":0,"event":"resilient-population","leftMatch":false}},
         {"sequence":2,"type":"infection_card_removed","data":{"seat":0,"cityId":"tunis"}},

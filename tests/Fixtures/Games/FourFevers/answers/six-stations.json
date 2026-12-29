@@ -294,6 +294,9 @@
         {"kind":"play_event","event":"government-grant","pawn":null,"cityId":"tashkent","movedFrom":"nairobi"},
         {"kind":"pass"}
     ],
+    "taken": [
+        {"sequence":1,"type":"pawn_moved","data":{"seat":0,"from":"goteborg","to":"riga","kind":"station-flight","link":null,"card":"cebu"}}
+    ],
     "events": [
         {"sequence":1,"type":"pawn_moved","data":{"seat":0,"from":"goteborg","to":"riga","kind":"station-flight","link":null,"card":"cebu"}}
     ]

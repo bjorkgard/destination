@@ -173,6 +173,7 @@ The infection deck needs no rule for being empty. The most cards that can be tur
 - **R13.4** Where a rule says that a player must agree, that player is asked. Until there is a yes, no action and no card is spent. A bot always agrees.
 - **R13.5** While the match waits for another player, the clock of the turn stands still and that player has a clock of their own. No answer to a question is a no. After "Wait", no answer means that the match goes on. A hand over the limit and no answer: the game discards what a bot would discard.
 - **R13.6** The turn then goes on where it stopped, once. An answer that comes too late is refused.
+- **R13.7** The player whose turn it is can take back the last action, and then the one before it, back to the start of the turn. To stop early can be taken back too. All that the action led to goes back with it, such as a card that was discarded because of it. An event card, played by anyone, closes what came before it, but not what is done after it. Nothing can be taken back after the draw or when the match is over.
 
 ## 14. The network
 

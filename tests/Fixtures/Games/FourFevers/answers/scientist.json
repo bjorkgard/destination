@@ -47,5 +47,6 @@
         {"kind":"find_cure","cards":["dakar","luanda","nairobi","tunis"],"fever":"moss"},
         {"kind":"pass"}
     ],
+    "taken": [],
     "events": []
 }

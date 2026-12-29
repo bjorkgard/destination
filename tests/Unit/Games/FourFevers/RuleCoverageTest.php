@@ -16,7 +16,7 @@ test('every numbered rule is named by a test, except those that belong to T57', 
         array_push($tested, ...explode(' ', implode('', $names[1])));
     }
 
-    expect($rules[1])->toHaveCount(81)
+    expect($rules[1])->toHaveCount(82)
         ->and(array_values(array_diff($rules[1], $tested)))->toBe(RULES_OF_T57);
 });
 

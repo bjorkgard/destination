@@ -32,6 +32,9 @@
     "forecast": null,
     "loss": null,
     "legalActions": [],
+    "taken": [
+        {"sequence":1,"type":"cure_found","data":{"seat":0,"fever":"glass","cards":["athens","dublin","porto","prague","riga"]}}
+    ],
     "events": [
         {"sequence":1,"type":"cure_found","data":{"seat":0,"fever":"glass","cards":["athens","dublin","porto","prague","riga"]}},
         {"sequence":2,"type":"match_won","data":{"seat":0,"fever":"glass"}}

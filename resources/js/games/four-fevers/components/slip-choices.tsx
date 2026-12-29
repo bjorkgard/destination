@@ -28,6 +28,7 @@ import { Choice, chooseCard } from './choice';
 import type { Sheet } from './sheets';
 import { MoveButton, SlipButton, SlipContent } from './slip-frame';
 import type { Sender } from './slip-frame';
+import { Taken } from './taken';
 import { useArrowKeys } from './use-arrow-keys';
 
 type PickedOf<Kind extends Picked['kind']> = Extract<Picked, { kind: Kind }>;
@@ -79,18 +80,21 @@ export function PickedSlip({
     }
 }
 
-function ActionsSlip({ table, onPick, onClose }: ChoiceProps) {
+function ActionsSlip({ table, sender, onPick, onClose }: ChoiceProps) {
     return (
         <SlipContent title={t('What you can do now')} onClose={onClose}>
-            <ActionRows
-                list={rows(table)}
-                picked={null}
-                isSlip
-                onPick={(name) =>
-                    // The row only says that a press on the map does it.
-                    name === 'move' ? onClose() : onPick({ kind: name })
-                }
-            />
+            <div className="grid gap-2">
+                <Taken table={table} sender={sender} />
+                <ActionRows
+                    list={rows(table)}
+                    picked={null}
+                    isSlip
+                    onPick={(name) =>
+                        // The row only says that a press on the map does it.
+                        name === 'move' ? onClose() : onPick({ kind: name })
+                    }
+                />
+            </div>
         </SlipContent>
     );
 }

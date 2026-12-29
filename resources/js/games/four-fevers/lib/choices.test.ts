@@ -194,7 +194,7 @@ function allPaths(table: Table): Path[] {
                   [{ kind: 'answer', isYes: true }, answer.yes],
                   [{ kind: 'answer', isYes: false }, answer.no],
               ] satisfies Path[])),
-        ...(['pass', 'go_on', 'order_forecast'] as const).flatMap(
+        ...(['pass', 'go_on', 'order_forecast', 'take_back'] as const).flatMap(
             (kind): Path[] =>
                 placeOf(match, kind) === null
                     ? []
@@ -258,12 +258,12 @@ describe('every legal move', () => {
         );
     });
 
-    it('is of all 12 kinds in the saved answers', () => {
+    it('is of all 13 kinds in the saved answers', () => {
         const kinds = SAVED.flatMap((name) =>
             saved(name).match.legalActions.map(({ kind }) => kind),
         );
 
-        expect(new Set(kinds).size).toBe(12);
+        expect(new Set(kinds).size).toBe(13);
     });
 });
 

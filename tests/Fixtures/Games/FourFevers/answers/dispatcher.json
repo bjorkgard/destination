@@ -102,6 +102,9 @@
         {"kind":"move","way":"to-pawn","cityId":"porto","pawn":2,"card":null,"cost":null},
         {"kind":"pass"}
     ],
+    "taken": [
+        {"sequence":2,"type":"pawn_moved_by_other","data":{"seat":2,"movedBy":0,"from":"hanoi","to":"tunis","kind":"to-pawn","link":null,"card":null}}
+    ],
     "events": [
         {"sequence":1,"type":"move_asked","data":{"seat":0,"askedSeat":2,"kind":"to-pawn","cityId":"tunis","card":null}},
         {"sequence":2,"type":"pawn_moved_by_other","data":{"seat":2,"movedBy":0,"from":"hanoi","to":"tunis","kind":"to-pawn","link":null,"card":null}}

@@ -153,6 +153,12 @@ const TELLERS: { [Type in EventType]: Teller<Type> } = {
             actionsLeft,
             { name: nameOf(seat, table) },
         ),
+    action_taken_back: ({ seat }, table) =>
+        seat === table.match.seat
+            ? t('You took back your last action')
+            : t(':name took back the last action', {
+                  name: nameOf(seat, table),
+              }),
     cards_drawn: ({ seat, cards }, table) =>
         t(':name drew :cards', {
             name: nameOf(seat, table),
