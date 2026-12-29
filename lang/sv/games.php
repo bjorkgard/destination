@@ -6,5 +6,5 @@
  */
 return [
     'destination-goteborg' => 'Ta spårvagns- och färjelinjer över Göteborg och knyt ihop stationerna på dina resor.',
-    'four-fevers' => 'Håll tillbaka fyra sjukdomar tillsammans i ett spel som fortfarande byggs och inte går att spela än.',
+    'four-fevers' => 'Håll tillbaka fyra sjukdomar tillsammans. Hela laget vinner eller förlorar mot spelet.',
 ];

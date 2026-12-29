@@ -28,7 +28,7 @@ class FourFevers implements GameManifest, SharesResult
 
     public function description(): string
     {
-        return 'Hold back four diseases together in a game that is still being built and cannot be played yet.';
+        return 'Hold back four diseases together. The whole team wins or loses against the game.';
     }
 
     public function version(): string

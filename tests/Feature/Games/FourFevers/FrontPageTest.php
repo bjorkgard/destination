@@ -22,8 +22,8 @@ it('shows the front page to a user with beta access, in their language', functio
             ->where('description', $description)
             ->where('gameVersion', app(FourFevers::class)->version()));
 })->with([
-    'English' => ['en', 'Hold back four diseases together in a game that is still being built and cannot be played yet.'],
-    'Swedish' => ['sv', 'Håll tillbaka fyra sjukdomar tillsammans i ett spel som fortfarande byggs och inte går att spela än.'],
+    'English' => ['en', 'Hold back four diseases together. The whole team wins or loses against the game.'],
+    'Swedish' => ['sv', 'Håll tillbaka fyra sjukdomar tillsammans. Hela laget vinner eller förlorar mot spelet.'],
 ]);
 
 it('is listed in the lobby for a user with beta access', function () {
