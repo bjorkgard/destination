@@ -377,10 +377,28 @@ describe('the pauses', () => {
         expect(plain(html)).toContain('17 seconds left');
     });
 
-    it('have no more "Wait" when the match waits', () => {
-        expect(buttons(slip('turn-of-bot', { isHeld: true }))).not.toContain(
-            'Wait',
-        );
+    it.each(['turn-of-bot', 'epidemic-in-turn-of-bot'])(
+        'say that the match waits, and "Do not play" lets it go on: %s',
+        (name) => {
+            const before = slip(name, { secondsLeft: 17 });
+            const after = slip(name, { isHeld: true });
+
+            expect(buttons(before)).toContain('Wait');
+            expect(buttons(before)).not.toContain('Do not play');
+            expect(plain(before)).not.toContain('The match waits for you.');
+
+            expect(buttons(after).slice(1)).toEqual(['Do not play', 'Close']);
+            expect(plain(after)).toContain('The match waits for you.');
+            expect(plain(after)).not.toContain('left');
+        },
+    );
+
+    it('say no such thing on the own turn, where nobody waits', () => {
+        const html = slip('chain-of-outbreaks', { isHeld: true });
+
+        expect(buttons(html)).toContain('Turn card 2 of 2');
+        expect(buttons(html)).not.toContain('Do not play');
+        expect(plain(html)).not.toContain('The match waits for you.');
     });
 
     it('let every step go on at once, also one that goes on by itself', () => {
@@ -450,6 +468,60 @@ describe('what must be done first', () => {
         );
     });
 
+    it('says what a yes does to the pawn, and that a no costs nothing', () => {
+        expect(plain(slip('asked-to-move'))).toContain(
+            'Your pawn leaves Riga. If you say no, nothing is used.',
+        );
+    });
+
+    it('says what a yes does to the hand', () => {
+        const { match } = saved('asked-for-card');
+        const ask = (giver: 0 | 1, cards: number) =>
+            plain(
+                slip('asked-for-card', {
+                    changes: {
+                        question: {
+                            seat: 1,
+                            askedSeat: 0,
+                            type: 'share',
+                            action: {
+                                card: 'riga',
+                                giver,
+                                receiver: giver === 0 ? 1 : 0,
+                            },
+                        },
+                        seats: match.seats.map((seat, index) => ({
+                            ...seat,
+                            cards:
+                                index === 0
+                                    ? Array.from(
+                                          { length: cards },
+                                          () => 'riga',
+                                      )
+                                    : ['riga'],
+                        })),
+                    },
+                }),
+            );
+        const no = 'If you say no, nothing is used.';
+
+        expect(ask(0, 1)).toContain(
+            `You give away the Riga card and have 0 cards left. ${no}`,
+        );
+        expect(ask(0, 2)).toContain(
+            `You give away the Riga card and have 1 card left. ${no}`,
+        );
+        expect(ask(1, 0)).toContain(
+            `You get the Riga card and have 1 card. ${no}`,
+        );
+        expect(ask(1, 6)).toContain(
+            `You get the Riga card and have 7 cards. ${no}`,
+        );
+        expect(ask(1, 7)).toContain(
+            `You get the Riga card and have 8 cards. You then discard 1. ${no}`,
+        );
+    });
+
     it('is to order the cards of a Forecast', () => {
         expect(buttons(slip('forecast-of-three'))).toEqual(['Order the cards']);
     });
@@ -464,6 +536,13 @@ describe('what must be done first', () => {
         expect(plain(none)).toContain('Choose 1. 0 chosen.');
         expect(buttons(none)).toEqual(['(waits) Discard', 'Choose an event']);
         expect(buttons(one)[0]).toBe('Discard');
+        expect(plain(none)).not.toContain('You throw away');
+    });
+
+    it('names the cards that are about to be thrown away', () => {
+        expect(
+            plain(slip('over-the-limit', { cards: ['riga', 'porto'] })),
+        ).toContain('You throw away Riga and Porto.');
     });
 });
 

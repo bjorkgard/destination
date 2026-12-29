@@ -1043,5 +1043,13 @@
     "Once a turn, from a city with a station: fly to any city for any one city card. The Dispatcher cannot do this with the pawn.": "En gång per tur, från en stad med station: flyg till vilken stad som helst för ett valfritt stadskort. Trafikledaren kan inte göra det med pjäsen.",
     "Protects the city where the pawn stands and every city linked to it. No pieces are placed there, and nothing breaks out. Only the first pieces of the match were placed anyway.": "Skyddar staden där pjäsen står och alla städer som är länkade till den. Där läggs inga bitar, och inget bryter ut. Bara matchens första bitar lades ut ändå.",
     "When cards are shared, the Researcher can give any city card, whichever city the two are in. It works on the turn of either. To the Researcher, only the card of that city can be given.": "När kort delas kan Forskaren ge vilket stadskort som helst, vilken stad de två än är i. Det går på bådas turer. Till Forskaren kan man bara ge kortet för den staden.",
-    "A cure costs 4 cards of its fever and not 5.": "Ett botemedel kostar 4 kort av sin feber och inte 5."
+    "A cure costs 4 cards of its fever and not 5.": "Ett botemedel kostar 4 kort av sin feber och inte 5.",
+    "The match waits for you.": "Matchen väntar på dig.",
+    "Do not play": "Spela inte",
+    "If you say no, nothing is used.": "Säger du nej används inget.",
+    "Your pawn leaves :city.": "Din pjäs lämnar :city.",
+    "You give away the :city card and have :count card left.|You give away the :city card and have :count cards left.": "Du ger bort kortet :city och har :count kort kvar.|Du ger bort kortet :city och har :count kort kvar.",
+    "You get the :city card and have :count card.|You get the :city card and have :count cards.": "Du får kortet :city och har :count kort.|Du får kortet :city och har :count kort.",
+    "You then discard :count.": "Sedan slänger du :count.",
+    "You throw away :cards.": "Du slänger :cards."
 }
