@@ -148,8 +148,11 @@ function slipOf({ match, picked, pause, ending }: Knowledge): Slip | null {
     }
 
     if (kinds.has('discard')) {
+        const begun = picked?.kind === 'cities' ? picked.before : picked;
+
         // An event can be played instead.
-        return picked?.kind === 'event' || picked?.kind === 'events'
+        return picked !== null &&
+            (begun?.kind === 'event' || begun?.kind === 'events')
             ? picked.kind
             : 'discard';
     }

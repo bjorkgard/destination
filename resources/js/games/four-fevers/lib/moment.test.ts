@@ -203,6 +203,16 @@ describe('the slip', () => {
         ).toBe('discard');
     });
 
+    it('asks which of several cities an event means, also over the hand limit', () => {
+        const near = (before: Picked | null) =>
+            moment('over-the-limit', {
+                picked: { kind: 'cities', cityIds: ['riga', 'prague'], before },
+            }).slip;
+
+        expect(near({ ...airlift, pawn: null })).toBe('cities');
+        expect(near(null)).toBe('discard');
+    });
+
     it('tells a loss before the result, and a win goes straight to it', () => {
         expect(moment('won').isResultOpen).toBe(true);
         expect(moment('lost-by-cards').isResultOpen).toBe(false);

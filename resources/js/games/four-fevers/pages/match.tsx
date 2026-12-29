@@ -285,8 +285,9 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
 
     function pressMap(cityIds: string[]) {
         // While something asks for a city, only those that can be chosen are meant.
-        const meant =
-            goals === null ? cityIds : cityIds.filter((id) => goals.has(id));
+        const meant = cityIds.filter(
+            (id) => pressCity(match, picked, id) !== null,
+        );
 
         if (meant.length === 1) {
             pickCity(meant[0]);

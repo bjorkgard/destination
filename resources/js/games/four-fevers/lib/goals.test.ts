@@ -141,4 +141,39 @@ describe('a press on a city', () => {
             choice: station,
         });
     });
+
+    it('does nothing over the hand limit, except for an event that asks for a city', () => {
+        const grant = {
+            kind: 'event',
+            event: 'government-grant',
+            cityId: null,
+        } satisfies Picked;
+        const { match } = saved('researcher');
+        const over = {
+            ...match,
+            legalActions: [
+                ...match.legalActions.filter(
+                    ({ kind }) => kind === 'play_event',
+                ),
+                { kind: 'discard' as const, card: 'riga' },
+            ],
+        };
+
+        expect(pressCity(over, null, 'cebu')).toBeNull();
+        expect(
+            pressCity(
+                over,
+                { kind: 'event', event: 'airlift', cityId: null },
+                'cebu',
+            ),
+            'before the pawn is chosen',
+        ).toBeNull();
+        expect(
+            pressCity(
+                over,
+                { kind: 'cities', cityIds: ['cebu', 'hanoi'], before: grant },
+                'cebu',
+            ),
+        ).toEqual({ picked: { ...grant, cityId: 'cebu' } });
+    });
 });

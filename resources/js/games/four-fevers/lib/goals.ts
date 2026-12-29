@@ -2,6 +2,7 @@ import type { Match, MoveWay } from '../types';
 import {
     buildHere,
     cityMarks,
+    discards,
     eventCities,
     grantIn,
     placeOf,
@@ -48,7 +49,7 @@ export function cityGoals(match: Match, picked: Picked | null): Goals | null {
 
 /**
  * What a press on a city does: something else is picked, or the station that moves is chosen. Null when the choice that
- * is open does not ask for this city.
+ * is open does not ask for this city, and when cards must be thrown away first.
  */
 export function pressCity(
     match: Match,
@@ -59,6 +60,10 @@ export function pressCity(
     const goals = cityGoals(match, before);
 
     if (goals === null) {
+        if (discards(match).length > 0) {
+            return null;
+        }
+
         const isOwn = match.seats[match.seat].cityId === cityId;
 
         // A press on the own city opens what can be done there.
