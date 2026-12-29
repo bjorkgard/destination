@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import type { MouseEvent, SVGProps } from 'react';
 import { SHADE_FADE, shadeTime } from '@/components/table/marks';
 import { TableSurface } from '@/components/table/table-surface';
 import { t } from '@/lib/i18n';
@@ -28,6 +28,17 @@ import type { MapView } from './use-map-view';
 /** How far outside the city its white line runs, in pixels. */
 const MARK_GAP = 2.5;
 
+/** The white line of each mark. Without anything it is whole. */
+const LINES: Partial<Record<string, SVGProps<SVGRectElement>>> = {
+    card: { strokeDasharray: '4 3' },
+    // Round ends on nothing are dots.
+    protected: {
+        strokeDasharray: '0 4.5',
+        strokeLinecap: 'round',
+        strokeWidth: 2.75,
+    },
+};
+
 /** The land round a city and along a land link, in board units, until T61 draws the real one. */
 const LAND = { radius: 62, band: 88 };
 
@@ -38,8 +49,8 @@ type DrawingProps = {
     table: Table;
     /** Pixels for each board unit. */
     scale: number;
-    /** Where the pawn can go: for free, or with the card of the city. */
-    marks: Map<string, 'free' | 'card'>;
+    /** Where the pawn can go: for free, or with the card of the city. Or what the Quarantine Specialist protects. */
+    marks: Map<string, 'free' | 'card' | 'protected'>;
     picked: PickedCity | null;
     /** The lamp is down on a choice. */
     isShaded: boolean;
@@ -301,7 +312,7 @@ function CityMark({
     city: City;
     scale: number;
     picture: CityPicture;
-    mark: 'free' | 'card' | 'picked' | undefined;
+    mark: 'free' | 'card' | 'protected' | 'picked' | undefined;
 }) {
     const { places, box, pawns, station, pawnSize } = picture;
     const [width, height] = [box.right - box.left, box.bottom - box.top];
@@ -350,11 +361,7 @@ function CityMark({
                             height={height + 2 * MARK_GAP + 2}
                             rx={5}
                             strokeWidth={line === 'dark' ? 4 : 2}
-                            strokeDasharray={
-                                mark === 'card' && line === 'white'
-                                    ? '4 3'
-                                    : undefined
-                            }
+                            {...(line === 'white' && LINES[mark])}
                             className={
                                 line === 'dark' ? 'stroke-felt' : 'stroke-white'
                             }

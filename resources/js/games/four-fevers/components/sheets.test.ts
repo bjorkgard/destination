@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
+import { cityName, roleName } from '../lib/names';
+import { ROLES, abilitiesOf } from '../lib/roles';
 import { event, saved } from '../lib/saved.test-helper';
 import type { Match } from '../types';
 import type { Message } from '../use-match';
@@ -55,6 +58,7 @@ function sheet(
             onChoose: () => {},
             onSend: () => {},
             onTakeBack: () => {},
+            onShowProtected: () => {},
         }),
     );
 }
@@ -183,6 +187,89 @@ describe('the sheets', () => {
         expect(html.match(/type="radio"/g)).toHaveLength(2);
         expect(html).not.toContain('checked');
         expect(html).toMatch(/aria-disabled="true".*Take it out of the match/);
+    });
+});
+
+describe('the role cards', () => {
+    /** All that is there, without the roles that nobody has. */
+    const unfolded = (html: string) =>
+        plain(html.replaceAll(/<details.*?<\/details>/g, ''));
+
+    it("begin a player's sheet with the abilities, and say in words what takes an action", () => {
+        const text = plain(sheet('turn-of-bot', { kind: 'player', seat: 0 }));
+        const [first] = abilitiesOf('medic');
+
+        expect(text).toContain(`You Medic Changes an action ${first.text}`);
+        expect(text).toContain('By itself');
+        expect(
+            plain(sheet('contingency-planner', { kind: 'player', seat: 0 })),
+        ).toContain('Contingency Planner Takes an action');
+        // Before the cards.
+        expect(text.indexOf(first.text)).toBeLessThan(
+            text.indexOf('Medic, in '),
+        );
+    });
+
+    it.each(['en', 'sv'])(
+        "are all seven to read from any seat in a match with two, also in another's turn (%s)",
+        (locale) => {
+            setLocaleFrom({
+                locale,
+                translations: {
+                    locale,
+                    texts:
+                        locale === 'en'
+                            ? {}
+                            : JSON.parse(readFileSync('lang/sv.json', 'utf8')),
+                },
+            });
+
+            for (const name of ['turn-of-bot', 'two-actions']) {
+                for (const seat of [0, 1]) {
+                    const text = plain(sheet(name, { kind: 'player', seat }));
+
+                    for (const role of ROLES) {
+                        expect(text).toContain(roleName(role));
+
+                        for (const ability of abilitiesOf(role)) {
+                            expect(text.split(ability.text)).toHaveLength(2);
+                        }
+                    }
+                }
+            }
+
+            setLocaleFrom({
+                locale: 'en',
+                translations: { locale: 'en', texts: {} },
+            });
+        },
+    );
+
+    it('fold the roles that nobody has, last in the sheet', () => {
+        const html = sheet('turn-of-bot', { kind: 'player', seat: 0 });
+
+        expect(unfolded(html)).not.toContain('Researcher');
+        expect(html).not.toMatch(/<details[^>]* open/);
+        expect(plain(html.slice(html.lastIndexOf('<details')))).toMatch(
+            /^The other roles Contingency Planner .* Researcher /,
+        );
+        expect(html).toMatch(/<\/details>(<\/div>)?$/);
+    });
+
+    it('name the protected cities, and can show them, only on the card of the Quarantine Specialist', () => {
+        const { map } = saved('start');
+        const names = ['goteborg', 'helsinki', 'reykjavik', 'rotterdam'].map(
+            (id) => cityName(map.cities.find((city) => city.id === id)!),
+        );
+        const own = sheet('start', { kind: 'player', seat: 0 });
+
+        expect(unfolded(own)).toContain(
+            `Protected: ${names.slice(0, 3).join(', ')} and ${names[3]}`,
+        );
+        expect(own.match(/Show protected cities/g)).toHaveLength(1);
+        expect(sheet('turn-of-bot', { kind: 'player', seat: 0 })).not.toContain(
+            'Show protected cities',
+        );
     });
 });
 

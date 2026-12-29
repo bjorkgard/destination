@@ -16,6 +16,7 @@ import { Seats } from '../components/seats';
 import { Sheets } from '../components/sheets';
 import { MESSAGE_ACTION_ID, Slip } from '../components/slip';
 import { STATUS_TITLE_ID } from '../components/status-line';
+import { Table as TableOfMatch } from '../components/table';
 import { Turn } from '../components/turn';
 import { WorldMap } from '../components/world-map';
 import { draw, leave, server } from '../fakes.test-helper';
@@ -154,6 +155,7 @@ beforeAll(() =>
 
 beforeEach(() => {
     vi.useFakeTimers();
+    vi.stubGlobal('Element', class {});
     vi.stubGlobal('HTMLElement', class {});
     vi.stubGlobal('document', {
         hidden: false,
@@ -859,6 +861,60 @@ it.each([404, 419])(
         expect(server.requests).toHaveLength(1);
     },
 );
+
+describe('"Show protected cities"', () => {
+    const marks = () => new Set(part(WorldMap).marks.values());
+    const show = () => {
+        press(() => part(Seats).onOpen(0));
+        press(() => sheets().onShowProtected());
+    };
+
+    it('closes the sheet and hides every other mark, until the next press', () => {
+        start('start');
+        press(() => part(Actions).onPick('move'));
+        show();
+        expect(sheets().sheet).toBeNull();
+        expect([...part(WorldMap).marks]).toEqual(
+            ['goteborg', 'helsinki', 'reykjavik', 'rotterdam'].map((id) => [
+                id,
+                'protected',
+            ]),
+        );
+
+        press(() => pressTable());
+        expect(marks()).toEqual(new Set(['free', 'card']));
+    });
+
+    it('hides what is picked, and gives it back', () => {
+        start('start');
+        press(() => slipOrMap(['helsinki']));
+        show();
+        expect(part(WorldMap)).toMatchObject({ picked: null, isShaded: false });
+
+        press(() => pressTable());
+        expect(part(WorldMap).picked?.cityId).toBe('helsinki');
+    });
+
+    it('ends with a new position', async () => {
+        start('start');
+        show();
+        server.replies.push(next(table.match));
+        press(() => sheets().onSend(0));
+        await wait(100);
+        expect(marks()).toEqual(new Set(['free', 'card']));
+    });
+
+    const slipOrMap = (cityIds: string[]) => part(WorldMap).onPress(cityIds);
+    /** A press on a button of the table, which does what it does too. */
+    const pressTable = () => {
+        const target = Object.assign(new Element(), { closest: () => ({}) });
+
+        given(TableOfMatch)!.onClick!({
+            target,
+            currentTarget: { contains: () => true },
+        } as never);
+    };
+});
 
 describe('"Take back"', () => {
     const back = (match: Match) => ({

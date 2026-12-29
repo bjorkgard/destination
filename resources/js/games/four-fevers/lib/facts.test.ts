@@ -6,6 +6,7 @@ import {
     lastPieces,
     linksOf,
     piecesLeft,
+    protectedCities,
 } from './facts';
 import { saved } from './saved.test-helper';
 
@@ -41,6 +42,29 @@ describe('the facts of a city', () => {
         expect(linksOf('athens', saved('start').map)).toMatch(
             /^Linked to .+ and /,
         );
+    });
+});
+
+describe('the protected cities', () => {
+    it('are the one of the Quarantine Specialist and those linked to it, by name', () => {
+        const table = saved('start');
+
+        expect(protectedCities(table)).toEqual([
+            'goteborg',
+            'helsinki',
+            'reykjavik',
+            'rotterdam',
+        ]);
+
+        // Whoever has the role, and wherever the pawn is.
+        table.match.seats.reverse();
+        table.match.seats[2].cityId = 'perth';
+        expect(protectedCities(table)).toContain('perth');
+        expect(protectedCities(table)).not.toContain('goteborg');
+    });
+
+    it('are none when nobody has the role', () => {
+        expect(protectedCities(saved('turn-of-bot'))).toEqual([]);
     });
 });
 

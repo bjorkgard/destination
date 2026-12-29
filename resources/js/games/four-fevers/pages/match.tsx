@@ -33,6 +33,7 @@ import {
 } from '../lib/choices';
 import type { RowName } from '../lib/choices';
 import { cityGoals, pressCity } from '../lib/goals';
+import { protectedCities } from '../lib/facts';
 import { tableMoment } from '../lib/moment';
 import type { Picked } from '../lib/moment';
 import { isEventCard } from '../lib/names';
@@ -72,6 +73,8 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
     const [ending, setEnding] = useState<'new' | 'result' | 'board'>('new');
     /** What is to get the focus: the first of these selectors and elements that shows. */
     const [focusOn, setFocusOn] = useState<(string | Element | null)[]>([]);
+    /** Until the next press or position, the map has these marks and no others. */
+    const [isShowingProtected, setIsShowingProtected] = useState(false);
     const [slipPaper, setSlipPaper] = useState<HTMLElement | null>(null);
     /** What the focus goes back to after the slip, and after the open sheet. */
     const slipOpener = useRef<Element | null>(null);
@@ -125,7 +128,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
         onLastSeconds: (seconds) =>
             announce(tc(':count second left.|:count seconds left.', seconds)),
     });
-    const isDown = lamp?.isDown ?? false;
+    const isDown = (lamp?.isDown ?? false) && !isShowingProtected;
     const goals = cityGoals(match, picked);
     const chosenCity = picked?.kind === 'cities' ? picked.before : picked;
     /** While a city is picked for another player's pawn, the marks are still those of that pawn. */
@@ -201,6 +204,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
     }
 
     function handleShown(next: Match, isOwnPress: boolean) {
+        setIsShowingProtected(false);
         setChoices((earlier) => ({
             ...NOTHING,
             // Those that are still to be discarded, one after another.
@@ -464,6 +468,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
     const handleEscape = useEffectEvent((event: KeyboardEvent) => {
         // A sheet or a menu that closes has taken the key.
         if (event.key === 'Escape' && !event.defaultPrevented) {
+            setIsShowingProtected(false);
             letGo();
         }
     });
@@ -477,7 +482,19 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
         return () => document.removeEventListener('keydown', listener);
     }, []);
 
+    function showProtected() {
+        setSheet(null);
+        setIsShowingProtected(true);
+
+        // Up close they could lie outside the picture.
+        if (!view.isWhole) {
+            view.toggle();
+        }
+    }
+
     function pressTable({ target, currentTarget }: MouseEvent<HTMLElement>) {
+        setIsShowingProtected(false);
+
         // What lies above the table is not in it, though React tells of its presses too.
         if (
             target instanceof Element &&
@@ -515,8 +532,17 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                     <WorldMap
                         table={table}
                         view={view}
-                        marks={goals ?? pawnMarks ?? cityMarks(match)}
-                        picked={onMap}
+                        marks={
+                            isShowingProtected
+                                ? new Map(
+                                      protectedCities(table).map((id) => [
+                                          id,
+                                          'protected',
+                                      ]),
+                                  )
+                                : (goals ?? pawnMarks ?? cityMarks(match))
+                        }
+                        picked={isShowingProtected ? null : onMap}
                         isShaded={isDown}
                         onPress={pressMap}
                     />
@@ -632,6 +658,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                 onChoose={(next) => change({ choice: next })}
                 onSend={play.press}
                 onTakeBack={() => sendInstead('take_back')}
+                onShowProtected={showProtected}
             />
             <Announcements announcements={announcements} />
         </>

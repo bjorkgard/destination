@@ -2,7 +2,7 @@ import { currentLocale, t, tc } from '@/lib/i18n';
 import { FEVERS } from '../types';
 import type { Fever, Match, Rules, Table, WorldMap } from '../types';
 import { waysTo } from './choices';
-import { cityName, feverName, listed } from './names';
+import { cardName, cityName, feverName, listed } from './names';
 
 /** What lies in a city, one text for each fact. Only the last names people. */
 export function cityFacts(
@@ -33,14 +33,29 @@ export function cityFacts(
     ];
 }
 
-export function linksOf(cityId: string, { cities, links }: WorldMap): string {
-    const names = links
-        .flatMap(({ from, to }) =>
-            from === cityId ? [to] : to === cityId ? [from] : [],
-        )
-        .map((id) => cityName(cities.find((city) => city.id === id)!));
+export function linksOf(cityId: string, map: WorldMap): string {
+    const names = neighboursOf(cityId, map).map((id) => cardName(id, map));
 
     return t('Linked to :cities', { cities: listed(inOrder(names)) });
+}
+
+/** Where the Quarantine Specialist stands and the cities linked to it, by name (R11.11). None without that role. */
+export function protectedCities({ match, map }: Table): string[] {
+    const cityId = match.seats.find(
+        ({ role }) => role === 'quarantine-specialist',
+    )?.cityId;
+
+    return cityId === undefined
+        ? []
+        : [cityId, ...neighboursOf(cityId, map)].toSorted((a, b) =>
+              cardName(a, map).localeCompare(cardName(b, map), currentLocale()),
+          );
+}
+
+function neighboursOf(cityId: string, { links }: WorldMap): string[] {
+    return links.flatMap(({ from, to }) =>
+        from === cityId ? [to] : to === cityId ? [from] : [],
+    );
 }
 
 export type CityGroup = {
