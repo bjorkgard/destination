@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
 import { event, saved } from '../lib/saved.test-helper';
 import type { Match } from '../types';
+import type { Message } from '../use-match';
 import { Sheets, moved } from './sheets';
 import type { Sheet } from './sheets';
 
@@ -30,6 +31,7 @@ function sheet(
     open: Sheet,
     changes: Partial<Match> = {},
     goals: Map<string, 'free' | 'card'> | null = null,
+    message: Message | null = null,
 ) {
     const table = saved(name, changes);
 
@@ -42,6 +44,10 @@ function sheet(
             order: table.match.forecast ?? [],
             choice: null,
             sending: null,
+            message,
+            onTryAgain: () => {},
+            onCheck: () => {},
+            onDismiss: () => {},
             onClose: () => {},
             onCloseAutoFocus: () => {},
             onPressCity: () => {},
@@ -138,6 +144,35 @@ describe('the sheets', () => {
         expect(html.match(/type="radio"/g)).toHaveLength(2);
         expect(html).not.toContain('checked');
         expect(html).toMatch(/aria-disabled="true".*Take it out of the match/);
+    });
+});
+
+describe('a failure', () => {
+    const forecast = (message: Message) =>
+        sheet('forecast-of-three', { kind: 'forecast' }, {}, null, message);
+
+    it('is told in the sheet, with the way on over the cards that stay', () => {
+        const html = forecast('not_sent');
+
+        expect(html).toContain('role="alert"');
+        expect(plain(html)).toMatch(
+            /Your move did not arrive\. Try again .*Lay them back/,
+        );
+    });
+
+    it('leaves nothing to send when the match cannot be reached any more', () => {
+        expect(plain(forecast('expired'))).not.toContain('Lay them back');
+        expect(
+            plain(
+                sheet(
+                    'epidemic-in-turn-of-bot',
+                    { kind: 'resilient-population' },
+                    {},
+                    null,
+                    'expired',
+                ),
+            ),
+        ).not.toContain('Take it out');
     });
 });
 

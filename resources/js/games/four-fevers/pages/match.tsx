@@ -61,11 +61,6 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
     const [cards, setCards] = useState<string[]>([]);
     /** What else is chosen on the slip: a card, a station, a fever or a trade. */
     const [choice, setChoice] = useState<string | null>(null);
-    const [sheet, setSheet] = useState<Sheet | null>(() =>
-        sheetAfter(loaded, null),
-    );
-    /** The cards of the Forecast as the person has laid them. */
-    const [order, setOrder] = useState(loaded.forecast ?? []);
     const [ending, setEnding] = useState<'new' | 'result' | 'board'>('new');
     /** What is to get the focus: the first of these selectors and elements that shows. */
     const [focusOn, setFocusOn] = useState<(string | Element | null)[]>([]);
@@ -81,6 +76,20 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
         { announce, onShown: handleShown },
     );
     const { match, events, sending, message } = play;
+    // From the position that shows, which after the back button is not the one that was loaded.
+    const [sheet, setSheet] = useState(() => sheetAfter(match, null));
+    /** The cards of the Forecast as the person has laid them. */
+    const [order, setOrder] = useState(match.forecast ?? []);
+    /** Under an open sheet nobody can see, hear or press the message, so it lies in that. */
+    const slipMessage = sheet === null ? message : null;
+    const messageHandlers = {
+        onTryAgain: play.tryAgain,
+        onCheck: play.checkTable,
+        onDismiss: () => {
+            play.dismiss();
+            setFocusOn([...NEXT]);
+        },
+    };
     const table = { match, map, rules };
     const own = match.seats[match.seat];
     const { slip, isResultOpen, lamp, goesOn } = tableMoment({
@@ -387,8 +396,8 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
     function closeSheet() {
         setSheet(null);
 
-        // The card is kept until it is played, so to close the sheet lets go of the event.
-        if (sheet?.kind === 'resilient-population') {
+        // The card is kept until it is played, so to close the sheet lets go of the event. Not after a failure.
+        if (sheet?.kind === 'resilient-population' && message === null) {
             letGo();
         }
     }
@@ -403,7 +412,11 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
             document.activeElement?.closest('[data-slip]') == null &&
             openSheetHeading() === null
         ) {
-            focusFirst([opener === document.body ? null : opener, ...NEXT]);
+            focusFirst([
+                `#${MESSAGE_ACTION_ID}`,
+                opener === document.body ? null : opener,
+                ...NEXT,
+            ]);
         }
     }
 
@@ -496,7 +509,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                     <Actions table={table} picked={picked} onPick={pickRow} />
                 }
                 slip={
-                    (slip !== null || message !== null) && (
+                    (slip !== null || slipMessage !== null) && (
                         <Slip
                             ref={setSlipPaper}
                             kind={slip}
@@ -506,7 +519,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                             choice={choice}
                             cards={cards}
                             sending={sending}
-                            message={message}
+                            message={slipMessage}
                             secondsLeft={secondsLeft}
                             isHeld={play.pause.heldVersion === match.version}
                             onSend={(place) => play.press(place)}
@@ -533,12 +546,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                                 setEnding('result');
                                 setFocusOn([`#${RESULT_TITLE_ID}`]);
                             }}
-                            onTryAgain={play.tryAgain}
-                            onCheck={play.checkTable}
-                            onDismiss={() => {
-                                play.dismiss();
-                                setFocusOn([...NEXT]);
-                            }}
+                            {...messageHandlers}
                         />
                     )
                 }
@@ -570,7 +578,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                         isWholeMap={view.isWhole}
                         onToggleMap={view.toggle}
                         isShaded={isDown}
-                        isSlipOpen={slip !== null || message !== null}
+                        isSlipOpen={slip !== null || slipMessage !== null}
                         onOpenCities={() => openSheet({ kind: 'cities' })}
                     />
                 }
@@ -583,14 +591,23 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                 order={order}
                 choice={choice}
                 sending={sending}
+                message={message}
+                {...messageHandlers}
                 onClose={closeSheet}
                 onCloseAutoFocus={leaveSheet}
                 onPressCity={(cityId) => {
                     setSheet(null);
                     pickCity(cityId);
                 }}
-                onOrder={setOrder}
-                onChoose={setChoice}
+                // "Try again" would send what was chosen before.
+                onOrder={(cards) => {
+                    play.dismiss();
+                    setOrder(cards);
+                }}
+                onChoose={(card) => {
+                    play.dismiss();
+                    setChoice(card);
+                }}
                 onSend={play.press}
             />
             <Announcements announcements={announcements} />

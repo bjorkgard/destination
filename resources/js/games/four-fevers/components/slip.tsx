@@ -6,6 +6,7 @@ import type { TactileButtonProps } from '@/components/table/tactile-button';
 import { t } from '@/lib/i18n';
 import { lobby } from '@/routes';
 import type { Slip as SlipKind } from '../lib/moment';
+import { isFinal } from '../use-match';
 import type { Message } from '../use-match';
 import { PickedSlip } from './slip-choices';
 import type { ChoiceProps } from './slip-choices';
@@ -26,7 +27,7 @@ import type { PauseProps } from './slip-pauses';
 /** The page moves the focus to the button after a failure. */
 export const MESSAGE_ACTION_ID = 'message-action';
 
-type MessageHandlers = {
+export type MessageHandlers = {
     onTryAgain: () => void;
     onCheck: () => void;
     onDismiss: () => void;
@@ -56,7 +57,6 @@ export function Slip({
     onDismiss,
     ...props
 }: SlipProps) {
-    const isLocked = message === 'not_found' || message === 'expired';
     const content = contentOf(kind, {
         ...props,
         sender: { sending, onSend },
@@ -72,7 +72,9 @@ export function Slip({
                     onDismiss={onDismiss}
                 />
             )}
-            <IsLockedContext value={isLocked}>{content}</IsLockedContext>
+            <IsLockedContext value={isFinal(message)}>
+                {content}
+            </IsLockedContext>
         </SlipPaper>
     );
 }
@@ -114,8 +116,8 @@ function contentOf(
     }
 }
 
-/** What went wrong, with the way on. It is the top part of a slip that is open. */
-function TableMessage({
+/** What went wrong, with the way on. It is the top part of what is open: the slip, or the sheet that lies above it. */
+export function TableMessage({
     message,
     ...handlers
 }: MessageHandlers & { message: Message }) {

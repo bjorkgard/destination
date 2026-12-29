@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
-import { useId } from 'react';
+import { use, useId } from 'react';
 import type { ReactNode } from 'react';
 import {
     SheetDialog,
@@ -21,9 +21,14 @@ import {
 } from '../lib/names';
 import { FEVERS } from '../types';
 import type { MatchEvent, Table } from '../types';
+import { isFinal } from '../use-match';
+import type { Message } from '../use-match';
 import { RadioRow } from './choice';
 import { EventShape, FeverShape } from './fever';
 import { Pawn } from './pawn';
+import { TableMessage } from './slip';
+import type { MessageHandlers } from './slip';
+import { IsLockedContext } from './slip-frame';
 import { useArrowKeys } from './use-arrow-keys';
 
 /** What lies above the table. Only one is open at a time. */
@@ -61,15 +66,22 @@ type SheetProps = {
 /** Everything that is looked up and not on the table all the time. */
 export function Sheets({
     sheet,
+    message,
+    onTryAgain,
+    onCheck,
+    onDismiss,
     onClose,
     onCloseAutoFocus,
     ...props
-}: SheetProps & {
-    sheet: Sheet | null;
-    onClose: () => void;
-    /** Where the focus goes when it has closed. */
-    onCloseAutoFocus: (event: Event) => void;
-}) {
+}: SheetProps &
+    MessageHandlers & {
+        sheet: Sheet | null;
+        /** A failure. The slip lies under the sheet, where nobody can reach it. */
+        message: Message | null;
+        onClose: () => void;
+        /** Where the focus goes when it has closed. */
+        onCloseAutoFocus: (event: Event) => void;
+    }) {
     return (
         <SheetDialog
             open={sheet !== null}
@@ -85,7 +97,17 @@ export function Sheets({
                     aria-describedby={undefined}
                     onCloseAutoFocus={onCloseAutoFocus}
                 >
-                    {contentOf(sheet, props)}
+                    {message !== null && (
+                        <TableMessage
+                            message={message}
+                            onTryAgain={onTryAgain}
+                            onCheck={onCheck}
+                            onDismiss={onDismiss}
+                        />
+                    )}
+                    <IsLockedContext value={isFinal(message)}>
+                        {contentOf(sheet, props)}
+                    </IsLockedContext>
                 </SheetDialogContent>
             )}
         </SheetDialog>
@@ -423,6 +445,7 @@ export function moved(cards: string[], index: number, step: -1 | 1): string[] {
 function Forecast({ table, order, sending, onOrder, onSend }: SheetProps) {
     const { match, map } = table;
     const place = placeOf(match, 'order_forecast');
+    const isLocked = use(IsLockedContext);
     const keys = useArrowKeys<HTMLOListElement>();
 
     return (
@@ -476,12 +499,14 @@ function Forecast({ table, order, sending, onOrder, onSend }: SheetProps) {
                     })}
                 </ol>
             </div>
-            <TactileButton
-                isBusy={sending !== null}
-                onClick={() => place !== null && onSend(place, order)}
-            >
-                {t('Lay them back')}
-            </TactileButton>
+            {!isLocked && (
+                <TactileButton
+                    isBusy={sending !== null}
+                    onClick={() => place !== null && onSend(place, order)}
+                >
+                    {t('Lay them back')}
+                </TactileButton>
+            )}
         </>
     );
 }
@@ -518,6 +543,7 @@ function ResilientPopulation({
     onSend,
 }: SheetProps) {
     const name = useId();
+    const isLocked = use(IsLockedContext);
     const options = cardsToTakeOut(match);
     const place = options.find(({ id }) => id === choice)?.place ?? null;
 
@@ -551,15 +577,17 @@ function ResilientPopulation({
                     )
                 );
             })}
-            <div className="sticky -bottom-4 -mb-4 grid bg-sheet py-2 sm:-bottom-6 sm:-mb-6">
-                <TactileButton
-                    isDisabled={place === null}
-                    isBusy={sending !== null}
-                    onClick={() => place !== null && onSend(place)}
-                >
-                    {t('Take it out of the match')}
-                </TactileButton>
-            </div>
+            {!isLocked && (
+                <div className="sticky -bottom-4 -mb-4 grid bg-sheet py-2 sm:-bottom-6 sm:-mb-6">
+                    <TactileButton
+                        isDisabled={place === null}
+                        isBusy={sending !== null}
+                        onClick={() => place !== null && onSend(place)}
+                    >
+                        {t('Take it out of the match')}
+                    </TactileButton>
+                </div>
+            )}
         </>
     );
 }
