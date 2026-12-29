@@ -1,0 +1,482 @@
+import { Check, Circle } from 'lucide-react';
+import { t, tc } from '@/lib/i18n';
+import { answers, placeOf, playableEvents } from '../lib/choices';
+import { lossOf, tell } from '../lib/events';
+import type { Picked } from '../lib/moment';
+import { cardName, eventText, feverName } from '../lib/names';
+import type { MatchEvent, Table } from '../types';
+import type { Sheet } from './sheets';
+import { MoveButton, SlipButton, SlipContent } from './slip-frame';
+import type { Sender } from './slip-frame';
+
+export type PauseProps = {
+    table: Table;
+    /** Everything since the person's own last move. */
+    events: MatchEvent[];
+    sender: Sender;
+    /** Until the match goes on by itself. Null when it does not. */
+    secondsLeft: number | null;
+    /** The person has pressed "Wait". */
+    isHeld: boolean;
+    onPick: (picked: Picked) => void;
+    onWait: () => void;
+    onFold: () => void;
+};
+
+/** Longer than a step that goes on by itself, so that the time is worth reading. */
+const SHORTEST_TIME = 2;
+
+/** An offer to play the events that the person holds, or only what a bot does now. */
+export function PauseSlip(props: PauseProps) {
+    const { table, events, onFold } = props;
+    const { match, map } = table;
+    const offered = playableEvents(match);
+    const news = tell(events, table).at(-1)?.text;
+
+    return (
+        <SlipContent
+            title={
+                offered.length > 0
+                    ? t('You can play an event now')
+                    : t(":name's turn", {
+                          name: match.seats[match.activeSeat].name,
+                      })
+            }
+            text={
+                <>
+                    {offered.length === 1 && (
+                        <p>
+                            {cardName(offered[0], map)}: {eventText(offered[0])}
+                        </p>
+                    )}
+                    {news !== undefined && (
+                        <p className="line-clamp-2 text-ink-soft">{news}</p>
+                    )}
+                    <TimeLeft {...props} />
+                </>
+            }
+            onClose={onFold}
+            buttons={<PauseButtons {...props} goOn={t('Go on')} />}
+        />
+    );
+}
+
+function TimeLeft({ secondsLeft }: PauseProps) {
+    return secondsLeft === null || secondsLeft < SHORTEST_TIME ? null : (
+        <p className="font-semibold">
+            {tc(':count second left.|:count seconds left.', secondsLeft)}
+        </p>
+    );
+}
+
+/** To play comes first, then to wait where a clock runs, and last to let this one step go on. */
+function PauseButtons({
+    table: { match, map },
+    sender,
+    isHeld,
+    goOn,
+    onPick,
+    onWait,
+}: PauseProps & { goOn: string }) {
+    const offered = playableEvents(match);
+    const isSending = sender.sending !== null;
+
+    return (
+        <>
+            {offered.length > 0 && (
+                <SlipButton
+                    isDisabled={isSending}
+                    onClick={() =>
+                        onPick(
+                            offered.length === 1
+                                ? {
+                                      kind: 'event',
+                                      event: offered[0],
+                                      cityId: null,
+                                  }
+                                : { kind: 'events' },
+                        )
+                    }
+                >
+                    {offered.length === 1
+                        ? t('Play :event', { event: cardName(offered[0], map) })
+                        : t('Choose an event')}
+                </SlipButton>
+            )}
+            {offered.length > 0 &&
+                match.activeSeat !== match.seat &&
+                !isHeld && (
+                    <SlipButton
+                        variant="white"
+                        isDisabled={isSending}
+                        onClick={onWait}
+                    >
+                        {t('Wait')}
+                    </SlipButton>
+                )}
+            <MoveButton
+                variant={offered.length > 0 ? 'white' : 'blue'}
+                place={placeOf(match, 'go_on')}
+                sender={sender}
+            >
+                {goOn}
+            </MoveButton>
+        </>
+    );
+}
+
+/** The three steps of an epidemic: those that are done, and the one that comes when the match goes on. */
+export function EpidemicSlip(props: PauseProps) {
+    const { table, events, onFold } = props;
+    const { match, map, rules } = table;
+    const isShuffled = match.phase === 'second-epidemic';
+    const drawn = events.findLast((event) => event.type === 'cards_drawn');
+    const total =
+        drawn?.data.cards.filter((card) => card === 'epidemic').length ??
+        1 + match.epidemicsLeft;
+    const hit = events.findLast(
+        (event) => event.type === 'city_infected' && event.data.epidemic,
+    );
+    const shuffled = events.findLast(
+        (event) => event.type === 'infection_shuffled',
+    );
+
+    return (
+        <SlipContent
+            title={
+                total > 1
+                    ? t('Epidemic :number of :total', {
+                          number: total - match.epidemicsLeft,
+                          total,
+                      })
+                    : t('Epidemic')
+            }
+            text={<TimeLeft {...props} />}
+            onClose={match.activeSeat === match.seat ? undefined : onFold}
+            buttons={
+                <PauseButtons
+                    {...props}
+                    goOn={
+                        isShuffled
+                            ? t('Go on to the second epidemic')
+                            : t('Go on to the reshuffle')
+                    }
+                />
+            }
+        >
+            <ol className="grid gap-0.5">
+                <EpidemicStep
+                    name={t('Rate up')}
+                    text={t('now :count cards', { count: match.infectionRate })}
+                />
+                <EpidemicStep
+                    name={t('Hit')}
+                    text={
+                        hit?.type === 'city_infected'
+                            ? hitText(hit.data, events, map, rules)
+                            : undefined
+                    }
+                />
+                <EpidemicStep
+                    name={t('Reshuffle')}
+                    text={tc(
+                        ':count card on top|:count cards on top',
+                        isShuffled && shuffled?.type === 'infection_shuffled'
+                            ? shuffled.data.cards
+                            : match.infectionDiscard.length,
+                    )}
+                    isNext={!isShuffled}
+                />
+            </ol>
+        </SlipContent>
+    );
+}
+
+function hitText(
+    {
+        cityId,
+        fever,
+        pieces,
+        isProtected,
+    }: Extract<MatchEvent, { type: 'city_infected' }>['data'],
+    events: MatchEvent[],
+    map: Table['map'],
+    rules: Table['rules'],
+): string {
+    const city = cardName(cityId, map);
+
+    if (isProtected) {
+        return t(':city: protected', { city });
+    }
+
+    if (
+        events.some(
+            (event) =>
+                event.type === 'outbreak' && event.data.cityId === cityId,
+        )
+    ) {
+        return t(':city: filled to :count, then outbreak', {
+            city,
+            count: rules.piecesPerCity,
+        });
+    }
+
+    return pieces === 0
+        ? t(':city: :fever is gone', { city, fever: feverName(fever) })
+        : `${city}: ${pieces} ${feverName(fever)}`;
+}
+
+function EpidemicStep({
+    name,
+    text,
+    isNext = false,
+}: {
+    name: string;
+    text?: string;
+    isNext?: boolean;
+}) {
+    const Icon = isNext ? Circle : Check;
+
+    return (
+        <li
+            data-step={isNext ? 'next' : 'done'}
+            className="flex items-center gap-1.5"
+        >
+            <Icon className="size-4 shrink-0" strokeWidth={3} aria-hidden />
+            <span>
+                <b className="font-semibold">{name}</b>
+                {text !== undefined && `, ${text}`}
+                <span className="sr-only">
+                    {' '}
+                    ({isNext ? t('comes next') : t('done')})
+                </span>
+            </span>
+        </li>
+    );
+}
+
+/** What the cards of this turn have done, and the button that turns the next one. */
+export function SpreadSlip(props: PauseProps) {
+    const { table, events } = props;
+    const { match } = table;
+    const isTurning = match.phase === 'infection-card';
+    const isQuiet = match.quietNights > 0;
+    const start = events.findLast((event) => event.type === 'spread_started');
+    const total =
+        start?.type === 'spread_started'
+            ? start.data.cards
+            : match.infectionRate;
+    const since = isTurning ? 'spread_started' : 'cards_drawn';
+    const lines = tell(
+        events.slice(
+            events.findLastIndex(({ type }) => type === since) +
+                (isTurning ? 1 : 0),
+        ),
+        table,
+    );
+
+    return (
+        <SlipContent
+            title={
+                isQuiet
+                    ? t('No spread')
+                    : t('The fevers spread to :count cities', { count: total })
+            }
+            buttons={
+                <PauseButtons
+                    {...props}
+                    goOn={
+                        isTurning
+                            ? t('Turn card :number of :total', {
+                                  number: total - match.infectionCardsLeft + 1,
+                                  total,
+                              })
+                            : isQuiet
+                              ? t('Go on')
+                              : t('Go on to the spread')
+                    }
+                />
+            }
+        >
+            {lines.length > 0 && (
+                <ol className="grid gap-0.5">
+                    {lines.map(({ sequence, text }) => (
+                        <li key={sequence}>{text}</li>
+                    ))}
+                </ol>
+            )}
+        </SlipContent>
+    );
+}
+
+export function QuestionSlip({
+    table: { match, map },
+    sender,
+}: Pick<PauseProps, 'table' | 'sender'>) {
+    const { question } = match;
+    const places = answers(match);
+
+    if (question === null || places === null) {
+        return null;
+    }
+
+    const { name } = match.seats[question.seat];
+    const isShare = question.type === 'share';
+
+    return (
+        <SlipContent
+            title={
+                question.type === 'share'
+                    ? shareQuestion(
+                          name,
+                          cardName(question.action.card, map),
+                          question.action.giver === question.seat,
+                      )
+                    : t(':name wants to move your pawn to :city', {
+                          name,
+                          city: cardName(question.action.cityId ?? '', map),
+                      })
+            }
+            buttons={
+                <>
+                    <MoveButton
+                        variant="white"
+                        place={places.no}
+                        sender={sender}
+                    >
+                        {isShare ? t('No') : t('No, stay')}
+                    </MoveButton>
+                    <MoveButton place={places.yes} sender={sender}>
+                        {isShare ? t('Yes') : t('Yes, move me')}
+                    </MoveButton>
+                </>
+            }
+        />
+    );
+}
+
+function shareQuestion(name: string, city: string, isGift: boolean): string {
+    return isGift
+        ? t(':name wants to give you the :city card', { name, city })
+        : t(':name asks for your :city card', { name, city });
+}
+
+/** The cards of the Forecast lie in a sheet. Folded, it leaves this button. */
+export function ForecastSlip({
+    onOpenSheet,
+}: {
+    onOpenSheet: (sheet: Sheet) => void;
+}) {
+    return (
+        <SlipContent
+            title={t('Forecast')}
+            text={t('Lay back the infection cards before anything else.')}
+            buttons={
+                <SlipButton onClick={() => onOpenSheet({ kind: 'forecast' })}>
+                    {t('Order the cards')}
+                </SlipButton>
+            }
+        />
+    );
+}
+
+export function DiscardSlip({
+    table: { match, map, rules },
+    cards,
+    sender,
+    onDiscard,
+    onPick,
+}: Pick<PauseProps, 'table' | 'sender' | 'onPick'> & {
+    /** Those that are chosen in the hand. */
+    cards: string[];
+    onDiscard: () => void;
+}) {
+    const { length } = match.seats[match.seat].cards;
+    const count = length - rules.handLimit;
+    const offered = playableEvents(match);
+
+    return (
+        <SlipContent
+            title={t(':count cards, the limit is :limit', {
+                count: length,
+                limit: rules.handLimit,
+            })}
+            text={
+                <>
+                    {t('Choose :count. :chosen chosen.', {
+                        count,
+                        chosen: cards.length,
+                    })}{' '}
+                    {t('Press the cards in your hand.')}
+                </>
+            }
+            buttons={
+                <>
+                    <SlipButton
+                        isBusy={sender.sending !== null}
+                        isDisabled={cards.length !== count}
+                        onClick={onDiscard}
+                    >
+                        {t('Discard')}
+                    </SlipButton>
+                    {offered.length > 0 && (
+                        <SlipButton
+                            variant="white"
+                            isDisabled={sender.sending !== null}
+                            onClick={() =>
+                                onPick(
+                                    offered.length === 1
+                                        ? {
+                                              kind: 'event',
+                                              event: offered[0],
+                                              cityId: null,
+                                          }
+                                        : { kind: 'events' },
+                                )
+                            }
+                        >
+                            {offered.length === 1
+                                ? t('Play :event', {
+                                      event: cardName(offered[0], map),
+                                  })
+                                : t('Choose an event')}
+                        </SlipButton>
+                    )}
+                </>
+            }
+        />
+    );
+}
+
+/** Why the team lost, before the result. */
+export function LossSlip({
+    table,
+    events,
+    onShowResult,
+}: Pick<PauseProps, 'table' | 'events'> & { onShowResult: () => void }) {
+    const loss = lossOf(events, table);
+
+    return (
+        <SlipContent
+            title={loss?.title ?? t('The team lost')}
+            text={loss?.reason}
+            buttons={<ResultButton onShowResult={onShowResult} />}
+        />
+    );
+}
+
+/** On the board after the match. */
+export function OverSlip({ onShowResult }: { onShowResult: () => void }) {
+    return (
+        <SlipContent
+            title={t('The match is over')}
+            buttons={<ResultButton onShowResult={onShowResult} />}
+        />
+    );
+}
+
+function ResultButton({ onShowResult }: { onShowResult: () => void }) {
+    return (
+        <SlipButton onClick={onShowResult}>{t('See the result')}</SlipButton>
+    );
+}

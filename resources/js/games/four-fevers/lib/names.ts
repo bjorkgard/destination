@@ -23,6 +23,16 @@ const EVENT_NAMES: Record<EventCard, () => string> = {
     'resilient-population': () => t('Resilient Population'),
 };
 
+/** What each event does, in one sentence. */
+const EVENT_TEXTS: Record<EventCard, () => string> = {
+    airlift: () => t('Move any pawn to any city.'),
+    forecast: () => t('See the next infection cards and put them in order.'),
+    'government-grant': () => t('Place a station anywhere, without a card.'),
+    'one-quiet-night': () => t('The next spread of the fevers is skipped.'),
+    'resilient-population': () =>
+        t('Take a used infection card out of the match.'),
+};
+
 const ROLE_NAMES: Record<Role, () => string> = {
     'contingency-planner': () => t('Contingency Planner'),
     dispatcher: () => t('Dispatcher'),
@@ -49,6 +59,10 @@ export function cityName({ id, name }: City): string {
 
 export function isEventCard(card: string): card is EventCard {
     return card in EVENT_NAMES;
+}
+
+export function eventText(event: EventCard): string {
+    return EVENT_TEXTS[event]();
 }
 
 /** The name of any player card, or of the city with this ID. */

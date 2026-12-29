@@ -15,6 +15,8 @@ type TableProps = Omit<TableSurfaceProps, 'children' | 'material'> & {
     hand: ReactNode;
     /** What is being chosen. It lies over its neighbours, in the narrow layout under the board, and takes the place of the actions. */
     slip?: ReactNode;
+    /** How the match went, on the middle of the board. In the narrow layout it lies where the slip does. */
+    result?: ReactNode;
     /** On a phone on its side it takes places of its own in the grid: two of the buttons lie on the board. */
     tools: ReactNode;
 };
@@ -32,6 +34,7 @@ export function Table({
     actions,
     hand,
     slip,
+    result,
     tools,
     className,
     ...props
@@ -43,7 +46,7 @@ export function Table({
                 'grid-cols-[minmax(0,1fr)] grid-rows-[minmax(44px,auto)_minmax(44px,auto)_minmax(32px,auto)_minmax(236px,1fr)_minmax(44px,auto)_minmax(44px,auto)_minmax(100px,auto)] gap-2 px-2 py-1 [grid-template-areas:"status"_"seats"_"world"_"board"_"tools"_"turn"_"hand"]',
                 // Text at 200% on a phone. The page scrolls.
                 'max-[340px]:min-h-dvh max-[340px]:grid-rows-[minmax(68px,auto)_minmax(92px,auto)_minmax(112px,auto)_230px_minmax(94px,auto)_minmax(124px,auto)_auto]',
-                slip &&
+                (slip || result) &&
                     'max-[340px]:grid-rows-[minmax(68px,auto)_minmax(92px,auto)_minmax(112px,auto)_230px_auto_minmax(94px,auto)_minmax(124px,auto)_auto] max-[340px]:[grid-template-areas:"status"_"seats"_"world"_"board"_"slip"_"tools"_"turn"_"hand"]',
                 'table-side:min-h-dvh table-side:grid-cols-[182px_6px_minmax(0,1fr)_8px_144px_4px_96px] table-side:grid-rows-[minmax(44px,auto)_minmax(72px,auto)_minmax(60px,auto)_minmax(0,1fr)] table-side:gap-x-0 table-side:py-2 table-side:[grid-template-areas:"status_._seats_seats_seats_._tools"_"board_board_board_._world_world_world"_"board_board_board_._turn_turn_turn"_"board_board_board_._hand_hand_hand"]',
                 'table-tablet-low:min-h-dvh table-tablet-low:grid-rows-[minmax(44px,auto)_minmax(44px,auto)_minmax(32px,auto)_minmax(45dvh,1fr)_minmax(44px,auto)_minmax(44px,auto)_minmax(100px,auto)]',
@@ -77,8 +80,14 @@ export function Table({
                 {hand}
             </div>
             {slip && (
-                <div className="z-2 mb-2 flex min-w-0 flex-col self-end [grid-area:board] max-[340px]:mb-0 max-[340px]:[grid-area:slip] table-side:mx-2 table-tablet-low:w-110 table-tablet-low:justify-self-center table-tablet:w-110 table-tablet:justify-self-center table-wide:mb-0 table-wide:[grid-area:actions]">
+                // In a window lower than the page it follows the window, but never leaves the board.
+                <div className="sticky bottom-2 z-2 mb-2 flex min-w-0 flex-col self-end [grid-area:board] max-[340px]:static max-[340px]:mb-0 max-[340px]:[grid-area:slip] table-side:mx-2 table-tablet-low:w-110 table-tablet-low:justify-self-center table-tablet:w-110 table-tablet:justify-self-center table-wide:mb-0 table-wide:[grid-area:actions]">
                     {slip}
+                </div>
+            )}
+            {result && (
+                <div className="z-2 mx-2 flex max-w-110 min-w-0 self-center [grid-area:board] max-[340px]:mx-0 max-[340px]:[grid-area:slip] min-[456px]:w-110 min-[456px]:justify-self-center table-side:w-89">
+                    {result}
                 </div>
             )}
             <div className="grid min-w-0 [grid-area:tools] table-side:contents table-tablet:self-center">

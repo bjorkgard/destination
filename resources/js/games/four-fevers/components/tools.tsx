@@ -10,12 +10,15 @@ import { useArrowKeys } from './use-arrow-keys';
 export function Tools({
     isWholeMap,
     isShaded,
+    isSlipOpen,
     onToggleMap,
     onOpenCities,
 }: {
     isWholeMap: boolean;
     /** Also in the shade they can be pressed. */
     isShaded: boolean;
+    /** On a phone on its side the slip needs the board, so the two buttons that lie there go. */
+    isSlipOpen: boolean;
     onToggleMap: () => void;
     onOpenCities: () => void;
 }) {
@@ -29,14 +32,20 @@ export function Tools({
             <Tool
                 isShaded={isShaded}
                 onClick={onToggleMap}
-                className="table-side:self-end table-side:justify-self-start"
+                className={cn(
+                    'table-side:self-end table-side:justify-self-start',
+                    isSlipOpen && 'table-side:hidden',
+                )}
             >
                 {isWholeMap ? t('Close view') : t('Whole map')}
             </Tool>
             <Tool
                 isShaded={isShaded}
                 onClick={onOpenCities}
-                className="table-side:self-start table-side:justify-self-end"
+                className={cn(
+                    'table-side:self-start table-side:justify-self-end',
+                    isSlipOpen && 'table-side:hidden',
+                )}
             >
                 {t('Cities')}
             </Tool>

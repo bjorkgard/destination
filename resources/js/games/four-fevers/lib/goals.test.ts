@@ -1,0 +1,144 @@
+import { describe, expect, it } from 'vite-plus/test';
+import { cityMarks, waysTo } from './choices';
+import { cityGoals, pressCity } from './goals';
+import type { Picked } from './moment';
+import { saved } from './saved.test-helper';
+
+const goals = (name: string, picked: Picked | null) =>
+    cityGoals(saved(name).match, picked);
+
+describe('the cities that a choice asks for', () => {
+    it('are none in particular while nothing asks', () => {
+        const { match } = saved('dispatcher');
+
+        for (const picked of [
+            null,
+            { kind: 'actions' },
+            { kind: 'role' },
+            { kind: 'event', event: 'airlift', cityId: null },
+        ] satisfies (Picked | null)[]) {
+            expect(cityGoals(match, picked)).toBeNull();
+        }
+    });
+
+    it('are those of the pawn that the Dispatcher has chosen', () => {
+        const { match, map } = saved('dispatcher');
+        const pawn = match.legalActions.flatMap((action) =>
+            action.kind === 'move' && action.pawn !== null ? [action.pawn] : [],
+        )[0];
+        const found = cityGoals(match, { kind: 'role', pawn })!;
+
+        expect([...found.keys()].toSorted()).toEqual(
+            map.cities
+                .map(({ id }) => id)
+                .filter((id) => waysTo(match, id, pawn).length > 0)
+                .toSorted(),
+        );
+        expect(
+            [...cityMarks(match, pawn)].every(
+                ([id, mark]) => found.get(id) === mark,
+            ),
+        ).toBe(true);
+    });
+
+    it("are those of the Operations Expert's flight, which takes a card", () => {
+        const found = goals('operations-expert', { kind: 'role' })!;
+
+        expect(found.size).toBeGreaterThan(40);
+        expect(new Set(found.values())).toEqual(new Set(['card']));
+    });
+
+    it('are those of Airlift once the pawn is chosen, and of Government Grant at once', () => {
+        expect(
+            goals('stored-event', {
+                kind: 'event',
+                event: 'airlift',
+                pawn: null,
+                cityId: null,
+            })!.size,
+        ).toBe(47);
+        expect(
+            goals('researcher', {
+                kind: 'event',
+                event: 'government-grant',
+                cityId: null,
+            })!.size,
+        ).toBe(47);
+    });
+
+    it('are the six stations while one of them must move', () => {
+        const { match } = saved('six-stations');
+        const all = match.stations.toSorted();
+
+        expect(
+            [...goals('six-stations', { kind: 'build' })!.keys()].toSorted(),
+        ).toEqual(all);
+        expect(
+            [
+                ...goals('six-stations', {
+                    kind: 'event',
+                    event: 'government-grant',
+                    cityId: 'cebu',
+                })!.keys(),
+            ].toSorted(),
+        ).toEqual(all);
+    });
+});
+
+describe('a press on a city', () => {
+    const press = (name: string, picked: Picked | null, cityId: string) =>
+        pressCity(saved(name).match, picked, cityId);
+
+    it('begins a move, or opens what can be done on the own city', () => {
+        const { match } = saved('dispatcher');
+        const own = match.seats[match.seat].cityId;
+
+        expect(press('dispatcher', null, 'perth')).toEqual({
+            picked: { kind: 'city', cityId: 'perth', pawn: null },
+        });
+        expect(press('dispatcher', { kind: 'treat' }, own)).toEqual({
+            picked: { kind: 'actions' },
+        });
+    });
+
+    it('shows the facts of the own city when nothing can be done there now', () => {
+        const { match } = saved('turn-of-bot');
+        const own = match.seats[match.seat].cityId;
+
+        expect(press('turn-of-bot', null, own)).toEqual({
+            picked: { kind: 'city', cityId: own, pawn: null },
+        });
+    });
+
+    it('goes on with the choice that asks for it, and does nothing on another city', () => {
+        const grant = {
+            kind: 'event',
+            event: 'government-grant',
+            cityId: null,
+        } satisfies Picked;
+
+        expect(press('researcher', grant, 'cebu')).toEqual({
+            picked: { ...grant, cityId: 'cebu' },
+        });
+
+        const station = saved('researcher').match.stations[0];
+
+        expect(press('researcher', grant, station)).toBeNull();
+        expect(press('operations-expert', { kind: 'role' }, 'cebu')).toEqual({
+            picked: {
+                kind: 'city',
+                cityId: 'cebu',
+                pawn: null,
+                way: 'station-flight',
+            },
+        });
+    });
+
+    it('chooses the station that moves', () => {
+        const [station] = saved('six-stations').match.stations;
+
+        expect(press('six-stations', { kind: 'build' }, station)).toEqual({
+            choice: station,
+        });
+    });
+});

@@ -13,22 +13,38 @@ import { lobby } from '@/routes';
 import type { Match, Rules } from '../types';
 import { Pawn } from './pawn';
 
+/** The page moves the focus here when nothing else is left to have it. */
+export const STATUS_TITLE_ID = 'status-title';
+
 /** Whose turn it is, what they do now, and the menu. */
-export function StatusLine({ match, rules }: { match: Match; rules: Rules }) {
+export function StatusLine({
+    match,
+    rules,
+    onOpenSince,
+}: {
+    match: Match;
+    rules: Rules;
+    /** Opens what has happened since the person's last move. */
+    onOpenSince: () => void;
+}) {
     const { title, line } = statusText(match, rules);
 
     return (
         <PaperPanel className="flex min-w-0 items-center gap-2 ps-2 table-tablet:gap-3 table-tablet:ps-3 table-wide:gap-3 table-wide:ps-3">
             <Pawn seat={match.activeSeat} className="size-5" />
             <div className="min-w-0 flex-1">
-                <h1 className="truncate text-label/5 font-semibold max-[340px]:whitespace-normal table-side:text-small/3.75 table-side:font-semibold table-side:whitespace-normal">
+                <h1
+                    id={STATUS_TITLE_ID}
+                    tabIndex={-1}
+                    className="truncate rounded-sheet text-label/5 font-semibold outline-none focus-visible:focus-table max-[340px]:whitespace-normal table-side:text-small/3.75 table-side:font-semibold table-side:whitespace-normal"
+                >
                     {title}
                 </h1>
                 <p className="truncate text-small/5 text-ink-soft max-[340px]:whitespace-normal table-side:text-count/3 table-side:font-normal table-side:whitespace-normal">
                     {line}
                 </p>
             </div>
-            <TableMenu />
+            <TableMenu onOpenSince={onOpenSince} />
         </PaperPanel>
     );
 }
@@ -96,7 +112,7 @@ function stepText(match: Match, rules: Rules): string {
     }
 }
 
-function TableMenu() {
+function TableMenu({ onOpenSince }: { onOpenSince: () => void }) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -109,6 +125,9 @@ function TableMenu() {
                 </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" collisionPadding={8}>
+                <DropdownMenuItem onSelect={onOpenSince}>
+                    {t('Since your last move')}
+                </DropdownMenuItem>
                 <LanguageMenuItem />
                 <DropdownMenuItem asChild>
                     <Link href={lobby()}>{t('Lobby')}</Link>

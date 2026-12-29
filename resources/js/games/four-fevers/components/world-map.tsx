@@ -47,7 +47,7 @@ type DrawingProps = {
 
 /** The board: the map in a window that scrolls. One stop for Tab, and the arrow keys move the picture. */
 export function WorldMap({
-    view: { scroller, scale, isWhole },
+    view: { scroller, scale, space, isScrollable },
     onPress,
     ...drawing
 }: Omit<DrawingProps, 'scale'> & {
@@ -85,13 +85,15 @@ export function WorldMap({
                 className={cn(
                     // The tracks lie on both sides of it in the widest layout.
                     'absolute inset-0 flex touch-manipulation scheme-dark outline-none focus-visible:ring-[3px] focus-visible:ring-white focus-visible:ring-inset table-wide:min-[1435px]:inset-x-15',
-                    isWhole ? 'overflow-hidden' : 'overflow-auto',
+                    isScrollable ? 'overflow-auto' : 'overflow-hidden',
                 )}
             >
                 {scale > 0 && (
                     <div
-                        className="relative m-auto shrink-0"
+                        className="relative mx-auto shrink-0"
                         style={{
+                            marginTop: space.above,
+                            marginBottom: space.below,
                             width: MAP.width * scale,
                             height: MAP.height * scale,
                         }}

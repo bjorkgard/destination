@@ -310,3 +310,32 @@ describe('the lamp', () => {
         ).toEqual(on('hand', 'area'));
     });
 });
+
+describe('while something is chosen in a list', () => {
+    it.each([
+        [
+            'one of the cities near a press',
+            { kind: 'cities', cityIds: ['riga', 'prague'], before: null },
+            'cities',
+            'hand',
+        ],
+        ['one of several events', { kind: 'events' }, 'events', 'slip'],
+    ] satisfies [string, Picked, string, string][])(
+        'shows %s, and lets no time run',
+        (_, picked, slip, target) => {
+            expect(moment('operations-expert', { picked })).toMatchObject({
+                slip,
+                lamp: { target },
+            });
+            expect(moment('turn-of-bot', { picked }).goesOn?.isStill).toBe(
+                true,
+            );
+        },
+    );
+
+    it('keeps the offer to play an event instead of a discard', () => {
+        expect(
+            moment('over-the-limit', { picked: { kind: 'events' } }).slip,
+        ).toBe('events');
+    });
+});

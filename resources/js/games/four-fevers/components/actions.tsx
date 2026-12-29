@@ -25,13 +25,16 @@ export function Actions({
     );
 }
 
-function ActionRows({
+export function ActionRows({
     list,
     picked,
+    isSlip = false,
     onPick,
 }: {
     list: Row[];
     picked: Picked | null;
+    /** On the slip they lie in two columns. */
+    isSlip?: boolean;
     onPick: (name: RowName) => void;
 }) {
     const keys = useArrowKeys<HTMLElement>();
@@ -40,9 +43,15 @@ function ActionRows({
         <section
             aria-label={t('What you can do now')}
             {...keys}
+            data-rows=""
             // As high as there is room for, up to 56 px each.
-            className="grid auto-rows-[minmax(44px,1fr)] gap-1.5"
-            style={{ maxHeight: list.length * 62 - 6 }}
+            className={cn(
+                'grid',
+                isSlip
+                    ? 'grid-cols-2 gap-1 max-[340px]:grid-cols-1'
+                    : 'auto-rows-[minmax(44px,1fr)] gap-1.5',
+            )}
+            style={isSlip ? undefined : { maxHeight: list.length * 62 - 6 }}
         >
             {list.map(({ name, title, text, isUsable }) => {
                 const isPicked = picked?.kind === name;
@@ -51,18 +60,25 @@ function ActionRows({
                     <button
                         key={name}
                         type="button"
+                        data-row={name}
                         aria-disabled={!isUsable || undefined}
                         aria-pressed={isPicked}
                         onClick={isUsable ? () => onPick(name) : undefined}
                         className={cn(
-                            'grid content-center rounded-enamel border px-2.5 text-start outline-none focus-visible:focus-table',
+                            'grid content-center rounded-enamel border text-start outline-none focus-visible:focus-table',
                             isUsable
                                 ? 'cursor-pointer border-key bg-enamel-white text-key shadow-rest hover:bg-white active:translate-y-px active:shadow-none'
                                 : 'cursor-not-allowed border-dashed border-ink-soft bg-sheet-soft text-ink-soft',
+                            isSlip ? 'min-h-11 px-1.5' : 'px-2.5',
                             isPicked && ['outline-solid', MARK],
                         )}
                     >
-                        <span className="flex items-center gap-1 text-label/5 font-semibold">
+                        <span
+                            className={cn(
+                                'flex items-center gap-1 font-semibold',
+                                isSlip ? 'text-small/4' : 'text-label/5',
+                            )}
+                        >
                             {!isUsable && (
                                 <Ban
                                     className="size-3.5 shrink-0"
@@ -73,7 +89,15 @@ function ActionRows({
                             {title}
                         </span>
                         {text !== null && (
-                            <span className="text-small/4.5">{text}</span>
+                            <span
+                                className={
+                                    isSlip
+                                        ? 'text-small/3.75'
+                                        : 'text-small/4.5'
+                                }
+                            >
+                                {text}
+                            </span>
                         )}
                     </button>
                 );

@@ -1,51 +1,125 @@
 import { Head } from '@inertiajs/react';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
+import { useAnnouncements } from '@/hooks/use-announcements';
+import { useArrival } from '@/hooks/use-arrival';
+import { openSheetHeading, useFocusFallback } from '@/hooks/use-focus-fallback';
+import { tc } from '@/lib/i18n';
 import { Actions } from '../components/actions';
+import { Announcements } from '../components/announcements';
 import { Hand } from '../components/hand';
+import { RESULT_TITLE_ID, Result } from '../components/result';
 import { Seats } from '../components/seats';
+import { Sheets } from '../components/sheets';
+import type { Sheet } from '../components/sheets';
+import { MESSAGE_ACTION_ID, Slip } from '../components/slip';
+import { tradeOptions } from '../components/slip-choices';
+import { SLIP_TITLE_ID } from '../components/slip-frame';
 import { StateOfWorld } from '../components/state-of-world';
-import { StatusLine } from '../components/status-line';
+import { STATUS_TITLE_ID, StatusLine } from '../components/status-line';
 import { Table } from '../components/table';
 import { Tools } from '../components/tools';
 import { Turn } from '../components/turn';
-import { useMapView } from '../components/use-map-view';
+import { useCoveredHeight, useMapView } from '../components/use-map-view';
 import { WorldMap } from '../components/world-map';
+import type { PickedCity } from '../components/world-map';
 import {
     cityMarks,
     cures,
     discards,
+    placeOf,
     playableEvents,
     waysTo,
 } from '../lib/choices';
 import type { RowName } from '../lib/choices';
-import { NO_PAUSE, tableMoment } from '../lib/moment';
+import { cityGoals, pressCity } from '../lib/goals';
+import { tableMoment } from '../lib/moment';
 import type { Picked } from '../lib/moment';
 import { isEventCard } from '../lib/names';
-import type { Table as TableProps } from '../types';
+import type { Match, Table as TableProps } from '../types';
+import { useClock, useIsTabHidden, useMatch } from '../use-match';
 
 /** Everything that lies on the table. A press beside it lets go of what is picked. */
-const OBJECTS = 'button, a, [data-board], [data-part]';
+const OBJECTS = 'button, a, label, select, [data-board], [data-part]';
+
+/** After the person's own move the focus goes to the first of these that shows: what can be done next. */
+const NEXT = [
+    `#${RESULT_TITLE_ID}`,
+    '[data-rows] button:not([aria-disabled])',
+    '[data-turn] button:not([data-since])',
+    `#${SLIP_TITLE_ID}`,
+    `#${STATUS_TITLE_ID}`,
+];
 
 export default function ShowMatch(table: TableProps) {
-    const { match, map, rules } = table;
-    const own = match.seats[match.seat];
+    return <MatchTable key={table.match.id} {...table} />;
+}
+
+function MatchTable({ match: loaded, map, rules }: TableProps) {
     const [picked, setPicked] = useState<Picked | null>(null);
     /** The cards that are chosen to discard or to pay for a cure. */
     const [cards, setCards] = useState<string[]>([]);
-    const view = useMapView(map, own.cityId);
-    const { slip, lamp } = tableMoment({
+    /** What else is chosen on the slip: a card, a station, a fever or a trade. */
+    const [choice, setChoice] = useState<string | null>(null);
+    const [sheet, setSheet] = useState<Sheet | null>(() =>
+        sheetAfter(loaded, null),
+    );
+    /** The cards of the Forecast as the person has laid them. */
+    const [order, setOrder] = useState(loaded.forecast ?? []);
+    const [ending, setEnding] = useState<'new' | 'result' | 'board'>('new');
+    /** What is to get the focus: the first of these selectors and elements that shows. */
+    const [focusOn, setFocusOn] = useState<(string | Element | null)[]>([]);
+    const [slipPaper, setSlipPaper] = useState<HTMLElement | null>(null);
+    /** What the focus goes back to after the slip, and after the open sheet. */
+    const slipOpener = useRef<Element | null>(null);
+    const sheetOpener = useRef<Element | null>(null);
+    const covered = useCoveredHeight(slipPaper);
+    const isTabHidden = useIsTabHidden();
+    const { announcements, announce } = useAnnouncements();
+    const play = useMatch(
+        { match: loaded, map, rules },
+        { announce, onShown: handleShown },
+    );
+    const { match, events, sending, message } = play;
+    const table = { match, map, rules };
+    const own = match.seats[match.seat];
+    const { slip, isResultOpen, lamp, goesOn } = tableMoment({
         match,
-        events: match.events,
+        events,
         picked,
-        pause: NO_PAUSE,
-        isSheetOpen: false,
-        isMovePending: false,
-        hasMessage: false,
-        isTabHidden: false,
-        ending: 'new',
+        pause: play.pause,
+        isSheetOpen: sheet !== null,
+        isMovePending: sending !== null,
+        hasMessage: message !== null,
+        isTabHidden,
+        ending,
+    });
+    const secondsLeft = useClock(goesOn, match.version, {
+        onEnd: () => {
+            const place = placeOf(match, 'go_on');
+
+            if (place !== null) {
+                play.send(place);
+            }
+        },
+        onLastSeconds: (seconds) =>
+            announce(tc(':count second left.|:count seconds left.', seconds)),
     });
     const isDown = lamp?.isDown ?? false;
+    const goals = cityGoals(match, picked);
+    const onMap = cityOnMap();
+    const view = useMapView(
+        map,
+        own.cityId,
+        // The board never moves to another player's move, except to show what ended the match.
+        onMap === null ||
+            (picked === null &&
+                match.activeSeat !== match.seat &&
+                slip !== 'loss')
+            ? null
+            : { cityId: onMap.cityId, fromId: onMap.from },
+        covered,
+    );
     /** What a press on a card puts down and takes up, while cards are chosen. Null while none are. */
     const choosable =
         slip === 'discard'
@@ -57,78 +131,283 @@ export default function ShowMatch(table: TableProps) {
         choosable !== null
             ? cards
             : picked?.kind === 'city'
-              ? [picked.cityId]
+              ? [choice ?? picked.cityId]
               : picked?.kind === 'event'
                 ? [picked.event]
                 : [];
 
-    function pick(next: Picked | null, paying: string[] = []) {
-        setPicked(next);
-        setCards(paying);
+    /** The city that is lit with the white line: the picked one, or the one that the lamp stands on. */
+    function cityOnMap(): PickedCity | null {
+        const lit = lamp?.target.startsWith('city-')
+            ? lamp.target.slice('city-'.length)
+            : null;
+
+        switch (picked?.kind) {
+            case 'city':
+                return {
+                    cityId: picked.cityId,
+                    from:
+                        waysTo(match, picked.cityId, picked.pawn).length > 0
+                            ? match.seats[picked.pawn ?? match.seat].cityId
+                            : null,
+                };
+            case 'event':
+                return picked.cityId === null || (goals !== null && !choice)
+                    ? null
+                    : {
+                          cityId: picked.cityId,
+                          from:
+                              picked.event === 'airlift'
+                                  ? match.seats[picked.pawn ?? match.seat]
+                                        .cityId
+                                  : choice,
+                      };
+            case 'build':
+                // The stations keep their marks until one of them is chosen.
+                return goals !== null && choice === null
+                    ? null
+                    : { cityId: own.cityId, from: choice };
+            default:
+                return lit === null ? null : { cityId: lit, from: null };
+        }
     }
 
+    function handleShown(next: Match, isOwnPress: boolean) {
+        setPicked(null);
+        setCards([]);
+        setChoice(null);
+        setOrder(next.forecast ?? []);
+        setSheet((earlier) => sheetAfter(next, earlier));
+
+        if (isOwnPress) {
+            setFocusOn([...NEXT]);
+        }
+    }
+
+    // The target often appears in the same update, so the focus moves after it.
+    useEffect(() => {
+        // The focus stays in an open sheet, and goes back when that closes.
+        if (focusOn.length > 0 && openSheetHeading() === null) {
+            focusFirst(focusOn);
+        }
+    }, [focusOn]);
+
+    useEffect(() => {
+        if (message !== null) {
+            document.getElementById(MESSAGE_ACTION_ID)?.focus();
+        }
+    }, [message]);
+
+    useArrival(() => setFocusOn([`#${STATUS_TITLE_ID}`]));
+
+    const focusFallback = useFocusFallback(
+        isResultOpen
+            ? RESULT_TITLE_ID
+            : slip !== null
+              ? SLIP_TITLE_ID
+              : STATUS_TITLE_ID,
+    );
+
+    function pick(next: Picked, paying: string[] = []) {
+        if (sending !== null) {
+            return;
+        }
+
+        const { activeElement } = document;
+
+        // From one choice to another the way back stays.
+        if (!activeElement?.closest('[data-slip], [role="dialog"]')) {
+            slipOpener.current = activeElement;
+        }
+
+        // Whoever has begun to play an event is not hurried.
+        if (next.kind === 'event' || next.kind === 'events') {
+            play.holdOn();
+        }
+
+        if (next.kind === 'event' && next.event === 'resilient-population') {
+            openSheet({ kind: 'resilient-population' });
+        }
+
+        play.dismiss();
+        setPicked(next);
+        setCards(paying);
+        setChoice(null);
+
+        const isSameSlip =
+            picked?.kind === 'city' &&
+            next.kind === 'city' &&
+            next.cityId === picked.cityId;
+
+        if (!isSameSlip) {
+            setFocusOn([`#${SLIP_TITLE_ID}`]);
+            // On a low window the board may be out of sight.
+            document
+                .querySelector('[data-board]')
+                ?.scrollIntoView({ block: 'nearest' });
+        }
+    }
+
+    /** Lets go of what is picked, but not while a move is being sent. */
     function letGo() {
-        pick(null);
+        if (picked === null || sending !== null) {
+            return;
+        }
+
+        setPicked(null);
+        setCards([]);
+        setChoice(null);
+        setFocusOn([
+            slipOpener.current,
+            // The rows were not there while the slip was, so the pressed one is another element now.
+            `[data-row="${picked.kind}"]`,
+            `#${STATUS_TITLE_ID}`,
+        ]);
     }
 
     function pickCity(cityId: string) {
-        const isReachable = waysTo(match, cityId).length > 0;
+        const press = pressCity(match, picked, cityId);
 
-        // A press on the own city opens what can be done there.
-        pick(
-            cityId === own.cityId
-                ? { kind: 'actions' }
-                : { kind: 'city', cityId, pawn: null },
-        );
-        view.show(cityId, isReachable ? own.cityId : null);
+        if (press === null || sending !== null) {
+            return;
+        }
+
+        if ('choice' in press) {
+            if (picked?.kind === 'cities' && picked.before !== null) {
+                setPicked(picked.before);
+            }
+
+            setChoice(press.choice);
+        } else {
+            pick(press.picked);
+        }
     }
 
     function pressMap(cityIds: string[]) {
-        if (cityIds.length === 0) {
-            letGo();
-        } else if (cityIds.length === 1) {
-            pickCity(cityIds[0]);
-        }
+        // While something asks for a city, only those that can be chosen are meant.
+        const meant =
+            goals === null ? cityIds : cityIds.filter((id) => goals.has(id));
 
-        // With several the slip asks which one, and none is picked in silence.
+        if (meant.length === 1) {
+            pickCity(meant[0]);
+        } else if (meant.length > 1) {
+            pick({
+                kind: 'cities',
+                cityIds: meant,
+                before: picked?.kind === 'cities' ? picked.before : picked,
+            });
+        } else if (cityIds.length === 0) {
+            letGo();
+        }
     }
 
     function pickRow(name: RowName) {
         // The row only says that a press on the map does it.
         if (name === 'move') {
             letGo();
-
-            return;
+        } else {
+            pick(
+                { kind: name },
+                name === 'cure' ? cures(match)[0]?.chosen : undefined,
+            );
         }
-
-        pick(
-            { kind: name },
-            name === 'cure' ? cures(match)[0]?.chosen : undefined,
-        );
     }
 
     function pressCard(card: string) {
+        if (sending !== null) {
+            return;
+        }
+
         if (choosable?.includes(card)) {
             setCards((current) =>
                 current.includes(card)
                     ? current.filter((one) => one !== card)
                     : [...current, card],
             );
+        } else if (payWith(card)) {
+            return;
         } else if (isEventCard(card)) {
             if (playableEvents(match).includes(card)) {
-                pick({ kind: 'event', event: card, cityId: null });
+                pressEvent(card);
             }
-        } else if (choosable === null) {
+        } else if (choosable === null && goals === null) {
             pickCity(card);
         }
     }
 
-    // The sheets and the moves to the server come with the slip.
-    function openSheet() {}
-    function sendDraw() {}
+    /** The slip can ask for a card of the hand: for the flight of a role, or to give away. */
+    function payWith(card: string): boolean {
+        if (picked?.kind === 'city') {
+            const way = waysTo(match, picked.cityId, picked.pawn).find(
+                (one) => one.way === picked.way,
+            );
+
+            if (way?.options?.some(({ id }) => id === card)) {
+                setChoice(card);
+
+                return true;
+            }
+        }
+
+        if (picked?.kind === 'share') {
+            const all = tradeOptions(table);
+            const seat = all.find(
+                ({ place }) => String(place) === choice,
+            )?.seat;
+            const trades = all.filter((trade) => trade.card === card);
+            const trade =
+                trades.find((one) => one.seat === seat) ?? trades.at(0);
+
+            if (trade !== undefined) {
+                setChoice(String(trade.place));
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** The lit card opens the slip that was folded, where the event can be played. */
+    function pressEvent(event: Extract<Picked, { kind: 'event' }>['event']) {
+        if (play.pause.foldedSeat !== null && match.activeSeat !== match.seat) {
+            play.openSlip();
+            setFocusOn([`#${SLIP_TITLE_ID}`]);
+        } else {
+            pick({ kind: 'event', event, cityId: null });
+        }
+    }
+
+    function openSheet(next: Sheet) {
+        sheetOpener.current = document.activeElement;
+        setSheet(next);
+    }
+
+    function closeSheet() {
+        setSheet(null);
+
+        // The card is kept until it is played, so to close the sheet lets go of the event.
+        if (sheet?.kind === 'resilient-population') {
+            letGo();
+        }
+    }
+
+    /** Back to what opened the sheet, unless a slip has the focus already or a sheet opened instead. */
+    function leaveSheet(event: Event) {
+        const { current: opener } = sheetOpener;
+
+        event.preventDefault();
+
+        if (
+            document.activeElement?.closest('[data-slip]') == null &&
+            openSheetHeading() === null
+        ) {
+            focusFirst([opener === document.body ? null : opener, ...NEXT]);
+        }
+    }
 
     const handleEscape = useEffectEvent((event: KeyboardEvent) => {
-        // A menu that closes has taken the key.
+        // A sheet or a menu that closes has taken the key.
         if (event.key === 'Escape' && !event.defaultPrevented) {
             letGo();
         }
@@ -154,31 +433,35 @@ export default function ShowMatch(table: TableProps) {
         }
     }
 
+    const openSince = () => openSheet({ kind: 'since' });
+
     return (
         <>
             <Head title="Four Fevers" />
             <Table
                 lamp={lamp}
                 onClick={pressTable}
-                status={<StatusLine match={match} rules={rules} />}
-                seats={<Seats match={match} map={map} onOpen={openSheet} />}
+                {...focusFallback}
+                status={
+                    <StatusLine
+                        match={match}
+                        rules={rules}
+                        onOpenSince={openSince}
+                    />
+                }
+                seats={
+                    <Seats
+                        match={match}
+                        map={map}
+                        onOpen={(seat) => openSheet({ kind: 'player', seat })}
+                    />
+                }
                 board={
                     <WorldMap
                         table={table}
                         view={view}
-                        marks={cityMarks(match)}
-                        picked={
-                            picked?.kind === 'city'
-                                ? {
-                                      cityId: picked.cityId,
-                                      from:
-                                          waysTo(match, picked.cityId).length >
-                                          0
-                                              ? own.cityId
-                                              : null,
-                                  }
-                                : null
-                        }
+                        marks={goals ?? cityMarks(match)}
+                        picked={onMap}
                         isShaded={isDown}
                         onPress={pressMap}
                     />
@@ -188,7 +471,7 @@ export default function ShowMatch(table: TableProps) {
                         match={match}
                         rules={rules}
                         isShaded={isDown}
-                        onOpen={openSheet}
+                        onOpen={(kind) => openSheet({ kind })}
                     />
                 }
                 turn={
@@ -197,11 +480,78 @@ export default function ShowMatch(table: TableProps) {
                         rules={rules}
                         picked={picked}
                         onPick={(next) => pick(next)}
-                        onDraw={sendDraw}
+                        onDraw={() => {
+                            const place = placeOf(match, 'go_on');
+
+                            if (place !== null) {
+                                play.press(place);
+                            }
+                        }}
+                        isDrawing={sending !== null}
+                        onOpenSince={openSince}
                     />
                 }
                 actions={
                     <Actions table={table} picked={picked} onPick={pickRow} />
+                }
+                slip={
+                    (slip !== null || message !== null) && (
+                        <Slip
+                            ref={setSlipPaper}
+                            kind={slip}
+                            table={table}
+                            events={events}
+                            picked={picked}
+                            choice={choice}
+                            cards={cards}
+                            sending={sending}
+                            message={message}
+                            secondsLeft={secondsLeft}
+                            isHeld={play.pause.heldVersion === match.version}
+                            onSend={(place) => play.press(place)}
+                            onDiscard={() => play.discard(cards)}
+                            onStop={play.stopAndDraw}
+                            onPick={(next) =>
+                                pick(
+                                    next,
+                                    next.kind === 'cure'
+                                        ? cures(match)[0]?.chosen
+                                        : undefined,
+                                )
+                            }
+                            onChoose={setChoice}
+                            onPressCity={pickCity}
+                            onClose={letGo}
+                            onWait={play.holdOn}
+                            onFold={() => {
+                                play.foldSlip();
+                                setFocusOn([`#${STATUS_TITLE_ID}`]);
+                            }}
+                            onOpenSheet={openSheet}
+                            onShowResult={() => {
+                                setEnding('result');
+                                setFocusOn([`#${RESULT_TITLE_ID}`]);
+                            }}
+                            onTryAgain={play.tryAgain}
+                            onCheck={play.checkTable}
+                            onDismiss={() => {
+                                play.dismiss();
+                                setFocusOn([...NEXT]);
+                            }}
+                        />
+                    )
+                }
+                result={
+                    isResultOpen && (
+                        <Result
+                            table={table}
+                            events={events}
+                            onSeeBoard={() => {
+                                setEnding('board');
+                                setFocusOn([`#${SLIP_TITLE_ID}`]);
+                            }}
+                        />
+                    )
                 }
                 hand={
                     <Hand
@@ -209,7 +559,9 @@ export default function ShowMatch(table: TableProps) {
                         chosen={chosen}
                         isShaded={isDown}
                         onPress={pressCard}
-                        onOpenRole={openSheet}
+                        onOpenRole={() =>
+                            openSheet({ kind: 'player', seat: match.seat })
+                        }
                     />
                 }
                 tools={
@@ -217,10 +569,59 @@ export default function ShowMatch(table: TableProps) {
                         isWholeMap={view.isWhole}
                         onToggleMap={view.toggle}
                         isShaded={isDown}
-                        onOpenCities={openSheet}
+                        isSlipOpen={slip !== null || message !== null}
+                        onOpenCities={() => openSheet({ kind: 'cities' })}
                     />
                 }
             />
+            <Sheets
+                sheet={sheet}
+                table={table}
+                events={events}
+                goals={goals}
+                order={order}
+                choice={choice}
+                sending={sending}
+                onClose={closeSheet}
+                onCloseAutoFocus={leaveSheet}
+                onPressCity={(cityId) => {
+                    setSheet(null);
+                    pickCity(cityId);
+                }}
+                onOrder={setOrder}
+                onChoose={setChoice}
+                onSend={play.press}
+            />
+            <Announcements announcements={announcements} />
         </>
     );
+}
+
+/** A Forecast opens its sheet, and a question closes any other. */
+function sheetAfter(next: Match, open: Sheet | null): Sheet | null {
+    if (placeOf(next, 'order_forecast') !== null) {
+        return { kind: 'forecast' };
+    }
+
+    return next.question !== null ||
+        open?.kind === 'forecast' ||
+        open?.kind === 'resilient-population'
+        ? null
+        : open;
+}
+
+function focusFirst(targets: (string | Element | null)[]) {
+    targets
+        .flatMap((target) =>
+            typeof target === 'string'
+                ? [...document.querySelectorAll(target)]
+                : [target],
+        )
+        .find(
+            (element): element is HTMLElement =>
+                element instanceof HTMLElement &&
+                element.isConnected &&
+                element.getClientRects().length > 0,
+        )
+        ?.focus();
 }

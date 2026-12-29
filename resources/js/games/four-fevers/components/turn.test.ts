@@ -21,6 +21,7 @@ function turn(name: string, changes: Partial<Match> = {}): string {
             picked: null,
             onPick: () => {},
             onDraw: () => {},
+            onOpenSince: () => {},
         }),
     );
 }
@@ -48,10 +49,26 @@ describe('the turn', () => {
     });
 
     it('has the buttons of the step, and none while others play', () => {
-        expect(buttonsOf(turn('start'))).toEqual(['Actions', 'End actions']);
-        expect(buttonsOf(turn('draw'))).toEqual(['Draw 2 cards']);
-        expect(buttonsOf(turn('turn-of-bot'))).toEqual([]);
-        expect(buttonsOf(turn('won'))).toEqual([]);
+        const buttonsOfStep = (name: string) =>
+            buttonsOf(
+                turn(name).replaceAll(
+                    /<button[^>]*data-since.*?<\/button>/g,
+                    '',
+                ),
+            );
+
+        expect(buttonsOfStep('start')).toEqual(['Actions', 'End actions']);
+        expect(buttonsOfStep('draw')).toEqual(['Draw 2 cards']);
+        expect(buttonsOfStep('turn-of-bot')).toEqual([]);
+        expect(buttonsOfStep('won')).toEqual([]);
+    });
+
+    it('opens what has happened since the last move from the rings, in every turn', () => {
+        for (const name of ['start', 'draw', 'turn-of-bot', 'won']) {
+            expect(turn(name)).toMatch(
+                /<button[^>]*aria-label="Actions\. Since your last move"/,
+            );
+        }
     });
 
     it('fills a ring for each action that is taken', () => {

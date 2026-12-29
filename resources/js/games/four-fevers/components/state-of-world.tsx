@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { piecesLeft } from '../lib/facts';
 import { feverName } from '../lib/names';
 import { FEVERS } from '../types';
 import type { Fever, Match, Rules } from '../types';
 import { FeverShape, feverColor } from './fever';
 import { Shade } from './shade';
 import { useArrowKeys } from './use-arrow-keys';
+
+/** Which sheet a number opens. */
+type WorldSheet = 'tracks' | 'fevers' | 'player-cards' | 'infection-cards';
 
 type FeverState = 'spreading' | 'cured' | 'eradicated';
 
@@ -31,7 +35,7 @@ export function StateOfWorld({
     match: Match;
     rules: Rules;
     isShaded: boolean;
-    onOpen: () => void;
+    onOpen: (sheet: WorldSheet) => void;
 }) {
     const keys = useArrowKeys<HTMLElement>();
     const { outbreaks, infectionRate: rate } = match;
@@ -75,7 +79,7 @@ export function StateOfWorld({
                 type="button"
                 data-part="tracks"
                 aria-label={`${outbreakName}. ${rateName}`}
-                onClick={onOpen}
+                onClick={() => onOpen('tracks')}
                 className={cn(
                     NUMBER,
                     TARGET,
@@ -104,7 +108,7 @@ export function StateOfWorld({
                 places={Array.from({ length: rules.outbreaks + 1 }, (_, step) =>
                     step === rules.outbreaks ? `${step} !` : `${step}`,
                 )}
-                onOpen={onOpen}
+                onOpen={() => onOpen('tracks')}
             />
             <Track
                 side="right"
@@ -113,7 +117,7 @@ export function StateOfWorld({
                 now={match.infectionStep - 1}
                 isShaded={isShaded}
                 places={rules.infectionRates.map(String)}
-                onOpen={onOpen}
+                onOpen={() => onOpen('tracks')}
             />
             <div
                 data-part="fevers"
@@ -125,7 +129,7 @@ export function StateOfWorld({
                         fever={fever}
                         match={match}
                         rules={rules}
-                        onOpen={onOpen}
+                        onOpen={() => onOpen('fevers')}
                     />
                 ))}
                 <Shade
@@ -149,7 +153,7 @@ export function StateOfWorld({
                     lamp="player-cards"
                     className="table-wide:bg-(--color-deck-player)"
                     isShaded={isShaded}
-                    onOpen={onOpen}
+                    onOpen={() => onOpen('player-cards')}
                 />
                 <Deck
                     name={t('Infection cards: :left left, :used used', {
@@ -162,7 +166,7 @@ export function StateOfWorld({
                     used={match.infectionDiscard.length}
                     className="table-wide:bg-(--color-deck-infection)"
                     isShaded={isShaded}
-                    onOpen={onOpen}
+                    onOpen={() => onOpen('infection-cards')}
                 />
             </div>
             <Shade
@@ -230,7 +234,7 @@ function Track({
 
 function FeverNumber({
     fever,
-    match: { pieces, cured },
+    match,
     rules,
     onOpen,
 }: {
@@ -240,14 +244,10 @@ function FeverNumber({
     onOpen: () => void;
 }) {
     const total = rules.piecesPerFever;
-    const onMap = Object.values(pieces).reduce(
-        (sum, city) => sum + (city[fever] ?? 0),
-        0,
-    );
-    const left = total - onMap;
-    const state: FeverState = !cured.includes(fever)
+    const left = piecesLeft(fever, match, rules);
+    const state: FeverState = !match.cured.includes(fever)
         ? 'spreading'
-        : onMap === 0
+        : left === total
           ? 'eradicated'
           : 'cured';
     const isFew = state !== 'eradicated' && left === 1;

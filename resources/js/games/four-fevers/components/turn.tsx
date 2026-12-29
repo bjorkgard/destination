@@ -20,6 +20,8 @@ export function Turn({
     picked,
     onPick,
     onDraw,
+    isDrawing = false,
+    onOpenSince,
 }: {
     match: Match;
     rules: Rules;
@@ -27,6 +29,10 @@ export function Turn({
     onPick: (picked: Picked) => void;
     /** Carries out the draw. */
     onDraw: () => void;
+    /** A move is being sent. */
+    isDrawing?: boolean;
+    /** Opens what has happened since the person's last move. */
+    onOpenSince: () => void;
 }) {
     const keys = useArrowKeys<HTMLElement>();
     const canAct = placeOf(match, 'pass') !== null;
@@ -47,6 +53,7 @@ export function Turn({
         <PaperPanel className="min-w-0 table-wide:px-3 table-wide:py-2">
             <section
                 aria-label={t('The turn')}
+                data-turn=""
                 {...keys}
                 className={cn(
                     '-my-px grid h-full items-center gap-x-1',
@@ -91,15 +98,34 @@ export function Turn({
                                 {actions}
                             </TactileButton>
                         )}
-                        <StepText
-                            isNow={now === 'actions'}
+                        <button
+                            type="button"
+                            data-since=""
+                            aria-label={`${t('Actions')}. ${t('Since your last move')}`}
+                            onClick={onOpenSince}
                             className={cn(
-                                'inline-flex items-center gap-2 ps-2 table-wide:ps-0',
+                                // It takes 44 px for a finger out of the room above and below, and no place in the row.
+                                'relative -my-3 inline-flex min-h-11 min-w-11 cursor-pointer items-center rounded-sheet outline-none focus-visible:focus-table',
                                 canAct && 'hidden four-fevers-list:inline-flex',
+                                // The button that draws lies under the steps there. The menu opens the same sheet.
+                                canDraw && 'table-side:hidden',
                             )}
                         >
-                            {actions}
-                        </StepText>
+                            <StepText
+                                isNow={now === 'actions'}
+                                className="inline-flex items-center gap-2 ps-2 table-wide:ps-0"
+                            >
+                                {actions}
+                            </StepText>
+                        </button>
+                        {canDraw && (
+                            <StepText
+                                isNow={false}
+                                className="hidden items-center gap-2 ps-2 table-side:inline-flex"
+                            >
+                                {actions}
+                            </StepText>
+                        )}
                     </li>
                     <li
                         aria-current={now === 'draw' ? 'step' : undefined}
@@ -154,6 +180,7 @@ export function Turn({
                 {canDraw && (
                     <TactileButton
                         onClick={onDraw}
+                        isBusy={isDrawing}
                         className={cn(
                             BUTTON,
                             '[grid-area:end] table-wide:justify-self-end',

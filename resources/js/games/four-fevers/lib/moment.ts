@@ -1,5 +1,5 @@
 import type { LampAim } from '@/lib/lamp';
-import type { EventCard, Match, MatchEvent } from '../types';
+import type { EventCard, Match, MatchEvent, MoveWay } from '../types';
 import { placeOf, playableEvents, waysTo } from './choices';
 
 /** How long a step shows before the next one comes by itself, in milliseconds. */
@@ -22,12 +22,21 @@ export type LampName =
 /** What the person has pressed and not yet confirmed. */
 export type Picked =
     | { kind: 'actions' }
-    /** `pawn` is the seat of the pawn that would move. Null is the own one. */
-    | { kind: 'city'; cityId: string; pawn: number | null }
-    /** `role` is the action of the own role, up to the choice of a city. */
-    | { kind: 'treat' | 'share' | 'role' | 'build' | 'cure' | 'stop' }
-    /** `cityId` is where the pawn or the station would go. */
-    | { kind: 'event'; event: EventCard; cityId: string | null };
+    /** `pawn` is the seat of the pawn that would move. Null is the own one. Without a `way` the cheapest is chosen. */
+    | { kind: 'city'; cityId: string; pawn: number | null; way?: MoveWay }
+    /** A press that can mean several cities. `before` is the choice that asks for one. */
+    | { kind: 'cities'; cityIds: string[]; before: Picked | null }
+    /** The action of the own role, up to the choice of a city. `pawn` is the one that the Dispatcher has chosen. */
+    | { kind: 'role'; pawn?: number }
+    /** `events` is the choice of one, when several can be played. */
+    | { kind: 'treat' | 'share' | 'build' | 'cure' | 'stop' | 'events' }
+    /** `cityId` is where the pawn or the station would go. Without a `pawn` the one for Airlift is not chosen yet. */
+    | {
+          kind: 'event';
+          event: EventCard;
+          cityId: string | null;
+          pawn?: number | null;
+      };
 
 /**
  * `question`, `forecast` and `discard` must be done before anything else. `epidemic` and `spread` tell what is carried
@@ -139,7 +148,10 @@ function slipOf({ match, picked, pause, ending }: Knowledge): Slip | null {
     }
 
     if (kinds.has('discard')) {
-        return picked?.kind === 'event' ? 'event' : 'discard';
+        // An event can be played instead.
+        return picked?.kind === 'event' || picked?.kind === 'events'
+            ? picked.kind
+            : 'discard';
     }
 
     if (picked !== null) {
@@ -274,6 +286,7 @@ function choiceOf(
 ): Pick<LampAim<LampName>, 'target' | 'pool'> | null {
     switch (picked.kind) {
         case 'actions':
+        case 'cities':
             return null;
         case 'city':
             return waysTo(match, picked.cityId, picked.pawn).length === 0
@@ -295,6 +308,7 @@ function choiceOf(
                 pool: 'object',
             };
         case 'role':
+        case 'events':
         case 'stop':
             return { target: 'slip', pool: 'object' };
     }

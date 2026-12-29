@@ -1,0 +1,149 @@
+import { createElement } from 'react';
+import type { ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
+import { setLocaleFrom } from '@/lib/i18n';
+import { event, saved } from '../lib/saved.test-helper';
+import type { Match } from '../types';
+import { Sheets, moved } from './sheets';
+import type { Sheet } from './sheets';
+
+// The real one draws in a portal, which has no place in static markup.
+vi.mock('@/components/table/sheet-dialog', () => ({
+    SheetDialog: ({ open, children }: { open: boolean; children: ReactNode }) =>
+        open ? children : null,
+    SheetDialogContent: ({
+        title,
+        children,
+    }: {
+        title: string;
+        children: ReactNode;
+    }) => createElement('div', {}, createElement('h2', {}, title), children),
+}));
+
+beforeAll(() =>
+    setLocaleFrom({ locale: 'en', translations: { locale: 'en', texts: {} } }),
+);
+
+function sheet(
+    name: string,
+    open: Sheet,
+    changes: Partial<Match> = {},
+    goals: Map<string, 'free' | 'card'> | null = null,
+) {
+    const table = saved(name, changes);
+
+    return renderToStaticMarkup(
+        createElement(Sheets, {
+            sheet: open,
+            table,
+            events: table.match.events,
+            goals,
+            order: table.match.forecast ?? [],
+            choice: null,
+            sending: null,
+            onClose: () => {},
+            onCloseAutoFocus: () => {},
+            onPressCity: () => {},
+            onOrder: () => {},
+            onChoose: () => {},
+            onSend: () => {},
+        }),
+    );
+}
+
+const plain = (html: string) =>
+    html
+        .replaceAll(/<[^>]*>/g, ' ')
+        .replaceAll('&#x27;', "'")
+        .replaceAll(/\s+/g, ' ')
+        .trim();
+
+describe('the sheets', () => {
+    it('Cities has every city with what it holds and where it leads', () => {
+        const html = sheet('start', { kind: 'cities' });
+
+        expect(html.match(/<button/g)).toHaveLength(48);
+        expect(plain(html)).toContain('You are here');
+        expect(html.match(/Linked to/g)).toHaveLength(48);
+    });
+
+    it('Cities has only what can be chosen while something asks for a city', () => {
+        const html = sheet(
+            'start',
+            { kind: 'cities' },
+            {},
+            new Map([['riga', 'free']]),
+        );
+
+        expect(html.match(/<button/g)).toHaveLength(1);
+    });
+
+    it('a player has the role, the cards by name and the other hands below', () => {
+        const table = saved('stored-event');
+        const html = plain(sheet('stored-event', { kind: 'player', seat: 1 }));
+
+        expect(html.indexOf(table.match.seats[1].name)).toBe(0);
+        expect(html).toContain('Contingency Planner');
+        expect(html).toContain('Airlift');
+    });
+
+    it('the tracks, the fevers and the piles say what their numbers mean', () => {
+        expect(plain(sheet('start', { kind: 'tracks' }))).toMatch(
+            /The next epidemic makes it/,
+        );
+        expect(plain(sheet('second-epidemic', { kind: 'fevers' }))).toContain(
+            'Cities with 3 pieces: Perth',
+        );
+        expect(
+            plain(sheet('second-epidemic', { kind: 'player-cards' })),
+        ).toMatch(/Epidemic cards: \d of 5 left/);
+        expect(
+            plain(sheet('second-epidemic', { kind: 'infection-cards' })),
+        ).toContain('Left: 4');
+    });
+
+    it('what happened since the last move stands in order, each with its sentence', () => {
+        const html = sheet(
+            'start',
+            { kind: 'since' },
+            {
+                events: ['riga', 'cebu'].map((cityId) =>
+                    event('turn_started', { seat: cityId === 'riga' ? 1 : 0 }),
+                ),
+            },
+        );
+
+        expect(html.match(/<li/g)).toHaveLength(2);
+        expect(plain(html)).toMatch(/turn .*Your turn$/);
+        expect(
+            plain(sheet('start', { kind: 'since' }, { events: [] })),
+        ).toContain('Nothing has happened yet');
+    });
+
+    it('a Forecast has the cards with "Up" and "Down", and says which is turned first', () => {
+        const html = sheet('forecast-of-three', { kind: 'forecast' });
+
+        expect(html.match(/aria-label="Up: /g)).toHaveLength(3);
+        expect(html.match(/aria-label="Down: /g)).toHaveLength(3);
+        expect(plain(html)).toContain('Turned first');
+        expect(plain(html)).toContain('Lay them back');
+    });
+
+    it('Resilient Population chooses no card', () => {
+        const html = sheet('epidemic-in-turn-of-bot', {
+            kind: 'resilient-population',
+        });
+
+        expect(html.match(/type="radio"/g)).toHaveLength(2);
+        expect(html).not.toContain('checked');
+        expect(html).toMatch(/aria-disabled="true".*Take it out of the match/);
+    });
+});
+
+it('moves a card one place, and no further than the ends', () => {
+    expect(moved(['a', 'b', 'c'], 1, -1)).toEqual(['b', 'a', 'c']);
+    expect(moved(['a', 'b', 'c'], 1, 1)).toEqual(['a', 'c', 'b']);
+    expect(moved(['a', 'b', 'c'], 0, -1)).toEqual(['a', 'b', 'c']);
+    expect(moved(['a', 'b', 'c'], 2, 1)).toEqual(['a', 'b', 'c']);
+});

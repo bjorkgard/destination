@@ -237,6 +237,13 @@ export function tell(
     );
 }
 
+/** All of it as whole sentences, for one message to screen readers. */
+export function tellAsOne(events: MatchEvent[], table: Table): string {
+    return tell(events, table)
+        .map(({ text }) => (text.endsWith('.') ? text : `${text}.`))
+        .join(' ');
+}
+
 /** Why the team lost, for the slip and the result. */
 export function lossText(
     data: EventData['match_lost'],
@@ -271,6 +278,16 @@ export function lossText(
                 ),
             };
     }
+}
+
+/** The same from what has happened. Null when the match is not lost, or the list does not reach back to it. */
+export function lossOf(
+    events: MatchEvent[],
+    table: Table,
+): { title: string; reason: string } | null {
+    const loss = events.findLast((event) => event.type === 'match_lost');
+
+    return loss?.type === 'match_lost' ? lossText(loss.data, table) : null;
 }
 
 function textOf<Type extends EventType>(
