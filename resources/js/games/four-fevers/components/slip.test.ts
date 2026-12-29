@@ -403,6 +403,14 @@ describe('the pauses', () => {
         expect(html).not.toContain('Hit');
     });
 
+    it('give no number of reshuffled cards when the page does not know it', () => {
+        const html = slip('second-epidemic', { changes: { events: [] } });
+
+        expect(html.match(/data-step="done"/g)).toHaveLength(2);
+        expect(plain(html)).toContain('Reshuffle');
+        expect(plain(html)).not.toContain('on top');
+    });
+
     it('list the cards that are turned, and number the next one', () => {
         const html = slip('chain-of-outbreaks');
 

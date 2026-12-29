@@ -258,12 +258,19 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
         }
     }
 
+    /** "Try again" would send what was chosen before. */
+    function choose(next: string | null) {
+        play.dismiss();
+        setChoice(next);
+    }
+
     /** Lets go of what is picked, but not while a move is being sent. */
     function letGo() {
         if (picked === null || sending !== null) {
             return;
         }
 
+        play.dismiss();
         setPicked(null);
         setCards([]);
         setChoice(null);
@@ -287,7 +294,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                 setPicked(picked.before);
             }
 
-            setChoice(press.choice);
+            choose(press.choice);
         } else {
             pick(press.picked);
         }
@@ -327,6 +334,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
         }
 
         if (choosable?.includes(card)) {
+            play.dismiss();
             setCards((current) =>
                 current.includes(card)
                     ? current.filter((one) => one !== card)
@@ -351,7 +359,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
             );
 
             if (way?.options?.some(({ id }) => id === card)) {
-                setChoice(card);
+                choose(card);
 
                 return true;
             }
@@ -367,7 +375,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                 trades.find((one) => one.seat === seat) ?? trades.at(0);
 
             if (trade !== undefined) {
-                setChoice(String(trade.place));
+                choose(String(trade.place));
 
                 return true;
             }
@@ -524,7 +532,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                             onDiscard={() => play.discard(cards)}
                             onStop={play.stopAndDraw}
                             onPick={pick}
-                            onChoose={setChoice}
+                            onChoose={choose}
                             onPressCity={pickCity}
                             onClose={letGo}
                             onWait={play.holdOn}
@@ -590,15 +598,12 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                     setSheet(null);
                     pickCity(cityId);
                 }}
-                // "Try again" would send what was chosen before.
+                // "Try again" would send the old order.
                 onOrder={(cards) => {
                     play.dismiss();
                     setOrder(cards);
                 }}
-                onChoose={(card) => {
-                    play.dismiss();
-                    setChoice(card);
-                }}
+                onChoose={choose}
                 onSend={play.press}
             />
             <Announcements announcements={announcements} />

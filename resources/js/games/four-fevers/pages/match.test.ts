@@ -376,6 +376,30 @@ describe('a failure while a sheet is open', () => {
     });
 });
 
+describe('a failure on the slip', () => {
+    const [first, second] = cures(saved('six-cards-for-cure').match)[0].chosen;
+
+    it.each([
+        ['a card is put down', () => part(Hand).onPress(first)],
+        ['a card is taken up', () => part(Hand).onPress(second)],
+        ['something else is chosen', () => slip().onChoose(second)],
+        ['the slip is closed', () => slip().onClose()],
+    ])('is gone when %s', async (_, change) => {
+        start('six-cards-for-cure');
+        press(() => part(Actions).onPick('cure'));
+        press(() => part(Hand).onPress(first));
+        server.replies.push('offline', table.match);
+        press(() => slip().onSend(placeOf(table.match, 'pass')!));
+        await wait(100);
+        expect(slip().message).toBe('not_sent');
+
+        press(change);
+
+        // Closing the cure leaves no slip at all.
+        expect(given(Slip)?.message ?? null).toBeNull();
+    });
+});
+
 it.each([404, 419])(
     'nothing counts and nothing is sent after %i, whatever is pressed then',
     async (status) => {

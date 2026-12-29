@@ -166,6 +166,12 @@ export function EpidemicSlip(props: PauseProps) {
     const shuffled = events.findLast(
         (event) => event.type === 'infection_shuffled',
     );
+    // In the second epidemic the discard pile no longer holds what was shuffled.
+    const onTop = !isShuffled
+        ? match.infectionDiscard.length
+        : shuffled?.type === 'infection_shuffled'
+          ? shuffled.data.cards
+          : undefined;
 
     return (
         <SlipContent
@@ -204,12 +210,14 @@ export function EpidemicSlip(props: PauseProps) {
                 )}
                 <EpidemicStep
                     name={t('Reshuffle')}
-                    text={tc(
-                        ':count card on top|:count cards on top',
-                        isShuffled && shuffled?.type === 'infection_shuffled'
-                            ? shuffled.data.cards
-                            : match.infectionDiscard.length,
-                    )}
+                    text={
+                        onTop === undefined
+                            ? undefined
+                            : tc(
+                                  ':count card on top|:count cards on top',
+                                  onTop,
+                              )
+                    }
                     isNext={!isShuffled}
                 />
             </ol>
@@ -257,7 +265,7 @@ function EpidemicStep({
     isNext = false,
 }: {
     name: string;
-    text: string;
+    text?: string;
     isNext?: boolean;
 }) {
     const Icon = isNext ? Circle : Check;
@@ -270,7 +278,7 @@ function EpidemicStep({
             <Icon className="size-4 shrink-0" strokeWidth={3} aria-hidden />
             <span>
                 <b className="font-semibold">{name}</b>
-                {`, ${text}`}
+                {text !== undefined && `, ${text}`}
                 <span className="sr-only">
                     {' '}
                     ({isNext ? t('comes next') : t('done')})
