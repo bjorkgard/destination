@@ -332,6 +332,37 @@ describe('over the hand limit', () => {
     });
 });
 
+describe("the Dispatcher's chosen pawn", () => {
+    it('has its marks on the board while its city is picked', () => {
+        start('dispatcher');
+
+        const { match } = table;
+        const [move] = match.legalActions.flatMap((action) =>
+            action.kind === 'move' && action.pawn !== null ? [action] : [],
+        );
+        const pawn = move.pawn!;
+
+        press(() => part(Actions).onPick('role'));
+        press(() => slip().onPick({ kind: 'role', pawn }));
+
+        const marks = part(WorldMap).marks;
+
+        press(() => part(WorldMap).onPress([move.cityId]));
+
+        expect(part(WorldMap).marks).toEqual(marks);
+
+        press(() =>
+            slip().onPick({
+                kind: 'cities',
+                cityIds: [move.cityId],
+                before: { kind: 'city', cityId: move.cityId, pawn },
+            }),
+        );
+
+        expect(part(WorldMap).marks).toEqual(marks);
+    });
+});
+
 describe('a Forecast', () => {
     it('has the cards of the answer, in the order that the person then gives them', async () => {
         table = before;

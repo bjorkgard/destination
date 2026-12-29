@@ -67,6 +67,17 @@ export function pressCity(
             return null;
         }
 
+        // The Dispatcher's pawn and the flight of a role stay chosen where they can also go there.
+        if (
+            before?.kind === 'city' &&
+            (before.pawn !== null || before.way === 'station-flight') &&
+            waysTo(match, cityId, before.pawn).some(
+                ({ way }) => before.way === undefined || way === before.way,
+            )
+        ) {
+            return { picked: { ...before, cityId } };
+        }
+
         const isOwn = match.seats[match.seat].cityId === cityId;
 
         // A press on the own city opens what can be done there.

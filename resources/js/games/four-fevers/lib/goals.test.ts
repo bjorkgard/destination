@@ -134,6 +134,81 @@ describe('a press on a city', () => {
         });
     });
 
+    it("keeps the Dispatcher's chosen pawn when another city is pressed", () => {
+        const { match, map } = saved('dispatcher');
+        const pawn = match.legalActions.flatMap((action) =>
+            action.kind === 'move' && action.pawn !== null ? [action.pawn] : [],
+        )[0];
+        const [first, second] = map.cities
+            .map(({ id }) => id)
+            .filter((id) => waysTo(match, id, pawn).length > 0);
+        const chosen = {
+            kind: 'city',
+            cityId: first,
+            pawn,
+        } satisfies Picked;
+        const moved = { picked: { ...chosen, cityId: second } };
+
+        expect(press('dispatcher', chosen, second)).toEqual(moved);
+        expect(
+            press(
+                'dispatcher',
+                { kind: 'cities', cityIds: [second, first], before: chosen },
+                second,
+            ),
+        ).toEqual(moved);
+    });
+
+    it("keeps the Operations Expert's flight when another city is pressed", () => {
+        const chosen = {
+            kind: 'city',
+            cityId: 'cebu',
+            pawn: null,
+            way: 'station-flight',
+        } satisfies Picked;
+        const moved = { picked: { ...chosen, cityId: 'dublin' } };
+
+        expect(press('operations-expert', chosen, 'dublin')).toEqual(moved);
+        expect(
+            press(
+                'operations-expert',
+                { kind: 'cities', cityIds: ['dublin', 'cebu'], before: chosen },
+                'dublin',
+            ),
+        ).toEqual(moved);
+    });
+
+    it('lets go of the pawn and the flight on a city that they cannot reach', () => {
+        const { match, map } = saved('dispatcher');
+        const pawn = match.legalActions.flatMap((action) =>
+            action.kind === 'move' && action.pawn !== null ? [action.pawn] : [],
+        )[0];
+        const own = match.seats[match.seat].cityId;
+        const far = map.cities
+            .map(({ id }) => id)
+            .find((id) => id !== own && waysTo(match, id, pawn).length === 0)!;
+
+        expect(
+            press('dispatcher', { kind: 'city', cityId: own, pawn }, far),
+        ).toEqual({ picked: { kind: 'city', cityId: far, pawn: null } });
+
+        const expert = saved('operations-expert').match;
+        const home = expert.seats[expert.seat].cityId;
+
+        expect(
+            press(
+                'operations-expert',
+                {
+                    kind: 'city',
+                    cityId: 'cebu',
+                    pawn: null,
+                    way: 'station-flight',
+                },
+                home,
+            ),
+        ).toEqual({ picked: { kind: 'actions' } });
+    });
+
     it.each([
         ['stored-event', { event: 'airlift', pawn: null, cityId: 'perth' }],
         ['researcher', { event: 'government-grant', cityId: 'perth' }],

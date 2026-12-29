@@ -127,6 +127,12 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
     });
     const isDown = lamp?.isDown ?? false;
     const goals = cityGoals(match, picked);
+    const chosenCity = picked?.kind === 'cities' ? picked.before : picked;
+    /** While a city is picked for another player's pawn, the marks are still those of that pawn. */
+    const pawnMarks =
+        chosenCity?.kind === 'city' && chosenCity.pawn !== null
+            ? cityGoals(match, { kind: 'role', pawn: chosenCity.pawn })
+            : null;
     const onMap = cityOnMap();
     const view = useMapView(
         map,
@@ -498,7 +504,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                     <WorldMap
                         table={table}
                         view={view}
-                        marks={goals ?? cityMarks(match)}
+                        marks={goals ?? pawnMarks ?? cityMarks(match)}
                         picked={onMap}
                         isShaded={isDown}
                         onPress={pressMap}
