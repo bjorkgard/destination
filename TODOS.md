@@ -413,7 +413,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Two moves at once never break a match. The page gets only legal moves.
     - The server saves the match and hands it back at each pause where a person can play an event or must answer, also in a bot's turn (R13.3). Destination Göteborg's runner plays all bot moves in one go, so that part cannot be copied as it is.
     - Done when: feature tests play a whole match as a guest and as a user, and cover a stranger, a stale move, beta access, and a person who plays Resilient Population between Infect and Intensify in a bot's turn.
-- [ ] **T55 Plain playable board** [#116](https://github.com/bjorkgard/destination/issues/116)
+- [x] **T55 Plain playable board** [#116](https://github.com/bjorkgard/destination/issues/116)
       Blocked by: T45, T54.
     - Show the match on a simple but clear board where a whole solo match can be played.
     - Write the final description, in the manifest and in `lang/sv/games.php`, since the first one says that the game cannot be played yet.
