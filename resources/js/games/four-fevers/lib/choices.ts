@@ -55,13 +55,13 @@ export function placeOf(
     match: Match,
     kind: 'pass' | 'go_on' | 'order_forecast',
 ): Place | null {
-    return listed(match, kind)[0]?.place ?? null;
+    return actionsOfKind(match, kind)[0]?.place ?? null;
 }
 
 /** The two answers to a question to the person. */
 export function answers(match: Match): { yes: Place; no: Place } | null {
     const [yes, no] = [true, false].map((isYes) =>
-        listed(match, 'answer').find((answer) => answer.isYes === isYes),
+        actionsOfKind(match, 'answer').find((answer) => answer.isYes === isYes),
     );
 
     return yes && no ? { yes: yes.place, no: no.place } : null;
@@ -69,7 +69,7 @@ export function answers(match: Match): { yes: Place; no: Place } | null {
 
 /** The cards that a hand over the limit can discard, one at a time. */
 export function discards(match: Match): Option[] {
-    return listed(match, 'discard').map(({ card, place }) => ({
+    return actionsOfKind(match, 'discard').map(({ card, place }) => ({
         id: card,
         place,
     }));
@@ -83,7 +83,7 @@ export function waysTo(
     cityId: string,
     pawn: number | null = null,
 ): Way[] {
-    const moves = listed(match, 'move').filter(
+    const moves = actionsOfKind(match, 'move').filter(
         (move) => move.cityId === cityId && move.pawn === pawn,
     );
 
@@ -109,7 +109,7 @@ export function cityMarks(
     pawn: number | null = null,
 ): Map<string, 'free' | 'card'> {
     const goals = (...ways: MoveWay[]) =>
-        listed(match, 'move')
+        actionsOfKind(match, 'move')
             .filter((move) => move.pawn === pawn && ways.includes(move.way))
             .map(({ cityId }) => cityId);
 
@@ -124,7 +124,7 @@ export function cityMarks(
 
 /** The pawns that the person can move now, by seat. Null is the own pawn. */
 export function pawnsToMove(match: Match): (number | null)[] {
-    return distinct(listed(match, 'move').map(({ pawn }) => pawn));
+    return distinct(actionsOfKind(match, 'move').map(({ pawn }) => pawn));
 }
 
 export type Treatment = {
@@ -138,7 +138,7 @@ export type Treatment = {
 export function treatments(match: Match): Treatment[] {
     const { role, cityId } = ownSeat(match);
 
-    return listed(match, 'treat').map(({ fever, place }) => {
+    return actionsOfKind(match, 'treat').map(({ fever, place }) => {
         const pieces = match.pieces[cityId]?.[fever] ?? 0;
         const takesAll = role === 'medic' || match.cured.includes(fever);
 
@@ -153,7 +153,7 @@ export type Trades = {
 };
 
 export function trades(match: Match): Trades {
-    const all = listed(match, 'share_knowledge');
+    const all = actionsOfKind(match, 'share_knowledge');
     const given = all.filter(({ giver }) => giver === match.seat);
 
     return {
@@ -172,7 +172,7 @@ export function trades(match: Match): Trades {
 /** What it takes to build where the own pawn stands. */
 export function buildHere(match: Match): Decision | null {
     return decisionOf(
-        listed(match, 'build_station'),
+        actionsOfKind(match, 'build_station'),
         ({ movedFrom }) => movedFrom,
     );
 }
@@ -188,7 +188,7 @@ export type Cure = {
 };
 
 export function cures(match: Match): Cure[] {
-    const all = listed(match, 'find_cure');
+    const all = actionsOfKind(match, 'find_cure');
     const inHand = (cards: string[]) =>
         ownSeat(match).cards.filter((card) => cards.includes(card));
 
@@ -207,7 +207,7 @@ export function cures(match: Match): Cure[] {
 /** The cure that takes exactly these cards, in any order. Null while they are too few or too many. */
 export function placeOfCure(match: Match, cards: string[]): Place | null {
     return (
-        listed(match, 'find_cure').find(
+        actionsOfKind(match, 'find_cure').find(
             (cure) =>
                 cure.cards.length === cards.length &&
                 cure.cards.every((card) => cards.includes(card)),
@@ -219,7 +219,7 @@ export function placeOfCure(match: Match, cards: string[]): Place | null {
 export function eventsToFetch(
     match: Match,
 ): { event: EventCard; place: Place }[] {
-    return listed(match, 'fetch_event').map(({ event, place }) => ({
+    return actionsOfKind(match, 'fetch_event').map(({ event, place }) => ({
         event,
         place,
     }));
@@ -227,7 +227,9 @@ export function eventsToFetch(
 
 /** The events in the hand and on the role card that can be played now. */
 export function playableEvents(match: Match): EventCard[] {
-    return distinct(listed(match, 'play_event').map(({ event }) => event));
+    return distinct(
+        actionsOfKind(match, 'play_event').map(({ event }) => event),
+    );
 }
 
 /** An event with no more to choose. */
@@ -411,7 +413,7 @@ function roleRow({ match, map }: Table): Row | null {
                 text: null,
             };
         case 'operations-expert': {
-            const isUsable = listed(match, 'move').some(
+            const isUsable = actionsOfKind(match, 'move').some(
                 ({ way }) => way === 'station-flight',
             );
 
@@ -436,7 +438,9 @@ function roleRow({ match, map }: Table): Row | null {
 }
 
 function moveRow({ match, map }: Table): Row {
-    const ways = listed(match, 'move').filter(({ pawn }) => pawn === null);
+    const ways = actionsOfKind(match, 'move').filter(
+        ({ pawn }) => pawn === null,
+    );
 
     return {
         name: 'move',
@@ -533,12 +537,12 @@ function ownSeat({ seats, seat }: Match): Seat {
 }
 
 function eventsNamed(match: Match, event: EventCard): Listed<'play_event'>[] {
-    return listed(match, 'play_event').filter(
+    return actionsOfKind(match, 'play_event').filter(
         (played) => played.event === event,
     );
 }
 
-function listed<Kind extends LegalAction['kind']>(
+function actionsOfKind<Kind extends LegalAction['kind']>(
     { legalActions }: Match,
     kind: Kind,
 ): Listed<Kind>[] {

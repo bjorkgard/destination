@@ -83,26 +83,12 @@ function PauseButtons({
 
     return (
         <>
-            {offered.length > 0 && (
-                <SlipButton
-                    isDisabled={isSending}
-                    onClick={() =>
-                        onPick(
-                            offered.length === 1
-                                ? {
-                                      kind: 'event',
-                                      event: offered[0],
-                                      cityId: null,
-                                  }
-                                : { kind: 'events' },
-                        )
-                    }
-                >
-                    {offered.length === 1
-                        ? t('Play :event', { event: cardName(offered[0], map) })
-                        : t('Choose an event')}
-                </SlipButton>
-            )}
+            <PlayEventButton
+                match={match}
+                map={map}
+                isDisabled={isSending}
+                onPick={onPick}
+            />
             {offered.length > 0 &&
                 match.activeSeat !== match.seat &&
                 !isHeld && (
@@ -122,6 +108,46 @@ function PauseButtons({
                 {goOn}
             </MoveButton>
         </>
+    );
+}
+
+/** Begins the event in the hand, or the choice between several. Nothing without any that can be played. */
+function PlayEventButton({
+    match,
+    map,
+    variant,
+    isDisabled,
+    onPick,
+}: Pick<Table, 'match' | 'map'> &
+    Pick<PauseProps, 'onPick'> & {
+        variant?: 'white';
+        isDisabled: boolean;
+    }) {
+    const offered = playableEvents(match);
+
+    if (offered.length === 0) {
+        return null;
+    }
+
+    const [event] = offered;
+    const isOnly = offered.length === 1;
+
+    return (
+        <SlipButton
+            variant={variant}
+            isDisabled={isDisabled}
+            onClick={() =>
+                onPick(
+                    isOnly
+                        ? { kind: 'event', event, cityId: null }
+                        : { kind: 'events' },
+                )
+            }
+        >
+            {isOnly
+                ? t('Play :event', { event: cardName(event, map) })
+                : t('Choose an event')}
+        </SlipButton>
     );
 }
 
@@ -392,7 +418,6 @@ export function DiscardSlip({
 }) {
     const { length } = match.seats[match.seat].cards;
     const count = length - rules.handLimit;
-    const offered = playableEvents(match);
 
     return (
         <SlipContent
@@ -418,29 +443,13 @@ export function DiscardSlip({
                     >
                         {t('Discard')}
                     </SlipButton>
-                    {offered.length > 0 && (
-                        <SlipButton
-                            variant="white"
-                            isDisabled={sender.sending !== null}
-                            onClick={() =>
-                                onPick(
-                                    offered.length === 1
-                                        ? {
-                                              kind: 'event',
-                                              event: offered[0],
-                                              cityId: null,
-                                          }
-                                        : { kind: 'events' },
-                                )
-                            }
-                        >
-                            {offered.length === 1
-                                ? t('Play :event', {
-                                      event: cardName(offered[0], map),
-                                  })
-                                : t('Choose an event')}
-                        </SlipButton>
-                    )}
+                    <PlayEventButton
+                        variant="white"
+                        match={match}
+                        map={map}
+                        isDisabled={sender.sending !== null}
+                        onPick={onPick}
+                    />
                 </>
             }
         />

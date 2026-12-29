@@ -217,7 +217,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
               : STATUS_TITLE_ID,
     );
 
-    function pick(next: Picked, paying: string[] = []) {
+    function pick(next: Picked) {
         if (sending !== null) {
             return;
         }
@@ -240,7 +240,8 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
 
         play.dismiss();
         setPicked(next);
-        setCards(paying);
+        // The first cure has its cards chosen from the start.
+        setCards(next.kind === 'cure' ? (cures(match)[0]?.chosen ?? []) : []);
         setChoice(null);
 
         const isSameSlip =
@@ -316,10 +317,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
         if (name === 'move') {
             letGo();
         } else {
-            pick(
-                { kind: name },
-                name === 'cure' ? cures(match)[0]?.chosen : undefined,
-            );
+            pick({ kind: name });
         }
     }
 
@@ -493,7 +491,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                         match={match}
                         rules={rules}
                         picked={picked}
-                        onPick={(next) => pick(next)}
+                        onPick={pick}
                         onDraw={() => {
                             const place = placeOf(match, 'go_on');
 
@@ -525,14 +523,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                             onSend={(place) => play.press(place)}
                             onDiscard={() => play.discard(cards)}
                             onStop={play.stopAndDraw}
-                            onPick={(next) =>
-                                pick(
-                                    next,
-                                    next.kind === 'cure'
-                                        ? cures(match)[0]?.chosen
-                                        : undefined,
-                                )
-                            }
+                            onPick={pick}
                             onChoose={setChoice}
                             onPressCity={pickCity}
                             onClose={letGo}

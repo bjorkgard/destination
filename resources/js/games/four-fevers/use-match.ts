@@ -45,6 +45,9 @@ type Job = {
 export const isFinal = (message: Message | null) =>
     message === 'not_found' || message === 'expired';
 
+/** In `sending` while the page only asks for the position. No move has this place. */
+const NO_PLACE = -1;
+
 /** The position, what has happened since the person's own last move, and every way to send a move. */
 export function useMatch(
     { match: loaded, map, rules }: Table,
@@ -313,7 +316,7 @@ export function useMatch(
         }
 
         isBusy.current = true;
-        setSending(-1);
+        setSending(NO_PLACE);
         setMessage(null);
         await findOut(unmade.current);
         isBusy.current = false;
