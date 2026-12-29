@@ -364,6 +364,33 @@ describe('several cards to discard', () => {
         ]);
         expect(types()).toEqual(['card_discarded', 'card_discarded']);
     });
+
+    it('are not all sent again when one of them fails', async () => {
+        start('over-the-limit');
+
+        const { match } = hook;
+        const [first, second] = discards(match);
+        const one = after(match, [], {
+            legalActions: match.legalActions.filter(
+                (_, place) => place !== first.place,
+            ),
+        });
+
+        server.replies.push(one, 'offline', one);
+        hook.discard([first.id, second.id]);
+        await settle();
+        expect(hook.message).toBe('not_sent');
+
+        server.replies.push(after(one, [], { legalActions: [] }));
+        hook.tryAgain();
+        await settle();
+        expect(server.requests.slice(3)).toEqual([
+            {
+                version: one.version,
+                action: discards(one).find(({ id }) => id === second.id)!.place,
+            },
+        ]);
+    });
 });
 
 describe('"End actions and draw"', () => {
@@ -494,6 +521,21 @@ describe('when a move fails', () => {
         expect(hook.match.version).toBe(match.version + 1);
     });
 
+    it('never sends the same again in a new position', async () => {
+        start('draw');
+        server.replies.push('offline', 'offline');
+        hook.send(0);
+        await settle();
+        server.replies.push(after(hook.match, [drew]));
+        hook.checkTable();
+        await settle();
+        expect(server.requests).toHaveLength(3);
+
+        hook.tryAgain();
+        await settle();
+        expect(server.requests).toHaveLength(3);
+    });
+
     it('shows the new position after a move from an old one', async () => {
         start('draw');
         server.replies.push(
@@ -575,18 +617,24 @@ describe('when a move fails', () => {
         expect(server.requests).toHaveLength(1);
     });
 
-    it('stops everything when beta access is lost while a move is being sent', async () => {
-        start('draw');
-        server.replies.push('silence', { status: 404 });
-        hook.send(0);
-        await wait(PATIENCE + 200);
-        expect(hook.message).toBe('not_found');
+    it.each([
+        ['beta access is lost', 404, 'not_found'],
+        ['the session runs out', 419, 'expired'],
+    ])(
+        'stops everything when %s while a move is being sent',
+        async (_, status, message) => {
+            start('draw');
+            server.replies.push('silence', { status });
+            hook.send(0);
+            await wait(PATIENCE + 200);
+            expect(hook.message).toBe(message);
 
-        hook.send(0);
-        hook.checkTable();
-        await wait(60_000);
-        expect(server.requests).toHaveLength(2);
-    });
+            hook.send(0);
+            hook.checkTable();
+            await wait(60_000);
+            expect(server.requests).toHaveLength(2);
+        },
+    );
 
     it('loads the page again when the shared password has run out', async () => {
         start('draw');
