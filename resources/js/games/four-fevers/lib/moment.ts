@@ -1,0 +1,352 @@
+import type { LampAim } from '@/lib/lamp';
+import type { EventCard, Match, MatchEvent, MoveWay } from '../types';
+import { placeOf, playableEvents, waysTo } from './choices';
+
+/** How long a step shows before the next one comes by itself, in milliseconds. */
+export const STEP_PAUSE = 1_000;
+
+/** How long the turn of a bot waits for a person who holds an event that fits, in milliseconds. */
+export const EVENT_PAUSE = 20_000;
+
+/** What the lamp can stand on: the names in data-lamp. */
+export type LampName =
+    | 'hand'
+    | 'role-card'
+    | 'slip'
+    | 'message'
+    | 'player-cards'
+    | 'result'
+    | `city-${string}`
+    | `seat-${number}`;
+
+/** What the person has pressed and not yet confirmed. */
+export type Picked =
+    | { kind: 'actions' }
+    /** `pawn` is the seat of the pawn that would move. Null is the own one. Without a `way` the cheapest is chosen. */
+    | { kind: 'city'; cityId: string; pawn: number | null; way?: MoveWay }
+    /** A press that can mean several cities. `before` is the choice that asks for one. */
+    | { kind: 'cities'; cityIds: string[]; before: Picked | null }
+    /** The action of the own role, up to the choice of a city. `pawn` is the one that the Dispatcher has chosen. */
+    | { kind: 'role'; pawn?: number }
+    /** `events` is the choice of one, when several can be played. */
+    | { kind: 'treat' | 'share' | 'build' | 'cure' | 'stop' | 'events' }
+    /** `cityId` is where the pawn or the station would go. Without a `pawn` the one for Airlift is not chosen yet. */
+    | {
+          kind: 'event';
+          event: EventCard;
+          cityId: string | null;
+          pawn?: number | null;
+      };
+
+/**
+ * `question`, `forecast` and `discard` must be done before anything else. `epidemic` and `spread` tell what is carried
+ * out and let it go on. `pause` offers the events in the hand. `loss` says why, and `over` leads back to the result.
+ */
+export type Slip =
+    | 'question'
+    | 'forecast'
+    | 'discard'
+    | 'epidemic'
+    | 'spread'
+    | 'pause'
+    | 'loss'
+    | 'over'
+    | Picked['kind'];
+
+/** What the person has said about the pauses in the turn of a bot. */
+export type Pause = {
+    /** The version of the match that waits until the person goes on. */
+    heldVersion: number | null;
+    /** The bot whose turn goes on with the slip folded. */
+    foldedSeat: number | null;
+};
+
+export const NO_PAUSE: Pause = { heldVersion: null, foldedSeat: null };
+
+/** After "Wait", and when the person begins to play an event. It also opens the slip. */
+export function hold({ version }: Match): Pause {
+    return { heldVersion: version, foldedSeat: null };
+}
+
+/** After the cross. */
+export function fold({ activeSeat }: Match): Pause {
+    return { heldVersion: null, foldedSeat: activeSeat };
+}
+
+/** After a press on the lit card. */
+export function unfold(pause: Pause): Pause {
+    return { ...pause, foldedSeat: null };
+}
+
+/** What is left of it in the next position. Call it for every answer, or a turn is taken for the bot's last one. */
+export function pauseAfter(pause: Pause, { activeSeat }: Match): Pause {
+    return pause.foldedSeat === activeSeat ? pause : unfold(pause);
+}
+
+export type TableMoment = {
+    slip: Slip | null;
+    isResultOpen: boolean;
+    /** Null is no lamp. */
+    lamp: LampAim<LampName> | null;
+    /**
+     * When the match goes on by itself, in milliseconds that the clock has run at this version. It does not run while it
+     * is still. Null is never.
+     */
+    goesOn: { after: number; isStill: boolean } | null;
+};
+
+type Knowledge = {
+    match: Match;
+    /** Everything since the last move that the person chose, which can be more than the last answer has. */
+    events: MatchEvent[];
+    picked: Picked | null;
+    pause: Pause;
+    isSheetOpen: boolean;
+    isMovePending: boolean;
+    /** A message about a failure shows. */
+    hasMessage: boolean;
+    isTabHidden: boolean;
+    /** What the person looks at when the match is over. It begins as "new". */
+    ending: 'new' | 'result' | 'board';
+};
+
+/** What shows on the table now. Sections 7, 8 and 11 of the game's table-design.md. */
+export function tableMoment(knowledge: Knowledge): TableMoment {
+    const { match, ending } = knowledge;
+    // Only a loss needs words before the result.
+    const isResultOpen =
+        match.status === 'finished' &&
+        (ending === 'result' || (ending === 'new' && match.loss === null));
+    const slip = isResultOpen ? null : slipOf(knowledge);
+
+    return {
+        slip,
+        isResultOpen,
+        lamp: isResultOpen
+            ? { target: 'result', pool: 'page', isDown: false }
+            : lampOf(slip, knowledge),
+        goesOn: goesOn(knowledge),
+    };
+}
+
+function slipOf({ match, picked, pause, ending }: Knowledge): Slip | null {
+    if (match.status === 'finished') {
+        return (
+            picked?.kind ??
+            (ending === 'new' && match.loss !== null ? 'loss' : 'over')
+        );
+    }
+
+    const kinds = new Set(match.legalActions.map(({ kind }) => kind));
+
+    if (kinds.has('answer')) {
+        return 'question';
+    }
+
+    if (kinds.has('order_forecast')) {
+        return 'forecast';
+    }
+
+    if (kinds.has('discard')) {
+        const begun = picked?.kind === 'cities' ? picked.before : picked;
+
+        // An event can be played instead.
+        return picked !== null &&
+            (begun?.kind === 'event' || begun?.kind === 'events')
+            ? picked.kind
+            : 'discard';
+    }
+
+    if (picked !== null) {
+        return picked.kind;
+    }
+
+    if (!kinds.has('go_on') || isFolded(match, pause)) {
+        return null;
+    }
+
+    if (match.phase === 'intensify' || match.phase === 'second-epidemic') {
+        return 'epidemic';
+    }
+
+    if (match.activeSeat !== match.seat) {
+        return 'pause';
+    }
+
+    // The checklist has the button that draws.
+    return match.phase === 'draw' ? null : 'spread';
+}
+
+function goesOn({
+    match,
+    picked,
+    pause,
+    isSheetOpen,
+    isMovePending,
+    hasMessage,
+    isTabHidden,
+}: Knowledge): TableMoment['goesOn'] {
+    if (placeOf(match, 'go_on') === null || picked?.kind === 'event') {
+        return null;
+    }
+
+    const after = pauseLength(match, pause);
+
+    return after === null
+        ? null
+        : {
+              after,
+              isStill:
+                  picked !== null ||
+                  isSheetOpen ||
+                  isMovePending ||
+                  hasMessage ||
+                  isTabHidden,
+          };
+}
+
+function pauseLength(match: Match, pause: Pause): number | null {
+    if (match.legalActions.length === 1) {
+        return match.phase === 'draw' ? null : STEP_PAUSE;
+    }
+
+    // On the own turn an event has no hurry.
+    if (match.activeSeat === match.seat) {
+        return null;
+    }
+
+    if (isFolded(match, pause)) {
+        return STEP_PAUSE;
+    }
+
+    return pause.heldVersion === match.version ? null : EVENT_PAUSE;
+}
+
+function isFolded({ activeSeat, seat }: Match, { foldedSeat }: Pause): boolean {
+    return activeSeat !== seat && foldedSeat === activeSeat;
+}
+
+function lampOf(
+    slip: Slip | null,
+    { match, events, picked, pause, hasMessage }: Knowledge,
+): LampAim<LampName> | null {
+    const on = (
+        target: LampName,
+        pool: LampAim['pool'] = 'object',
+    ): LampAim<LampName> => ({ target, pool, isDown: false });
+
+    if (hasMessage) {
+        return on('message');
+    }
+
+    switch (slip) {
+        case 'question':
+        case 'forecast':
+            return on('slip');
+        case 'loss':
+            return on(lostAt(events));
+        case 'over':
+            return null;
+        case 'discard':
+            return on('hand', 'area');
+        case 'epidemic':
+        case 'spread':
+            return hitCity(match, events) ?? on('hand', 'area');
+        default:
+            break;
+    }
+
+    const choice =
+        picked !== null && slip === picked.kind
+            ? choiceOf(match, picked)
+            : null;
+
+    if (choice !== null) {
+        return { ...choice, isDown: true };
+    }
+
+    if (match.status === 'finished') {
+        return null;
+    }
+
+    // Whoever the match waits for: the bot that is asked, or the one whose turn it is.
+    if (
+        isFolded(match, pause) ||
+        (match.seatToAct !== match.seat && slip !== 'pause')
+    ) {
+        return on(`seat-${match.seatToAct}`);
+    }
+
+    return slip === 'pause' && isOnlyStored(match)
+        ? on('role-card')
+        : on('hand', 'area');
+}
+
+/** Where the lamp comes down. Null for a pick with nothing to confirm. */
+function choiceOf(
+    match: Match,
+    picked: Picked,
+): Pick<LampAim<LampName>, 'target' | 'pool'> | null {
+    switch (picked.kind) {
+        case 'actions':
+        case 'cities':
+            return null;
+        case 'city':
+            return waysTo(match, picked.cityId, picked.pawn).length === 0
+                ? null
+                : { target: `city-${picked.cityId}`, pool: 'object' };
+        case 'treat':
+        case 'share':
+        case 'build':
+            return {
+                target: `city-${match.seats[match.seat].cityId}`,
+                pool: 'object',
+            };
+        case 'cure':
+            return { target: 'hand', pool: 'area' };
+        case 'event':
+            return {
+                target:
+                    picked.cityId === null ? 'slip' : `city-${picked.cityId}`,
+                pool: 'object',
+            };
+        case 'role':
+        case 'events':
+        case 'stop':
+            return { target: 'slip', pool: 'object' };
+    }
+}
+
+/** The city of the infection card that is being carried out, or the first of its chain. */
+function hitCity(
+    { phase }: Match,
+    events: MatchEvent[],
+): LampAim<LampName> | null {
+    if (phase === 'spread') {
+        return null;
+    }
+
+    const start = phase === 'infection-card' ? 'spread_started' : 'cards_drawn';
+    const hit = events
+        .slice(events.findLastIndex(({ type }) => type === start) + 1)
+        .findLast((event) => event.type === 'city_infected');
+
+    return hit === undefined
+        ? null
+        : { target: `city-${hit.data.cityId}`, pool: 'object', isDown: false };
+}
+
+function lostAt(events: MatchEvent[]): LampName {
+    const loss = events.findLast((event) => event.type === 'match_lost');
+
+    return loss === undefined || loss.data.reason === 'player-cards'
+        ? 'player-cards'
+        : `city-${loss.data.cityId}`;
+}
+
+/** Whether the only event that can be played lies on the role card. */
+function isOnlyStored(match: Match): boolean {
+    const { cards } = match.seats[match.seat];
+
+    return playableEvents(match).every((event) => !cards.includes(event));
+}

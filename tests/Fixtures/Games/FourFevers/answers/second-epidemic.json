@@ -1,0 +1,44 @@
+{
+    "id": "saved",
+    "version": 2,
+    "status": "playing",
+    "difficulty": "standard",
+    "seat": 0,
+    "seats": [
+        {"name":"You","avatar":null,"botLevel":null,"role":"medic","cityId":"goteborg","cards":[],"storedEvent":null},
+        {"name":"Ingrid","avatar":null,"botLevel":"easy","role":"scientist","cityId":"riga","cards":[],"storedEvent":null}
+    ],
+    "activeSeat": 0,
+    "seatToAct": 0,
+    "phase": "second-epidemic",
+    "actionsLeft": 4,
+    "turns": 1,
+    "pieces": {"perth":{"static":3},"brisbane":{"static":1},"cape-town":{"static":1},"colombo":{"static":1},"singapore":{"static":1}},
+    "fevers": {"americas":"ember","europe":"glass","africa-and-the-gulf":"moss","asia-and-the-pacific":"static"},
+    "cured": [],
+    "stations": ["goteborg"],
+    "outbreaks": 1,
+    "infectionStep": 2,
+    "infectionRate": 2,
+    "infectionCardsLeft": 0,
+    "epidemicsLeft": 1,
+    "isStationFlightUsed": false,
+    "playerDiscard": [],
+    "infectionDiscard": [],
+    "playerDeckCount": 1,
+    "infectionDeckCount": 4,
+    "quietNights": 0,
+    "question": null,
+    "forecast": null,
+    "loss": null,
+    "legalActions": [
+        {"kind":"go_on"}
+    ],
+    "events": [
+        {"sequence":1,"type":"cards_drawn","data":{"seat":0,"cards":["epidemic","epidemic"]}},
+        {"sequence":2,"type":"rate_increased","data":{"step":2,"rate":2}},
+        {"sequence":3,"type":"city_infected","data":{"cityId":"perth","fever":"static","pieces":2,"epidemic":true,"isProtected":false}},
+        {"sequence":4,"type":"outbreak","data":{"cityId":"perth","fever":"static","number":1,"infected":["brisbane","cape-town","colombo","singapore"],"waiting":[],"protected":[]}},
+        {"sequence":5,"type":"infection_shuffled","data":{"cards":2}}
+    ]
+}

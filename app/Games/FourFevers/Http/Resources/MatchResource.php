@@ -39,6 +39,7 @@ class MatchResource extends JsonResource
         $own = $this->seatOf(IdentifyGuest::hash($request), $request->user()) ?? abort(404);
         $since = $request->query('since') === null ? $own->acted_version : min($request->integer('since'), $this->version);
         $avatars = app(Avatars::class);
+        $engine = app(Engine::class);
         $this->seats->loadMissing('user:id,avatar');
 
         return [
@@ -61,6 +62,8 @@ class MatchResource extends JsonResource
             'seatToAct' => $seen->seatToAct(),
             'phase' => $seen->phase,
             'actionsLeft' => $seen->actionsLeft,
+            // The first turn has no event of its own.
+            'turns' => 1 + $this->events()->where('type', 'turn_started')->where('version', '<=', $this->version)->count(),
             'pieces' => (object) $seen->pieces, // An object also when it is empty.
             'fevers' => $seen->fevers,
             'cured' => $seen->cured,
@@ -68,6 +71,9 @@ class MatchResource extends JsonResource
             'outbreaks' => $seen->outbreaks,
             'infectionStep' => $seen->infectionStep,
             'infectionRate' => $seen->infectionRate(),
+            'infectionCardsLeft' => $seen->infectionCardsLeft,
+            'epidemicsLeft' => $seen->epidemicsLeft,
+            'isStationFlightUsed' => $seen->isStationFlightUsed,
             'playerDiscard' => $seen->playerDiscard,
             'infectionDiscard' => $seen->infectionDiscard,
             'playerDeckCount' => count($seen->playerDeck),
@@ -77,7 +83,10 @@ class MatchResource extends JsonResource
             'forecast' => $seen->forecastSeat === null ? null : array_slice($seen->infectionDeck, 0, Rules::CARDS_IN_FORECAST),
             'loss' => $seen->loss,
             // From the real position, as PlayAction reads the list.
-            'legalActions' => array_map(self::action(...), app(Engine::class)->personActions($position, $own->seat)),
+            'legalActions' => array_map(
+                fn (Action $action) => self::action($action, $action instanceof Move ? $engine->cardFor($position, $own->seat, $action) : null),
+                $engine->personActions($position, $own->seat),
+            ),
             'events' => $this->events()
                 ->where('version', '>', $since)
                 ->where('version', '<=', $this->version) // The match may have moved on since it was loaded.
@@ -92,14 +101,15 @@ class MatchResource extends JsonResource
     }
 
     /**
+     * @param  string|null  $cost  The city card that a move takes, which not every way names itself.
      * @return array<string, mixed>
      */
-    private static function action(Action $action): array
+    private static function action(Action $action, ?string $cost): array
     {
         return match (true) {
             // The page sends the order. The cards are in "forecast".
             $action instanceof OrderForecast => ['kind' => 'order_forecast'],
-            $action instanceof Move => ['kind' => 'move', 'way' => $action->kind, 'cityId' => $action->cityId, 'pawn' => $action->pawn, 'card' => $action->card],
+            $action instanceof Move => ['kind' => 'move', 'way' => $action->kind, 'cityId' => $action->cityId, 'pawn' => $action->pawn, 'card' => $action->card, 'cost' => $cost],
             default => ['kind' => Str::snake(class_basename($action)), ...get_object_vars($action)],
         };
     }

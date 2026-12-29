@@ -1,0 +1,41 @@
+{
+    "id": "saved",
+    "version": 2,
+    "status": "playing",
+    "difficulty": "standard",
+    "seat": 0,
+    "seats": [
+        {"name":"You","avatar":null,"botLevel":null,"role":"medic","cityId":"riga","cards":[],"storedEvent":null},
+        {"name":"Ingrid","avatar":null,"botLevel":"easy","role":"scientist","cityId":"riga","cards":[],"storedEvent":null}
+    ],
+    "activeSeat": 0,
+    "seatToAct": 0,
+    "phase": "draw",
+    "actionsLeft": 0,
+    "turns": 1,
+    "pieces": {},
+    "fevers": {"americas":"ember","europe":"glass","africa-and-the-gulf":"moss","asia-and-the-pacific":"static"},
+    "cured": [],
+    "stations": ["goteborg","riga"],
+    "outbreaks": 0,
+    "infectionStep": 1,
+    "infectionRate": 2,
+    "infectionCardsLeft": 0,
+    "epidemicsLeft": 0,
+    "isStationFlightUsed": false,
+    "playerDiscard": ["riga"],
+    "infectionDiscard": ["marseille","bucharest","accra","singapore","dublin","salvador","riga","guayaquil","busan"],
+    "playerDeckCount": 50,
+    "infectionDeckCount": 39,
+    "quietNights": 0,
+    "question": null,
+    "forecast": null,
+    "loss": null,
+    "legalActions": [
+        {"kind":"go_on"}
+    ],
+    "events": [
+        {"sequence":1,"type":"station_built","data":{"seat":0,"cityId":"riga","movedFrom":null,"card":"riga"}},
+        {"sequence":2,"type":"passed","data":{"seat":0,"actionsLeft":2}}
+    ]
+}

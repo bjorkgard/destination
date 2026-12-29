@@ -59,8 +59,8 @@ it('lets a player who is logged in reach the match from another browser', functi
 it('sends exactly these fields, and never the seed or a deck', function () {
     $game = $this->playAsGuest()->startMatch();
     $fields = [
-        'id', 'version', 'status', 'difficulty', 'seat', 'seats', 'activeSeat', 'seatToAct', 'phase', 'actionsLeft', 'pieces', 'fevers', 'cured',
-        'stations', 'outbreaks', 'infectionStep', 'infectionRate', 'playerDiscard', 'infectionDiscard', 'playerDeckCount', 'infectionDeckCount',
+        'id', 'version', 'status', 'difficulty', 'seat', 'seats', 'activeSeat', 'seatToAct', 'phase', 'actionsLeft', 'turns', 'pieces', 'fevers', 'cured',
+        'stations', 'outbreaks', 'infectionStep', 'infectionRate', 'infectionCardsLeft', 'epidemicsLeft', 'isStationFlightUsed', 'playerDiscard', 'infectionDiscard', 'playerDeckCount', 'infectionDeckCount',
         'quietNights', 'question', 'forecast', 'loss', 'legalActions', 'events',
     ];
 

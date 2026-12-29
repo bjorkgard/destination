@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.7.7.0] - 2026-12-29
+
+### Added
+
+- **Beta testers can now play a whole match of the game in closed beta, on a computer or a phone.** Nothing changes for other players yet.
+
 ## [0.7.6.0] - 2026-12-28
 
 ### Added

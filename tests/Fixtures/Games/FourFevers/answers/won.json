@@ -1,0 +1,39 @@
+{
+    "id": "saved",
+    "version": 2,
+    "status": "finished",
+    "difficulty": "standard",
+    "seat": 0,
+    "seats": [
+        {"name":"You","avatar":null,"botLevel":null,"role":"medic","cityId":"goteborg","cards":[],"storedEvent":null},
+        {"name":"Ingrid","avatar":null,"botLevel":"easy","role":"scientist","cityId":"riga","cards":[],"storedEvent":null}
+    ],
+    "activeSeat": 0,
+    "seatToAct": 0,
+    "phase": "actions",
+    "actionsLeft": 3,
+    "turns": 1,
+    "pieces": {},
+    "fevers": {"americas":"ember","europe":"glass","africa-and-the-gulf":"moss","asia-and-the-pacific":"static"},
+    "cured": ["moss","static","ember","glass"],
+    "stations": ["goteborg"],
+    "outbreaks": 0,
+    "infectionStep": 1,
+    "infectionRate": 2,
+    "infectionCardsLeft": 0,
+    "epidemicsLeft": 0,
+    "isStationFlightUsed": false,
+    "playerDiscard": ["athens","dublin","porto","prague","riga"],
+    "infectionDiscard": ["marseille","bucharest","accra","singapore","dublin","salvador","riga","guayaquil","busan"],
+    "playerDeckCount": 50,
+    "infectionDeckCount": 39,
+    "quietNights": 0,
+    "question": null,
+    "forecast": null,
+    "loss": null,
+    "legalActions": [],
+    "events": [
+        {"sequence":1,"type":"cure_found","data":{"seat":0,"fever":"glass","cards":["athens","dublin","porto","prague","riga"]}},
+        {"sequence":2,"type":"match_won","data":{"seat":0,"fever":"glass"}}
+    ]
+}

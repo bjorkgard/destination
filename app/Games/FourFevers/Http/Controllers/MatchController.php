@@ -7,6 +7,10 @@ use App\Games\FourFevers\Difficulty;
 use App\Games\FourFevers\Fever;
 use App\Games\FourFevers\Http\Requests\StoreMatchRequest;
 use App\Games\FourFevers\Http\Resources\MatchResource;
+use App\Games\FourFevers\Map\City;
+use App\Games\FourFevers\Map\CityMap;
+use App\Games\FourFevers\Map\WorldMap;
+use App\Games\FourFevers\MatchState;
 use App\Games\FourFevers\Rules;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\IdentifyGuest;
@@ -44,13 +48,36 @@ class MatchController extends Controller
     }
 
     /**
-     * Show the match.
+     * Show the match, with the map and the rules in numbers. They never change, so no move sends them.
      */
-    public function show(Game $game): Response
+    public function show(Game $game, #[WorldMap] CityMap $map): Response
     {
         return Inertia::render('four-fevers/pages/match', [
             'match' => MatchResource::make($game),
-            'totals' => ['cures' => count(Fever::cases()), 'outbreaks' => Rules::OUTBREAKS_THAT_LOSE],
+            'map' => [
+                'cities' => array_map(fn (City $city) => [
+                    'id' => $city->id,
+                    'name' => $city->name,
+                    'region' => $city->region,
+                    'x' => $city->x,
+                    'y' => $city->y,
+                    'labels' => app()->isLocale('sv') ? [...$city->labels, ...$city->swedishLabels] : $city->labels,
+                ], array_values($map->cities)),
+                'links' => $map->links,
+            ],
+            'rules' => [
+                'cures' => count(Fever::cases()),
+                'outbreaks' => Rules::OUTBREAKS_THAT_LOSE,
+                'actions' => Rules::ACTIONS,
+                'cardsPerDraw' => Rules::CARDS_PER_DRAW,
+                'handLimit' => Rules::HAND_LIMIT,
+                'piecesPerFever' => Rules::PIECES_PER_FEVER,
+                'piecesPerCity' => Rules::PIECES_PER_CITY,
+                'stations' => Rules::STATIONS,
+                'cardsForCure' => Rules::CARDS_FOR_CURE,
+                'infectionRates' => array_values(Rules::INFECTION_RATES),
+                'epidemicCards' => MatchState::of($game)->position->difficulty->epidemicCards(),
+            ],
         ]);
     }
 }

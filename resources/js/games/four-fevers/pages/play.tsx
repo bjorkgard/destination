@@ -2,8 +2,9 @@ import { Check } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { StartErrorBanner } from '@/components/game/banner';
-import { GameButton, focusRing } from '@/components/game/controls';
+import { focusRing } from '@/components/game/controls';
 import { CardPage } from '@/components/rooms/card-page';
+import { TactileButton } from '@/components/table/tactile-button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { StartError } from '@/hooks/use-start-game';
 import { useVisit } from '@/hooks/use-visit';
@@ -13,7 +14,6 @@ import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { store } from '@/routes/four-fevers/play';
 
-// The page uses the card pages' buttons until the table's come with the board (T55).
 const difficultyNames = {
     introductory: () => t('Introductory'),
     standard: () => t('Standard'),
@@ -70,7 +70,7 @@ export default function Play({
             />
             <p>{t('Roles are dealt by chance.')}</p>
             {error !== null && <StartErrorBanner error={startError(error)} />}
-            <GameButton
+            <TactileButton
                 isBusy={isStarting}
                 onClick={() =>
                     visit('start', store(), {
@@ -85,7 +85,7 @@ export default function Play({
                 }
             >
                 {isStarting ? t('Starting…') : t('Start game')}
-            </GameButton>
+            </TactileButton>
         </CardPage>
     );
 }

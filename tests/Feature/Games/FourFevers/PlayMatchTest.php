@@ -9,6 +9,7 @@ use App\Games\FourFevers\Role;
 use App\Games\FourFevers\State\GameState;
 use App\Models\Game;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Testing\TestResponse;
 use Random\Randomizer;
@@ -317,3 +318,78 @@ it('treats the fever at its place in the last answer when the city got a second 
     'the first fever' => ['static', ['glass' => 1]],
     'the second fever' => ['glass', ['static' => 1]],
 ]);
+
+it('sends the card that each way to move takes', function () {
+    $game = $this->playAsGuest()->matchAt([
+        [Role::OperationsExpert, 'goteborg', ['goteborg', 'riga']],
+        [Role::Scientist, 'hanoi', []],
+    ], stations: ['goteborg', 'hanoi']);
+    $moves = collect($this->getJson(route('four-fevers.matches.state.show', $game))->assertOk()->json('legalActions'))->where('kind', 'move');
+    $costs = fn (string $way): array => $moves->where('way', $way)->pluck('cost')->unique()->values()->all();
+
+    expect($costs('drive-or-ferry'))->toBe([null])
+        ->and($costs('shuttle-flight'))->toBe([null])
+        ->and($costs('direct-flight'))->toBe(['riga'])
+        ->and($costs('charter-flight'))->toBe(['goteborg'])
+        ->and($costs('station-flight'))->toBe(['goteborg', 'riga']);
+});
+
+it('sends that a charter flight of another pawn takes the card of the city it leaves', function () {
+    $game = $this->playAsGuest()->matchAt([
+        [Role::Dispatcher, 'goteborg', ['porto']],
+        [Role::Scientist, 'porto', []],
+    ]);
+    $moves = collect($this->getJson(route('four-fevers.matches.state.show', $game))->assertOk()->json('legalActions'))->where('pawn', 1);
+
+    expect($moves->where('way', 'charter-flight')->pluck('cost')->unique()->all())->toBe(['porto'])
+        ->and($moves->where('way', 'to-pawn')->pluck('cost')->all())->toBe([null]);
+});
+
+it('sends how far the turn has come', function () {
+    $game = $this->playAsGuest()->matchAt([
+        [Role::OperationsExpert, 'goteborg', []],
+        [Role::Scientist, 'riga', []],
+    ], phase: Phase::InfectionCard, infectionCardsLeft: 3, epidemicsLeft: 1, isStationFlightUsed: true);
+
+    $this->getJson(route('four-fevers.matches.state.show', $game))->assertOk()
+        ->assertJsonPath('infectionCardsLeft', 3)
+        ->assertJsonPath('epidemicsLeft', 1)
+        ->assertJsonPath('isStationFlightUsed', true);
+});
+
+it('counts the turns that have begun, the first one included, and one that begins while the bots play', function () {
+    $game = $this->playAsGuest()->matchAt([
+        [Role::Scientist, 'goteborg', []],
+        [Role::OperationsExpert, 'riga', []],
+    ], ...[...quietDecks(), 'phase' => Phase::InfectionCard, 'infectionCardsLeft' => 1]);
+    $game->events()->delete(); // They are of the match that chance dealt, where a bot may have begun.
+    $turns = fn (array $query = []): int => $this->getJson(route('four-fevers.matches.state.show', [$game, ...$query]))->assertOk()->json('turns');
+
+    expect($turns())->toBe(1);
+
+    // The bot, whose step the person cannot stop, and then the person.
+    $match = $this->choose($game, ['kind' => 'go_on'])->assertOk()->json();
+    $begun = count(array_keys(array_column($match['events'], 'type'), 'turn_started', true));
+
+    expect($begun)->toBeGreaterThan(0)
+        ->and($match['turns'])->toBe(1 + $begun)
+        ->and($turns(['since' => $match['version']]))->toBe(1 + $begun);
+});
+
+it('asks the database no more for a match with more seats and turns', function () {
+    $queries = function (int $bots, int $turns): int {
+        $game = $this->playAsGuest()->startMatch($bots);
+        $game->events()->delete(); // A bot may have begun the match.
+        $game->events()->createMany(array_map(fn (int $turn) => [
+            'sequence' => 100 + $turn, 'version' => 1, 'type' => 'turn_started', 'public' => ['seat' => 0], 'private' => [],
+        ], range(1, $turns)));
+
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $this->getJson(route('four-fevers.matches.state.show', $game))->assertOk()->assertJsonPath('turns', 1 + $turns);
+
+        return count(DB::getQueryLog());
+    };
+
+    expect($queries(1, 1))->toBe($queries(3, 30));
+});

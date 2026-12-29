@@ -1,0 +1,47 @@
+{
+    "id": "saved",
+    "version": 2,
+    "status": "playing",
+    "difficulty": "standard",
+    "seat": 0,
+    "seats": [
+        {"name":"You","avatar":null,"botLevel":null,"role":"contingency-planner","cityId":"goteborg","cards":["riga"],"storedEvent":null},
+        {"name":"Ingrid","avatar":null,"botLevel":"easy","role":"medic","cityId":"goteborg","cards":["goteborg"],"storedEvent":null}
+    ],
+    "activeSeat": 0,
+    "seatToAct": 0,
+    "phase": "actions",
+    "actionsLeft": 4,
+    "turns": 1,
+    "pieces": {},
+    "fevers": {"americas":"ember","europe":"glass","africa-and-the-gulf":"moss","asia-and-the-pacific":"static"},
+    "cured": [],
+    "stations": ["goteborg"],
+    "outbreaks": 0,
+    "infectionStep": 1,
+    "infectionRate": 2,
+    "infectionCardsLeft": 0,
+    "epidemicsLeft": 0,
+    "isStationFlightUsed": false,
+    "playerDiscard": ["airlift","cebu","one-quiet-night"],
+    "infectionDiscard": ["marseille","bucharest","accra","singapore","dublin","salvador","riga","guayaquil","busan"],
+    "playerDeckCount": 50,
+    "infectionDeckCount": 39,
+    "quietNights": 1,
+    "question": null,
+    "forecast": null,
+    "loss": null,
+    "legalActions": [
+        {"kind":"move","way":"drive-or-ferry","cityId":"rotterdam","pawn":null,"card":null,"cost":null},
+        {"kind":"move","way":"drive-or-ferry","cityId":"reykjavik","pawn":null,"card":null,"cost":null},
+        {"kind":"move","way":"drive-or-ferry","cityId":"helsinki","pawn":null,"card":null,"cost":null},
+        {"kind":"move","way":"direct-flight","cityId":"riga","pawn":null,"card":null,"cost":"riga"},
+        {"kind":"share_knowledge","card":"goteborg","giver":1,"receiver":0},
+        {"kind":"fetch_event","event":"airlift"},
+        {"kind":"fetch_event","event":"one-quiet-night"},
+        {"kind":"pass"}
+    ],
+    "events": [
+        {"sequence":1,"type":"event_played","data":{"seat":0,"event":"one-quiet-night","leftMatch":false}}
+    ]
+}

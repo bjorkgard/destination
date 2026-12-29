@@ -2,6 +2,12 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.8.0] - 2026-12-29
+
+### Added
+
+- The board. Beta testers can now play a whole solo match on the page: the map with its cities, fevers, pawns and stations, the players and their cards, the tracks and the decks. Every action and every event can be played, and questions can be answered. The match goes on by itself after each step, and stops when you hold an event that fits or when you must choose. It ends with a result: won or lost, turns, outbreaks and player cards left. Everything works with the keyboard and with large text, and changes are read out to screen readers. Rooms with friends, undo and sounds are not there yet.
+
 ## [1.7.0] - 2026-12-28
 
 ### Added

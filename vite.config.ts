@@ -90,6 +90,7 @@ export default defineConfig({
             'resources/maps/goteborg-geometry.json',
             'tests/Fixtures/maps/goteborg-tracks.json',
             'tests/Fixtures/simulation/trace.json',
+            'tests/Fixtures/Games/FourFevers/answers/**',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
         ],
