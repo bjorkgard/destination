@@ -260,6 +260,23 @@ describe('the actions', () => {
     });
 });
 
+describe('the actions that are taken', () => {
+    const actions = (name: string) =>
+        slip(name, { picked: { kind: 'actions' } });
+
+    it('stand first on the slip with the actions, with the way back', () => {
+        expect(plain(actions('two-actions'))).toMatch(
+            /^What you can do now You treated Glass in Göteborg and took away 2 You moved to Helsinki Take back Treat a fever/,
+        );
+        expect(buttons(actions('two-actions'))[0]).toBe('Take back');
+    });
+
+    it('leave no trace before the first one', () => {
+        expect(buttons(actions('start'))).not.toContain('Take back');
+        expect(actions('start')).not.toContain('<ol');
+    });
+});
+
 describe('a press that can mean several cities', () => {
     it('names them, and chooses none', () => {
         const html = slip('start', {

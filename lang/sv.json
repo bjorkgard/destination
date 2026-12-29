@@ -1020,5 +1020,10 @@
     "You are here": "Du är här",
     "With a card": "Med kort",
     "The others": "Övriga",
-    ":fever: :count piece left.|:fever: :count pieces left.": ":fever: :count bit kvar.|:fever: :count bitar kvar."
+    ":fever: :count piece left.|:fever: :count pieces left.": ":fever: :count bit kvar.|:fever: :count bitar kvar.",
+    "Take back": "Ta tillbaka",
+    "This turn": "Den här turen",
+    "No action taken yet": "Ingen åtgärd gjord än",
+    "You took back your last action": "Du tog tillbaka din senaste åtgärd",
+    ":name took back the last action": ":name tog tillbaka den senaste åtgärden"
 }

@@ -11,7 +11,11 @@ beforeAll(() =>
     setLocaleFrom({ locale: 'en', translations: { locale: 'en', texts: {} } }),
 );
 
-function turn(name: string, changes: Partial<Match> = {}): string {
+function turn(
+    name: string,
+    changes: Partial<Match> = {},
+    sending: number | null = null,
+): string {
     const { match, rules } = saved(name, changes);
 
     return renderToStaticMarkup(
@@ -21,6 +25,8 @@ function turn(name: string, changes: Partial<Match> = {}): string {
             picked: null,
             onPick: () => {},
             onDraw: () => {},
+            onTakeBack: () => {},
+            sending,
             onOpenSince: () => {},
         }),
     );
@@ -63,21 +69,85 @@ describe('the turn', () => {
         expect(buttonsOfStep('won')).toEqual([]);
     });
 
-    it('opens what has happened since the last move from the rings, in every turn', () => {
+    it('has "Take back" after the button of the step, only while the server allows it', () => {
+        const last = (name: string) => buttonsOf(turn(name)).at(-1);
+
+        expect(last('two-actions')).toBe('Take back');
+        expect(last('before-the-draw')).toBe('Take back');
+        expect(last('start')).toBe('End actions');
+        expect(last('draw')).toBe('Draw 2 cards');
+        // A shared card gave an eighth: neither to end nor to draw is possible.
+        expect(
+            buttonsOf(
+                turn('over-the-limit', {
+                    legalActions: [{ kind: 'take_back' }],
+                }),
+            ).at(-1),
+        ).toBe('Take back');
+    });
+
+    it('is busy with the move that is being sent, and the other button waits', () => {
+        const place = (kind: string) =>
+            saved('before-the-draw').match.legalActions.findIndex(
+                (action) => action.kind === kind,
+            );
+        const busy = (sending: number) =>
+            [
+                ...turn('before-the-draw', {}, sending).matchAll(
+                    /<button.*?<\/button>/g,
+                ),
+            ]
+                .filter(([button]) => button.includes('aria-label="Loading"'))
+                .map(([button]) => button.replaceAll(/<[^>]*>/g, ''));
+
+        expect(busy(place('take_back'))).toEqual(['Take back']);
+        expect(busy(place('go_on'))).toEqual(['Draw 2 cards']);
+        expect(
+            turn('before-the-draw', {}, place('go_on')).match(
+                /aria-disabled="true"/g,
+            ),
+        ).toHaveLength(2);
+    });
+
+    it('has a check mark before each finished step, and says it', () => {
+        const done = (name: string) =>
+            [...turn(name).matchAll(/<li.*?<\/li>/g)].map(([step]) => [
+                step.includes('data-done'),
+                step.includes('(done)'),
+            ]);
+        const [yes, no] = [
+            [true, true],
+            [false, false],
+        ];
+
+        expect(done('two-actions')).toEqual([no, no, no]);
+        expect(done('draw')).toEqual([yes, no, no]);
+        expect(done('chain-of-outbreaks')).toEqual([yes, yes, no]);
+    });
+
+    it('opens the sheet with the turn from the rings, in every turn', () => {
         for (const name of ['start', 'draw', 'turn-of-bot', 'won']) {
             expect(turn(name)).toMatch(
-                /<button[^>]*aria-label="Actions\. Since your last move"/,
+                /<button[^>]*aria-label="Actions( \(done\))?\. This turn"/,
             );
         }
     });
 
     it('fills a ring for each action that is taken', () => {
-        const rings = (changes: Partial<Match>) =>
-            [...turn('turn-of-bot', changes).matchAll(/data-ring="(\w+)"/g)]
+        const rings = (name: string) =>
+            [
+                ...turn(name)
+                    .replace(/<button(?![^>]*data-since).*?<\/button>/, '')
+                    .matchAll(/data-ring="(\w+)"/g),
+            ]
+                .slice(0, 4)
                 .map(([, state]) => state)
                 .join(' ');
 
-        expect(rings({ actionsLeft: 3 })).toBe('taken left left left');
+        expect(rings('start')).toBe('left left left left');
+        expect(rings('two-actions')).toBe('taken taken left left');
+        // Stopped after two: no action is left, but those that were not taken stay empty.
+        expect(rings('before-the-draw')).toBe('taken taken left left');
     });
 
     it('says when the fevers do not spread', () => {

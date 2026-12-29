@@ -54,6 +54,7 @@ function sheet(
             onOrder: () => {},
             onChoose: () => {},
             onSend: () => {},
+            onTakeBack: () => {},
         }),
     );
 }
@@ -125,6 +126,44 @@ describe('the sheets', () => {
         expect(
             plain(sheet('start', { kind: 'since' }, { events: [] })),
         ).toContain('Nothing has happened yet');
+    });
+
+    it('the turn lists the actions that are taken, over what happened since the last move', () => {
+        const html = sheet('two-actions', { kind: 'since' });
+
+        expect(plain(html)).toMatch(
+            /^This turn You treated Glass in Göteborg and took away 2 You moved to Helsinki Take back Since your last move /,
+        );
+        expect(html.match(/<ol/g)).toHaveLength(2);
+    });
+
+    it('the turn has "Take back" only while the server allows it', () => {
+        const turn = (name: string, changes: Partial<Match> = {}) =>
+            plain(sheet(name, { kind: 'since' }, changes));
+
+        expect(turn('start')).toContain('No action taken yet');
+        expect(turn('start')).not.toContain('Take back');
+        // In the turn of a bot that waits for the person.
+        const ofBot = turn('turn-of-bot', {
+            taken: [
+                event('fever_treated', {
+                    seat: 1,
+                    cityId: 'riga',
+                    fever: 'moss',
+                    pieces: 1,
+                }),
+            ],
+        });
+
+        expect(ofBot).toContain('This turn Ingrid treated Moss in Riga');
+        expect(ofBot).not.toContain('Take back');
+        // To stop before any action can be taken back too.
+        expect(turn('before-the-draw', { taken: [] })).toContain(
+            'No action taken yet Take back',
+        );
+        expect(
+            plain(sheet('two-actions', { kind: 'since' }, {}, null, 'expired')),
+        ).not.toContain('Take back');
     });
 
     it('a Forecast has the cards with "Up" and "Down", and says which is turned first', () => {

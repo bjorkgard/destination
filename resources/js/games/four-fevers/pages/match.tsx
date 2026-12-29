@@ -348,6 +348,16 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
         }
     }
 
+    /** For a move beside what is picked, which "Try again" would not send. */
+    function sendInstead(kind: 'go_on' | 'take_back') {
+        const place = placeOf(match, kind);
+
+        if (place !== null) {
+            change(NOTHING);
+            play.press(place);
+        }
+    }
+
     function pickRow(name: RowName) {
         // The row only says that a press on the map does it.
         if (name === 'move') {
@@ -525,16 +535,9 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                         rules={rules}
                         picked={picked}
                         onPick={pick}
-                        onDraw={() => {
-                            const place = placeOf(match, 'go_on');
-
-                            if (place !== null) {
-                                // It is not what is picked that "Try again" would send.
-                                change(NOTHING);
-                                play.press(place);
-                            }
-                        }}
-                        isDrawing={sending !== null}
+                        onDraw={() => sendInstead('go_on')}
+                        onTakeBack={() => sendInstead('take_back')}
+                        sending={sending}
                         onOpenSince={openSince}
                     />
                 }
@@ -628,6 +631,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                 onOrder={(next) => change({ order: next })}
                 onChoose={(next) => change({ choice: next })}
                 onSend={play.press}
+                onTakeBack={() => sendInstead('take_back')}
             />
             <Announcements announcements={announcements} />
         </>

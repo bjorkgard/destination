@@ -29,6 +29,7 @@ import { Pawn } from './pawn';
 import { TableMessage } from './slip';
 import type { MessageHandlers } from './slip';
 import { IsLockedContext } from './slip-frame';
+import { Taken } from './taken';
 import { useArrowKeys } from './use-arrow-keys';
 
 /** What lies above the table. Only one is open at a time. */
@@ -61,6 +62,7 @@ type SheetProps = {
     onOrder: (cards: string[]) => void;
     onChoose: (cityId: string) => void;
     onSend: (place: Place, cards?: string[]) => void;
+    onTakeBack: () => void;
 };
 
 /** Everything that is looked up and not on the table all the time. */
@@ -129,7 +131,7 @@ function titleOf(sheet: Sheet, { match }: Table): string {
         case 'infection-cards':
             return t('Infection cards');
         case 'since':
-            return t('Since your last move');
+            return t('This turn');
         case 'forecast':
             return t('Order the cards');
         case 'resilient-population':
@@ -415,17 +417,30 @@ function Used({
     );
 }
 
-function Since({ table, events }: SheetProps) {
+/** The past: the actions of whoever has the turn, and below them all that came after the person's own last move. */
+function Since({ table, events, sending, onTakeBack }: SheetProps) {
     const told = tell(events, table);
 
-    return told.length === 0 ? (
-        <p>{t('Nothing has happened yet')}</p>
-    ) : (
-        <ol className="grid list-decimal gap-1 ps-6">
-            {told.map(({ sequence, text }) => (
-                <li key={sequence}>{text}</li>
-            ))}
-        </ol>
+    return (
+        <>
+            <div className="grid gap-2">
+                {table.match.taken.length === 0 && (
+                    <p>{t('No action taken yet')}</p>
+                )}
+                <Taken table={table} sender={{ sending, onSend: onTakeBack }} />
+            </div>
+            <Part heading={t('Since your last move')}>
+                {told.length === 0 ? (
+                    <p>{t('Nothing has happened yet')}</p>
+                ) : (
+                    <ol className="grid list-decimal gap-1 ps-6">
+                        {told.map(({ sequence, text }) => (
+                            <li key={sequence}>{text}</li>
+                        ))}
+                    </ol>
+                )}
+            </Part>
+        </>
     );
 }
 

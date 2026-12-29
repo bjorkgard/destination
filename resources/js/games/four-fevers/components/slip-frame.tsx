@@ -41,7 +41,8 @@ export function SlipPaper({
             data-part="slip"
             className={cn(
                 'flex min-h-0 flex-col overflow-hidden rounded-sheet bg-card-stock text-small/4.5 shadow-above @max-[21.25rem]/table:max-h-none! forced-colors:border',
-                isList ? 'max-h-60' : 'max-h-54',
+                // On a high phone or tablet the rows need no scrolling under the actions that are taken.
+                isList ? 'max-h-[max(15rem,100dvh-27.5rem)]' : 'max-h-54',
                 SLIP_COLOURS,
             )}
         >

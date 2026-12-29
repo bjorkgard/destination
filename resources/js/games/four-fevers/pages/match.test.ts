@@ -860,6 +860,51 @@ it.each([404, 419])(
     },
 );
 
+describe('"Take back"', () => {
+    const back = (match: Match) => ({
+        version: match.version,
+        action: placeOf(match, 'take_back')!,
+    });
+
+    it('in the checklist lets go of what is picked, since "Try again" would not send that', async () => {
+        start('two-actions');
+        press(() => part(Actions).onPick('move'));
+        press(() => part(Turn).onPick({ kind: 'stop' }));
+        server.replies.push('offline', table.match);
+        press(() => part(Turn).onTakeBack());
+        await wait(100);
+
+        expect(server.requests[0]).toEqual(back(table.match));
+        expect(slip()).toMatchObject({ picked: null, message: 'not_sent' });
+
+        server.replies.push(saved('taken-back').match);
+        press(() => slip().onTryAgain());
+        await wait(100);
+        expect(server.requests[2]).toEqual(back(table.match));
+    });
+
+    it('in the sheet leaves the sheet open, for the action before it', async () => {
+        const one = next(saved('taken-back').match, {
+            version: saved('two-actions').match.version + 1,
+        });
+
+        start('two-actions');
+        press(() => part(Turn).onOpenSince());
+        server.replies.push(one);
+        press(() => sheets().onTakeBack());
+        await wait(500);
+        expect(sheets()).toMatchObject({
+            sheet: { kind: 'since' },
+            table: { match: { taken: one.taken } },
+        });
+
+        server.replies.push(next(one, { taken: [], legalActions: [] }));
+        press(() => sheets().onTakeBack());
+        await wait(100);
+        expect(server.requests).toEqual([back(table.match), back(one)]);
+    });
+});
+
 it('"End actions and draw" on the slip ends the actions and draws', async () => {
     start('scientist');
 

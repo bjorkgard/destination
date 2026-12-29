@@ -50,10 +50,7 @@ describe('every event', () => {
                 /(^|\W):[a-z]|undefined|null|NaN|^$/,
             );
 
-            // Its Swedish text comes with the button "Take back" on the page.
-            if (events[index].type !== 'action_taken_back') {
-                expect(inOther[index].text).not.toBe(text);
-            }
+            expect(inOther[index].text).not.toBe(text);
         });
     });
 
