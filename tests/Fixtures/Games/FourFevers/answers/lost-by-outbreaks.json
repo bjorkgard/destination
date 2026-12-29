@@ -32,6 +32,7 @@
     "forecast": null,
     "loss": "outbreaks",
     "legalActions": [],
+    "taken": [],
     "events": [
         {"sequence":1,"type":"city_infected","data":{"cityId":"hanoi","fever":"static","pieces":0,"epidemic":false,"isProtected":false}},
         {"sequence":2,"type":"outbreak","data":{"cityId":"hanoi","fever":"static","number":8,"infected":[],"waiting":[],"protected":[]}},

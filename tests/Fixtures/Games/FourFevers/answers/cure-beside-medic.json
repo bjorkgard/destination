@@ -37,6 +37,9 @@
         {"kind":"move","way":"drive-or-ferry","cityId":"helsinki","pawn":null,"card":null,"cost":null},
         {"kind":"pass"}
     ],
+    "taken": [
+        {"sequence":1,"type":"cure_found","data":{"seat":0,"fever":"glass","cards":["athens","dublin","porto","riga"]}}
+    ],
     "events": [
         {"sequence":1,"type":"cure_found","data":{"seat":0,"fever":"glass","cards":["athens","dublin","porto","riga"]}},
         {"sequence":2,"type":"medic_cleared","data":{"seat":1,"cityId":"riga","fever":"glass","pieces":2}},

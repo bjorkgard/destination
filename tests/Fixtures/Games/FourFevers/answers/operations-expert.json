@@ -185,6 +185,9 @@
         {"kind":"move","way":"station-flight","cityId":"tashkent","pawn":null,"card":"riga","cost":"riga"},
         {"kind":"pass"}
     ],
+    "taken": [
+        {"sequence":1,"type":"pawn_moved","data":{"seat":0,"from":"helsinki","to":"goteborg","kind":"drive-or-ferry","link":"sea","card":null}}
+    ],
     "events": [
         {"sequence":1,"type":"pawn_moved","data":{"seat":0,"from":"helsinki","to":"goteborg","kind":"drive-or-ferry","link":"sea","card":null}}
     ]

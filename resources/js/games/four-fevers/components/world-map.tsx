@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import type { MouseEvent, SVGProps } from 'react';
 import { SHADE_FADE, shadeTime } from '@/components/table/marks';
 import { TableSurface } from '@/components/table/table-surface';
 import { t } from '@/lib/i18n';
@@ -28,6 +28,20 @@ import { WorldGround } from './world-ground';
 /** How far outside the city its white line runs, in pixels. */
 const MARK_GAP = 2.5;
 
+/** Why a city is marked on the map. */
+type Mark = 'free' | 'card' | 'protected';
+
+/** The white line of each mark. Without anything it is whole. */
+const LINES: Partial<Record<string, SVGProps<SVGRectElement>>> = {
+    card: { strokeDasharray: '4 3' },
+    // Round ends on nothing are dots.
+    protected: {
+        strokeDasharray: '0 4.5',
+        strokeLinecap: 'round',
+        strokeWidth: 2.75,
+    },
+};
+
 /** A city that is picked, and the one that the pawn would leave for it. Null when it cannot go there. */
 export type PickedCity = { cityId: string; from: string | null };
 
@@ -35,8 +49,8 @@ type DrawingProps = {
     table: Table;
     /** Pixels for each board unit. */
     scale: number;
-    /** Where the pawn can go: for free, or with the card of the city. */
-    marks: Map<string, 'free' | 'card'>;
+    /** Where the pawn can go: for free, or with the card of the city. Or what the Quarantine Specialist protects. */
+    marks: Map<string, Mark>;
     picked: PickedCity | null;
     /** The lamp is down on a choice. */
     isShaded: boolean;
@@ -242,7 +256,7 @@ function CityMark({
     city: City;
     scale: number;
     picture: CityPicture;
-    mark: 'free' | 'card' | 'picked' | undefined;
+    mark: Mark | 'picked' | undefined;
 }) {
     const { places, box, pawns, station, pawnSize } = picture;
     const [width, height] = [box.right - box.left, box.bottom - box.top];
@@ -291,11 +305,7 @@ function CityMark({
                             height={height + 2 * MARK_GAP + 2}
                             rx={5}
                             strokeWidth={line === 'dark' ? 4 : 2}
-                            strokeDasharray={
-                                mark === 'card' && line === 'white'
-                                    ? '4 3'
-                                    : undefined
-                            }
+                            {...(line === 'white' && LINES[mark])}
                             className={
                                 line === 'dark' ? 'stroke-felt' : 'stroke-white'
                             }

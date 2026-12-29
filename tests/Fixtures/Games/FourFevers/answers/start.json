@@ -41,6 +41,7 @@
         {"kind":"move","way":"direct-flight","cityId":"houston","pawn":null,"card":null,"cost":"houston"},
         {"kind":"pass"}
     ],
+    "taken": [],
     "events": [
         {"sequence":1,"type":"game_started","data":{"roles":["quarantine-specialist","scientist","operations-expert"],"hands":[["alexandria","cape-town","houston"],["sapporo","panama-city","helsinki"],["airlift","bucharest","havana"]],"fevers":{"americas":"static","europe":"moss","africa-and-the-gulf":"glass","asia-and-the-pacific":"ember"},"infected":[{"cityId":"busan","pieces":3},{"cityId":"havana","pieces":3},{"cityId":"nairobi","pieces":3},{"cityId":"cebu","pieces":2},{"cityId":"marseille","pieces":2},{"cityId":"alexandria","pieces":2},{"cityId":"colombo","pieces":1},{"cityId":"helsinki","pieces":1},{"cityId":"luanda","pieces":1}],"startingSeat":0}}
     ]

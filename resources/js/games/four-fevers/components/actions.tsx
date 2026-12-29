@@ -74,9 +74,7 @@ export function ActionRows({
                             isUsable
                                 ? 'cursor-pointer border-key bg-enamel-white text-key shadow-rest hover:bg-white active:translate-y-px active:shadow-none'
                                 : 'cursor-not-allowed border-dashed border-ink-soft bg-sheet-soft text-ink-soft',
-                            isSlip
-                                ? 'min-h-11 px-1.5 @max-[21.25rem]/table:py-1'
-                                : 'px-2.5',
+                            isSlip ? 'min-h-11 px-1.5 pt-1 pb-1.5' : 'px-2.5',
                             isPicked && ['outline-solid', MARK],
                         )}
                     >

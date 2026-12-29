@@ -1,14 +1,18 @@
+import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { PaperPanel } from '@/components/table/paper-panel';
 import { TactileButton } from '@/components/table/tactile-button';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { placeOf } from '../lib/choices';
+import type { Place } from '../lib/choices';
 import type { Picked } from '../lib/moment';
 import type { Match, Rules } from '../types';
 import { useArrowKeys } from './use-arrow-keys';
 
-type Step = 'actions' | 'draw' | 'spread';
+const STEPS = ['actions', 'draw', 'spread'] as const;
+
+type Step = (typeof STEPS)[number];
 
 const BUTTON =
     'min-h-11 px-2 whitespace-nowrap four-fevers-tablet:min-[768px]:px-3 four-fevers-wide:px-3';
@@ -20,7 +24,8 @@ export function Turn({
     picked,
     onPick,
     onDraw,
-    isDrawing = false,
+    onTakeBack,
+    sending = null,
     onOpenSince,
 }: {
     match: Match;
@@ -29,9 +34,11 @@ export function Turn({
     onPick: (picked: Picked) => void;
     /** Carries out the draw. */
     onDraw: () => void;
-    /** A move is being sent. */
-    isDrawing?: boolean;
-    /** Opens what has happened since the person's last move. */
+    /** Takes back the last action. */
+    onTakeBack: () => void;
+    /** The place that is being sent. Null while nothing is. */
+    sending?: Place | null;
+    /** Opens the actions of this turn and what has happened since the person's last move. */
     onOpenSince: () => void;
 }) {
     const keys = useArrowKeys<HTMLElement>();
@@ -40,12 +47,22 @@ export function Turn({
         match.phase === 'draw' &&
         match.activeSeat === match.seat &&
         placeOf(match, 'go_on') !== null;
-    const now = match.status === 'playing' ? stepNow(match) : null;
+    const takeBack = placeOf(match, 'take_back');
+    const step = stepNow(match);
+    const now = match.status === 'playing' ? step : null;
+    const isDone = (one: Step) => STEPS.indexOf(one) < STEPS.indexOf(step);
     const isQuiet = match.quietNights > 0;
     const actions = (
         <>
-            {t('Actions')}
-            <Rings match={match} rules={rules} />
+            <Word isDone={isDone('actions')}>{t('Actions')}</Word>
+            <Rings
+                match={match}
+                rules={rules}
+                // "No spread" takes their place on a phone on its side.
+                className={
+                    isQuiet && !canAct ? 'four-fevers-side:hidden' : undefined
+                }
+            />
         </>
     );
 
@@ -101,7 +118,7 @@ export function Turn({
                         <button
                             type="button"
                             data-since=""
-                            aria-label={`${t('Actions')}. ${t('Since your last move')}`}
+                            aria-label={`${t('Actions')}${isDone('actions') ? ` (${t('done')})` : ''}. ${t('This turn')}`}
                             onClick={onOpenSince}
                             className={cn(
                                 // It takes 44 px for a finger out of the room above and below, and no place in the row.
@@ -113,7 +130,7 @@ export function Turn({
                         >
                             <StepText
                                 isNow={now === 'actions'}
-                                className="inline-flex items-center gap-2 ps-2 four-fevers-wide:ps-0"
+                                className="inline-flex items-center gap-2 ps-2 four-fevers-side:ps-1 four-fevers-wide:ps-0"
                             >
                                 {actions}
                             </StepText>
@@ -121,7 +138,7 @@ export function Turn({
                         {canDraw && (
                             <StepText
                                 isNow={false}
-                                className="hidden items-center gap-2 ps-2 four-fevers-side:inline-flex"
+                                className="hidden items-center gap-2 ps-1 four-fevers-side:inline-flex"
                             >
                                 {actions}
                             </StepText>
@@ -132,14 +149,16 @@ export function Turn({
                         className="text-center [grid-area:draw]"
                     >
                         <StepText isNow={now === 'draw'}>
-                            <Text
-                                short={t('Draw :count', {
-                                    count: rules.cardsPerDraw,
-                                })}
-                                long={t('Draw :count cards', {
-                                    count: rules.cardsPerDraw,
-                                })}
-                            />
+                            <Word isDone={isDone('draw')}>
+                                <Text
+                                    short={t('Draw :count', {
+                                        count: rules.cardsPerDraw,
+                                    })}
+                                    long={t('Draw :count cards', {
+                                        count: rules.cardsPerDraw,
+                                    })}
+                                />
+                            </Word>
                         </StepText>
                     </li>
                     <li
@@ -164,9 +183,11 @@ export function Turn({
                 </ol>
                 {canAct && (
                     <>
-                        <p className="hidden text-small text-ink-soft [grid-area:note] four-fevers-wide:min-[1435px]:four-fevers-list:block">
-                            {t('Stop early and go on to the draw')}
-                        </p>
+                        {takeBack === null && (
+                            <p className="hidden text-small text-ink-soft [grid-area:note] four-fevers-wide:min-[1435px]:four-fevers-list:block">
+                                {t('Stop early and go on to the draw')}
+                            </p>
+                        )}
                         <TactileButton
                             variant="white"
                             onClick={() => onPick({ kind: 'stop' })}
@@ -180,13 +201,31 @@ export function Turn({
                 {canDraw && (
                     <TactileButton
                         onClick={onDraw}
-                        isBusy={isDrawing}
+                        isBusy={sending !== null && sending !== takeBack}
+                        isDisabled={sending !== null}
                         className={cn(
                             BUTTON,
                             '[grid-area:end] four-fevers-wide:justify-self-end',
                         )}
                     >
                         {t('Draw :count cards', { count: rules.cardsPerDraw })}
+                    </TactileButton>
+                )}
+                {/* After the button of the step. The focus after a move never goes here. In the other layouts it lies in the sheet. */}
+                {takeBack !== null && (
+                    <TactileButton
+                        data-take-back=""
+                        variant="white"
+                        onClick={onTakeBack}
+                        isBusy={sending === takeBack}
+                        isDisabled={sending !== null}
+                        className={cn(
+                            BUTTON,
+                            'hidden justify-self-start four-fevers-list:inline-flex',
+                            canAct ? '[grid-area:note]' : '[grid-area:end]',
+                        )}
+                    >
+                        {t('Take back')}
                     </TactileButton>
                 )}
             </section>
@@ -220,7 +259,7 @@ function StepText({
     return (
         <span
             className={cn(
-                'inline-block text-small/5 whitespace-nowrap four-fevers-side:text-small/3',
+                'inline-block text-small/5 whitespace-nowrap @max-[21.25rem]/table:whitespace-normal four-fevers-side:text-small/3',
                 isNow
                     ? 'border-b-3 border-link font-semibold'
                     : 'text-ink-soft',
@@ -228,6 +267,24 @@ function StepText({
             )}
         >
             {children}
+        </span>
+    );
+}
+
+/** What the step is, with a check mark before it when it is finished. */
+function Word({ isDone, children }: { isDone: boolean; children: ReactNode }) {
+    return (
+        <span>
+            {isDone && (
+                <Check
+                    data-done=""
+                    className="-my-1 me-0.5 inline size-3.5 align-middle four-fevers-side:me-0 four-fevers-side:size-3"
+                    strokeWidth={3}
+                    aria-hidden
+                />
+            )}
+            {children}
+            {isDone && <span className="sr-only"> ({t('done')})</span>}
         </span>
     );
 }
@@ -246,15 +303,26 @@ function Text({ short, long }: { short: string; long: string }) {
     );
 }
 
-/** One for each action, filled when it is taken. The status line has the number in words. */
-function Rings({ match, rules }: { match: Match; rules: Rules }) {
+/** One for each action, filled when it is taken. Those that were not used before a stop stay empty. */
+function Rings({
+    match,
+    rules,
+    className,
+}: {
+    match: Match;
+    rules: Rules;
+    className?: string;
+}) {
     return (
         <span
             aria-hidden
-            className="inline-flex gap-1 four-fevers-tablet:max-[767px]:hidden"
+            className={cn(
+                'inline-flex gap-1 four-fevers-tablet:max-[767px]:hidden',
+                className,
+            )}
         >
             {Array.from({ length: rules.actions }, (_, index) => {
-                const isTaken = index < rules.actions - match.actionsLeft;
+                const isTaken = index < match.taken.length;
 
                 return (
                     <span

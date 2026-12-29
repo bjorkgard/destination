@@ -49,6 +49,7 @@ describe('every event', () => {
             expect(inOther[index].text).not.toMatch(
                 /(^|\W):[a-z]|undefined|null|NaN|^$/,
             );
+
             expect(inOther[index].text).not.toBe(text);
         });
     });
@@ -58,7 +59,7 @@ describe('every event', () => {
             saved(name).match.events.map(({ type }) => type),
         );
 
-        expect(new Set<EventType>(types).size).toBe(30);
+        expect(new Set<EventType>(types).size).toBe(31);
     });
 
     it('that the page does not know is left out', () => {
@@ -102,6 +103,18 @@ describe('a sentence', () => {
             'Maximilian moved you to Riga',
             'Ingrid gave you Riga',
             'Ingrid gave Maximilian Riga',
+        ]);
+    });
+
+    it('says who took back an action', () => {
+        expect(
+            sentences(
+                event('action_taken_back', { seat: 0 }),
+                event('action_taken_back', { seat: 1 }),
+            ),
+        ).toEqual([
+            'You took back your last action',
+            'Ingrid took back the last action',
         ]);
     });
 

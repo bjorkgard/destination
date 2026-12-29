@@ -24,7 +24,7 @@ export function StatusLine({
 }: {
     match: Match;
     rules: Rules;
-    /** Opens what has happened since the person's last move. */
+    /** Opens the actions of this turn and what has happened since the person's last move. */
     onOpenSince: () => void;
 }) {
     const { title, line } = statusText(match, rules);
@@ -126,7 +126,7 @@ function TableMenu({ onOpenSince }: { onOpenSince: () => void }) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" collisionPadding={8}>
                 <DropdownMenuItem onSelect={onOpenSince}>
-                    {t('Since your last move')}
+                    {t('This turn')}
                 </DropdownMenuItem>
                 <LanguageMenuItem />
                 <DropdownMenuItem asChild>

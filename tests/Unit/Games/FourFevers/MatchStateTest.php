@@ -7,6 +7,7 @@ use App\Games\FourFevers\Actions\Move;
 use App\Games\FourFevers\Actions\Pass;
 use App\Games\FourFevers\Actions\PlayEvent;
 use App\Games\FourFevers\Actions\ShareKnowledge;
+use App\Games\FourFevers\Actions\TakeBack;
 use App\Games\FourFevers\Actions\Treat;
 use App\Games\FourFevers\Difficulty;
 use App\Games\FourFevers\Event;
@@ -42,8 +43,40 @@ test('R13.4 a match reads back what it wrote, with a declined question and witho
     new MatchState($this->position, [$this->question, $moved], [new GameEvent('passed', [])])->put($game);
 
     expect(MatchState::of($game))->toEqual(new MatchState($this->position, [$this->question, $moved]))
-        ->and(array_keys($game->state))->toBe(['position', 'declined']);
+        ->and(array_keys($game->state))->toBe(['position', 'declined', 'earlier']);
 });
+
+test('R13.7 the positions to go back to are saved, and a match that was saved without them has none', function () {
+    $game = new Game;
+    $match = new MatchState($this->position, earlier: [$this->position->with(actionsLeft: 4), $this->position->with(actionsLeft: 3)]);
+
+    $match->put($game);
+    expect(MatchState::of($game))->toEqual($match);
+
+    $game->state = array_diff_key($game->state, ['earlier' => true]);
+    expect(MatchState::of($game)->earlier)->toBe([]);
+});
+
+test('R13.7 the seat whose turn it is can take back its last action, as the last choice', function (Phase $phase) {
+    $match = new MatchState($this->position->with(phase: $phase), earlier: [$this->position]);
+
+    expect($match->personActions($this->engine, 1))->toEqual([...$this->engine->personActions($match->position, 1), new TakeBack])
+        ->and(new MatchState($match->position)->personActions($this->engine, 1))->toEqual($this->engine->personActions($match->position, 1));
+})->with([Phase::Actions, Phase::Draw]);
+
+test('R13.7 nothing is taken back when the match waits for something else', function (array $changes, int $seat) {
+    $match = new MatchState($this->position->with(...$changes), earlier: [$this->position]);
+
+    expect($match->personActions($this->engine, $seat))->toEqual($this->engine->personActions($match->position, $seat));
+})->with([
+    'the turn of another' => [[], 0],
+    'a question, for the one who asks' => [['question' => new Question(1, 0, new ShareKnowledge('goteborg', 0, 1))], 1],
+    'a question, for the one asked' => [['question' => new Question(1, 0, new ShareKnowledge('goteborg', 0, 1))], 0],
+    'a question to the seat with the turn' => [['question' => new Question(0, 1, new ShareKnowledge('goteborg', 0, 1))], 1],
+    'a Forecast' => [['forecastSeat' => 0], 1],
+    'the pauses after the draw' => [['phase' => Phase::Spread], 1],
+    'the end of the match' => [['cured' => Fever::cases()], 1],
+]);
 
 test('R13.4 a declined question is remembered, also while the next one is asked, until the position changes', function () {
     $other = new ShareKnowledge('goteborg', 0, 1);

@@ -8,6 +8,16 @@ All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` 
 
 - A drawn world map. The board has coasts, islands, mountains, woods, deserts, ice, waves and ships, in our own drawing round the cities of the game. The land of each region has the tint of the fever that it has in this match, also under the drawing. Land routes stay on land and sea routes cross open water. The coasts show in flat colour until the picture has come, or when it fails. The rules are the same.
 
+## [1.9.0] - 2026-12-29
+
+### Added
+
+- The turn checklist. Beta testers now see the actions taken this turn as a numbered list, and can press "Take back" to undo the last one, again and again, until the cards are drawn. An event card closes what came before it. Every player's sheet says what each role does, the roles that nobody has too, and the cities that the Quarantine Specialist protects can be shown on the map. A question says what happens if you say yes, a slip says that the match waits for you, and the discard slip names the cards that you throw away.
+
+### Fixed
+
+- Stopping early no longer fills all the rings.
+
 ## [1.8.0] - 2026-12-29
 
 ### Added

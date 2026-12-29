@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown } from 'lucide-react';
 import { use, useId } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -6,11 +6,18 @@ import {
     SheetDialogContent,
 } from '@/components/table/sheet-dialog';
 import { TactileButton } from '@/components/table/tactile-button';
+import { openSheetHeading } from '@/hooks/use-focus-fallback';
 import { t } from '@/lib/i18n';
 import { cardsToTakeOut, placeOf } from '../lib/choices';
 import type { Place } from '../lib/choices';
 import { tell } from '../lib/events';
-import { cityFacts, cityGroups, linksOf, piecesLeft } from '../lib/facts';
+import {
+    cityFacts,
+    cityGroups,
+    linksOf,
+    piecesLeft,
+    protectedCities,
+} from '../lib/facts';
 import {
     cardName,
     feverName,
@@ -19,8 +26,10 @@ import {
     listed,
     roleName,
 } from '../lib/names';
+import { ROLES, abilitiesOf } from '../lib/roles';
+import type { Ability } from '../lib/roles';
 import { FEVERS } from '../types';
-import type { MatchEvent, Table } from '../types';
+import type { MatchEvent, Role, Table } from '../types';
 import { isFinal } from '../use-match';
 import type { Message } from '../use-match';
 import { RadioRow } from './choice';
@@ -29,6 +38,7 @@ import { Pawn } from './pawn';
 import { TableMessage } from './slip';
 import type { MessageHandlers } from './slip';
 import { IsLockedContext } from './slip-frame';
+import { Taken } from './taken';
 import { useArrowKeys } from './use-arrow-keys';
 
 /** What lies above the table. Only one is open at a time. */
@@ -61,6 +71,9 @@ type SheetProps = {
     onOrder: (cards: string[]) => void;
     onChoose: (cityId: string) => void;
     onSend: (place: Place, cards?: string[]) => void;
+    onTakeBack: () => void;
+    /** Marks them on the map, under the sheet. */
+    onShowProtected: () => void;
 };
 
 /** Everything that is looked up and not on the table all the time. */
@@ -95,6 +108,11 @@ export function Sheets({
                 <SheetDialogContent
                     title={titleOf(sheet, props.table)}
                     aria-describedby={undefined}
+                    onOpenAutoFocus={
+                        sheet.kind === 'since' || sheet.kind === 'player'
+                            ? focusTitle
+                            : undefined
+                    }
                     onCloseAutoFocus={onCloseAutoFocus}
                 >
                     {message !== null && (
@@ -114,6 +132,12 @@ export function Sheets({
     );
 }
 
+/** For a sheet to read: its first button lies far down, or is "Take back". */
+function focusTitle(event: Event) {
+    event.preventDefault();
+    openSheetHeading()?.focus();
+}
+
 function titleOf(sheet: Sheet, { match }: Table): string {
     switch (sheet.kind) {
         case 'cities':
@@ -129,7 +153,7 @@ function titleOf(sheet: Sheet, { match }: Table): string {
         case 'infection-cards':
             return t('Infection cards');
         case 'since':
-            return t('Since your last move');
+            return t('This turn');
         case 'forecast':
             return t('Order the cards');
         case 'resilient-population':
@@ -142,7 +166,7 @@ function contentOf(sheet: Sheet, props: SheetProps): ReactNode {
         case 'cities':
             return <Cities {...props} />;
         case 'player':
-            return <Player seat={sheet.seat} table={props.table} />;
+            return <Player seat={sheet.seat} {...props} />;
         case 'tracks':
             return <Tracks {...props.table} />;
         case 'fevers':
@@ -201,23 +225,99 @@ function CityList({
     );
 }
 
-/** The role and the hand of one, and the other hands below (R4.3). */
-function Player({ seat, table }: { seat: number; table: Table }) {
+/** The role and the hand of one, the others below (R4.3), and last the roles that nobody has. So each has all seven. */
+function Player({
+    seat,
+    table,
+    onShowProtected,
+}: SheetProps & { seat: number }) {
     const { seats } = table.match;
+    const roleCard = (role: Role) => (
+        <RoleCard role={role} table={table} onShowProtected={onShowProtected} />
+    );
 
     return (
         <>
+            <Part heading={roleName(seats[seat].role)}>
+                {roleCard(seats[seat].role)}
+            </Part>
             <Hand seat={seat} table={table} />
             {seats.map(
-                ({ name }, other) =>
+                ({ name, role }, other) =>
                     other !== seat && (
                         <Part key={other} heading={name}>
                             <Hand seat={other} table={table} />
+                            <Fold title={t('What the role does')}>
+                                {roleCard(role)}
+                            </Fold>
                         </Part>
                     ),
             )}
+            <Fold title={t('The other roles')}>
+                {ROLES.filter((role) =>
+                    seats.every((one) => one.role !== role),
+                ).map((role) => (
+                    <Part key={role} heading={roleName(role)}>
+                        {roleCard(role)}
+                    </Part>
+                ))}
+            </Fold>
         </>
     );
+}
+
+/** What the role does, and what it costs in words. */
+function RoleCard({
+    role,
+    table,
+    onShowProtected,
+}: Pick<SheetProps, 'table' | 'onShowProtected'> & { role: Role }) {
+    const cities =
+        role === 'quarantine-specialist' ? protectedCities(table) : [];
+
+    return (
+        <>
+            <ul className="grid gap-2">
+                {abilitiesOf(role).map(({ kind, text }) => (
+                    <li key={text}>
+                        <b className="block text-small font-semibold text-ink-soft">
+                            {costText(kind)}
+                        </b>
+                        {text}
+                    </li>
+                ))}
+            </ul>
+            {cities.length > 0 && (
+                <>
+                    <p>
+                        {t('Protected: :cities', {
+                            cities: listed(
+                                cities.map((id) => cardName(id, table.map)),
+                            ),
+                        })}
+                    </p>
+                    <TactileButton
+                        variant="white"
+                        onClick={onShowProtected}
+                        className="min-h-11 justify-self-start px-3 py-1.5"
+                    >
+                        {t('Show protected cities')}
+                    </TactileButton>
+                </>
+            )}
+        </>
+    );
+}
+
+function costText(kind: Ability['kind']): string {
+    switch (kind) {
+        case 'action':
+            return t('Takes an action');
+        case 'change':
+            return t('Changes an action');
+        case 'always':
+            return t('By itself');
+    }
 }
 
 function Hand({ seat, table: { match, map } }: { seat: number; table: Table }) {
@@ -415,17 +515,30 @@ function Used({
     );
 }
 
-function Since({ table, events }: SheetProps) {
+/** The past: the actions of whoever has the turn, and below them all that came after the person's own last move. */
+function Since({ table, events, sending, onTakeBack }: SheetProps) {
     const told = tell(events, table);
 
-    return told.length === 0 ? (
-        <p>{t('Nothing has happened yet')}</p>
-    ) : (
-        <ol className="grid list-decimal gap-1 ps-6">
-            {told.map(({ sequence, text }) => (
-                <li key={sequence}>{text}</li>
-            ))}
-        </ol>
+    return (
+        <>
+            <div className="grid gap-2">
+                {table.match.taken.length === 0 && (
+                    <p>{t('No action taken yet')}</p>
+                )}
+                <Taken table={table} sender={{ sending, onSend: onTakeBack }} />
+            </div>
+            <Part heading={t('Since your last move')}>
+                {told.length === 0 ? (
+                    <p>{t('Nothing has happened yet')}</p>
+                ) : (
+                    <ol className="grid list-decimal gap-1 ps-6">
+                        {told.map(({ sequence, text }) => (
+                            <li key={sequence}>{text}</li>
+                        ))}
+                    </ol>
+                )}
+            </Part>
+        </>
     );
 }
 
@@ -598,5 +711,21 @@ function Part({ heading, children }: { heading: string; children: ReactNode }) {
             <h3 className="text-label font-semibold">{heading}</h3>
             {children}
         </section>
+    );
+}
+
+/** Folded until it is pressed. */
+function Fold({ title, children }: { title: string; children: ReactNode }) {
+    return (
+        <details className="group">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-sheet text-label font-semibold outline-none hover:bg-sheet-soft focus-visible:focus-table [&::-webkit-details-marker]:hidden">
+                <ChevronDown
+                    className="size-5 shrink-0 group-open:rotate-180"
+                    aria-hidden
+                />
+                {title}
+            </summary>
+            <div className="grid gap-4 ps-7 pt-1">{children}</div>
+        </details>
     );
 }

@@ -35,6 +35,7 @@
         {"kind":"answer","isYes":true},
         {"kind":"answer","isYes":false}
     ],
+    "taken": [],
     "events": [
         {"sequence":1,"type":"share_asked","data":{"seat":1,"askedSeat":0,"card":"riga","giver":0,"receiver":1}}
     ]

@@ -178,6 +178,9 @@
         {"kind":"play_event","event":"airlift","pawn":1,"cityId":"tashkent","movedFrom":null},
         {"kind":"pass"}
     ],
+    "taken": [
+        {"sequence":1,"type":"event_stored","data":{"seat":0,"event":"airlift"}}
+    ],
     "events": [
         {"sequence":1,"type":"event_stored","data":{"seat":0,"event":"airlift"}}
     ]

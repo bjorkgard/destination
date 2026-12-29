@@ -53,7 +53,7 @@ export function decidedPlace(
 /** The place of an action that needs no choice, or null when it cannot be done now. */
 export function placeOf(
     match: Match,
-    kind: 'pass' | 'go_on' | 'order_forecast',
+    kind: 'pass' | 'go_on' | 'order_forecast' | 'take_back',
 ): Place | null {
     return actionsOfKind(match, kind)[0]?.place ?? null;
 }

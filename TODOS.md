@@ -423,14 +423,14 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Look at small laptops, such as 1366 x 650, where the whole map shows no city names.
     - Every move works with mouse, touch and keyboard, and each change is read out for screen readers.
     - Done when: a person plays a whole solo match on a computer and at 375 px, and it was looked at in both.
-- [ ] **T56 Turn checklist and role cards** [#117](https://github.com/bjorkgard/destination/issues/117)
+- [x] **T56 Turn checklist and role cards** [#117](https://github.com/bjorkgard/destination/issues/117)
       Blocked by: T55.
     - Show which actions are open on your turn, tick each one off when it is done, and let everyone read every role.
     - The checklist shows the actions left, those that can be used now, and why the others cannot. A finished action is ticked with what it was.
     - The finished look of the question for consent, of "Wait" and of discarding.
     - Every player's role is always in view. Pressing a role card shows its actions and abilities, on anyone's turn.
     - Done when: a tester who has not read the rules can say what they may do now and what each role does.
-    - Open question: May a player undo an action before the turn ends? Proposal: yes, until a hidden card is turned over.
+    - Decided: a player may take back actions, yes, until the draw; an event card closes what came before it (the owner, 2026-12-29).
 - [ ] **T57 Rooms: play together, with bots** [#118](https://github.com/bjorkgard/destination/issues/118)
       Blocked by: T56.
     - Let guests and players open a room, share the link, play live and add bots.
@@ -443,6 +443,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Done when: feature tests cover two browsers in one match, a guest, a lost connection, a missed turn and a bot that is added during the match. **This ends the playable core.**
     - **Changes Game Room**, needs the owner's yes. Only if the owner chooses to move the shared parts of rooms to the platform, see the question.
     - Open question: Rooms today belong to Destination Göteborg's module, and a game may not import from another. Copy the pattern, or move the shared parts to the platform? Proposal: copy now, and move them when both games show what is truly the same.
+    - Open question: In a room, should taking back also undo another person's yes, or a card that they discarded because of it?
     - Open question: May a bot join as an extra player in a match that has begun? It changes the balance. Proposal: a bot takes over a seat at any time, but new seats are added only before the start.
 
 ## Phase 9: Four Fevers, better bots

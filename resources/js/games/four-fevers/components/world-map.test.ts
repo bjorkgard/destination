@@ -200,6 +200,26 @@ describe('the marks for where you can go', () => {
         expect(lineOf('helsinki')).not.toContain('stroke-dasharray');
     });
 
+    it('are dots where a city is protected', () => {
+        const { match, map } = saved('start');
+        const draw = (kind: 'card' | 'protected') =>
+            renderToStaticMarkup(
+                createElement(MapDrawing, {
+                    table: { match, map, rules: saved('start').rules },
+                    scale: 0.6,
+                    marks: new Map([['helsinki', kind]]),
+                    picked: null,
+                    isShaded: false,
+                }),
+            );
+        const lineOf = (kind: 'card' | 'protected') =>
+            /data-mark="\w+".*?<\/g>/.exec(citiesOf(draw(kind)).helsinki)![0];
+
+        expect(marksOf(draw('protected'))).toEqual([['helsinki', 'protected']]);
+        expect(lineOf('protected')).toContain('stroke-linecap="round"');
+        expect(lineOf('card')).not.toContain('stroke-linecap');
+    });
+
     it('give way to the one of the picked city', () => {
         const html = markup({
             picked: { cityId: 'helsinki', from: 'goteborg' },

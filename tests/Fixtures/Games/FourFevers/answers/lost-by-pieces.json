@@ -32,6 +32,7 @@
     "forecast": null,
     "loss": "pieces",
     "legalActions": [],
+    "taken": [],
     "events": [
         {"sequence":1,"type":"city_infected","data":{"cityId":"dakar","fever":"moss","pieces":0,"epidemic":false,"isProtected":false}},
         {"sequence":2,"type":"match_lost","data":{"reason":"pieces","cityId":"dakar","fever":"moss","missing":1}}

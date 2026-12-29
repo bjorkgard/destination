@@ -44,6 +44,7 @@
         {"kind":"discard","card":"accra"},
         {"kind":"discard","card":"busan"}
     ],
+    "taken": [],
     "events": [
         {"sequence":1,"type":"cards_drawn","data":{"seat":0,"cards":["accra","busan"]}},
         {"sequence":2,"type":"card_discarded","data":{"seat":0,"card":"riga"}}
