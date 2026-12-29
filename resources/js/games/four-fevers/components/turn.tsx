@@ -258,7 +258,7 @@ function StepText({
     return (
         <span
             className={cn(
-                'inline-block text-small/5 whitespace-nowrap four-fevers-side:text-small/3',
+                'inline-block text-small/5 whitespace-nowrap @max-[21.25rem]/table:whitespace-normal four-fevers-side:text-small/3',
                 isNow
                     ? 'border-b-3 border-link font-semibold'
                     : 'text-ink-soft',

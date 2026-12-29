@@ -6,6 +6,7 @@ import {
     SheetDialogContent,
 } from '@/components/table/sheet-dialog';
 import { TactileButton } from '@/components/table/tactile-button';
+import { openSheetHeading } from '@/hooks/use-focus-fallback';
 import { t } from '@/lib/i18n';
 import { cardsToTakeOut, placeOf } from '../lib/choices';
 import type { Place } from '../lib/choices';
@@ -107,6 +108,11 @@ export function Sheets({
                 <SheetDialogContent
                     title={titleOf(sheet, props.table)}
                     aria-describedby={undefined}
+                    onOpenAutoFocus={
+                        sheet.kind === 'since' || sheet.kind === 'player'
+                            ? focusTitle
+                            : undefined
+                    }
                     onCloseAutoFocus={onCloseAutoFocus}
                 >
                     {message !== null && (
@@ -124,6 +130,12 @@ export function Sheets({
             )}
         </SheetDialog>
     );
+}
+
+/** For a sheet to read: its first button lies far down, or is "Take back". */
+function focusTitle(event: Event) {
+    event.preventDefault();
+    openSheetHeading()?.focus();
 }
 
 function titleOf(sheet: Sheet, { match }: Table): string {

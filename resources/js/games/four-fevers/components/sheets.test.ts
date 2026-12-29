@@ -12,6 +12,11 @@ import type { Message } from '../use-match';
 import { Sheets, moved } from './sheets';
 import type { Sheet } from './sheets';
 
+/** What takes the focus when the sheet opens. Undefined is the first button. */
+const opening = vi.hoisted(() => ({
+    onOpenAutoFocus: undefined as ((event: Event) => void) | undefined,
+}));
+
 // The real one draws in a portal, which has no place in static markup.
 vi.mock('@/components/table/sheet-dialog', () => ({
     SheetDialog: ({ open, children }: { open: boolean; children: ReactNode }) =>
@@ -19,10 +24,21 @@ vi.mock('@/components/table/sheet-dialog', () => ({
     SheetDialogContent: ({
         title,
         children,
+        onOpenAutoFocus,
     }: {
         title: string;
         children: ReactNode;
-    }) => createElement('div', {}, createElement('h2', {}, title), children),
+        onOpenAutoFocus?: (event: Event) => void;
+    }) => {
+        opening.onOpenAutoFocus = onOpenAutoFocus;
+
+        return createElement(
+            'div',
+            {},
+            createElement('h2', {}, title),
+            children,
+        );
+    },
 }));
 
 beforeAll(() =>
@@ -188,6 +204,24 @@ describe('the sheets', () => {
         expect(html).not.toContain('checked');
         expect(html).toMatch(/aria-disabled="true".*Take it out of the match/);
     });
+});
+
+it('a sheet to read opens at its title, so that a second Enter takes nothing back and nothing is passed over', () => {
+    const focus = vi.fn();
+    const preventDefault = vi.fn();
+
+    vi.stubGlobal('document', { querySelector: () => ({ focus }) });
+    sheet('two-actions', { kind: 'since' });
+    opening.onOpenAutoFocus?.({ preventDefault } as unknown as Event);
+    sheet('two-actions', { kind: 'player', seat: 0 });
+    opening.onOpenAutoFocus?.({ preventDefault } as unknown as Event);
+    vi.unstubAllGlobals();
+
+    expect(focus).toHaveBeenCalledTimes(2);
+    expect(preventDefault).toHaveBeenCalledTimes(2);
+
+    sheet('two-actions', { kind: 'cities' });
+    expect(opening.onOpenAutoFocus).toBeUndefined();
 });
 
 describe('the role cards', () => {
