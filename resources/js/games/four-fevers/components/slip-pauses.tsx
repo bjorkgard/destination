@@ -169,14 +169,13 @@ export function EpidemicSlip(props: PauseProps) {
                     name={t('Rate up')}
                     text={t('now :count cards', { count: match.infectionRate })}
                 />
-                <EpidemicStep
-                    name={t('Hit')}
-                    text={
-                        hit?.type === 'city_infected'
-                            ? hitText(hit.data, events, map, rules)
-                            : undefined
-                    }
-                />
+                {/* A page that was loaded after it does not know the city. */}
+                {hit?.type === 'city_infected' && (
+                    <EpidemicStep
+                        name={t('Hit')}
+                        text={hitText(hit.data, events, map, rules)}
+                    />
+                )}
                 <EpidemicStep
                     name={t('Reshuffle')}
                     text={tc(
@@ -232,7 +231,7 @@ function EpidemicStep({
     isNext = false,
 }: {
     name: string;
-    text?: string;
+    text: string;
     isNext?: boolean;
 }) {
     const Icon = isNext ? Circle : Check;
@@ -245,7 +244,7 @@ function EpidemicStep({
             <Icon className="size-4 shrink-0" strokeWidth={3} aria-hidden />
             <span>
                 <b className="font-semibold">{name}</b>
-                {text !== undefined && `, ${text}`}
+                {`, ${text}`}
                 <span className="sr-only">
                     {' '}
                     ({isNext ? t('comes next') : t('done')})

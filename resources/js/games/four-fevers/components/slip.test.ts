@@ -389,6 +389,20 @@ describe('the pauses', () => {
         expect(plain(second)).toContain('Perth: filled to 3, then outbreak');
     });
 
+    it('leave out the city of an epidemic when the page was loaded after it', () => {
+        const html = plain(
+            slip('second-epidemic', {
+                changes: {
+                    events: [event('infection_shuffled', { cards: 2 })],
+                },
+            }),
+        );
+
+        expect(html).toContain('Rate up');
+        expect(html).toContain('2 cards on top (done)');
+        expect(html).not.toContain('Hit');
+    });
+
     it('list the cards that are turned, and number the next one', () => {
         const html = slip('chain-of-outbreaks');
 
