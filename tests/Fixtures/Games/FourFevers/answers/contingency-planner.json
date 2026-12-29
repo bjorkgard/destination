@@ -41,6 +41,7 @@
         {"kind":"fetch_event","event":"one-quiet-night"},
         {"kind":"pass"}
     ],
+    "taken": [],
     "events": [
         {"sequence":1,"type":"event_played","data":{"seat":0,"event":"one-quiet-night","leftMatch":false}}
     ]

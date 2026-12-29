@@ -21,7 +21,7 @@ final readonly class PlayAction
     /**
      * Apply one action by a person, and let the bots go on up to the next stop.
      *
-     * @param  int  $place  The place in Engine::personActions() for the version.
+     * @param  int  $place  The place in MatchState::personActions() for the version.
      * @param  list<string>|null  $cards  The order of a Forecast.
      * @return Game|null Null when the position that the person acted on is outdated.
      *
@@ -37,16 +37,18 @@ final readonly class PlayAction
             }
 
             $match = MatchState::of($game);
-            $chosen = $this->engine->personActions($match->position, $seat->seat)[$place] ?? throw $this->notPossible('action');
+            $chosen = $match->personActions($this->engine, $seat->seat)[$place] ?? throw $this->notPossible('action');
             // A person can go on for another seat, which the engine knows nothing about.
             $passesPause = $chosen instanceof GoOn && $match->position->seatToAct() !== $seat->seat;
 
-            if (! $passesPause) {
-                $match = $this->apply($match, $seat->seat, $chosen instanceof OrderForecast ? new OrderForecast($cards ?? []) : $chosen);
-            }
+            $next = $chosen instanceof TakeBack ? $match->takenBack() : $this->runBots->handle(
+                $passesPause ? $match : $this->apply($match, $seat->seat, $chosen instanceof OrderForecast ? new OrderForecast($cards ?? []) : $chosen),
+                $game->botLevels(),
+                $passesPause,
+            )->withEarlierOf($match, $seat->seat, $chosen);
 
             $game->seats->find($seat)->update(['acted_version' => $game->version]);
-            $this->saveMatch->handle($game, $this->runBots->handle($match, $game->botLevels(), $passesPause));
+            $this->saveMatch->handle($game, $next);
 
             return $game;
         });

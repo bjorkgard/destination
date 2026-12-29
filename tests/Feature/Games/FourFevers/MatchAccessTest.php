@@ -61,7 +61,7 @@ it('sends exactly these fields, and never the seed or a deck', function () {
     $fields = [
         'id', 'version', 'status', 'difficulty', 'seat', 'seats', 'activeSeat', 'seatToAct', 'phase', 'actionsLeft', 'turns', 'pieces', 'fevers', 'cured',
         'stations', 'outbreaks', 'infectionStep', 'infectionRate', 'infectionCardsLeft', 'epidemicsLeft', 'isStationFlightUsed', 'playerDiscard', 'infectionDiscard', 'playerDeckCount', 'infectionDeckCount',
-        'quietNights', 'question', 'forecast', 'loss', 'legalActions', 'events',
+        'quietNights', 'question', 'forecast', 'loss', 'legalActions', 'taken', 'events',
     ];
 
     $page = $this->get(route('four-fevers.matches.show', $game))->assertOk();
@@ -77,7 +77,7 @@ it('sends exactly these fields, and never the seed or a deck', function () {
         });
 
         expect(json_encode($match))->not->toContain($game->seed)
-            ->and(array_intersect($names, ['seed', 'shuffleCount', 'playerDeck', 'infectionDeck']))->toBe([]);
+            ->and(array_intersect($names, ['seed', 'shuffleCount', 'playerDeck', 'infectionDeck', 'earlier']))->toBe([]);
     }
 });
 

@@ -35,6 +35,7 @@
         {"kind":"answer","isYes":true},
         {"kind":"answer","isYes":false}
     ],
+    "taken": [],
     "events": [
         {"sequence":1,"type":"move_asked","data":{"seat":1,"askedSeat":0,"kind":"to-pawn","cityId":"goteborg","card":null}},
         {"sequence":2,"type":"move_refused","data":{"seat":0}},

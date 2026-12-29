@@ -129,6 +129,7 @@
         {"kind":"play_event","event":"one-quiet-night","pawn":null,"cityId":null,"movedFrom":null},
         {"kind":"go_on"}
     ],
+    "taken": [],
     "events": [
         {"sequence":1,"type":"event_played","data":{"seat":1,"event":"forecast","leftMatch":false}},
         {"sequence":2,"type":"forecast_shown","data":{"seat":1,"cards":["havana","denver","salvador"]}},

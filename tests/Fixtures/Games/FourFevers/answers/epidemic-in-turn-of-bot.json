@@ -36,6 +36,7 @@
         {"kind":"play_event","event":"resilient-population","pawn":null,"cityId":"perth","movedFrom":null},
         {"kind":"go_on"}
     ],
+    "taken": [],
     "events": [
         {"sequence":1,"type":"cards_drawn","data":{"seat":1,"cards":["epidemic","cebu"]}},
         {"sequence":2,"type":"rate_increased","data":{"step":2,"rate":2}},

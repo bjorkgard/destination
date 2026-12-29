@@ -91,6 +91,7 @@
         {"kind":"play_event","event":"government-grant","pawn":null,"cityId":"tashkent","movedFrom":null},
         {"kind":"pass"}
     ],
+    "taken": [],
     "events": [
         {"sequence":1,"type":"share_asked","data":{"seat":0,"askedSeat":1,"card":"hanoi","giver":0,"receiver":1}},
         {"sequence":2,"type":"share_refused","data":{"seat":1}}

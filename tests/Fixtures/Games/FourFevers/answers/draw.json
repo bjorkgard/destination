@@ -34,6 +34,9 @@
     "legalActions": [
         {"kind":"go_on"}
     ],
+    "taken": [
+        {"sequence":1,"type":"station_built","data":{"seat":0,"cityId":"riga","movedFrom":null,"card":"riga"}}
+    ],
     "events": [
         {"sequence":1,"type":"station_built","data":{"seat":0,"cityId":"riga","movedFrom":null,"card":"riga"}},
         {"sequence":2,"type":"passed","data":{"seat":0,"actionsLeft":2}}

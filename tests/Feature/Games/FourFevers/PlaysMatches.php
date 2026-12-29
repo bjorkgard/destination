@@ -59,6 +59,7 @@ trait PlaysMatches
     protected function matchAt(array $seats, mixed ...$changes): Game
     {
         $game = $this->startMatch(count($seats) - 1);
+        $game->events()->delete(); // They are of the match that chance dealt, where a bot may have begun.
         $this->putPosition($game, MatchFixture::position($seats, ...$changes));
 
         return $game;

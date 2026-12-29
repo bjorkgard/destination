@@ -9,10 +9,12 @@ use App\Games\FourFevers\Actions\OrderForecast;
 use App\Games\FourFevers\Engine;
 use App\Games\FourFevers\MatchState;
 use App\Games\FourFevers\Rules;
+use App\Games\FourFevers\TakenActions;
 use App\Http\Middleware\IdentifyGuest;
 use App\Models\Game;
 use App\Models\GameEvent;
 use App\Models\GameSeat;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
@@ -34,13 +36,18 @@ class MatchResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $position = MatchState::of($this->resource)->position;
+        $match = MatchState::of($this->resource);
+        $position = $match->position;
         $seen = $position->withoutSecrets();
         $own = $this->seatOf(IdentifyGuest::hash($request), $request->user()) ?? abort(404);
         $since = $request->query('since') === null ? $own->acted_version : min($request->integer('since'), $this->version);
         $avatars = app(Avatars::class);
         $engine = app(Engine::class);
         $this->seats->loadMissing('user:id,avatar');
+        // The match may have moved on since it was loaded.
+        $events = fn (): HasMany => $this->events()->where('version', '<=', $this->version)->orderBy('sequence');
+        // The first turn has no event of its own.
+        $turnsStarted = $events()->where('type', 'turn_started')->pluck('sequence');
 
         return [
             'id' => $this->id,
@@ -62,8 +69,7 @@ class MatchResource extends JsonResource
             'seatToAct' => $seen->seatToAct(),
             'phase' => $seen->phase,
             'actionsLeft' => $seen->actionsLeft,
-            // The first turn has no event of its own.
-            'turns' => 1 + $this->events()->where('type', 'turn_started')->where('version', '<=', $this->version)->count(),
+            'turns' => 1 + $turnsStarted->count(),
             'pieces' => (object) $seen->pieces, // An object also when it is empty.
             'fevers' => $seen->fevers,
             'cured' => $seen->cured,
@@ -85,19 +91,20 @@ class MatchResource extends JsonResource
             // From the real position, as PlayAction reads the list.
             'legalActions' => array_map(
                 fn (Action $action) => self::action($action, $action instanceof Move ? $engine->cardFor($position, $own->seat, $action) : null),
-                $engine->personActions($position, $own->seat),
+                $match->personActions($engine, $own->seat),
             ),
-            'events' => $this->events()
-                ->where('version', '>', $since)
-                ->where('version', '<=', $this->version) // The match may have moved on since it was loaded.
-                ->orderBy('sequence')
-                ->get()
-                ->map(fn (GameEvent $event) => [
-                    'sequence' => $event->sequence,
-                    'type' => $event->type,
-                    'data' => $event->public,
-                ])->all(),
+            // What has used an action this turn, for the seat that has it.
+            'taken' => array_map(self::event(...), TakenActions::among($events()->where('sequence', '>', $turnsStarted->last() ?? 0)->get())),
+            'events' => $events()->where('version', '>', $since)->get()->map(self::event(...))->all(),
         ];
+    }
+
+    /**
+     * @return array{sequence: int, type: string, data: array<string, mixed>}
+     */
+    private static function event(GameEvent $event): array
+    {
+        return ['sequence' => $event->sequence, 'type' => $event->type, 'data' => $event->public];
     }
 
     /**

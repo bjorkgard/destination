@@ -34,6 +34,7 @@
     "legalActions": [
         {"kind":"order_forecast"}
     ],
+    "taken": [],
     "events": [
         {"sequence":1,"type":"event_played","data":{"seat":0,"event":"forecast","leftMatch":false}},
         {"sequence":2,"type":"forecast_shown","data":{"seat":0,"cards":["havana","denver","salvador"]}}
