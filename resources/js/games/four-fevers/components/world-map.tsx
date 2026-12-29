@@ -74,7 +74,8 @@ export function WorldMap({
     return (
         <TableSurface
             material="felt"
-            className="h-full rounded-none bg-none! table-side:rounded-piece table-tablet-low:rounded-piece table-tablet:rounded-piece table-wide:rounded-piece"
+            // A picture with its own colours, whose contrast is checked.
+            className="h-full rounded-none bg-none! forced-color-adjust-none four-fevers-side:rounded-piece four-fevers-tablet-low:rounded-piece four-fevers-tablet:rounded-piece four-fevers-wide:rounded-piece"
         >
             <div
                 ref={scroller}
@@ -84,7 +85,7 @@ export function WorldMap({
                 onClick={handleClick}
                 className={cn(
                     // The tracks lie on both sides of it in the widest layout.
-                    'absolute inset-0 flex touch-manipulation scheme-dark outline-none focus-visible:ring-[3px] focus-visible:ring-white focus-visible:ring-inset table-wide:min-[1435px]:inset-x-15',
+                    'absolute inset-0 flex touch-manipulation scheme-dark outline-none focus-visible:ring-[3px] focus-visible:ring-white focus-visible:ring-inset four-fevers-wide:min-[1435px]:inset-x-15',
                     isScrollable ? 'overflow-auto' : 'overflow-hidden',
                 )}
             >

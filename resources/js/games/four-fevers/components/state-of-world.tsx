@@ -20,7 +20,7 @@ const NUMBER =
 
 /** The panels give 44 px to a finger where they are lower, into the gaps above and below. */
 const TARGET =
-    '-my-1.5 min-h-11 max-[358px]:-my-0 table-side:-my-0 table-tablet:my-0 table-tablet:min-h-12 table-wide:my-0';
+    '-my-1.5 min-h-11 @max-[22.375rem]/table:-my-0 four-fevers-side:-my-0 four-fevers-tablet:my-0 four-fevers-tablet:min-h-12 four-fevers-wide:my-0';
 
 /**
  * Outbreaks and rate, the four fevers and the four piles. One row on phones and tablets, and three panels in wide
@@ -51,8 +51,8 @@ export function StateOfWorld({
             className={cn(
                 'text-small/4',
                 isBesideWord
-                    ? 'hidden table-tablet:inline table-wide:inline'
-                    : 'table-tablet:hidden table-wide:hidden',
+                    ? 'hidden four-fevers-tablet:inline four-fevers-wide:inline'
+                    : 'four-fevers-tablet:hidden four-fevers-wide:hidden',
             )}
         >
             {text}
@@ -66,13 +66,13 @@ export function StateOfWorld({
             className={cn(
                 'relative isolate grid min-w-0 grid-cols-[auto_auto_auto_repeat(4,minmax(44px,1fr))] rounded-piece text-on-felt [grid-area:world]',
                 // The panel itself, since the buttons need more height than it has where they lie in rows.
-                'before:absolute before:inset-0 before:-z-1 before:rounded-piece before:bg-felt before:shadow-rest table-wide:before:hidden',
+                'before:absolute before:inset-0 before:-z-1 before:rounded-piece before:bg-felt before:shadow-rest forced-colors:before:border four-fevers-wide:before:hidden',
                 // Under 358 px, as on a phone on its side, seven of them do not fit in a row.
-                'max-[358px]:-my-2 max-[358px]:auto-rows-[44px] max-[358px]:grid-cols-12 max-[358px]:before:inset-y-2',
-                'max-[340px]:-mx-[3px] max-[340px]:-my-2 max-[340px]:auto-rows-[44px] max-[340px]:grid-cols-4 max-[340px]:before:inset-x-[3px] max-[340px]:before:inset-y-2',
-                'table-side:-my-2 table-side:auto-rows-[44px] table-side:grid-cols-12 table-side:before:inset-y-2',
-                'table-wide:grid-cols-1 table-wide:grid-rows-[36px_minmax(52px,auto)_minmax(58px,auto)] table-wide:gap-2.5',
-                'table-wide:min-[1435px]:contents',
+                '@max-[22.375rem]/table:-my-2 @max-[22.375rem]/table:auto-rows-[2.75rem] @max-[22.375rem]/table:grid-cols-12 @max-[22.375rem]/table:before:inset-y-2',
+                '@max-[21.25rem]/table:-mx-[3px] @max-[21.25rem]/table:-my-2 @max-[21.25rem]/table:auto-rows-[2.75rem] @max-[21.25rem]/table:grid-cols-4 @max-[21.25rem]/table:before:inset-x-[3px] @max-[21.25rem]/table:before:inset-y-2',
+                'four-fevers-side:-my-2 four-fevers-side:auto-rows-[2.75rem] four-fevers-side:grid-cols-12 four-fevers-side:before:inset-y-2',
+                'four-fevers-wide:grid-cols-1 four-fevers-wide:grid-rows-[36px_minmax(52px,auto)_minmax(58px,auto)] four-fevers-wide:gap-2.5',
+                'four-fevers-wide:min-[1435px]:contents',
             )}
         >
             <button
@@ -83,7 +83,7 @@ export function StateOfWorld({
                 className={cn(
                     NUMBER,
                     TARGET,
-                    'grid content-center px-1 text-start text-count/4 whitespace-nowrap max-[374px]:px-0.5 max-[358px]:col-span-5 max-[358px]:pt-2 max-[340px]:col-span-2 max-[340px]:text-small/4 min-[384px]:text-small/4 table-side:col-span-5 table-side:pt-2 table-tablet:px-3 table-wide:-my-1 table-wide:flex table-wide:items-center table-wide:justify-between table-wide:px-3 table-wide:text-small table-wide:before:absolute table-wide:before:inset-x-0 table-wide:before:inset-y-1 table-wide:before:-z-1 table-wide:before:rounded-piece table-wide:before:bg-felt table-wide:before:shadow-rest table-wide:min-[1435px]:hidden',
+                    'grid content-center px-1 text-start text-count/4 whitespace-nowrap @max-[23.375rem]/table:px-0.5 @max-[22.375rem]/table:col-span-5 @max-[22.375rem]/table:pt-2 @max-[21.25rem]/table:col-span-2 @max-[21.25rem]/table:text-small/4 @min-[24rem]/table:text-small/4 four-fevers-side:col-span-5 four-fevers-side:pt-2 four-fevers-tablet:px-3 four-fevers-wide:-my-1 four-fevers-wide:flex four-fevers-wide:items-center four-fevers-wide:justify-between four-fevers-wide:px-3 four-fevers-wide:text-small four-fevers-wide:before:absolute four-fevers-wide:before:inset-x-0 four-fevers-wide:before:inset-y-1 four-fevers-wide:before:-z-1 four-fevers-wide:before:rounded-piece four-fevers-wide:before:bg-felt four-fevers-wide:before:shadow-rest four-fevers-wide:min-[1435px]:hidden',
                 )}
             >
                 {/* On a phone both numbers stand under the word, since the fevers need 44 px each. */}
@@ -96,7 +96,7 @@ export function StateOfWorld({
                 </span>
                 <Shade
                     isShaded={isShaded}
-                    className="hidden table-wide:inset-y-1 table-wide:block"
+                    className="hidden four-fevers-wide:inset-y-1 four-fevers-wide:block"
                 />
             </button>
             <Track
@@ -121,7 +121,7 @@ export function StateOfWorld({
             />
             <div
                 data-part="fevers"
-                className="relative contents table-wide:grid table-wide:grid-cols-4 table-wide:rounded-piece table-wide:bg-felt table-wide:shadow-rest table-wide:min-[1435px]:[grid-area:fevers]"
+                className="relative contents four-fevers-wide:grid four-fevers-wide:grid-cols-4 four-fevers-wide:rounded-piece four-fevers-wide:bg-felt four-fevers-wide:shadow-rest four-fevers-wide:min-[1435px]:[grid-area:fevers] four-fevers-wide:forced-colors:border"
             >
                 {FEVERS.map((fever) => (
                     <FeverNumber
@@ -134,12 +134,12 @@ export function StateOfWorld({
                 ))}
                 <Shade
                     isShaded={isShaded}
-                    className="hidden table-wide:block"
+                    className="hidden four-fevers-wide:block"
                 />
             </div>
             <div
                 data-part="decks"
-                className="contents table-wide:grid table-wide:grid-cols-2 table-wide:gap-2 table-wide:min-[1435px]:[grid-area:decks]"
+                className="contents four-fevers-wide:grid four-fevers-wide:grid-cols-2 four-fevers-wide:gap-2 four-fevers-wide:min-[1435px]:[grid-area:decks]"
             >
                 <Deck
                     name={t('Player cards: :left left, :used used', {
@@ -151,7 +151,7 @@ export function StateOfWorld({
                     left={match.playerDeckCount}
                     used={match.playerDiscard.length}
                     lamp="player-cards"
-                    className="table-wide:bg-(--color-deck-player)"
+                    className="four-fevers-wide:bg-(--color-deck-player)"
                     isShaded={isShaded}
                     onOpen={() => onOpen('player-cards')}
                 />
@@ -164,14 +164,14 @@ export function StateOfWorld({
                     shortTitle={t('Infect')}
                     left={match.infectionDeckCount}
                     used={match.infectionDiscard.length}
-                    className="table-wide:bg-(--color-deck-infection)"
+                    className="four-fevers-wide:bg-(--color-deck-infection)"
                     isShaded={isShaded}
                     onOpen={() => onOpen('infection-cards')}
                 />
             </div>
             <Shade
                 isShaded={isShaded}
-                className="z-1 max-[358px]:inset-y-2 table-side:inset-y-2 table-wide:hidden"
+                className="z-1 @max-[22.375rem]/table:inset-y-2 four-fevers-side:inset-y-2 four-fevers-wide:hidden"
             />
         </section>
     );
@@ -204,7 +204,8 @@ function Track({
             onClick={onOpen}
             className={cn(
                 NUMBER,
-                'z-1 hidden w-15 flex-col gap-1.5 px-1.5 pt-2 pb-4 text-start [grid-area:board] table-wide:min-[1435px]:flex',
+                // It lies on the board, which keeps its colours.
+                'z-1 hidden w-15 flex-col gap-1.5 px-1.5 pt-2 pb-4 text-start forced-color-adjust-none [grid-area:board] four-fevers-wide:min-[1435px]:flex',
                 side === 'right' && 'justify-self-end text-end',
             )}
         >
@@ -260,7 +261,7 @@ function FeverNumber({
             className={cn(
                 NUMBER,
                 TARGET,
-                'order-1 grid content-center justify-items-center max-[358px]:col-span-3 max-[358px]:pb-2 max-[340px]:order-2 max-[340px]:col-span-1 table-side:col-span-3 table-side:pb-2 table-wide:order-none',
+                'order-1 grid content-center justify-items-center @max-[22.375rem]/table:col-span-3 @max-[22.375rem]/table:pb-2 @max-[21.25rem]/table:order-2 @max-[21.25rem]/table:col-span-1 four-fevers-side:col-span-3 four-fevers-side:pb-2 four-fevers-wide:order-none',
                 state === 'eradicated' && 'text-on-felt-soft',
             )}
         >
@@ -271,10 +272,10 @@ function FeverNumber({
                     isFew && 'outline-[1.5px] -outline-offset-1 outline-white',
                 )}
             >
-                <span className="flex items-center gap-1 text-label/4 font-semibold table-tablet:text-[1.0625rem]/5 table-tablet:font-bold table-wide:text-[1.0625rem]/5 table-wide:font-bold">
+                <span className="flex items-center gap-1 text-label/4 font-semibold four-fevers-tablet:text-[1.0625rem]/5 four-fevers-tablet:font-bold four-fevers-wide:text-[1.0625rem]/5 four-fevers-wide:font-bold">
                     <FeverShape
                         fever={fever}
-                        className="size-3 table-tablet:size-4 table-wide:size-4"
+                        className="size-3 forced-colors:text-[CanvasText]! four-fevers-tablet:size-4 four-fevers-wide:size-4"
                         style={
                             state === 'eradicated'
                                 ? undefined
@@ -299,11 +300,11 @@ function FeverText({
     left: number;
     total: number;
 }) {
-    const long = 'hidden table-tablet:inline table-wide:inline';
-    const short = 'table-tablet:hidden table-wide:hidden';
+    const long = 'hidden four-fevers-tablet:inline four-fevers-wide:inline';
+    const short = 'four-fevers-tablet:hidden four-fevers-wide:hidden';
 
     return (
-        <span className="text-count/4 whitespace-nowrap max-[340px]:text-small/4 min-[384px]:text-small/4">
+        <span className="text-count/4 whitespace-nowrap @max-[21.25rem]/table:text-small/4 @min-[24rem]/table:text-small/4">
             {state === 'cured' ? (
                 <>
                     <span className={long}>✓ </span>
@@ -376,9 +377,9 @@ function Deck({
     onOpen: () => void;
 }) {
     const pile =
-        'table-wide:flex table-wide:min-w-0 table-wide:flex-col table-wide:justify-between table-wide:rounded-piece table-wide:px-1.5 table-wide:py-1 table-wide:shadow-rest';
+        'four-fevers-wide:flex four-fevers-wide:min-w-0 four-fevers-wide:flex-col four-fevers-wide:justify-between four-fevers-wide:rounded-piece four-fevers-wide:px-1.5 four-fevers-wide:py-1 four-fevers-wide:shadow-rest four-fevers-wide:forced-colors:border';
     const number =
-        'text-small/4 font-bold table-wide:text-[1.125rem]/5 table-wide:min-[1435px]:text-[1.25rem]/6';
+        'text-small/4 font-bold four-fevers-wide:text-[1.125rem]/5 four-fevers-wide:min-[1435px]:text-[1.25rem]/6';
 
     return (
         <button
@@ -389,20 +390,20 @@ function Deck({
             className={cn(
                 NUMBER,
                 TARGET,
-                'grid content-center px-1 text-start text-count/4 whitespace-nowrap max-[374px]:px-0.5 max-[358px]:pt-2 max-[340px]:order-1 max-[340px]:col-span-2 max-[340px]:text-small/4 min-[384px]:text-small/4 table-side:pt-2 table-tablet:px-3 table-wide:grid-cols-2 table-wide:content-stretch table-wide:gap-2 table-wide:p-0',
+                'grid content-center px-1 text-start text-count/4 whitespace-nowrap @max-[23.375rem]/table:px-0.5 @max-[22.375rem]/table:pt-2 @max-[21.25rem]/table:order-1 @max-[21.25rem]/table:col-span-2 @max-[21.25rem]/table:text-small/4 @min-[24rem]/table:text-small/4 four-fevers-side:pt-2 four-fevers-tablet:px-3 four-fevers-wide:grid-cols-2 four-fevers-wide:content-stretch four-fevers-wide:gap-2 four-fevers-wide:p-0',
                 lamp === undefined
-                    ? 'max-[358px]:col-span-4 max-[340px]:col-span-4 max-[340px]:pt-0 table-side:col-span-4'
-                    : 'max-[358px]:col-span-3 table-side:col-span-3',
+                    ? '@max-[22.375rem]/table:col-span-4 @max-[21.25rem]/table:col-span-4 @max-[21.25rem]/table:pt-0 four-fevers-side:col-span-4'
+                    : '@max-[22.375rem]/table:col-span-3 four-fevers-side:col-span-3',
             )}
         >
             <PileText
                 className={cn(pile, className)}
                 title={
                     <>
-                        <span className="table-wide:min-[1435px]:hidden">
+                        <span className="four-fevers-wide:min-[1435px]:hidden">
                             {shortTitle}
                         </span>
-                        <span className="hidden table-wide:min-[1435px]:inline">
+                        <span className="hidden four-fevers-wide:min-[1435px]:inline">
                             {title}
                         </span>
                     </>
@@ -414,13 +415,16 @@ function Deck({
             <PileText
                 className={cn(
                     pile,
-                    'table-wide:bg-card-stock table-wide:text-key',
+                    'four-fevers-wide:bg-card-stock four-fevers-wide:text-key',
                 )}
                 title={t('Used')}
                 numberClass={number}
                 count={used}
             />
-            <Shade isShaded={isShaded} className="hidden table-wide:block" />
+            <Shade
+                isShaded={isShaded}
+                className="hidden four-fevers-wide:block"
+            />
         </button>
     );
 }
@@ -444,7 +448,7 @@ function PileText({
             <span>
                 <span className={numberClass}>{count}</span>
                 {unit && (
-                    <span className="hidden table-wide:min-[1435px]:inline">
+                    <span className="hidden four-fevers-wide:min-[1435px]:inline">
                         {' '}
                         {unit}
                     </span>

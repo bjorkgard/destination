@@ -11,7 +11,7 @@ import { useArrowKeys } from './use-arrow-keys';
 type Step = 'actions' | 'draw' | 'spread';
 
 const BUTTON =
-    'min-h-11 px-2 whitespace-nowrap table-tablet:min-[768px]:px-3 table-wide:px-3';
+    'min-h-11 px-2 whitespace-nowrap four-fevers-tablet:min-[768px]:px-3 four-fevers-wide:px-3';
 
 /** The three steps of a turn with the one now marked, and the buttons that belong to it. */
 export function Turn({
@@ -50,7 +50,7 @@ export function Turn({
     );
 
     return (
-        <PaperPanel className="min-w-0 table-wide:px-3 table-wide:py-2">
+        <PaperPanel className="min-w-0 four-fevers-wide:px-3 four-fevers-wide:py-2">
             <section
                 aria-label={t('The turn')}
                 data-turn=""
@@ -61,16 +61,16 @@ export function Turn({
                         ? [
                               // "Actions" is a button, and stands first where all is in one row.
                               'grid-cols-[auto_1fr_1fr_auto] [grid-template-areas:"actions_draw_spread_end"]',
-                              'max-[340px]:grid-cols-2 max-[340px]:gap-y-1 max-[340px]:[grid-template-areas:"draw_spread"_"actions_actions"_"end_end"]',
-                              'table-side:grid-cols-2 table-side:grid-rows-[16px_44px] table-side:[grid-template-areas:"draw_spread"_"actions_end"]',
-                              'table-wide:grid-cols-2 table-wide:[grid-template-areas:"draw_spread"_"actions_end"]',
+                              '@max-[21.25rem]/table:grid-cols-2 @max-[21.25rem]/table:gap-y-1 @max-[21.25rem]/table:[grid-template-areas:"draw_spread"_"actions_actions"_"end_end"]',
+                              'four-fevers-side:grid-cols-2 four-fevers-side:grid-rows-[16px_44px] four-fevers-side:[grid-template-areas:"draw_spread"_"actions_end"]',
+                              'four-fevers-wide:grid-cols-2 four-fevers-wide:[grid-template-areas:"draw_spread"_"actions_end"]',
                               'four-fevers-list:grid-cols-[1fr_auto] four-fevers-list:[grid-template-areas:"steps_steps"_"note_end"]',
                           ]
                         : [
                               'grid-cols-[auto_1fr_1fr_auto] [grid-template-areas:"actions_draw_spread_end"]',
-                              'max-[340px]:grid-cols-2 max-[340px]:gap-y-1 max-[340px]:[grid-template-areas:"actions_actions"_"draw_spread"_"end_end"]',
-                              'table-side:grid-cols-[auto_1fr_1fr] table-side:grid-rows-[16px_44px] table-side:[grid-template-areas:"actions_draw_spread"_"end_end_end"]',
-                              'table-wide:grid-cols-[auto_1fr_1fr] table-wide:[grid-template-areas:"actions_draw_spread"_"end_end_end"]',
+                              '@max-[21.25rem]/table:grid-cols-2 @max-[21.25rem]/table:gap-y-1 @max-[21.25rem]/table:[grid-template-areas:"actions_actions"_"draw_spread"_"end_end"]',
+                              'four-fevers-side:grid-cols-[auto_1fr_1fr] four-fevers-side:grid-rows-[16px_44px] four-fevers-side:[grid-template-areas:"actions_draw_spread"_"end_end_end"]',
+                              'four-fevers-wide:grid-cols-[auto_1fr_1fr] four-fevers-wide:[grid-template-areas:"actions_draw_spread"_"end_end_end"]',
                           ],
                 )}
             >
@@ -108,12 +108,12 @@ export function Turn({
                                 'relative -my-3 inline-flex min-h-11 min-w-11 cursor-pointer items-center rounded-sheet outline-none focus-visible:focus-table',
                                 canAct && 'hidden four-fevers-list:inline-flex',
                                 // The button that draws lies under the steps there. The menu opens the same sheet.
-                                canDraw && 'table-side:hidden',
+                                canDraw && 'four-fevers-side:hidden',
                             )}
                         >
                             <StepText
                                 isNow={now === 'actions'}
-                                className="inline-flex items-center gap-2 ps-2 table-wide:ps-0"
+                                className="inline-flex items-center gap-2 ps-2 four-fevers-wide:ps-0"
                             >
                                 {actions}
                             </StepText>
@@ -121,7 +121,7 @@ export function Turn({
                         {canDraw && (
                             <StepText
                                 isNow={false}
-                                className="hidden items-center gap-2 ps-2 table-side:inline-flex"
+                                className="hidden items-center gap-2 ps-2 four-fevers-side:inline-flex"
                             >
                                 {actions}
                             </StepText>
@@ -164,7 +164,7 @@ export function Turn({
                 </ol>
                 {canAct && (
                     <>
-                        <p className="hidden text-small text-ink-soft [grid-area:note] table-wide:min-[1435px]:four-fevers-list:block">
+                        <p className="hidden text-small text-ink-soft [grid-area:note] four-fevers-wide:min-[1435px]:four-fevers-list:block">
                             {t('Stop early and go on to the draw')}
                         </p>
                         <TactileButton
@@ -183,7 +183,7 @@ export function Turn({
                         isBusy={isDrawing}
                         className={cn(
                             BUTTON,
-                            '[grid-area:end] table-wide:justify-self-end',
+                            '[grid-area:end] four-fevers-wide:justify-self-end',
                         )}
                     >
                         {t('Draw :count cards', { count: rules.cardsPerDraw })}
@@ -220,7 +220,7 @@ function StepText({
     return (
         <span
             className={cn(
-                'inline-block text-small/5 whitespace-nowrap table-side:text-small/3',
+                'inline-block text-small/5 whitespace-nowrap four-fevers-side:text-small/3',
                 isNow
                     ? 'border-b-3 border-link font-semibold'
                     : 'text-ink-soft',
@@ -236,8 +236,10 @@ function StepText({
 function Text({ short, long }: { short: string; long: string }) {
     return (
         <>
-            <span className="table-wide:min-[1435px]:hidden">{short}</span>
-            <span className="hidden table-wide:min-[1435px]:inline">
+            <span className="four-fevers-wide:min-[1435px]:hidden">
+                {short}
+            </span>
+            <span className="hidden four-fevers-wide:min-[1435px]:inline">
                 {long}
             </span>
         </>
@@ -249,7 +251,7 @@ function Rings({ match, rules }: { match: Match; rules: Rules }) {
     return (
         <span
             aria-hidden
-            className="inline-flex gap-1 table-tablet:max-[767px]:hidden"
+            className="inline-flex gap-1 four-fevers-tablet:max-[767px]:hidden"
         >
             {Array.from({ length: rules.actions }, (_, index) => {
                 const isTaken = index < rules.actions - match.actionsLeft;
@@ -260,7 +262,8 @@ function Rings({ match, rules }: { match: Match; rules: Rules }) {
                         data-ring={isTaken ? 'taken' : 'left'}
                         className={cn(
                             'size-2.5 rounded-full border-2 border-current',
-                            isTaken && 'bg-current',
+                            isTaken &&
+                                'bg-current forced-colors:bg-[CanvasText]',
                         )}
                     />
                 );

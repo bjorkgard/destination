@@ -58,7 +58,8 @@ export function Choice({
             aria-label={label}
             className={cn(
                 'grid gap-1',
-                options.length > 1 && 'grid-cols-2 max-[340px]:grid-cols-1',
+                options.length > 1 &&
+                    'grid-cols-2 @max-[21.25rem]/table:grid-cols-1',
             )}
         >
             {options.map((option) => (

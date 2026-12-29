@@ -48,10 +48,14 @@ export function ActionRows({
             className={cn(
                 'grid',
                 isSlip
-                    ? 'grid-cols-2 gap-1 max-[340px]:grid-cols-1'
+                    ? 'grid-cols-2 gap-1 @max-[21.25rem]/table:grid-cols-1'
                     : 'auto-rows-[minmax(44px,1fr)] gap-1.5',
             )}
-            style={isSlip ? undefined : { maxHeight: list.length * 62 - 6 }}
+            style={
+                isSlip
+                    ? undefined
+                    : { maxHeight: `${list.length * 3.875 - 0.375}rem` }
+            }
         >
             {list.map(({ name, title, text, isUsable }) => {
                 const isPicked = picked?.kind === name;

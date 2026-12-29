@@ -40,7 +40,7 @@ export function SlipPaper({
             data-slip=""
             data-part="slip"
             className={cn(
-                'flex min-h-0 flex-col overflow-hidden rounded-sheet bg-card-stock text-small/4.5 shadow-above max-[340px]:max-h-none!',
+                'flex min-h-0 flex-col overflow-hidden rounded-sheet bg-card-stock text-small/4.5 shadow-above @max-[21.25rem]/table:max-h-none! forced-colors:border',
                 isList ? 'max-h-60' : 'max-h-54',
                 SLIP_COLOURS,
             )}
@@ -74,13 +74,13 @@ export function SlipContent({
         <section
             data-lamp="slip"
             aria-labelledby={SLIP_TITLE_ID}
-            className="relative flex min-h-0 flex-col gap-1 p-2 table-wide:min-[1435px]:px-3"
+            className="relative flex min-h-0 flex-col gap-1 p-2 four-fevers-wide:min-[1435px]:px-3"
         >
             <div
                 className={cn(
                     'flex min-h-7 shrink-0 flex-col justify-center',
                     onClose && 'min-h-9 pe-10',
-                    onOpenCities && 'table-side:pe-30',
+                    onOpenCities && 'four-fevers-side:pe-30',
                 )}
             >
                 <h2
@@ -105,7 +105,7 @@ export function SlipContent({
                 <TactileButton
                     variant="white"
                     onClick={onOpenCities}
-                    className="absolute end-12 top-1 hidden min-h-11 px-2 table-side:inline-flex"
+                    className="absolute end-12 top-1 hidden min-h-11 px-2 four-fevers-side:inline-flex"
                 >
                     {t('Cities')}
                 </TactileButton>

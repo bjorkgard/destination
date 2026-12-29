@@ -513,7 +513,7 @@ function ResilientPopulation({
                 return (
                     ofFever.length > 0 && (
                         <Part key={fever} heading={feverName(fever)}>
-                            <div className="grid grid-cols-2 gap-1 max-[340px]:grid-cols-1">
+                            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-1">
                                 {ofFever.map(({ id }) => (
                                     <RadioRow
                                         key={id}

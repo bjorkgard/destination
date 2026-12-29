@@ -32,7 +32,7 @@ export function Result({
             data-lamp="result"
             data-part="result"
             aria-labelledby={RESULT_TITLE_ID}
-            className="grid w-full gap-2 rounded-sheet border border-transparent bg-sheet p-3 text-center text-ink shadow-above [--focus-gap:var(--color-sheet)] dark:border-line table-side:gap-1.5 table-tablet-low:gap-3 table-tablet-low:p-5 table-tablet:gap-3 table-tablet:p-5 table-wide:gap-3 table-wide:p-5"
+            className="grid w-full gap-2 rounded-sheet border border-transparent bg-sheet p-3 text-center text-ink shadow-above [--focus-gap:var(--color-sheet)] dark:border-line four-fevers-side:gap-1.5 four-fevers-tablet-low:gap-3 four-fevers-tablet-low:p-5 four-fevers-tablet:gap-3 four-fevers-tablet:p-5 four-fevers-wide:gap-3 four-fevers-wide:p-5"
         >
             <h2
                 id={RESULT_TITLE_ID}
@@ -47,7 +47,7 @@ export function Result({
             </h2>
             {line && <p className="text-small/4.5">{line}</p>}
             {/* The longest name gets its room first, so that each name has one line. */}
-            <dl className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 max-[340px]:grid-cols-2">
+            <dl className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 @max-[21.25rem]/table:grid-cols-2">
                 <Fact
                     name={t('Cures')}
                     value={`${match.cured.length}/${rules.cures}`}
@@ -62,7 +62,7 @@ export function Result({
                     value={String(match.playerDeckCount)}
                 />
             </dl>
-            <div className="grid grid-cols-2 gap-2 max-[340px]:grid-cols-1">
+            <div className="grid grid-cols-2 gap-2 @max-[21.25rem]/table:grid-cols-1">
                 <TactileButton
                     variant="white"
                     onClick={onSeeBoard}

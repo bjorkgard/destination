@@ -30,17 +30,17 @@ export function StatusLine({
     const { title, line } = statusText(match, rules);
 
     return (
-        <PaperPanel className="flex min-w-0 items-center gap-2 ps-2 table-tablet:gap-3 table-tablet:ps-3 table-wide:gap-3 table-wide:ps-3">
+        <PaperPanel className="flex min-w-0 items-center gap-2 ps-2 four-fevers-tablet:gap-3 four-fevers-tablet:ps-3 four-fevers-wide:gap-3 four-fevers-wide:ps-3">
             <Pawn seat={match.activeSeat} className="size-5" />
             <div className="min-w-0 flex-1">
                 <h1
                     id={STATUS_TITLE_ID}
                     tabIndex={-1}
-                    className="truncate rounded-sheet text-label/5 font-semibold outline-none focus-visible:focus-table max-[340px]:whitespace-normal table-side:text-small/3.75 table-side:font-semibold table-side:whitespace-normal"
+                    className="truncate rounded-sheet text-label/5 font-semibold outline-none focus-visible:focus-table @max-[21.25rem]/table:whitespace-normal four-fevers-side:text-small/3.75 four-fevers-side:font-semibold four-fevers-side:whitespace-normal"
                 >
                     {title}
                 </h1>
-                <p className="truncate text-small/5 text-ink-soft max-[340px]:whitespace-normal table-side:text-count/3 table-side:font-normal table-side:whitespace-normal">
+                <p className="truncate text-small/5 text-ink-soft @max-[21.25rem]/table:whitespace-normal four-fevers-side:text-count/3 four-fevers-side:font-normal four-fevers-side:whitespace-normal">
                     {line}
                 </p>
             </div>
