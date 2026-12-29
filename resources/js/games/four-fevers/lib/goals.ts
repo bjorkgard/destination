@@ -70,9 +70,10 @@ export function pressCity(
         // The Dispatcher's pawn and the flight of a role stay chosen where they can also go there.
         if (
             before?.kind === 'city' &&
-            (before.pawn !== null || before.way === 'station-flight') &&
             waysTo(match, cityId, before.pawn).some(
-                ({ way }) => before.way === undefined || way === before.way,
+                ({ way }) =>
+                    before.pawn !== null ||
+                    (way === 'station-flight' && way === before.way),
             )
         ) {
             return { picked: { ...before, cityId } };

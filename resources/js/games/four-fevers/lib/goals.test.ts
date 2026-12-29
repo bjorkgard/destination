@@ -159,6 +159,31 @@ describe('a press on a city', () => {
         ).toEqual(moved);
     });
 
+    it("keeps the Dispatcher's chosen pawn when it must go there another way", () => {
+        const { match, map } = saved('dispatcher');
+        const pawn = match.legalActions.flatMap((action) =>
+            action.kind === 'move' && action.pawn !== null ? [action.pawn] : [],
+        )[0];
+        const goal = map.cities
+            .map(({ id }) => id)
+            .find((id) => {
+                const ways = waysTo(match, id, pawn);
+
+                return (
+                    ways.length > 0 &&
+                    ways.every(({ way }) => way !== 'to-pawn')
+                );
+            })!;
+
+        expect(
+            press(
+                'dispatcher',
+                { kind: 'city', cityId: 'riga', pawn, way: 'to-pawn' },
+                goal,
+            ),
+        ).toMatchObject({ picked: { kind: 'city', cityId: goal, pawn } });
+    });
+
     it("keeps the Operations Expert's flight when another city is pressed", () => {
         const chosen = {
             kind: 'city',
