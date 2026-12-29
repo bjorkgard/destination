@@ -234,7 +234,8 @@ it('never takes the match back to the turn of a bot, also after a yes and a disc
         infectionDiscard: [],
     );
 
-    expect(($this->play)($game, ['kind' => 'answer', 'isYes' => true])['legalActions'])->toHaveCount(8)->not->toContain(TAKE_BACK);
+    $answered = ($this->play)($game, ['kind' => 'answer', 'isYes' => true]);
+    expect(array_unique(array_column($answered['legalActions'], 'kind')))->toBe(['discard']);
     $ownTurn = ($this->play)($game, ['kind' => 'discard', 'card' => 'porto']);
 
     expect($ownTurn['activeSeat'])->toBe(0)
@@ -259,13 +260,17 @@ it('answers 422 to taking back when nothing is left, and 404 to a stranger, and 
     $game = ($this->alone)();
     ($this->play)($game, DRIVE);
     $back = ($this->play)($game, TAKE_BACK);
-    $before = $game->refresh()->getAttributes();
+    $unchanged = fn (): array => $game->refresh()->only('version', 'state');
+    $before = $unchanged();
 
     $this->sendAction($game, $back['version'], count($back['legalActions']))->assertUnprocessable()->assertJsonValidationErrors('action');
+    expect($unchanged())->toBe($before);
+
     ($this->play)($game, DRIVE);
+    $before = $unchanged();
     $this->playAsGuest('a stranger')->assertHasNoMatch($game);
 
-    expect($game->refresh()->version)->toBe($before['version'] + 1);
+    expect($unchanged())->toBe($before);
 });
 
 it('leaves the list as it was when the turn is stopped early, and when that is taken back', function (int $actions) {

@@ -38,14 +38,19 @@ final readonly class PlayAction
 
             $match = MatchState::of($game);
             $chosen = $match->personActions($this->engine, $seat->seat)[$place] ?? throw $this->notPossible('action');
-            // A person can go on for another seat, which the engine knows nothing about.
-            $passesPause = $chosen instanceof GoOn && $match->position->seatToAct() !== $seat->seat;
+            if ($chosen instanceof TakeBack) {
+                $next = $match->takenBack();
+            } else {
+                // A person can go on for another seat, which the engine knows nothing about.
+                $passesPause = $chosen instanceof GoOn && $match->position->seatToAct() !== $seat->seat;
+                $action = $chosen instanceof OrderForecast ? new OrderForecast($cards ?? []) : $chosen;
 
-            $next = $chosen instanceof TakeBack ? $match->takenBack() : $this->runBots->handle(
-                $passesPause ? $match : $this->apply($match, $seat->seat, $chosen instanceof OrderForecast ? new OrderForecast($cards ?? []) : $chosen),
-                $game->botLevels(),
-                $passesPause,
-            )->withEarlierOf($match, $seat->seat, $chosen);
+                $next = $this->runBots->handle(
+                    $passesPause ? $match : $this->apply($match, $seat->seat, $action),
+                    $game->botLevels(),
+                    $passesPause,
+                )->withEarlierOf($match, $seat->seat, $chosen);
+            }
 
             $game->seats->find($seat)->update(['acted_version' => $game->version]);
             $this->saveMatch->handle($game, $next);

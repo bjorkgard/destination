@@ -40,7 +40,7 @@ T55, the playable board, is merged and left ticks, role cards and undo to T56. I
 
 ## Big decisions
 
-1. **May you take back an action?** Pick: yes, one at a time back to the start of your turn, until you press "Draw 2 cards". Nothing hidden or random happens before that press, so taking back gives no secret knowledge. The other ways are no undo, or only the last action.
+1. **May you take back an action?** Pick: yes, one at a time back to the start of your turn, until you press "Draw 2 cards". No hidden card is turned over before that press, so taking back gives no secret knowledge. One thing is random: which card a bot throws away when you give it an eighth. Taking back and giving again can change it. The other ways are no undo, or only the last action.
 2. **Playing an event card ends the chance to take back what came before it.** Pick: yes. The approved table design says that a spent event is never taken back, and Forecast shows hidden cards. You can still take back actions that you make after the event. The other way is to allow it for the three events that show nothing, which makes the rule harder to explain.
 3. **The list of taken actions lies in the sheet behind the rings, and first in the "Actions" slip where that is a button.** Pick: yes, as the approved table design says. On wide screens "Take back" also stands in the checklist itself, where there is an empty place today.
 4. **"Show protected cities" for the Quarantine Specialist is part of this task.** Pick: yes. The approved table design puts it on the role card.

@@ -46,8 +46,8 @@ class MatchResource extends JsonResource
         $this->seats->loadMissing('user:id,avatar');
         // The match may have moved on since it was loaded.
         $events = fn (): HasMany => $this->events()->where('version', '<=', $this->version)->orderBy('sequence');
-        // The first turn has no event of its own.
-        $turnsStarted = $events()->where('type', 'turn_started')->pluck('sequence');
+        // The event numbers where a turn started. The first turn has no event of its own.
+        $turnStarts = $events()->where('type', 'turn_started')->pluck('sequence');
 
         return [
             'id' => $this->id,
@@ -69,7 +69,7 @@ class MatchResource extends JsonResource
             'seatToAct' => $seen->seatToAct(),
             'phase' => $seen->phase,
             'actionsLeft' => $seen->actionsLeft,
-            'turns' => 1 + $turnsStarted->count(),
+            'turns' => 1 + $turnStarts->count(),
             'pieces' => (object) $seen->pieces, // An object also when it is empty.
             'fevers' => $seen->fevers,
             'cured' => $seen->cured,
@@ -94,7 +94,7 @@ class MatchResource extends JsonResource
                 $match->personActions($engine, $own->seat),
             ),
             // What has used an action this turn, for the seat that has it.
-            'taken' => array_map(self::event(...), TakenActions::among($events()->where('sequence', '>', $turnsStarted->last() ?? 0)->get())),
+            'taken' => array_map(self::event(...), TakenActions::among($events()->where('sequence', '>', $turnStarts->last() ?? 0)->get())),
             'events' => $events()->where('version', '>', $since)->get()->map(self::event(...))->all(),
         ];
     }

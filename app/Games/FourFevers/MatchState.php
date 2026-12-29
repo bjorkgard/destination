@@ -12,8 +12,9 @@ use App\Models\Game;
 use LogicException;
 
 /**
- * A match between two saves. The platform stores the position, the declined questions and the earlier positions as a plain array, which only
- * this game reads. Matches in play depend on the names in it, and a test keeps one that was saved by 1.7.0.
+ * A match between two saves. The platform stores the position, the declined questions and the earlier positions as a
+ * plain array, which only this game reads. Matches in play depend on the names in it, and a test keeps one that was
+ * saved by 1.7.0.
  */
 final readonly class MatchState
 {
@@ -63,6 +64,7 @@ final readonly class MatchState
         $canTakeBack = $actions !== []
             && $this->earlier !== []
             && $this->position->activeSeat === $seat
+            && $this->position->question === null
             && in_array($this->position->phase, [Phase::Actions, Phase::Draw], true);
 
         return $canTakeBack ? [...$actions, new TakeBack] : $actions;

@@ -72,6 +72,7 @@ test('R13.7 nothing is taken back when the match waits for something else', func
     'the turn of another' => [[], 0],
     'a question, for the one who asks' => [['question' => new Question(1, 0, new ShareKnowledge('goteborg', 0, 1))], 1],
     'a question, for the one asked' => [['question' => new Question(1, 0, new ShareKnowledge('goteborg', 0, 1))], 0],
+    'a question to the seat with the turn' => [['question' => new Question(0, 1, new ShareKnowledge('goteborg', 0, 1))], 1],
     'a Forecast' => [['forecastSeat' => 0], 1],
     'the pauses after the draw' => [['phase' => Phase::Spread], 1],
     'the end of the match' => [['cured' => Fever::cases()], 1],
