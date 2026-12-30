@@ -9,7 +9,15 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { t, tc } from '@/lib/i18n';
+import { timeLabel } from '@/lib/live';
 import { lobby } from '@/routes';
+import {
+    hasPressedWait,
+    isBotPlaying,
+    turnTitle,
+    waitingTitle,
+    waitsForOther,
+} from '../lib/room-match';
 import type { Match, Rules } from '../types';
 import { Pawn } from './pawn';
 
@@ -20,12 +28,18 @@ export const STATUS_TITLE_ID = 'status-title';
 export function StatusLine({
     match,
     rules,
+    seconds = null,
     onOpenSince,
+    onLeave,
 }: {
     match: Match;
     rules: Rules;
     /** Opens the actions of this turn and what has happened since the person's last move. */
     onOpenSince: () => void;
+    /** The seconds left of the clock that runs. It shows on a seat, whose label has no room for it. */
+    seconds?: number | null;
+    /** Asks whether to leave. Only for whoever plays in a room. */
+    onLeave?: () => void;
 }) {
     const { title, line } = statusText(match, rules);
 
@@ -43,8 +57,13 @@ export function StatusLine({
                 <p className="truncate text-small/5 text-ink-soft @max-[21.25rem]/table:whitespace-normal four-fevers-side:text-count/3 four-fevers-side:font-normal four-fevers-side:whitespace-normal">
                     {line}
                 </p>
+                {seconds !== null && (
+                    <span role="timer" className="sr-only">
+                        {`${t('Time left')} ${timeLabel(seconds)}`}
+                    </span>
+                )}
             </div>
-            <TableMenu onOpenSince={onOpenSince} />
+            <TableMenu onOpenSince={onOpenSince} onLeave={onLeave} />
         </PaperPanel>
     );
 }
@@ -61,12 +80,7 @@ export function statusText(
     }
 
     return {
-        title:
-            match.activeSeat === match.seat
-                ? t('Your turn')
-                : t(":name's turn (bot)", {
-                      name: match.seats[match.activeSeat].name,
-                  }),
+        title: turnTitle(match),
         line: stepText(match, rules),
     };
 }
@@ -75,6 +89,23 @@ export function statusText(
 function stepText(match: Match, rules: Rules): string {
     const { question, phase, seatToAct, seats, seat } = match;
     const { cards, name } = seats[seatToAct];
+
+    // The slip says whom it waits for meanwhile.
+    if (
+        match.activeSeat === seat &&
+        !seats[seat].heldByBot &&
+        isBotPlaying(match, seat)
+    ) {
+        return t('A bot finishes your turn');
+    }
+
+    if (waitsForOther(match)) {
+        return waitingTitle(match);
+    }
+
+    if (hasPressedWait(match)) {
+        return t('The match waits for you.');
+    }
 
     if (question !== null) {
         return seatToAct === seat
@@ -112,7 +143,13 @@ function stepText(match: Match, rules: Rules): string {
     }
 }
 
-function TableMenu({ onOpenSince }: { onOpenSince: () => void }) {
+function TableMenu({
+    onOpenSince,
+    onLeave,
+}: {
+    onOpenSince: () => void;
+    onLeave?: () => void;
+}) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -128,6 +165,11 @@ function TableMenu({ onOpenSince }: { onOpenSince: () => void }) {
                 <DropdownMenuItem onSelect={onOpenSince}>
                     {t('This turn')}
                 </DropdownMenuItem>
+                {onLeave && (
+                    <DropdownMenuItem onSelect={onLeave}>
+                        {t('Leave the match')}
+                    </DropdownMenuItem>
+                )}
                 <LanguageMenuItem />
                 <DropdownMenuItem asChild>
                     <Link href={lobby()}>{t('Lobby')}</Link>

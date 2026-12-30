@@ -11,8 +11,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Lets only matches of Four Fevers reach its routes. One of any other game is missing here just like an unknown one,
- * before a policy or controller sees it.
+ * Lets only rooms and matches of Four Fevers reach its routes. One of any other game is missing here just like an unknown
+ * one, before a policy or controller sees it.
  */
 class EnsureOwnMatch implements ChecksOwnMatch
 {
@@ -26,12 +26,15 @@ class EnsureOwnMatch implements ChecksOwnMatch
     public function handle(Request $request, Closure $next): Response
     {
         $route = $request->route();
-        $game = $route->parameter('game');
 
-        if ($game instanceof Game && $game->board_game_key !== $this->manifest->key()) {
-            $exception = (new ModelNotFoundException)->setModel(Game::class, [$route->originalParameter('game')]);
+        foreach ($route->parameters() as $name => $game) {
+            if ($game instanceof Game && $game->board_game_key !== $this->manifest->key()) {
+                // The page for an unknown room shows the code from the address, never the room.
+                $route->setParameter($name, $route->originalParameter($name));
+                $exception = (new ModelNotFoundException)->setModel(Game::class, [$route->originalParameter($name)]);
 
-            return ($missing = $route->getMissing()) ? $missing($request, $exception) : throw $exception;
+                return ($missing = $route->getMissing()) ? $missing($request, $exception) : throw $exception;
+            }
         }
 
         return $next($request);

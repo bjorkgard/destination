@@ -26,6 +26,7 @@ import {
     listed,
     roleName,
 } from '../lib/names';
+import { forecastOrder } from '../lib/picks';
 import { ROLES, abilitiesOf } from '../lib/roles';
 import type { Ability } from '../lib/roles';
 import { FEVERS } from '../types';
@@ -34,11 +35,13 @@ import { isFinal } from '../use-match';
 import type { Message } from '../use-match';
 import { RadioRow } from './choice';
 import { EventShape, FeverShape } from './fever';
+import { LeaveMatch } from './leave-match';
 import { Pawn } from './pawn';
 import { TableMessage } from './slip';
 import type { MessageHandlers } from './slip';
 import { IsLockedContext } from './slip-frame';
 import { Taken } from './taken';
+import { SlipTime, TimeContext } from './time';
 import { useArrowKeys } from './use-arrow-keys';
 
 /** What lies above the table. Only one is open at a time. */
@@ -52,7 +55,8 @@ export type Sheet =
               | 'infection-cards'
               | 'since'
               | 'forecast'
-              | 'resilient-population';
+              | 'resilient-population'
+              | 'leave';
       }
     | { kind: 'player'; seat: number };
 
@@ -83,6 +87,11 @@ export function Sheets({
     onTryAgain,
     onCheck,
     onDismiss,
+    onAskNow,
+    isAsking,
+    onTakeSeat,
+    isTakingSeat,
+    time = null,
     onClose,
     onCloseAutoFocus,
     ...props
@@ -91,6 +100,8 @@ export function Sheets({
         sheet: Sheet | null;
         /** A failure. The slip lies under the sheet, where nobody can reach it. */
         message: Message | null;
+        /** The seconds left for whoever orders the cards of a Forecast. */
+        time?: number | null;
         onClose: () => void;
         /** Where the focus goes when it has closed. */
         onCloseAutoFocus: (event: Event) => void;
@@ -121,10 +132,23 @@ export function Sheets({
                             onTryAgain={onTryAgain}
                             onCheck={onCheck}
                             onDismiss={onDismiss}
+                            onAskNow={onAskNow}
+                            isAsking={isAsking}
+                            onTakeSeat={onTakeSeat}
+                            isTakingSeat={isTakingSeat}
                         />
                     )}
                     <IsLockedContext value={isFinal(message)}>
-                        {contentOf(sheet, props)}
+                        <TimeContext value={time}>
+                            {sheet.kind === 'leave' ? (
+                                <LeaveMatch
+                                    match={props.table.match}
+                                    onClose={onClose}
+                                />
+                            ) : (
+                                contentOf(sheet, props)
+                            )}
+                        </TimeContext>
                     </IsLockedContext>
                 </SheetDialogContent>
             )}
@@ -155,13 +179,22 @@ function titleOf(sheet: Sheet, { match }: Table): string {
         case 'since':
             return t('This turn');
         case 'forecast':
-            return t('Order the cards');
+            return placeOf(match, 'order_forecast') === null
+                ? t(':name orders the infection cards', {
+                      name: match.seats[match.seatToAct].name,
+                  })
+                : t('Order the cards');
         case 'resilient-population':
             return t('Resilient Population');
+        case 'leave':
+            return t('Leave the match');
     }
 }
 
-function contentOf(sheet: Sheet, props: SheetProps): ReactNode {
+function contentOf(
+    sheet: Exclude<Sheet, { kind: 'leave' }>,
+    props: SheetProps,
+): ReactNode {
     switch (sheet.kind) {
         case 'cities':
             return <Cities {...props} />;
@@ -555,16 +588,23 @@ export function moved(cards: string[], index: number, step: -1 | 1): string[] {
     );
 }
 
-function Forecast({ table, order, sending, onOrder, onSend }: SheetProps) {
+/** The others in a room see the order as it is laid, without the buttons. */
+function Forecast({ table, order: own, sending, onOrder, onSend }: SheetProps) {
     const { match, map } = table;
     const place = placeOf(match, 'order_forecast');
+    const order = place === null ? forecastOrder(match) : own;
     const isLocked = use(IsLockedContext);
     const keys = useArrowKeys<HTMLOListElement>();
 
     return (
         <>
             <div className="grid gap-2">
-                <p className="text-small font-semibold">{t('Turned first')}</p>
+                <div className="flex items-center justify-between gap-2">
+                    <p className="text-small font-semibold">
+                        {t('Turned first')}
+                    </p>
+                    <SlipTime />
+                </div>
                 <ol {...keys} className="grid gap-1">
                     {/* By place and not by card, so that the button that was pressed keeps the focus and its place. */}
                     {order.map((card, index) => {
@@ -575,47 +615,51 @@ function Forecast({ table, order, sending, onOrder, onSend }: SheetProps) {
                             <li
                                 key={index}
                                 // With large text the buttons go under the name.
-                                className="flex flex-wrap items-center gap-2 rounded-enamel border border-line ps-3"
+                                className="flex min-h-11 flex-wrap items-center gap-2 rounded-enamel border border-line ps-3"
                             >
                                 {fever !== null && <FeverShape fever={fever} />}
                                 <span className="min-w-min flex-1 font-semibold">
                                     {index + 1}. {name}
                                 </span>
-                                <div className="ms-auto flex gap-2">
-                                    <OrderButton
-                                        label={`${t('Up')}: ${name}`}
-                                        isDisabled={index === 0}
-                                        onClick={() =>
-                                            onOrder(moved(order, index, -1))
-                                        }
-                                    >
-                                        <ArrowUp
-                                            className="size-5"
-                                            aria-hidden
-                                        />
-                                    </OrderButton>
-                                    <OrderButton
-                                        label={`${t('Down')}: ${name}`}
-                                        isDisabled={index === order.length - 1}
-                                        onClick={() =>
-                                            onOrder(moved(order, index, 1))
-                                        }
-                                    >
-                                        <ArrowDown
-                                            className="size-5"
-                                            aria-hidden
-                                        />
-                                    </OrderButton>
-                                </div>
+                                {place !== null && (
+                                    <div className="ms-auto flex gap-2">
+                                        <OrderButton
+                                            label={`${t('Up')}: ${name}`}
+                                            isDisabled={index === 0}
+                                            onClick={() =>
+                                                onOrder(moved(order, index, -1))
+                                            }
+                                        >
+                                            <ArrowUp
+                                                className="size-5"
+                                                aria-hidden
+                                            />
+                                        </OrderButton>
+                                        <OrderButton
+                                            label={`${t('Down')}: ${name}`}
+                                            isDisabled={
+                                                index === order.length - 1
+                                            }
+                                            onClick={() =>
+                                                onOrder(moved(order, index, 1))
+                                            }
+                                        >
+                                            <ArrowDown
+                                                className="size-5"
+                                                aria-hidden
+                                            />
+                                        </OrderButton>
+                                    </div>
+                                )}
                             </li>
                         );
                     })}
                 </ol>
             </div>
-            {!isLocked && (
+            {!isLocked && place !== null && (
                 <TactileButton
                     isBusy={sending !== null}
-                    onClick={() => place !== null && onSend(place, order)}
+                    onClick={() => onSend(place, order)}
                 >
                     {t('Lay them back')}
                 </TactileButton>

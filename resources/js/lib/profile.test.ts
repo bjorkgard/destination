@@ -8,6 +8,7 @@ import {
     gameAddress,
     placeLabel,
     shownSplit,
+    splitLine,
     tripShare,
     winRate,
 } from './profile';
@@ -63,6 +64,13 @@ const map = {
         },
     ],
 };
+
+describe('splitLine', () => {
+    it('names the kind of games that there are none of', () => {
+        expect(splitLine(split(0), 'people')).toBe('No games with people');
+        expect(splitLine(split(0), 'bots')).toBe('No games with bots only');
+    });
+});
 
 describe('winRate', () => {
     it('gives whole percent of the games won', () => {
