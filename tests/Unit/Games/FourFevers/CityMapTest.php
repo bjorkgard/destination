@@ -50,36 +50,17 @@ function fourFeversMapInRules(): array
 /**
  * Places, name places, curves and edge links from section 2 of the table design.
  *
- * @return array{places: array<string, array{int, int}>, labels: array<string, array<string, mixed>>, swedish: array<string, array<string, mixed>>, curves: array<string, list<float>>, edges: array<string, list<list<int>>>}
+ * @return array{places: array<string, array{int, int}>, labels: array<string, array{side: string, push: float}>, curves: array<string, list<float>>, edges: array<string, list<list<int>>>}
  */
 function fourFeversMapInDesign(): array
 {
-    $englishNames = [
-        'Aten' => 'Athens', 'Bukarest' => 'Bucharest', 'Helsingfors' => 'Helsinki', 'Prag' => 'Prague',
-        'Havanna' => 'Havana', 'Addis Abeba' => 'Addis Ababa', 'Kapstaden' => 'Cape Town',
-        'Muskat' => 'Muscat', 'Katmandu' => 'Kathmandu', 'Tasjkent' => 'Tashkent',
-    ];
-    $label = function (string $text): array {
-        preg_match('/^([nesw]) (-?[\d.]+)(, two lines)?(, free)?$/', $text, $matches);
-
-        return ['side' => $matches[1], 'push' => (float) $matches[2]]
-            + (empty($matches[3]) ? [] : ['twoLines' => true])
-            + (empty($matches[4]) ? [] : ['free' => true]);
-    };
-    $design = ['places' => [], 'labels' => [], 'swedish' => [], 'curves' => [], 'edges' => []];
+    $design = ['places' => [], 'labels' => [], 'curves' => [], 'edges' => []];
     $id = fn (string $names) => implode(' ', array_map(Str::slug(...), explode(' – ', $names)));
 
     foreach (fourFeversSection('table-design', '## 2.', '## 3.') as $cells) {
-        if (count($cells) === 7 && is_numeric($cells[1])) {
+        if (count($cells) === 4 && preg_match('/^([nesw]) ([\d.]+)$/', $cells[3], $matches)) {
             $design['places'][Str::slug($cells[0])] = [(int) $cells[1], (int) $cells[2]];
-            $design['labels'][Str::slug($cells[0])] = array_combine(['0.55', '0.60', '0.70', '0.75'], array_map($label, array_slice($cells, 3)));
-        }
-
-        if (count($cells) === 2 && is_numeric($cells[0])) {
-            foreach (explode(', ', $cells[1]) as $exception) {
-                preg_match('/^(.+) ([nesw] -?[\d.]+)$/u', $exception, $matches);
-                $design['swedish'][Str::slug($englishNames[$matches[1]] ?? $matches[1])][$cells[0]] = $label($matches[2]);
-            }
+            $design['labels'][Str::slug($cells[0])] = ['side' => $matches[1], 'push' => (float) $matches[2]];
         }
 
         if (count($cells) === 2 && preg_match('/control point at (\d+), ([\d.]+)/', $cells[1], $matches)) {
@@ -205,15 +186,13 @@ it('has the places, curve and edge links of the table design', function () {
         ->and($edges)->toEqual($design['edges']);
 });
 
-it('has the name places of the table design, in English and Swedish', function () {
+it('has the name places of the table design', function () {
     $design = fourFeversMapInDesign();
 
-    expect(array_sum(array_map(count(...), $design['labels'])))->toBe(192)
-        ->and(array_sum(array_map(count(...), $design['swedish'])))->toBe(18);
+    expect($design['labels'])->toHaveCount(48);
 
     foreach ($this->map->cities as $id => $city) {
-        expect($city->labels)->toEqual($design['labels'][$id], $id)
-            ->and($city->swedishLabels)->toEqual($design['swedish'][$id] ?? [], $id);
+        expect($city->label)->toEqual($design['labels'][$id], $id);
     }
 });
 
@@ -246,7 +225,7 @@ it('rejects an invalid map', function (array $cities, array $links, string $mess
     expect(fn () => CityMap::fromArray(['cities' => $cities, 'links' => $links]))
         ->toThrow(InvalidArgumentException::class, $message);
 })->with(function () {
-    $city = ['id' => 'porto', 'name' => 'Porto', 'region' => 'europe', 'population' => 1, 'x' => 1, 'y' => 1, 'labels' => []];
+    $city = ['id' => 'porto', 'name' => 'Porto', 'region' => 'europe', 'population' => 1, 'x' => 1, 'y' => 1, 'label' => ['side' => 'n', 'push' => 0.5]];
 
     return [
         'duplicate city ID' => [[$city, $city], [], 'Duplicate city ID "porto".'],
@@ -256,7 +235,7 @@ it('rejects an invalid map', function (array $cities, array $links, string $mess
 
 it('names the file when a region is unknown', function () {
     $path = tempnam(sys_get_temp_dir(), 'map');
-    $city = ['id' => 'porto', 'name' => 'Porto', 'region' => 'atlantis', 'population' => 1, 'x' => 1, 'y' => 1, 'labels' => []];
+    $city = ['id' => 'porto', 'name' => 'Porto', 'region' => 'atlantis', 'population' => 1, 'x' => 1, 'y' => 1, 'label' => ['side' => 'n', 'push' => 0.5]];
     file_put_contents($path, json_encode(['cities' => [$city], 'links' => []]));
 
     try {

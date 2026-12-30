@@ -19,6 +19,8 @@ const react = {
     }[],
     next: 0,
     isStale: false,
+    /** The layout effects of this drawing, which run when it is on the page. */
+    waiting: [] as (() => void)[],
 };
 
 export const server = {
@@ -63,6 +65,19 @@ export const hooks = {
         kept.deps = deps;
         kept.cleanup = effect();
     },
+    useLayoutEffect: (effect: () => (() => void) | void, deps: unknown[]) => {
+        const kept = slot(() => undefined);
+
+        if (kept.deps?.every((dep, index) => dep === deps[index])) {
+            return;
+        }
+
+        kept.deps = deps;
+        react.waiting.push(() => {
+            kept.cleanup?.();
+            kept.cleanup = effect();
+        });
+    },
 };
 
 /** Runs a component or a hook until nothing changes. */
@@ -73,6 +88,7 @@ export function draw<Drawn>(run: () => Drawn): Drawn {
         react.isStale = false;
         react.next = 0;
         drawn = run();
+        react.waiting.splice(0).forEach((effect) => effect());
     } while (react.isStale);
 
     return drawn;

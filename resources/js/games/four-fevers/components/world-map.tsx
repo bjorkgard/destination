@@ -1,45 +1,47 @@
-import type { MouseEvent, SVGProps } from 'react';
+import { useRef } from 'react';
+import type { MouseEvent, ReactNode, SVGProps } from 'react';
 import { SHADE_FADE, shadeTime } from '@/components/table/marks';
 import { TableSurface } from '@/components/table/table-surface';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import {
     NAME_LINE,
+    RING,
     cityPictures,
     edgeNamePlaces,
-    isClose,
     pressedCities,
 } from '../lib/city-picture';
-import type { CityPicture, FeverPlace } from '../lib/city-picture';
-import {
-    MAP,
-    labelScale,
-    linkPaths,
-    nameLines,
-    namePlace,
-} from '../lib/map-view';
+import type {
+    CityPicture,
+    CountPlace,
+    PlacedObject,
+} from '../lib/city-picture';
+import { MAP, linkPaths, namePlace, showsNames } from '../lib/map-view';
+import type { Box, Point } from '../lib/map-view';
 import { cityName } from '../lib/names';
-import type { City, Link, Table, WorldMap as CityMap } from '../types';
+import type { City, Fever, Link, Table, WorldMap as CityMap } from '../types';
+import type { News } from '../use-match';
 import { FeverShape, feverColor } from './fever';
 import { Pawn } from './pawn';
+import { ObjectArt, useSheetPicture } from './piece-art';
 import type { MapView } from './use-map-view';
+import { usePieceMoves } from './use-piece-moves';
+import type { Leaving } from './use-piece-moves';
 import { WorldGround } from './world-ground';
-
-/** How far outside the city its white line runs, in pixels. */
-const MARK_GAP = 2.5;
 
 /** Why a city is marked on the map. */
 type Mark = 'free' | 'card' | 'protected';
 
-/** The white line of each mark. Without anything it is whole. */
-const LINES: Partial<Record<string, SVGProps<SVGRectElement>>> = {
-    card: { strokeDasharray: '4 3' },
+/** The line of each ring over its dark one. Without anything it is whole and white. */
+const LINES: Partial<Record<string, SVGProps<SVGEllipseElement>>> = {
+    card: { strokeDasharray: '5 4' },
     // Round ends on nothing are dots.
     protected: {
-        strokeDasharray: '0 4.5',
+        strokeDasharray: '0 5',
         strokeLinecap: 'round',
-        strokeWidth: 2.75,
+        strokeWidth: 3,
     },
+    picked: { className: 'stroke-(--color-picked)' },
 };
 
 /** A city that is picked, and the one that the pawn would leave for it. Null when it cannot go there. */
@@ -54,19 +56,29 @@ type DrawingProps = {
     picked: PickedCity | null;
     /** The lamp is down on a choice. */
     isShaded: boolean;
+    /** The address of the picture that the objects are cut out of. Null while flat symbols stand in for them. */
+    picture: string | null;
+    /** The pieces that dissolve. */
+    leaving?: Leaving | null;
 };
 
 /** The board: the map in a window that scrolls. One stop for Tab, and the arrow keys move the picture. */
 export function WorldMap({
     view: { scroller, scale, space, isScrollable },
+    news,
     onPress,
     ...drawing
-}: Omit<DrawingProps, 'scale'> & {
+}: Omit<DrawingProps, 'scale' | 'picture' | 'leaving'> & {
     view: MapView;
+    /** What led to this position. Null when nothing is to move. */
+    news: News | null;
     /** The cities that the press may mean. None is a press beside them all. */
     onPress: (cityIds: string[]) => void;
 }) {
     const { map, match } = drawing.table;
+    const picture = useSheetPicture(map.sheet);
+    const board = useRef<SVGSVGElement>(null);
+    const leaving = usePieceMoves(board, news, match, scale);
 
     function handleClick({ currentTarget, clientX, clientY }: MouseEvent) {
         const { x, y } = currentTarget
@@ -75,7 +87,7 @@ export function WorldMap({
 
         onPress(
             pressedCities(
-                map,
+                drawing.table,
                 { x: (clientX - x) / scale, y: (clientY - y) / scale },
                 scale,
             ),
@@ -116,6 +128,7 @@ export function WorldMap({
                             scale={scale}
                         />
                         <svg
+                            ref={board}
                             data-map=""
                             role="img"
                             aria-label={t(
@@ -123,7 +136,12 @@ export function WorldMap({
                             )}
                             className="relative size-full overflow-visible select-none"
                         >
-                            <MapDrawing {...drawing} scale={scale} />
+                            <MapDrawing
+                                {...drawing}
+                                scale={scale}
+                                picture={picture}
+                                leaving={leaving}
+                            />
                         </svg>
                     </div>
                 )}
@@ -142,6 +160,8 @@ export function MapDrawing({
     marks,
     picked,
     isShaded,
+    picture,
+    leaving = null,
 }: DrawingProps) {
     const { map } = table;
     const pictures = cityPictures(table, scale);
@@ -149,22 +169,15 @@ export function MapDrawing({
         ({ id }) => id === picked?.cityId || id === picked?.from,
     );
     const others = map.cities.filter((city) => !clear.includes(city));
-    const namedScale = labelScale(scale);
-    const draw = (city: City) => (
-        <CityMark
-            key={city.id}
-            city={city}
-            scale={scale}
-            picture={pictures.get(city.id)!}
-            mark={
-                picked === null
-                    ? marks.get(city.id)
-                    : city.id === picked.cityId
-                      ? 'picked'
-                      : undefined
-            }
-        />
-    );
+    const hasNames = showsNames(scale);
+    const objectsOf = {
+        map,
+        scale,
+        pictures,
+        picture,
+        left: leaving && whatLeft(table, leaving, pictures, scale),
+        marks: picked === null ? marks : new Map([[picked.cityId, 'picked']]),
+    };
 
     return (
         <>
@@ -189,7 +202,19 @@ export function MapDrawing({
                     />
                 ))}
             </g>
-            {others.map(draw)}
+            {/* What the lamp measures: as much of the board for each city, whatever is in it. */}
+            {map.cities.map(({ id, x, y }) => (
+                <rect
+                    key={id}
+                    data-lamp={`city-${id}`}
+                    x={(x + RING.x - RING.across) * scale}
+                    y={(y + RING.y - RING.down) * scale}
+                    width={2 * RING.across * scale}
+                    height={2 * RING.down * scale}
+                    className="fill-none"
+                />
+            ))}
+            <CityLayers cities={others} {...objectsOf} />
             {/* Far outside the map too, because the board is often higher than it. */}
             <rect
                 x={-2000}
@@ -213,7 +238,7 @@ export function MapDrawing({
                     className="fill-none stroke-white"
                 />
             )}
-            {clear.map(draw)}
+            <CityLayers cities={clear} {...objectsOf} />
             <g
                 data-layer="names"
                 fontSize={12}
@@ -222,7 +247,7 @@ export function MapDrawing({
                 strokeLinejoin="round"
                 className="fill-on-board stroke-felt [paint-order:stroke]"
             >
-                {(namedScale === null ? clear : map.cities).map((city) => (
+                {(hasNames ? map.cities : clear).map((city) => (
                     <CityName
                         key={city.id}
                         city={city}
@@ -230,7 +255,7 @@ export function MapDrawing({
                         picture={pictures.get(city.id)!}
                     />
                 ))}
-                {namedScale !== null && <EdgeNames map={map} scale={scale} />}
+                {hasNames && <EdgeNames map={map} scale={scale} />}
             </g>
         </>
     );
@@ -247,246 +272,352 @@ function wayPath(from: string, to: string, map: CityMap): string {
     return linkPaths(link, map).join('');
 }
 
-function CityMark({
-    city: { id, x, y },
-    scale,
-    picture,
-    mark,
-}: {
-    city: City;
-    scale: number;
-    picture: CityPicture;
-    mark: Mark | 'picked' | undefined;
-}) {
-    const { places, box, pawns, station, pawnSize } = picture;
-    const [width, height] = [box.right - box.left, box.bottom - box.top];
+/** What dissolves in each city, as it stood there. */
+function whatLeft(
+    { map }: Table,
+    { before, pieces }: Leaving,
+    now: Map<string, CityPicture>,
+    scale: number,
+): Map<string, Pick<CityPicture, 'grounds' | 'objects'>> {
+    const earlier = cityPictures({ match: before, map }, scale);
 
+    return new Map(
+        [...new Set(pieces.map(({ cityId }) => cityId))].map((cityId) => {
+            const { grounds, objects } = earlier.get(cityId)!;
+            const gone = pieces.filter((piece) => piece.cityId === cityId);
+
+            return [
+                cityId,
+                {
+                    grounds: grounds.filter(
+                        ({ kind }) =>
+                            gone.some(({ fever }) => fever === kind) &&
+                            !now
+                                .get(cityId)!
+                                .grounds.some((ground) => ground.kind === kind),
+                    ),
+                    objects: gone.flatMap(({ fever, left }) =>
+                        objects
+                            .filter(({ kind }) => kind === fever)
+                            .slice(0, left),
+                    ),
+                },
+            ];
+        }),
+    );
+}
+
+/**
+ * What stands in these cities, one layer over all of them after another, so that no shadow, ground or ring covers what
+ * stands in another city.
+ */
+function CityLayers({
+    cities,
+    map,
+    scale,
+    pictures,
+    picture,
+    left,
+    marks,
+}: {
+    cities: City[];
+    map: CityMap;
+    scale: number;
+    pictures: Map<string, CityPicture>;
+    picture: string | null;
+    left: ReturnType<typeof whatLeft> | null;
+    marks: Map<string, string>;
+}) {
+    const fromTheBack = cities.toSorted((a, b) => a.y - b.y);
+    const layer = (
+        name: string,
+        draw: (city: CityPicture, id: string) => ReactNode[],
+    ) => (
+        <g data-layer={name}>
+            {fromTheBack.map(({ id, x, y }) => {
+                const inside = draw(pictures.get(id)!, id);
+
+                return (
+                    inside.some(Boolean) && (
+                        <g
+                            key={id}
+                            data-city={id}
+                            transform={`translate(${x * scale} ${y * scale})`}
+                        >
+                            {inside}
+                        </g>
+                    )
+                );
+            })}
+        </g>
+    );
+    const shadow = (object: PlacedObject) =>
+        picture !== null && (
+            <ObjectArt
+                key={object.name}
+                picture={picture}
+                sheet={map.sheet}
+                object={object}
+                part="shadow"
+            />
+        );
+    const shadowsLeft = picture === null ? null : left;
+    const ground = (object: PlacedObject) =>
+        picture === null ? (
+            <FlatGround object={object} />
+        ) : (
+            <ObjectArt picture={picture} sheet={map.sheet} object={object} />
+        );
+    const thing = (object: PlacedObject) =>
+        picture === null ? (
+            <FlatThing object={object} />
+        ) : (
+            <ObjectArt picture={picture} sheet={map.sheet} object={object} />
+        );
+    /** Broken ground that goes clear, or its shadow. */
+    const fading = (
+        grounds: PlacedObject[] = [],
+        drawing: (object: PlacedObject) => ReactNode,
+    ) =>
+        grounds.map((object) => (
+            <g
+                key={`left ${object.name}`}
+                aria-hidden
+                className="pointer-events-none"
+            >
+                <g data-leaving="fades" opacity={0}>
+                    {drawing(object)}
+                </g>
+            </g>
+        ));
+
+    return (
+        <>
+            {layer('ground-shadows', ({ grounds }, id) => [
+                ...fading(shadowsLeft?.get(id)?.grounds, shadow),
+                ...grounds.map(shadow),
+            ])}
+            {layer('grounds', ({ grounds }, id) => [
+                ...fading(left?.get(id)?.grounds, ground),
+                ...grounds.map((object) => (
+                    <g key={object.name} data-full={object.kind}>
+                        {ground(object)}
+                    </g>
+                )),
+            ])}
+            {layer('rings', ({ objects }, id) => [
+                marks.has(id) && (
+                    <Ring key="ring" mark={marks.get(id)!} scale={scale} />
+                ),
+                objects.length === 0 && (
+                    <circle
+                        key="dot"
+                        r={4}
+                        strokeWidth={2}
+                        className="fill-white stroke-felt"
+                    />
+                ),
+            ])}
+            {layer('shadows', ({ objects }, id) => [
+                // The groups are there without the picture too, so that a shadow grows on when that comes.
+                ...objects.map((object, index) => (
+                    <g
+                        key={index}
+                        transform={`translate(${object.x} ${object.y})`}
+                    >
+                        <g data-shadow={object.kind}>
+                            {shadow({ ...object, x: 0, y: 0 })}
+                        </g>
+                    </g>
+                )),
+                ...(shadowsLeft?.get(id)?.objects ?? []).map(
+                    (object, index) => (
+                        <Shrinking key={`left ${index}`} around={object}>
+                            {shadow(object)}
+                        </Shrinking>
+                    ),
+                ),
+            ])}
+            {layer('objects', ({ objects }, id) => [
+                ...objects.map((object, index) => (
+                    // Each thing that can drop has a group of its own.
+                    <g key={index} {...markOf(object)}>
+                        {thing(object)}
+                    </g>
+                )),
+                ...(left?.get(id)?.objects ?? []).map((object, index) => (
+                    <Shrinking
+                        key={`left ${index}`}
+                        around={middleOf(object.body)}
+                    >
+                        {thing(object)}
+                        {object.number && <Count number={object.number} />}
+                    </Shrinking>
+                )),
+            ])}
+            {layer('numbers', ({ objects }) =>
+                objects.map(
+                    ({ name, kind, number }) =>
+                        number && (
+                            <Count key={name} number={number} kind={kind} />
+                        ),
+                ),
+            )}
+        </>
+    );
+}
+
+/** What the movement and the tests find an object by. */
+function markOf({ kind, which }: PlacedObject): Record<string, unknown> {
+    return kind === 'pawn'
+        ? { 'data-pawn': which }
+        : kind === 'station'
+          ? { 'data-station': '' }
+          : { 'data-piece': kind };
+}
+
+/** Round what stands in the city, on the board, with a dark line under it. */
+function Ring({ mark, scale }: { mark: string; scale: number }) {
+    const width = scale < 0.5 ? 2 : 2.5;
+    const ellipse = {
+        cx: RING.x * scale,
+        cy: RING.y * scale,
+        rx: RING.across * scale,
+        ry: RING.down * scale,
+    };
+
+    return (
+        <g data-mark={mark} className="fill-none">
+            <ellipse
+                {...ellipse}
+                strokeWidth={width + 2}
+                className="stroke-felt"
+            />
+            <ellipse
+                {...ellipse}
+                strokeWidth={width}
+                className="stroke-white"
+                {...LINES[mark]}
+            />
+        </g>
+    );
+}
+
+const middleOf = ({ left, right, top, bottom }: Box): Point => ({
+    x: (left + right) / 2,
+    y: (top + bottom) / 2,
+});
+
+/** What dissolves, over all of its layer that the city has now. Only its movement shows it, so it can leave nothing behind. */
+function Shrinking({
+    around: { x, y },
+    children,
+}: {
+    around: Point;
+    children: ReactNode;
+}) {
     return (
         <g
-            data-lamp={`city-${id}`}
-            transform={`translate(${x * scale} ${y * scale})`}
+            aria-hidden
+            className="pointer-events-none"
+            transform={`translate(${x} ${y})`}
         >
-            {places.length === 0 ? (
-                <circle
-                    r={width / 2}
-                    strokeWidth={2}
-                    className="fill-white stroke-felt"
-                />
-            ) : (
-                // A ground of its own, so that no link runs through the pieces. More than one fever also has an edge.
-                <rect
-                    x={box.left}
-                    y={box.top}
-                    width={width}
-                    height={height}
-                    rx={3}
-                    className={cn(
-                        'fill-felt',
-                        places.length > 1 && 'stroke-board-line',
-                    )}
-                />
-            )}
-            {places.map((place) => (
-                <Pieces
-                    key={place.fever}
-                    place={place}
-                    isAlone={places.length === 1}
-                    isNear={isClose(scale)}
-                />
-            ))}
-            {mark && (
-                <g data-mark={mark} className="fill-none">
-                    {(['dark', 'white'] as const).map((line) => (
-                        <rect
-                            key={line}
-                            x={box.left - MARK_GAP - 1}
-                            y={box.top - MARK_GAP - 1}
-                            width={width + 2 * MARK_GAP + 2}
-                            height={height + 2 * MARK_GAP + 2}
-                            rx={5}
-                            strokeWidth={line === 'dark' ? 4 : 2}
-                            {...(line === 'white' && LINES[mark])}
-                            className={
-                                line === 'dark' ? 'stroke-felt' : 'stroke-white'
-                            }
-                        />
-                    ))}
-                </g>
-            )}
-            {pawns.map(({ seat, ...at }) => (
-                <Pawn
-                    key={seat}
-                    seat={seat}
-                    data-pawn={seat}
-                    x={at.x - pawnSize / 2}
-                    y={at.y - pawnSize / 2}
-                    width={pawnSize}
-                    height={pawnSize}
-                />
-            ))}
-            {station && (
-                <Station
-                    x={station.x - pawnSize / 2}
-                    y={station.y - pawnSize / 2}
-                    size={pawnSize}
-                />
-            )}
+            {/* It shrinks around 0 0. A fill-box would hold all of the picture that it is cut out of. */}
+            <g data-leaving="shrinks" opacity={0}>
+                <g transform={`translate(${-x} ${-y})`}>{children}</g>
+            </g>
         </g>
     );
 }
 
-/** The pieces of one fever: each of them from close, and one shape with the number in the whole map. */
-function Pieces({
-    place,
-    isAlone,
-    isNear,
+/** The flat symbol of an object, in the middle of its place. The dark line keeps it apart from the map. */
+function FlatThing({
+    object: {
+        kind,
+        which,
+        body: { left, right, top, bottom },
+    },
 }: {
-    place: FeverPlace;
-    isAlone: boolean;
-    isNear: boolean;
+    object: PlacedObject;
 }) {
-    const { fever, count, x, y, width, height, isFull } = place;
-    const color = feverColor(fever);
+    const size = Math.min(right - left, bottom - top);
+    const place = {
+        x: (left + right - size) / 2,
+        y: (top + bottom - size) / 2,
+        width: size,
+        height: size,
+    };
 
-    return (
-        <g transform={`translate(${x} ${y})`} style={{ color }}>
-            {isFull && (
-                <rect
-                    data-full=""
-                    x={-width / 2}
-                    y={-height / 2}
-                    width={width}
-                    height={height}
-                    rx={2}
-                    fill="currentColor"
+    switch (kind) {
+        case 'pawn':
+            return <Pawn seat={which} {...place} />;
+        case 'station':
+            return <Station {...place} />;
+        default:
+            return (
+                <FeverShape
+                    fever={kind}
+                    {...place}
+                    strokeWidth={2.5}
+                    className="size-auto overflow-visible stroke-felt [paint-order:stroke]"
+                    style={{ color: feverColor(kind) }}
                 />
-            )}
-            {isNear ? (
-                spots(count, isAlone).map((spot) => (
-                    <Shape
-                        key={`${spot.x} ${spot.y}`}
-                        place={place}
-                        {...spot}
-                        size={isAlone ? 15 : 12}
-                    />
-                ))
-            ) : isAlone ? (
-                <>
-                    <Shape place={place} x={0} y={0} size={width} />
-                    <Count
-                        x={0}
-                        size={(12 * width) / 22}
-                        // The outline keeps it apart from the shape, also in the open ring of static.
-                        className={cn(
-                            '[paint-order:stroke]',
-                            isFull
-                                ? 'fill-current stroke-key'
-                                : 'fill-on-board stroke-felt',
-                        )}
-                    >
-                        {count}
-                    </Count>
-                </>
-            ) : (
-                <>
-                    <Shape
-                        place={place}
-                        x={-width / 4}
-                        y={0}
-                        size={width / 2}
-                    />
-                    <Count
-                        x={width / 4}
-                        size={(12 * width) / 14.5}
-                        className={isFull ? 'fill-key' : 'fill-on-board'}
-                    >
-                        {count}
-                    </Count>
-                </>
-            )}
-        </g>
-    );
+            );
+    }
 }
 
-function Shape({
-    place: { fever, isFull },
-    x,
-    y,
-    size,
+/** Under three pieces of a fever. */
+function FlatGround({
+    object: {
+        kind,
+        body: { left, right, top, bottom },
+    },
 }: {
-    place: FeverPlace;
-    x: number;
-    y: number;
-    size: number;
+    object: PlacedObject;
 }) {
     return (
-        <FeverShape
-            fever={fever}
-            x={x - size / 2}
-            y={y - size / 2}
-            width={size}
-            height={size}
-            className={cn('size-auto', isFull && 'text-key')}
+        <ellipse
+            cx={(left + right) / 2}
+            cy={(top + bottom) / 2}
+            rx={(right - left) / 2}
+            ry={(bottom - top) / 2}
+            strokeWidth={1.5}
+            stroke={feverColor(kind as Fever)}
+            className="fill-felt"
         />
     );
 }
 
 function Count({
-    x,
-    size,
-    className,
-    children,
+    number: { count, x, y, size },
+    kind,
 }: {
-    x: number;
-    size: number;
-    className: string;
-    children: number;
+    number: CountPlace;
+    /** What the movement finds it by. Without it the number belongs to something that leaves. */
+    kind?: string;
 }) {
     return (
         <text
+            data-number={kind}
             x={x}
-            dy="0.35em"
+            y={y}
+            dy="0.345em"
             textAnchor="middle"
             fontSize={size}
             fontWeight={700}
-            strokeWidth={3}
-            className={className}
+            strokeWidth={Math.max(2.4, 0.16 * size)}
+            strokeLinejoin="round"
+            className="fill-on-board stroke-felt [paint-order:stroke]"
         >
-            {children}
+            {count}
         </text>
     );
 }
 
-/** Where up to three pieces of one fever lie. */
-function spots(count: number, isAlone: boolean): { x: number; y: number }[] {
-    const [aside, down] = isAlone ? [8, 7] : [6.5, 5.5];
-
-    return [
-        [{ x: 0, y: 0 }],
-        [
-            { x: -aside, y: 0 },
-            { x: aside, y: 0 },
-        ],
-        [
-            { x: 0, y: -down },
-            { x: -aside, y: down },
-            { x: aside, y: down },
-        ],
-    ][count - 1];
-}
-
 /** A white house with a dark door. */
-function Station({ x, y, size }: { x: number; y: number; size: number }) {
+function Station(place: SVGProps<SVGSVGElement>) {
     return (
-        <svg
-            data-station=""
-            viewBox="0 0 24 24"
-            x={x}
-            y={y}
-            width={size}
-            height={size}
-            className="overflow-visible"
-        >
+        <svg viewBox="0 0 24 24" className="overflow-visible" {...place}>
             <path
                 d="M12 1L23 11H20V23H4V11H1Z"
                 strokeWidth={2.5}
@@ -502,45 +633,38 @@ function Station({ x, y, size }: { x: number; y: number; size: number }) {
 function CityName({
     city,
     scale,
-    picture: { box, whole },
+    picture: { box },
 }: {
     city: City;
     scale: number;
     picture: CityPicture;
 }) {
-    // Without room for all names, a picked city has its name as on the smallest map with names.
-    const label = city.labels[labelScale(scale) ?? '0.55'];
-    const lines = nameLines(cityName(city), label);
-    const { left, top } = namePlace(label, label.free ? box : whole, {
+    const { side, push } = city.label;
+    const { left, top } = namePlace(city.label, box, {
         width: 0,
-        height: lines.length * NAME_LINE,
+        height: NAME_LINE,
     });
-    const isPushedAside = label.side === 'n' || label.side === 's';
-    const x = city.x * scale + left;
+    const isPushedAside = side === 'n' || side === 's';
 
     return (
         <text
             data-name={city.id}
-            x={x}
-            // The middle of its first line.
+            x={city.x * scale + left}
             y={city.y * scale + top + NAME_LINE / 2}
+            dy="0.33em"
             textAnchor={
-                isPushedAside ? 'middle' : label.side === 'w' ? 'end' : 'start'
+                isPushedAside ? 'middle' : side === 'w' ? 'end' : 'start'
             }
             style={
                 isPushedAside
                     ? {
                           transformBox: 'fill-box',
-                          transform: `translateX(${(0.5 - label.push) * 100}%)`,
+                          transform: `translateX(${(0.5 - push) * 100}%)`,
                       }
                     : undefined
             }
         >
-            {lines.map((line, index) => (
-                <tspan key={line} x={x} dy={index === 0 ? '0.33em' : NAME_LINE}>
-                    {line}
-                </tspan>
-            ))}
+            {cityName(city)}
         </text>
     );
 }

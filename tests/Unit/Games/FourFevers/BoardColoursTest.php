@@ -16,7 +16,7 @@ function fourFeversGrounds(): array
 
 it('tells every fever, name and line from the board and the land, wherever the lamp stands', function () {
     $colours = tokenBlocks(TOKEN_FILE)['.four-fevers'];
-    $needs = ['--color-on-board' => 4.5, '--color-board-line' => 3, ...array_fill_keys(array_map(fn (string $fever): string => "--color-fever-{$fever}", FEVER_NAMES), 3)];
+    $needs = ['--color-on-board' => 4.5, '--color-board-line' => 3, '--color-picked' => 3, ...array_fill_keys(array_map(fn (string $fever): string => "--color-fever-{$fever}", FEVER_NAMES), 3)];
 
     foreach ($needs as $mark => $needed) {
         foreach (fourFeversGrounds() as $ground) {

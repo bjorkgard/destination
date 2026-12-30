@@ -37,21 +37,16 @@ it('sends the rules in numbers with the page, with the Epidemic cards of the dif
     ]));
 })->with([['introductory', 4], ['standard', 5], ['heroic', 6]]);
 
-it('sends the map with the page, with the name places of the language, and never with a move', function () {
+it('sends the map with the page, with a place for each name, and never with a move', function () {
     $game = $this->playAsGuest()->startMatch();
-    $address = route('four-fevers.matches.show', $game);
-    $map = $this->get($address)->assertOk()->inertiaProps('map');
+    $map = $this->get(route('four-fevers.matches.show', $game))->assertOk()->inertiaProps('map');
     $cities = array_column($map['cities'], null, 'id');
     $links = collect($map['links']);
-    $swedish = array_column($this->withCookie('locale', 'sv')->get($address)->inertiaProps('map')['cities'], null, 'id');
 
     expect($map['cities'])->toHaveCount(48)
         ->and($map['links'])->toHaveCount(90)
-        ->and(array_keys($cities['prague']))->toBe(['id', 'name', 'region', 'x', 'y', 'labels'])
-        ->and($cities['prague']['labels'])->toEqual(array_fill_keys(['0.55', '0.60', '0.70', '0.75'], ['side' => 'e', 'push' => 0.5]))
-        ->and($swedish['prague']['labels'])->toEqual(array_fill_keys(['0.55', '0.60', '0.70', '0.75'], ['side' => 's', 'push' => 0.5]))
-        // Only one scale differs.
-        ->and($swedish['krakow']['labels'])->toEqual([...$cities['krakow']['labels'], '0.55' => ['side' => 'n', 'push' => 0.65]])
+        ->and(array_keys($cities['prague']))->toBe(['id', 'name', 'region', 'x', 'y', 'label'])
+        ->and($cities['prague']['label'])->toEqual(['side' => 'n', 'push' => 0.5])
         ->and($links->firstWhere('curve', '!==', null))->toBe(['from' => 'vancouver', 'to' => 'panama-city', 'kind' => 'sea', 'curve' => [70, 431.5], 'edges' => null])
         ->and($links->whereNotNull('edges'))->toHaveCount(3)
         ->and($this->getJson(route('four-fevers.matches.state.show', $game))->json())->not->toHaveKeys(['map', 'rules']);

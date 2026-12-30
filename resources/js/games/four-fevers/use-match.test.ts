@@ -699,3 +699,102 @@ it('tells the page of a new position, and whether the person pressed for it', as
     await wait(100);
     expect(onShown).toHaveBeenLastCalledWith(expect.anything(), true);
 });
+
+describe('what led to the position, for the movement on the map', () => {
+    const treated = event('fever_treated', {
+        seat: 0,
+        cityId: 'riga',
+        fever: 'glass',
+        pieces: 1,
+    });
+
+    it('is nothing for the position that was loaded', () => {
+        start('draw');
+
+        expect(hook.news).toBeNull();
+    });
+
+    it('is the position before and only what is new, for every answer to a move', async () => {
+        start('draw', { events: [infected('perth')] });
+
+        const { match } = hook;
+        const first = after(match, [treated], {
+            legalActions: [{ kind: 'pass' }],
+        });
+        const second = after(first, [spread], { legalActions: [] });
+
+        server.replies.push(first, {
+            ...second,
+            // The server sends all since the person's last move.
+            events: [...first.events, ...second.events],
+        });
+        hook.send(0);
+        await settle();
+        expect(hook.news).toEqual({ before: match, events: first.events });
+
+        hook.send(0);
+        await settle();
+        expect(hook.news).toEqual({ before: first, events: second.events });
+    });
+
+    it.each<[string, (next: Match) => typeof server.replies]>([
+        ['no answer came', (next) => ['offline', next]],
+        ['the move was refused', (next) => [{ status: 422 }, next]],
+        [
+            'the move was an old one',
+            (next) => [{ status: 409, match: next }, next],
+        ],
+        [
+            'the move was an old one, and the position could not be fetched',
+            (next) => [{ status: 409, match: next }, 'offline'],
+        ],
+    ])(
+        'is nothing for the next position when %s, and is there again after the next move',
+        async (_, replies) => {
+            start('draw');
+
+            const { match } = hook;
+            const first = after(match, [treated], {
+                legalActions: [{ kind: 'pass' }],
+            });
+            const recovered = after(first, [spread], {
+                legalActions: [{ kind: 'pass' }],
+            });
+            const last = after(recovered, [infected('riga')], {
+                legalActions: [],
+            });
+
+            server.replies.push(first);
+            hook.send(0);
+            await settle();
+            expect(hook.news).not.toBeNull();
+
+            server.replies.push(...replies(recovered));
+            hook.send(0);
+            await settle();
+            expect(hook.match.version).toBe(recovered.version);
+            expect(hook.news).toBeNull();
+
+            server.replies.push(last);
+            hook.send(0);
+            await settle();
+            expect(hook.news).toEqual({
+                before: recovered,
+                events: last.events,
+            });
+        },
+    );
+
+    it('is nothing when the person checked the table', async () => {
+        start('draw');
+        server.replies.push('offline', 'offline');
+        hook.send(0);
+        await settle();
+        server.replies.push(after(hook.match, [treated]));
+        hook.checkTable();
+        await settle();
+
+        expect(hook.match.version).toBe(table.match.version + 1);
+        expect(hook.news).toBeNull();
+    });
+});

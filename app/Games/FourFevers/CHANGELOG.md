@@ -2,6 +2,21 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.11.0] - 2026-12-30
+
+### Added
+
+- 3D objects on the map. Fevers, pawns and research stations stand on the board and throw shadows: thorny coal for Ember, sharp crystals for Glass, a rotting growth for Moss and a broken ring for Static. Three of a fever stand on broken or overgrown ground. A cured fever is pale, and Glass, Moss and Static have also come apart. Each pawn has a head of its own: a ball, a three-sided one, a cube or a diamond.
+- Movement. New pieces fall onto the map one after another while their shadows grow, and treated pieces shrink away with their shadows. Broken ground goes away when it no longer has three pieces. Play never waits for it. Nothing moves for a player who asks for less movement, or for an action that was taken back.
+
+### Changed
+
+- A city shows up to three pieces one by one, also in the whole map on a tablet. In the whole map on a phone, and in a city with more than it has room for, each fever is one object with its number. A number is never smaller than 12 pixels.
+- A press on an object, its number or broken ground now means its city, also when it is far from the dot of the city.
+- The cities that you can go to have a ring on the ground, where they had a square line. The ring of the picked city is gold.
+- The map is drawn again. The name of each city now stays on the same side of it, at every size and in both languages, and trees and mountains keep clear of the names.
+- Flat symbols, pawns and stations stand in the same places while the picture of the objects loads or when it fails, and for a player who asks for more contrast. The rules are the same.
+
 ## [1.10.0] - 2026-12-29
 
 ### Added

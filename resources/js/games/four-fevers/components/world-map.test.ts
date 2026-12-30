@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
 import { cityMarks } from '../lib/choices';
+import { cityPictures } from '../lib/city-picture';
 import { saved } from '../lib/saved.test-helper';
 import type { Fever, Match } from '../types';
 import { MapDrawing } from './world-map';
@@ -16,9 +17,11 @@ function markup(
         name = 'start',
         scale = 0.6,
         picked = null,
+        picture = null,
     }: {
         name?: string;
         scale?: number;
+        picture?: string | null;
         picked?: Parameters<typeof MapDrawing>[0]['picked'];
     } = {},
     changes: Partial<Match> = {},
@@ -32,21 +35,72 @@ function markup(
             marks: cityMarks(table.match),
             picked,
             isShaded: picked !== null,
+            picture,
         }),
     );
 }
 
-/** The markup of each city, by its ID. */
-function citiesOf(html: string): Record<string, string> {
-    return Object.fromEntries(
-        html
-            .split('<g data-lamp="city-')
-            .slice(1)
-            .map((part) => [
-                part.slice(0, part.indexOf('"')),
-                `<g data-lamp="city-${part.split('<g data-layer')[0]}`,
-            ]),
-    );
+/** The markup of each layer in the order that they are drawn, with that of each city in it. */
+function layersOf(
+    html: string,
+): { name: string; cities: [string, string][] }[] {
+    return html
+        .split('<g data-layer="')
+        .slice(1)
+        .map((layer) => ({
+            name: layer.slice(0, layer.indexOf('"')),
+            cities: layer
+                .split('<g data-city="')
+                .slice(1)
+                .map((city) => [
+                    city.slice(0, city.indexOf('"')),
+                    `<g data-city="${city}`,
+                ]),
+        }));
+}
+
+/** All that a city shows, without its name. */
+const cityOf = (html: string, id: string) =>
+    layersOf(html)
+        .flatMap(({ cities }) => cities)
+        .filter(([city]) => city === id)
+        .map(([, inside]) => inside)
+        .join('');
+
+/** The place of each picture and number on the map, with the groups around it. */
+function placesIn(html: string) {
+    const zeros: number[][] = [];
+    const places: Record<'name' | 'x' | 'y' | 'width' | 'height', unknown>[] =
+        [];
+
+    for (const [, end, tag, attributes] of html.matchAll(
+        /<(\/?)(g|svg|text)\b([^>]*)>/g,
+    )) {
+        if (end) {
+            zeros.pop();
+            continue;
+        }
+
+        const read = (name: string) =>
+            new RegExp(` ${name}="([^"]*)"`).exec(attributes)?.[1];
+        const [, right = 0, down = 0] =
+            /translate\((\S+) (\S+)\)/.exec(read('transform') ?? '') ?? [];
+        const [x, y] = zeros.at(-1) ?? [0, 0];
+
+        zeros.push([x + Number(right), y + Number(down)]);
+
+        if (tag !== 'g') {
+            places.push({
+                name: read('data-art') ?? tag,
+                x: x + Number(read('x')),
+                y: y + Number(read('y')),
+                width: Number(read('width') ?? read('font-size')),
+                height: Number(read('height') ?? read('font-size')),
+            });
+        }
+    }
+
+    return places;
 }
 
 const count = (html: string, pattern: RegExp) =>
@@ -61,7 +115,7 @@ describe('the map', () => {
     it('draws all 48 cities and all 90 links', () => {
         const html = markup();
 
-        expect(Object.keys(citiesOf(html))).toHaveLength(48);
+        expect(count(html, /data-lamp="city-/g)).toBe(48);
         expect(count(html, /data-link="/g)).toBe(90);
     });
 
@@ -132,54 +186,314 @@ describe('the map', () => {
 });
 
 describe('a city', () => {
-    const cities = (pieces: Partial<Record<Fever, number>>, scale: number) =>
-        citiesOf(markup({ scale }, { pieces: { tunis: pieces } })).tunis;
+    const PICTURE = '/objects.avif';
+    const { objects } = saved('start').map.sheet;
 
-    it('tells each fever by a shape of its own, and its number in the whole map', () => {
-        const shapes = (['ember', 'glass', 'moss', 'static'] as const).map(
-            (fever) => {
-                const html = cities({ [fever]: 2 }, 0.3);
-
-                expect(textOf(html)).toBe('2');
-
-                return / d="([^"]+)"/.exec(html)![1];
-            },
+    const tunis = (
+        pieces: Partial<Record<Fever, number>>,
+        {
+            scale = 0.75,
+            picture = PICTURE,
+            ...changes
+        }: { scale?: number; picture?: string | null } & Partial<Match> = {},
+    ) =>
+        cityOf(
+            markup(
+                { scale, picture },
+                { pieces: { tunis: pieces }, ...changes },
+            ),
+            'tunis',
         );
+    /** The objects of the sheet that it shows, by layer. A shadow has the name of its object. */
+    const artOf = (html: string) =>
+        [...html.matchAll(/<svg data-art="([^"]+)" viewBox="([^"]+)"/g)].map(
+            ([, name, cell]) => [name, cell],
+        );
+    const cell = (name: string) => objects[name].cell.join(' ');
+    const shadow = (name: string) => objects[name].shadow.cell.join(' ');
 
-        expect(new Set(shapes).size).toBe(4);
-    });
+    it('shows up to three pieces one by one, in three bodies, each with its shadow', () => {
+        const html = tunis({ moss: 2 });
 
-    it('shows every piece from close', () => {
-        const html = cities({ ember: 1, moss: 3 }, 0.75);
-
-        expect(count(html, /data-fever="ember"/g)).toBe(1);
-        expect(count(html, /data-fever="moss"/g)).toBe(3);
+        expect(artOf(html)).toEqual([
+            ['moss-0', shadow('moss-0')],
+            ['moss-1', shadow('moss-1')],
+            ['moss-0', cell('moss-0')],
+            ['moss-1', cell('moss-1')],
+        ]);
+        expect(html).toContain(`<image href="${PICTURE}"`);
         expect(textOf(html)).toBe('');
     });
 
-    it('has a filled place for the third piece, at both scales', () => {
+    it.each([
+        ['one by one', { moss: 3 }, 0.75],
+        ['with a number', { moss: 3 }, 0.3],
+    ])(
+        'has shadows, objects and numbers where the layout puts them, as large as it says, %s',
+        (_, pieces, scale) => {
+            const table = saved('start', { pieces: { tunis: pieces } });
+            const { x, y } = table.map.cities.find(({ id }) => id === 'tunis')!;
+            const { grounds, objects: things } = cityPictures(table, scale).get(
+                'tunis',
+            )!;
+            const art =
+                (part: 'object' | 'shadow') =>
+                (thing: (typeof things)[number]) => {
+                    const { covers } =
+                        part === 'object'
+                            ? objects[thing.name]
+                            : objects[thing.name].shadow;
+                    const [left, top, right, bottom] = covers.map(
+                        (side) => side * thing.size,
+                    );
+
+                    return {
+                        name: thing.name,
+                        x: expect.closeTo(x * scale + thing.x + left),
+                        y: expect.closeTo(y * scale + thing.y + top),
+                        width: expect.closeTo(right - left),
+                        height: expect.closeTo(bottom - top),
+                    };
+                };
+
+            expect(placesIn(tunis(pieces, { scale }))).toEqual([
+                ...grounds.map(art('shadow')),
+                ...grounds.map(art('object')),
+                ...things.map(art('shadow')),
+                ...things.map(art('object')),
+                ...things.flatMap(({ number }) =>
+                    number
+                        ? {
+                              name: 'text',
+                              x: expect.closeTo(x * scale + number.x),
+                              y: expect.closeTo(y * scale + number.y),
+                              width: number.size,
+                              height: number.size,
+                          }
+                        : [],
+                ),
+            ]);
+        },
+    );
+
+    it.each([
+        ['in the whole map on a phone', { moss: 2 }, 0.3, '2'],
+        ['with more than it has room for', { ember: 3, moss: 1 }, 0.75, '31'],
+    ])(
+        'shows one object with a number for each fever %s',
+        (_, pieces, scale, numbers) => {
+            const html = tunis(pieces, { scale });
+
+            expect(count(html, /data-piece=/g)).toBe(
+                Object.keys(pieces).length,
+            );
+            expect(textOf(html)).toBe(numbers);
+        },
+    );
+
+    it('has broken ground under three pieces of a fever, at both scales', () => {
         for (const scale of [0.3, 0.75]) {
-            expect(cities({ moss: 3 }, scale)).toContain('data-full');
-            expect(cities({ moss: 2 }, scale)).not.toContain('data-full');
+            expect(artOf(tunis({ moss: 3 }, { scale })).slice(0, 2)).toEqual([
+                ['moss-ground', shadow('moss-ground')],
+                ['moss-ground', cell('moss-ground')],
+            ]);
+            expect(tunis({ moss: 2 }, { scale })).not.toContain('moss-ground');
         }
     });
 
-    it('shows its pawns and its station', () => {
-        const { goteborg, riga } = citiesOf(markup());
+    it('shows a cured fever and its ground as objects of their own', () => {
+        const names = artOf(
+            tunis({ moss: 3 }, { cured: ['glass', 'moss'] }),
+        ).map(([name]) => name);
 
-        expect(count(goteborg, /data-pawn="/g)).toBe(3);
-        expect(count(goteborg, /data-station/g)).toBe(1);
-        expect(riga).not.toMatch(/data-pawn|data-station/);
+        expect(new Set(names)).toEqual(
+            new Set([
+                'moss-cured-ground',
+                'moss-cured-0',
+                'moss-cured-1',
+                'moss-cured-2',
+            ]),
+        );
+    });
+
+    it('shows its pawns, the own one in front, and its station', () => {
+        const html = markup({ scale: 0.3, picture: PICTURE });
+
+        expect(
+            [...cityOf(html, 'goteborg').matchAll(/data-pawn="(\d)"/g)].map(
+                ([, seat]) => seat,
+            ),
+        ).toEqual(['2', '1', '0']);
+        expect(count(cityOf(html, 'goteborg'), /data-station/g)).toBe(1);
+        expect(cityOf(html, 'riga')).not.toMatch(/data-pawn|data-station/);
+    });
+
+    it('is a dot when nothing is in it, and only then', () => {
+        const dots = (html: string) => count(html, /<circle/g);
+
+        expect(dots(tunis({}))).toBe(1);
+        expect(dots(tunis({ moss: 1 }))).toBe(0);
+        expect(dots(cityOf(markup({}, { pieces: {} }), 'goteborg'))).toBe(0);
+    });
+
+    it('is as large for the lamp whatever is in it', () => {
+        const lampOf = (pieces: Partial<Record<Fever, number>>) =>
+            /<rect data-lamp="city-tunis"[^>]*>/.exec(
+                markup({}, { pieces: { tunis: pieces } }),
+            )![0];
+
+        expect(lampOf({})).toBe(lampOf({ ember: 3, moss: 2 }));
+        expect(lampOf({})).toContain('width="66"');
+    });
+
+    describe('without the picture', () => {
+        const flat = (
+            pieces: Partial<Record<Fever, number>>,
+            changes: Partial<Match> & { scale?: number } = {},
+        ) => tunis(pieces, { picture: null, ...changes });
+        /** The middle of each thing that has a place of its own. */
+        const middlesOf = (html: string) =>
+            [
+                ...html.matchAll(
+                    /data-(?:piece|pawn|station)="[^"]*"><svg([^>]*)>/g,
+                ),
+            ].map(([, attributes]) => {
+                const [x, y, width, height] = ['x', 'y', 'width', 'height'].map(
+                    (name) =>
+                        Number(
+                            new RegExp(` ${name}="([^"]+)"`).exec(
+                                attributes,
+                            )![1],
+                        ),
+                );
+
+                return [x + width / 2, y + height / 2];
+            });
+
+        it('has a flat symbol for each object, in the same places and with the same numbers', () => {
+            const [stations, seats] = [
+                ['tunis'],
+                saved('start').match.seats.map((seat) => ({
+                    ...seat,
+                    cityId: 'tunis',
+                })),
+            ];
+
+            for (const scale of [0.3, 0.75]) {
+                for (const pieces of [{ moss: 1 }, { ember: 3, moss: 2 }]) {
+                    const html = flat(pieces, { scale, stations, seats });
+                    const art = tunis(pieces, { scale, stations, seats });
+
+                    expect(html).not.toContain('<image');
+                    expect(textOf(html)).toBe(textOf(art));
+
+                    // The cell of an object has about a pixel of clear room round it.
+                    middlesOf(html).forEach(([x, y], index) => {
+                        const [artX, artY] = middlesOf(art)[index];
+
+                        expect(Math.hypot(x - artX, y - artY)).toBeLessThan(1);
+                    });
+                    expect(middlesOf(html)).toHaveLength(middlesOf(art).length);
+                }
+            }
+        });
+
+        it('has each symbol as large as fits in the place of its object', () => {
+            const position = { stations: ['tunis'] };
+            const table = saved('start', {
+                pieces: { tunis: { ember: 1, moss: 1 } },
+                ...position,
+            });
+            const sizes = cityPictures(table, 0.75)
+                .get('tunis')!
+                .objects.map(({ body: { left, right, top, bottom } }) =>
+                    Math.min(right - left, bottom - top),
+                );
+
+            expect(
+                placesIn(flat({ ember: 1, moss: 1 }, position)).map(
+                    ({ width, height }) => [width, height],
+                ),
+            ).toEqual(sizes.map((size) => [size, size]));
+        });
+
+        it('tells each fever by a shape of its own', () => {
+            const shapes = (['ember', 'glass', 'moss', 'static'] as const).map(
+                (fever) => / d="([^"]+)"/.exec(flat({ [fever]: 2 }))![1],
+            );
+
+            expect(new Set(shapes).size).toBe(4);
+        });
+
+        it('has a ground under three pieces', () => {
+            expect(flat({ moss: 3 })).toContain('data-full="moss"');
+            expect(flat({ moss: 2 })).not.toContain('data-full');
+        });
+    });
+});
+
+describe('the order', () => {
+    const ORDER = [
+        'ground-shadows',
+        'grounds',
+        'rings',
+        'shadows',
+        'objects',
+        'numbers',
+    ];
+
+    it('has the objects of all cities over every shadow, ground and ring, from the back to the front', () => {
+        const html = markup({ scale: 0.3, picture: '/objects.avif' });
+        const layers = layersOf(html);
+        const { cities } = saved('start').map;
+        const heights = layers[4].cities.map(
+            ([id]) => cities.find((city) => city.id === id)!.y,
+        );
+
+        // The second set is for a picked city, and empty.
+        expect(layers.map(({ name }) => name)).toEqual([
+            ...ORDER,
+            ...ORDER,
+            'names',
+        ]);
+        expect(heights.length).toBeGreaterThan(5);
+        expect(heights).toEqual(heights.toSorted((a, b) => a - b));
+        expect(html.lastIndexOf('data-link')).toBeLessThan(
+            html.indexOf('data-layer'),
+        );
+    });
+
+    it('has the shade over all but the picked city, the one that the pawn leaves, the way and the names', () => {
+        const html = markup({
+            scale: 0.3,
+            picture: '/objects.avif',
+            picked: { cityId: 'rotterdam', from: 'goteborg' },
+        });
+        const [under, over] = html.split(/<rect[^>]*fill-shade-down[^>]*>/);
+        const idsIn = (part: string) =>
+            new Set(
+                layersOf(part)
+                    .filter(({ name }) => name !== 'names')
+                    .flatMap(({ cities }) => cities.map(([id]) => id)),
+            );
+
+        expect(idsIn(over)).toEqual(new Set(['goteborg', 'rotterdam']));
+        expect(idsIn(under).size).toBe(46);
+        expect(over).toContain('data-way');
+        expect(namesOf(over)).toHaveLength(2);
+        expect(namesOf(under)).toEqual([]);
     });
 });
 
 describe('the marks for where you can go', () => {
     const marksOf = (html: string) =>
-        Object.entries(citiesOf(html)).flatMap(([id, city]) => {
-            const [, mark] = /data-mark="(\w+)"/.exec(city) ?? [];
+        layersOf(html)
+            .flatMap(({ cities }) => cities)
+            .flatMap(([id, inside]) => {
+                const [, mark] = /data-mark="(\w+)"/.exec(inside) ?? [];
 
-            return mark === undefined ? [] : [[id, mark]];
-        });
+                return mark === undefined ? [] : [[id, mark]];
+            });
 
     it('are a whole line where it is free and a dashed one for a card', () => {
         const html = markup();
@@ -194,7 +508,7 @@ describe('the marks for where you can go', () => {
         });
 
         const lineOf = (id: string) =>
-            /data-mark="\w+".*?<\/g>/.exec(citiesOf(html)[id])![0];
+            /data-mark="\w+".*?<\/g>/.exec(cityOf(html, id))![0];
 
         expect(lineOf('houston')).toContain('stroke-dasharray');
         expect(lineOf('helsinki')).not.toContain('stroke-dasharray');
@@ -210,10 +524,11 @@ describe('the marks for where you can go', () => {
                     marks: new Map([['helsinki', kind]]),
                     picked: null,
                     isShaded: false,
+                    picture: null,
                 }),
             );
         const lineOf = (kind: 'card' | 'protected') =>
-            /data-mark="\w+".*?<\/g>/.exec(citiesOf(draw(kind)).helsinki)![0];
+            /data-mark="\w+".*?<\/g>/.exec(cityOf(draw(kind), 'helsinki'))![0];
 
         expect(marksOf(draw('protected'))).toEqual([['helsinki', 'protected']]);
         expect(lineOf('protected')).toContain('stroke-linecap="round"');
@@ -226,5 +541,8 @@ describe('the marks for where you can go', () => {
         });
 
         expect(marksOf(html)).toEqual([['helsinki', 'picked']]);
+        // Gold, and whole.
+        expect(cityOf(html, 'helsinki')).toContain('stroke-(--color-picked)');
+        expect(cityOf(html, 'helsinki')).not.toContain('stroke-dasharray');
     });
 });

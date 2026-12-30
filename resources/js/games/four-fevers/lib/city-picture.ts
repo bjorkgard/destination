@@ -1,421 +1,632 @@
 import { FEVERS } from '../types';
-import type { City, Fever, Label, Match, Table, WorldMap } from '../types';
+import type {
+    Fever,
+    Match,
+    ObjectSheet,
+    Sides,
+    Table,
+    WorldMap,
+} from '../types';
 import {
     CLOSE_SCALE,
     MAP,
     citiesNear,
     edgeNames,
-    labelScale,
-    linkPaths,
-    namePlace,
+    showsNames,
 } from './map-view';
-import type { Box, EdgeName, Point, Size } from './map-view';
+import type { Box, EdgeName, Point } from './map-view';
 import { cityName } from './names';
 
-/** The pieces of one fever in a city. All numbers are pixels from the middle of the city. */
-export type FeverPlace = Point &
-    Size & {
-        fever: Fever;
-        count: number;
-        /** One more of it breaks out. */
-        isFull: boolean;
-    };
+/** What is in a city. All that it shows depends on this and on the scale, never on its neighbours. */
+export type Contents = {
+    fevers: Partial<Record<Fever, number>>;
+    /** The seats of the pawns, the own one first. */
+    pawns: number[];
+    hasStation: boolean;
+};
 
-/** What a city shows, in pixels from its middle. */
+type Kind = Fever | 'pawn' | 'station';
+
+/** A number on the board. The size is the one of its text. */
+export type CountPlace = Point & { count: number; size: number };
+
+/** A thing is as large as fits in its place, and rests on the middle of the lower side. */
+type Thing = {
+    kind: Kind;
+    /** The seat of a pawn, and of a piece which of the three bodies it has. */
+    which: number;
+    /** From the dot of the city. */
+    place: Sides;
+    /** How many pieces it stands for. Without it the thing is only itself. */
+    number?: CountPlace;
+};
+
+/** The broken ground under three pieces of a fever: its middle, and how far it reaches to the side. */
+export type GroundPlace = Point & { fever: Fever; reach: number };
+
+/** An object of the sheet on the map, in pixels from the middle of its city. */
+export type PlacedObject = Point & {
+    /** Its name on the sheet. `x` and `y` are the point where it stands. */
+    name: string;
+    kind: Kind;
+    which: number;
+    /** Pixels for each unit of the sheet. */
+    size: number;
+    body: Box;
+    number?: CountPlace;
+};
+
+/** What a city shows, in pixels from its middle and from the back to the front. */
 export type CityPicture = {
-    places: FeverPlace[];
-    /** Round the pieces, or the dot of a city without any. */
+    grounds: PlacedObject[];
+    /** None in a city that is only a dot. */
+    objects: PlacedObject[];
+    /** Round all objects and numbers. The name stands outside. */
     box: Box;
-    pawns: (Point & { seat: number })[];
-    station: Point | null;
-    /** The width and the height of a pawn, and of a station. */
-    pawnSize: number;
-    /** Round all of it. The name stands outside. */
-    whole: Box;
 };
 
-type Side = Label['side'];
+/** How many things a city has room for before it counts. */
+const ROOM = 4;
 
-/** The place of each fever in a square, by column and row. */
-const CORNERS: Record<Fever, [number, number]> = {
-    ember: [-1, -1],
-    glass: [1, -1],
-    moss: [-1, 1],
-    static: [1, 1],
-};
+/** The least height of a number, in pixels. */
+const LEAST_NUMBER = 12;
 
-/** From the pieces to the pawns and the station, with room for the white line. */
-const PAWN_GAP = 5.5;
+/** How much of its size a number takes. */
+const DIGIT = { width: 0.56, height: 0.72 };
 
-/** Between two pawns. */
-const BETWEEN = 2;
+/** Round all fevers of a city that counts. */
+const COUNTED: Sides = [-45, -43, 45, 30];
 
-/** About the width of a letter in a name on the map. Only for what is moved out of the way of names. */
+/** The places of one to four things. */
+const SINGLES: Sides[][] = [
+    [[-30, -40, 30, 23]],
+    [
+        [-46, -31, -1, 22],
+        [1, -31, 46, 22],
+    ],
+    [
+        [-46, -14, -1, 30],
+        [1, -14, 46, 30],
+        [-22, -54, 22, -10],
+    ],
+    [
+        [-45, -42, -1, -4],
+        [1, -42, 45, -4],
+        [-45, -10, -1, 29],
+        [1, -10, 45, 29],
+    ],
+];
+
+/** One or two pawns or a station with nothing else. */
+const ALONE: Sides = [-22, -34, 22, 21];
+
+/** The height of the broken ground for its width. */
+export const SPREAD = 32 / 51;
+
+/** Round what stands in a city, on the board. The middle, and how far it reaches each way. */
+export const RING = { x: 0, y: 7, across: 55, down: 35 };
+
+/**
+ * The largest box round what stands in a city, in board units. The drawing of the map keeps clear of the names from the
+ * box of a dot to this one: map.py and MapPictureTest.php read it.
+ */
+export const LARGEST: Sides = [-46, -54, 46, 42];
+
+/** An empty city is a dot. Its name stands outside this. */
+const DOT: Sides = [-8, -7, 8, 6];
+
+/** About the width of a letter in a name on the map. */
 const LETTER = 6.4;
 
 /** The height of a line of a name. */
 export const NAME_LINE = 13;
 
-/** How far from its line a name at the edge has its middle. */
-const EDGE_NAME_GAP = 14;
+/** How far from its line a name at the edge has its middle: under it to the left, and over it to the right. */
+const EDGE_NAME_GAP = { under: 26, over: 46 };
 
 /** How far from a name at the edge a press still finds it. */
 const PRESS_MARGIN = 16;
 
-export function isClose(scale: number): boolean {
-    return scale >= CLOSE_SCALE;
+export function contentsOf(
+    { pieces, seats, seat: own, stations }: Match,
+    cityId: string,
+): Contents {
+    return {
+        fevers: pieces[cityId] ?? {},
+        pawns: seats
+            .flatMap((seat, index) => (seat.cityId === cityId ? [index] : []))
+            .toSorted((a, b) => Number(b === own) - Number(a === own)),
+        hasStation: stations.includes(cityId),
+    };
 }
 
-/** How much larger the marks of the whole map are than on a phone. */
-export function growth(scale: number): number {
-    return isClose(scale)
-        ? 1
-        : 1 + 0.35 * Math.min(1, Math.max(0, (scale - 0.4) / 0.14));
-}
-
-/** What every city shows at this scale. Pawns and stations lie where they hide least. */
-export function cityPictures(
-    { match, map, rules }: Table,
+/** Whether the pieces stand one by one, and else each fever is one object with its number. */
+export function showsEachPiece(
+    { fevers, pawns, hasStation }: Contents,
     scale: number,
-): Map<string, CityPicture> {
-    const placesOf = new Map(
-        map.cities.map(({ id }) => [
-            id,
-            feverPlaces(match.pieces[id] ?? {}, rules.piecesPerCity, scale),
+): boolean {
+    const count = FEVERS.reduce((sum, fever) => sum + (fevers[fever] ?? 0), 0);
+
+    return (
+        scale >= CLOSE_SCALE &&
+        count <= 3 &&
+        count + Number(pawns.length > 0) + Number(hasStation) <= ROOM
+    );
+}
+
+/**
+ * What stands where in a city, in board units from its dot and from the back to the front. The places are such that two
+ * cities never touch, whatever is in them. One that counts has fixed places: Ember top left, Glass top right, Moss bottom
+ * left and Static bottom right, or in that order beside each other. The own pawn stands in front, and there it is the
+ * largest.
+ */
+export function cityLayout(
+    contents: Contents,
+    scale: number,
+): { things: Thing[]; grounds: GroundPlace[] } {
+    const { fevers, pawns, hasStation } = contents;
+    const here = FEVERS.filter((fever) => (fevers[fever] ?? 0) > 0);
+
+    if (here.length === 0) {
+        return { things: withoutFevers(contents, scale), grounds: [] };
+    }
+
+    if (!showsEachPiece(contents, scale)) {
+        return counted(contents, here, scale);
+    }
+
+    const pieces = here.flatMap((fever) =>
+        Array.from({ length: fevers[fever]! }, () => fever),
+    );
+    const total = pieces.length + Number(pawns.length > 0) + Number(hasStation);
+    const places = SINGLES[total - 1];
+    const things = pieces.map((kind, which): Thing => ({
+        kind,
+        which,
+        place: places[which],
+    }));
+
+    if (hasStation) {
+        things.push({ kind: 'station', which: 0, place: places[total - 1] });
+    }
+
+    const row = pawns.length > 0 ? together(places[pieces.length], pawns) : [];
+    const isBehind = ({ place }: Thing) =>
+        row.length === 0 || place[3] <= row[0].place[3];
+
+    things.sort(fromTheBack);
+
+    return {
+        things: [
+            ...things.filter(isBehind),
+            ...row,
+            ...things.filter((thing) => !isBehind(thing)),
+        ],
+        grounds:
+            here.length === 1 && pieces.length === 3
+                ? [{ fever: here[0], x: 0, y: total === 3 ? 8 : 3, reach: 51 }]
+                : [],
+    };
+}
+
+const fromTheBack = (one: Thing, other: Thing) => one.place[3] - other.place[3];
+
+function withoutFevers(
+    { pawns, hasStation }: Contents,
+    scale: number,
+): Thing[] {
+    const station = (place: Sides): Thing => ({
+        kind: 'station',
+        which: 0,
+        place,
+    });
+
+    if (scale < CLOSE_SCALE && pawns.length > 1) {
+        return hasStation
+            ? [station([-46, -26, -14, 22]), ...inFront(pawns, -14, 46, 22)]
+            : inFront(pawns, -32, 32, 22);
+    }
+
+    if (hasStation) {
+        return pawns.length > 0
+            ? [station(SINGLES[1][0]), ...together(SINGLES[1][1], pawns)]
+            : [station(ALONE)];
+    }
+
+    return pawns.length > 0
+        ? together(pawns.length < 3 ? ALONE : [-32, -34, 32, 22], pawns)
+        : [];
+}
+
+/** The pawns that share one place, the own one to the left in front. From three on there are two rows. */
+function together([left, top, right, bottom]: Sides, pawns: number[]): Thing[] {
+    const pawn = (index: number, place: Sides): Thing => ({
+        kind: 'pawn',
+        which: pawns[index],
+        place,
+    });
+
+    if (pawns.length === 1) {
+        return [pawn(0, [left, top, right, bottom])];
+    }
+
+    if (pawns.length === 2) {
+        const width = (right - left) / 1.7;
+
+        return [
+            pawn(1, [right - width, top, right, bottom]),
+            pawn(0, [left, top, left + width, bottom]),
+        ];
+    }
+
+    const width = (right - left) / 2.1;
+    const step = 0.72 * width;
+    const height = bottom - top;
+    const behind = pawns.slice(2).map((_, index) => {
+        const end = right - (pawns.length - 3 - index) * step;
+
+        return pawn(index + 2, [end - width, top, end, top + 0.8 * height]);
+    });
+    const front = [1, 0].map((index) =>
+        pawn(index, [
+            left + index * step,
+            top + 0.2 * height,
+            left + index * step + width,
+            bottom,
         ]),
     );
-    const boxOf = (id: string) => boxRound(placesOf.get(id)!, scale);
-    const size = isClose(scale) ? 14 : 9 * growth(scale);
 
+    return [...behind, ...front];
+}
+
+/** A row in front of the fevers, the others half behind the own one. */
+function inFront(
+    pawns: number[],
+    left: number,
+    right: number,
+    bottom: number,
+): Thing[] {
+    const own = { width: 27, height: 45 };
+    const other = { width: 21, height: 36 };
+    const covered = 8;
+    const others = pawns.length - 1;
+    const step =
+        others > 1
+            ? Math.min(
+                  17,
+                  (right - left - own.width - other.width + covered) /
+                      (others - 1),
+              )
+            : 17;
+    const width =
+        others > 0
+            ? own.width - covered + other.width + step * (others - 1)
+            : own.width;
+    const start = left <= -40 ? left : (left + right - width) / 2;
+
+    return pawns
+        .map((which, index): Thing => {
+            const { width, height } = index === 0 ? own : other;
+            const from =
+                index === 0
+                    ? start
+                    : start + own.width - covered + (index - 1) * step;
+            const foot = index === 0 ? bottom : bottom - 3;
+
+            return {
+                kind: 'pawn',
+                which,
+                place: [from, foot - height, from + width, foot],
+            };
+        })
+        .toReversed();
+}
+
+/** Each fever as one object with its number, and the pawns in front. */
+function counted(
+    { fevers, pawns, hasStation }: Contents,
+    here: Fever[],
+    scale: number,
+): { things: Thing[]; grounds: GroundPlace[] } {
+    const things: Thing[] = [];
+    const grounds: GroundPlace[] = [];
+    const smallest = LEAST_NUMBER / scale;
+
+    /** The object, and its number over the lower or upper part of that side. */
+    function add(
+        fever: Fever,
+        place: Sides,
+        {
+            side = 'right',
+            isHigh = false,
+            least = 0,
+        }: { side?: 'left' | 'right'; isHigh?: boolean; least?: number } = {},
+    ) {
+        const [left, top, right, bottom] = place;
+        const count = fevers[fever]!;
+        const size = Math.max(least, smallest);
+        const [width, height] = [DIGIT.width * size, DIGIT.height * size];
+
+        things.push({
+            kind: fever,
+            which: 0,
+            place:
+                side === 'right'
+                    ? [
+                          left,
+                          top,
+                          Math.max(left + 12, right - 0.3 * width),
+                          bottom,
+                      ]
+                    : [
+                          Math.min(right - 12, left + 0.3 * width),
+                          top,
+                          right,
+                          bottom,
+                      ],
+            number: {
+                count,
+                x: side === 'right' ? right - width / 2 : left + width / 2,
+                y: isHigh ? top + height / 2 + 1 : bottom - height / 2,
+                size,
+            },
+        });
+
+        if (count === 3) {
+            const reach = Math.min(
+                (right - left) / 2 + 1,
+                (0.45 * (bottom - top)) / SPREAD,
+            );
+
+            grounds.push({
+                fever,
+                x: (left + right) / 2,
+                y: bottom - 0.92 * reach * SPREAD,
+                reach,
+            });
+        }
+    }
+
+    const [, top, right, bottom] = COUNTED;
+    let [left] = COUNTED;
+    const hasPawns = pawns.length > 0;
+
+    if (!hasPawns && (here.length === 1 || (here.length === 2 && hasStation))) {
+        const places = hasStation ? SINGLES[here.length] : [COUNTED];
+
+        here.forEach((fever, index) =>
+            add(fever, places[index], { least: hasStation ? 34 : 42 }),
+        );
+
+        if (hasStation) {
+            things.push({
+                kind: 'station',
+                which: 0,
+                place: places[here.length],
+            });
+        }
+    } else if (!hasPawns && here.length === 2) {
+        // Beside each other, with the numbers under them.
+        const size = Math.max(38, smallest);
+
+        here.forEach((fever, index) => {
+            const from = left + 45 * index;
+            const x = from + 22.5;
+            const count = fevers[fever]!;
+
+            things.push({
+                kind: fever,
+                which: 0,
+                place: [from + 1, top, from + 44, bottom - 0.62 * size],
+                number: { count, x, y: bottom - 0.36 * size, size },
+            });
+
+            if (count === 3) {
+                grounds.push({
+                    fever,
+                    x,
+                    y: bottom - 0.62 * size - 11,
+                    reach: 23,
+                });
+            }
+        });
+    } else {
+        if (hasStation) {
+            // A column of its own, behind the pawns if there are any.
+            const width = here.length > 2 ? 26 : 30;
+
+            things.push({
+                kind: 'station',
+                which: 0,
+                place: [
+                    left,
+                    hasPawns ? top : top + 14,
+                    left + width,
+                    bottom - 14,
+                ],
+            });
+            left += width + 1;
+        }
+
+        const width = right - left;
+
+        if (hasPawns && here.length <= 2) {
+            // The numbers stand high, where no pawn covers them.
+            const each = width / here.length;
+            const push = here.length === 1 && !hasStation ? 16 : 0;
+
+            here.forEach((fever, index) => {
+                const from = left + index * each;
+
+                add(fever, [from + push, top, from + each - 1, 12], {
+                    isHigh: true,
+                    least: 34,
+                });
+            });
+        } else {
+            // With pawns in front the numbers stand outside, and all of it is lower. Two of them over each other need room.
+            const high = Math.max(28, Math.min(35, 10.6 / scale));
+            const start = hasPawns ? Math.min(top, 22 - 2 * high) : top;
+            const row = hasPawns ? high : (bottom - top) / 2;
+
+            here.forEach((fever) => {
+                const index = FEVERS.indexOf(fever);
+                const isLeft = index % 2 === 0;
+                const x = isLeft ? left : left + width / 2;
+                const y = index < 2 ? start : start + row;
+
+                add(
+                    fever,
+                    [x + 0.5, y + 0.5, x + width / 2 - 0.5, y + row - 0.5],
+                    { side: hasPawns && isLeft ? 'left' : 'right' },
+                );
+            });
+        }
+    }
+
+    things.sort(fromTheBack);
+
+    if (hasPawns) {
+        things.push(
+            ...(here.length === 1 && !hasStation
+                ? inFront(pawns, -45, 24, 31)
+                : inFront(pawns, -29, 30, 42)),
+        );
+    }
+
+    return { things, grounds };
+}
+
+/** What every city shows at this scale. */
+export function cityPictures(
+    { match, map }: Pick<Table, 'match' | 'map'>,
+    scale: number,
+): Map<string, CityPicture> {
     return new Map(
-        map.cities.map((city) => {
-            const { id } = city;
-            const box = boxOf(id);
-            const seats = seatsIn(match, id);
-            const hasStation = match.stations.includes(id);
-            const obstacles =
-                seats.length > 0 || hasStation
-                    ? obstaclesRound(city, map, boxOf, scale)
-                    : null;
-            const pawns =
-                obstacles === null || seats.length === 0
-                    ? []
-                    : bestPlaces(box, seats.length, size, obstacles);
-            const [station = null] =
-                obstacles === null || !hasStation
-                    ? []
-                    : bestPlaces(box, 1, size, {
-                          ...obstacles,
-                          pawns: pawns.map((pawn) => around(pawn, size)),
-                      });
+        map.cities.map(({ id }) => {
+            const { things, grounds } = cityLayout(
+                contentsOf(match, id),
+                scale,
+            );
+            const objects = things.map((thing) =>
+                placedThing(thing, map.sheet, match.cured, scale),
+            );
 
             return [
                 id,
                 {
-                    places: placesOf.get(id)!,
-                    box,
-                    pawns: pawns.map((place, index) => ({
-                        ...place,
-                        seat: seats[index],
-                    })),
-                    station,
-                    pawnSize: size,
-                    whole: union([
-                        box,
-                        ...[...pawns, ...(station ? [station] : [])].map(
-                            (place) => around(place, size),
-                        ),
-                    ]),
+                    grounds: grounds.map((ground) =>
+                        placedGround(ground, map.sheet, match.cured, scale),
+                    ),
+                    objects,
+                    box: union(
+                        objects.length === 0
+                            ? [boxOf(DOT, scale)]
+                            : objects.flatMap(({ body, number }) =>
+                                  number ? [body, numberBox(number)] : [body],
+                              ),
+                    ),
                 },
             ];
         }),
     );
 }
 
-/** The own pawn first. */
-function seatsIn({ seats, seat: own }: Match, cityId: string): number[] {
-    return seats
-        .flatMap((seat, index) => (seat.cityId === cityId ? [index] : []))
-        .toSorted((a, b) => Number(b === own) - Number(a === own));
-}
-
-function feverPlaces(
-    pieces: Partial<Record<Fever, number>>,
-    limit: number,
+function placedThing(
+    { kind, which, place, number }: Thing,
+    sheet: ObjectSheet,
+    cured: Fever[],
     scale: number,
-): FeverPlace[] {
-    const here = FEVERS.filter((fever) => (pieces[fever] ?? 0) > 0);
-    const isNear = isClose(scale);
-    const grown = growth(scale);
-    const place = (fever: Fever, at: Point, size: Size): FeverPlace => ({
-        ...at,
-        ...size,
-        fever,
-        count: pieces[fever]!,
-        isFull: pieces[fever]! >= limit,
-    });
-
-    if (here.length === 1) {
-        const [fever] = here;
-        const count = pieces[fever]!;
-
-        return [
-            place(
-                fever,
-                { x: 0, y: 0 },
-                isNear
-                    ? {
-                          width: count > 1 ? 34 : 20,
-                          height: count > 2 ? 32 : 20,
-                      }
-                    : { width: 22 * grown, height: 22 * grown },
-            ),
-        ];
-    }
-
-    const isRow = here.length === 2;
-    const width = isNear ? 27 : 14.5 * grown;
-    const height = isNear ? 25 : (isRow ? 14 : 13) * grown;
-
-    return here.map((fever, index) => {
-        const [column, row] = isRow ? [index * 2 - 1, 0] : CORNERS[fever];
-
-        return place(
-            fever,
-            { x: (column * width) / 2, y: (row * height) / 2 },
-            { width, height },
-        );
-    });
-}
-
-/** Of a square also the places that are empty. */
-function boxRound(places: FeverPlace[], scale: number): Box {
-    if (places.length === 0) {
-        return around({ x: 0, y: 0 }, 8 * growth(scale));
-    }
-
-    const [{ width, height }] = places;
-    const [columns, rows] =
-        places.length === 1 ? [1, 1] : places.length === 2 ? [2, 1] : [2, 2];
+): PlacedObject {
+    const name = kind === 'station' ? kind : `${nameOf(kind, cured)}-${which}`;
+    const [left, top, right, bottom] = sheet.objects[name].body;
+    const size = Math.min(
+        (place[2] - place[0]) / (right - left),
+        (place[3] - place[1]) / (bottom - top),
+    );
 
     return {
-        left: (-columns * width) / 2,
-        right: (columns * width) / 2,
-        top: (-rows * height) / 2,
-        bottom: (rows * height) / 2,
+        ...placed(sheet, name, kind, size * scale, {
+            x: ((place[0] + place[2] - size * (left + right)) / 2) * scale,
+            y: (place[3] - size * bottom) * scale,
+        }),
+        which,
+        ...(number && {
+            number: {
+                count: number.count,
+                x: number.x * scale,
+                y: number.y * scale,
+                size: number.size * scale,
+            },
+        }),
     };
 }
 
-type Obstacles = {
-    /** Those of the city itself, which nothing may cover. */
-    pawns: Box[];
-    pieces: Box[];
-    names: Box[];
-    /** Points along the links. */
-    links: Point[];
-    map: Box;
-    /** Where the name of the city stands. */
-    nameSide: Side | null;
-};
-
-function obstaclesRound(
-    city: City,
-    map: WorldMap,
-    boxOf: (id: string) => Box,
+function placedGround(
+    { fever, x, y, reach }: GroundPlace,
+    sheet: ObjectSheet,
+    cured: Fever[],
     scale: number,
-): Obstacles {
-    const others = map.cities.filter(({ id }) => id !== city.id);
-    const from = ({ x, y }: Point): Point => ({
-        x: (x - city.x) * scale,
-        y: (y - city.y) * scale,
-    });
-    const named = labelScale(scale);
-    const label = named === null ? null : city.labels[named];
-    const nameOf = (one: City) => {
-        const at = one.labels[named!];
-        const name = cityName(one);
-        const lines = at.twoLines ? 2 : 1;
-        const size = {
-            width: (name.length * LETTER) / lines,
-            height: lines * NAME_LINE,
-        };
-        const { left, top } = namePlace(at, boxOf(one.id), size);
+): PlacedObject {
+    const name = `${nameOf(fever, cured)}-ground`;
+    const [left, top, right, bottom] = sheet.objects[name].body;
+    const size = (2 * reach) / (right - left);
 
-        return {
-            left,
-            top,
-            right: left + size.width,
-            bottom: top + size.height,
-        };
-    };
+    return placed(sheet, name, fever, size * scale, {
+        x: (x - (size * (left + right)) / 2) * scale,
+        y: (y - (size * (top + bottom)) / 2) * scale,
+    });
+}
+
+function placed(
+    { objects }: ObjectSheet,
+    name: string,
+    kind: Kind,
+    size: number,
+    { x, y }: Point,
+): PlacedObject {
+    const [left, top, right, bottom] = objects[name].body;
 
     return {
-        pawns: [],
-        pieces: others.map((other) =>
-            // The white line of the other city counts too.
-            grow(moved(boxOf(other.id), from(other)), 4.5),
-        ),
-        names:
-            named === null
-                ? []
-                : [
-                      ...others.map((other) =>
-                          moved(nameOf(other), from(other)),
-                      ),
-                      ...(label?.free ? [nameOf(city)] : []),
-                  ],
-        links: map.links.flatMap((link) =>
-            linkPaths(link, map).flatMap((path) => pointsAlong(path).map(from)),
-        ),
-        map: {
-            left: -city.x * scale,
-            right: (MAP.width - city.x) * scale,
-            top: -city.y * scale,
-            bottom: (MAP.height - city.y) * scale,
+        name,
+        kind,
+        which: 0,
+        size,
+        x,
+        y,
+        body: {
+            left: x + size * left,
+            right: x + size * right,
+            top: y + size * top,
+            bottom: y + size * bottom,
         },
-        nameSide: label === null || label.free ? null : label.side,
     };
 }
 
-/** Points on a link, close enough to tell whether a pawn lies on it. */
-function pointsAlong(path: string): Point[] {
-    const numbers = path.match(/-?[\d.]+/g)!.map(Number);
-    const [x0, y0] = numbers;
-    const [x2, y2] = numbers.slice(-2);
-    // A straight line is a curve with its control point in the middle.
-    const [x1, y1] =
-        numbers.length === 6
-            ? numbers.slice(2, 4)
-            : [(x0 + x2) / 2, (y0 + y2) / 2];
-    const steps = 40;
-
-    return Array.from({ length: steps + 1 }, (_, step) => {
-        const t = step / steps;
-        const at = (a: number, b: number, c: number) =>
-            (1 - t) ** 2 * a + 2 * t * (1 - t) * b + t ** 2 * c;
-
-        return { x: at(x0, x1, x2), y: at(y0, y1, y2) };
-    });
+function nameOf(kind: Kind, cured: Fever[]): string {
+    return cured.some((fever) => fever === kind) ? `${kind}-cured` : kind;
 }
 
-/** The side and the shape that hide the least, with a row or a column before a square. */
-function bestPlaces(
-    box: Box,
-    count: number,
-    size: number,
-    obstacles: Obstacles,
-): Point[] {
-    const candidates = (['n', 'e', 's', 'w'] as const).flatMap((side) => {
-        const isRow = side === 'n' || side === 's';
-        const columns = [isRow ? count : 1, ...(count > 2 ? [2] : [])];
-
-        return columns.flatMap((perRow, index) =>
-            // In the middle of the side first, and else from one of its corners.
-            [0, -1, 1].map((push) => ({
-                side,
-                cost: index + Math.abs(push),
-                places: placesBeside(box, side, count, perRow, size, push),
-            })),
-        );
-    });
-    const [best] = candidates
-        .map(({ side, cost, places }) => ({
-            places,
-            cost:
-                cost +
-                (side === obstacles.nameSide ? 60 : 0) +
-                hidden(
-                    union(places.map((place) => around(place, size))),
-                    obstacles,
-                ),
-        }))
-        .toSorted((a, b) => a.cost - b.cost);
-
-    return best.places;
-}
-
-function placesBeside(
-    box: Box,
-    side: Side,
-    count: number,
-    perRow: number,
-    size: number,
-    push: number,
-): Point[] {
-    const step = size + BETWEEN;
-    const rows = Math.ceil(count / perRow);
-    const [width, height] = [perRow, rows].map(
-        (number) => number * step - BETWEEN,
-    );
-    const alongX = (push * (box.right - box.left - width)) / 2;
-    const alongY = (push * (box.bottom - box.top - height)) / 2;
-    const middle = {
-        n: { x: alongX, y: box.top - PAWN_GAP - height / 2 },
-        s: { x: alongX, y: box.bottom + PAWN_GAP + height / 2 },
-        e: { x: box.right + PAWN_GAP + width / 2, y: alongY },
-        w: { x: box.left - PAWN_GAP - width / 2, y: alongY },
-    }[side];
-
-    return Array.from({ length: count }, (_, index) => ({
-        x: middle.x - (width - size) / 2 + (index % perRow) * step,
-        y: middle.y - (height - size) / 2 + Math.floor(index / perRow) * step,
-    }));
-}
-
-/** How bad it is to lie there. Pieces, and what is outside the map, are worst. */
-function hidden(
-    at: Box,
-    { pawns, pieces, names, links, map }: Obstacles,
-): number {
-    const total = (boxes: Box[]) =>
-        boxes.reduce((sum, box) => sum + overlap(at, box), 0);
-
-    return (
-        1000 * total(pawns) +
-        10 * total(pieces) +
-        10 * (areaOf(at) - overlap(at, map)) +
-        3 * total(names) +
-        4 *
-            links.filter(
-                ({ x, y }) =>
-                    x > at.left && x < at.right && y > at.top && y < at.bottom,
-            ).length
-    );
-}
-
-/** The area that two boxes share. */
-export function overlap(one: Box, other: Box): number {
-    const width =
-        Math.min(one.right, other.right) - Math.max(one.left, other.left);
-    const height =
-        Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top);
-
-    return width > 0 && height > 0 ? width * height : 0;
-}
-
-function areaOf({ left, right, top, bottom }: Box): number {
-    return (right - left) * (bottom - top);
-}
-
-function around({ x, y }: Point, size: number): Box {
-    return grow({ left: x, right: x, top: y, bottom: y }, size / 2);
-}
-
-function grow({ left, right, top, bottom }: Box, by: number): Box {
+function boxOf([left, top, right, bottom]: Sides, scale: number): Box {
     return {
-        left: left - by,
-        right: right + by,
-        top: top - by,
-        bottom: bottom + by,
+        left: left * scale,
+        right: right * scale,
+        top: top * scale,
+        bottom: bottom * scale,
     };
 }
 
-function moved({ left, right, top, bottom }: Box, { x, y }: Point): Box {
+export function numberBox({ x, y, size }: CountPlace): Box {
+    const [across, down] = [
+        (DIGIT.width * size) / 2,
+        (DIGIT.height * size) / 2,
+    ];
+
     return {
-        left: left + x,
-        right: right + x,
-        top: top + y,
-        bottom: bottom + y,
+        left: x - across,
+        right: x + across,
+        top: y - down,
+        bottom: y + down,
     };
 }
 
@@ -429,8 +640,8 @@ function union(boxes: Box[]): Box {
 }
 
 /**
- * The middle of each name at the edge, in pixels on the map. It stands under its line. Where two lines end close to each
- * other the names stand over both.
+ * The middle of each name at the edge, in pixels on the map. It is so far from its line that what stands in Anchorage,
+ * Sapporo or Brisbane has room. Where two lines end close to each other the names stand over both.
  */
 export function edgeNamePlaces(
     map: WorldMap,
@@ -439,47 +650,81 @@ export function edgeNamePlaces(
     const names = edgeNames(map);
 
     return names.map((name) => {
-        const neighbours = names.filter(
-            ({ side, y }) => side === name.side && Math.abs(y - name.y) < 60,
+        if (name.side === 'left') {
+            return { ...name, middle: name.y * scale + EDGE_NAME_GAP.under };
+        }
+
+        const near = names.filter(
+            ({ side, y }) => side === 'right' && Math.abs(y - name.y) < 60,
         );
-        const top = Math.min(...neighbours.map(({ y }) => y));
-        const below = neighbours.filter(({ y }) => y > name.y).length;
+        const top = Math.min(...near.map(({ y }) => y));
+        const below = near.filter(({ y }) => y > name.y).length;
 
         return {
             ...name,
-            middle:
-                neighbours.length === 1
-                    ? name.y * scale + EDGE_NAME_GAP
-                    : top * scale - EDGE_NAME_GAP - below * NAME_LINE,
+            middle: top * scale - EDGE_NAME_GAP.over - below * NAME_LINE,
         };
     });
 }
 
-/** The cities that a press may mean, by ID. `press` is in board units. A name at the edge counts while the names show. */
+/**
+ * The cities that a press may mean, by ID. `press` is in board units. On an object, its number or the broken ground it is
+ * that city alone, also far from its dot. A name at the edge counts while the names show.
+ */
 export function pressedCities(
-    map: WorldMap,
+    { match, map }: Pick<Table, 'match' | 'map'>,
     press: Point,
     scale: number,
 ): string[] {
+    const pictures = cityPictures({ match, map }, scale);
+    const pressed = map.cities.find((city) =>
+        isOn(pictures.get(city.id)!, {
+            x: (press.x - city.x) * scale,
+            y: (press.y - city.y) * scale,
+        }),
+    );
+
+    if (pressed) {
+        return [pressed.id];
+    }
+
     const near = citiesNear(map.cities, press, scale).map(({ id }) => id);
     const [x, y] = [press.x * scale, press.y * scale];
-    const atEdge =
-        labelScale(scale) === null
-            ? []
-            : edgeNamePlaces(map, scale)
-                  .filter(({ cityId, side, middle }) => {
-                      const { length } = cityName(
-                          map.cities.find(({ id }) => id === cityId)!,
-                      );
-                      const fromEdge =
-                          side === 'left' ? x : MAP.width * scale - x;
+    const atEdge = !showsNames(scale)
+        ? []
+        : edgeNamePlaces(map, scale)
+              .filter(({ cityId, side, middle }) => {
+                  const { length } = cityName(
+                      map.cities.find(({ id }) => id === cityId)!,
+                  );
+                  const fromEdge = side === 'left' ? x : MAP.width * scale - x;
 
-                      return (
-                          fromEdge < (length + 2) * LETTER + PRESS_MARGIN &&
-                          Math.abs(y - middle) <= PRESS_MARGIN
-                      );
-                  })
-                  .map(({ cityId }) => cityId);
+                  return (
+                      fromEdge < (length + 2) * LETTER + PRESS_MARGIN &&
+                      Math.abs(y - middle) <= PRESS_MARGIN
+                  );
+              })
+              .map(({ cityId }) => cityId);
 
     return [...new Set([...near, ...atEdge])];
+}
+
+function isOn({ objects, grounds }: CityPicture, { x, y }: Point): boolean {
+    const isIn = ({ left, right, top, bottom }: Box) =>
+        x >= left && x <= right && y >= top && y <= bottom;
+
+    return (
+        objects.some(
+            ({ body, number }) =>
+                isIn(body) || (number !== undefined && isIn(numberBox(number))),
+        ) ||
+        // Round, so that its corners do not reach into another city.
+        grounds.some(
+            ({ body: { left, right, top, bottom } }) =>
+                Math.hypot(
+                    (2 * x - left - right) / (right - left),
+                    (2 * y - top - bottom) / (bottom - top),
+                ) <= 1,
+        )
+    );
 }

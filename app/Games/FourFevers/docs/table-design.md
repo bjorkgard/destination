@@ -23,80 +23,82 @@ Cities stand apart from their true places, so that a finger can reach them. Each
 
 ### Cities
 
-**Name** says where the name stands at each scale: the side of the city (n, e, s, w), then how far the name is pushed along that side. Under the table is how to read it.
+**Name** says where the name stands: the side of the city (n, e, s, w), then how far the name is pushed along that side. The place is the same at every scale and in both languages. Under the table is how to read it.
 
-| City                     | x    | y   | Name at 0.55      | at 0.60           | at 0.70          | at 0.75          |
-| ------------------------ | ---- | --- | ----------------- | ----------------- | ---------------- | ---------------- |
-| **Americas**             |      |     |                   |                   |                  |                  |
-| Anchorage                | 62   | 102 | e 0.5             | e 0.5             | e 0.5            | e 0.5            |
-| Denver                   | 213  | 308 | w 0.5             | w 0.5             | e 0.2            | e 0.2            |
-| Guayaquil                | 260  | 628 | s 0.8             | s 0.8             | e 0.2            | e 0.2            |
-| Halifax                  | 319  | 270 | e 0.5             | e 0.5             | e 0.5            | e 0.5            |
-| Havana                   | 322  | 413 | s 0.05            | s 0.05            | s 0.05           | e 1.4            |
-| Houston                  | 210  | 420 | s 0.05            | s 0.05            | s 0.2            | e 0.2            |
-| La Paz                   | 338  | 709 | e 0.5, two lines  | e -0.4            | e 0.5            | e 0.5            |
-| Manaus                   | 369  | 600 | n 0.2             | n 0.2             | e 0.5            | e 0.5            |
-| Montevideo               | 373  | 823 | s 0.5             | s 0.5             | s 0.5            | s 0.5            |
-| Panama City              | 290  | 520 | w 0.5             | e 0.5, two lines  | e 0.5            | e 0.5            |
-| Salvador                 | 447  | 681 | s 0.05            | s 0.05            | e 0.5            | e 0.5            |
-| Vancouver                | 140  | 223 | e 0.8             | e 0.8             | e 0.8            | e 0.8            |
-| **Europe**               |      |     |                   |                   |                  |                  |
-| Athens                   | 637  | 362 | n 0.5             | n 0.5             | s 0.5            | s 0.5            |
-| Bucharest                | 735  | 306 | s 0.35            | s 0.35            | s 0.2            | s 0.2            |
-| Dublin                   | 430  | 173 | s 0.35            | e 0.8             | e 0.8            | e 0.8            |
-| Göteborg                 | 555  | 62  | e -0.1            | e -0.1            | e -0.1           | e -0.1           |
-| Helsinki                 | 721  | 62  | e 0.5             | e 0.5             | e 0.5            | e 0.5            |
-| Kraków                   | 735  | 194 | w 0.5             | n 0.5             | n 0.5            | n 0.5            |
-| Marseille                | 540  | 305 | e 0.8             | e 0.5             | e 0.5            | e 0.5            |
-| Porto                    | 430  | 285 | e 0.8             | e 0.8             | e 0.8            | e 0.8            |
-| Prague                   | 638  | 250 | e 0.5             | e 0.5             | e 0.5            | e 0.5            |
-| Reykjavik                | 443  | 62  | n 0.5             | n 0.5             | e -0.1           | e -0.1           |
-| Riga                     | 638  | 137 | s 0.5             | s 0.5             | s 0.5            | s 0.5            |
-| Rotterdam                | 541  | 193 | s 0.5             | e 0.5             | e 0.5            | e 0.5            |
-| **Africa and the Gulf**  |      |     |                   |                   |                  |                  |
-| Accra                    | 531  | 596 | n 0.35            | n 0.35            | e 0.5            | e 0.5            |
-| Addis Ababa              | 639  | 478 | w -0.1, two lines | s 0.95, two lines | w 0.5            | e 0.5, two lines |
-| Alexandria               | 734  | 418 | w 1.1, free       | w 0.8             | w -0.1           | n 0.5            |
-| Antananarivo             | 714  | 756 | e 0.5             | e 0.5             | e 0.5            | e 0.5            |
-| Cape Town                | 619  | 816 | s 0.5             | s 0.5             | s 0.5            | s 0.5            |
-| Casablanca               | 433  | 398 | n 0.5             | n 0.5             | s 0.5            | s 0.95           |
-| Dakar                    | 467  | 505 | w 0.5             | e 0.5             | e 0.5            | e 0.5            |
-| Dar es Salaam            | 741  | 647 | e -0.4, two lines | w -0.1, two lines | w 0.5, two lines | w 0.5, two lines |
-| Luanda                   | 593  | 690 | e 0.5             | w 1.1             | e 0.5            | e 0.5            |
-| Muscat                   | 738  | 530 | s 0.5             | s 0.5             | s 0.5            | e 0.5            |
-| Nairobi                  | 644  | 590 | s 0.2             | s 0.2             | e 0.5            | e 0.5            |
-| Tunis                    | 542  | 422 | s 0.5             | s 0.5             | s 0.5            | s 0.5            |
-| **Asia and the Pacific** |      |     |                   |                   |                  |                  |
-| Auckland                 | 1138 | 838 | s 0.5             | s 0.5             | s 0.5            | s 0.5            |
-| Brisbane                 | 1057 | 760 | w 1.1             | w 0.8             | w 0.8            | w 0.8            |
-| Busan                    | 961  | 326 | n 0.5             | n 0.5             | e 0.5            | e 0.5            |
-| Cebu                     | 1003 | 529 | e 0.5             | e 0.5             | e 0.5            | e 0.5            |
-| Chittagong               | 836  | 475 | s 0.35            | s 0.5             | s 0.5            | n 0.5            |
-| Colombo                  | 835  | 587 | s 0.5             | s 0.2             | w 0.5            | w 0.5            |
-| Hanoi                    | 941  | 436 | s 0.65            | s 0.65            | w 0.5            | w 1.1            |
-| Kathmandu                | 848  | 363 | s 0.5             | s 0.5             | s 0.5            | s 0.5            |
-| Perth                    | 943  | 801 | s 0.5             | s 0.5             | s 0.5            | s 0.5            |
-| Sapporo                  | 1060 | 274 | e 1.4             | n 0.5             | n 0.5            | n 0.5            |
-| Singapore                | 941  | 623 | s 0.5             | s 0.5             | s 0.5            | s 0.5            |
-| Tashkent                 | 833  | 252 | e 0.5             | e 0.5             | e 0.5            | e 0.5            |
+| City                     | x    | y   | Name   |
+| ------------------------ | ---- | --- | ------ |
+| **Americas**             |      |     |        |
+| Anchorage                | 62   | 102 | n 0.5  |
+| Denver                   | 213  | 308 | s 0.5  |
+| Guayaquil                | 260  | 628 | s 0.88 |
+| Halifax                  | 319  | 270 | n 0.88 |
+| Havana                   | 322  | 413 | n 0.5  |
+| Houston                  | 210  | 420 | s 0.5  |
+| La Paz                   | 338  | 709 | w 0.38 |
+| Manaus                   | 369  | 600 | n 0.38 |
+| Montevideo               | 373  | 823 | s 0.5  |
+| Panama City              | 290  | 520 | w 0.44 |
+| Salvador                 | 447  | 681 | s 0.06 |
+| Vancouver                | 140  | 223 | n 0.06 |
+| **Europe**               |      |     |        |
+| Athens                   | 637  | 362 | n 0.5  |
+| Bucharest                | 735  | 306 | n 0.5  |
+| Dublin                   | 430  | 173 | w 0.5  |
+| Göteborg                 | 555  | 62  | s 0.63 |
+| Helsinki                 | 721  | 62  | e 0.5  |
+| Kraków                   | 735  | 194 | n 0.38 |
+| Marseille                | 540  | 305 | s 0.5  |
+| Porto                    | 430  | 285 | n 0.5  |
+| Prague                   | 638  | 250 | n 0.5  |
+| Reykjavik                | 443  | 62  | w 0.5  |
+| Riga                     | 638  | 137 | n 0.5  |
+| Rotterdam                | 541  | 193 | s 0.63 |
+| **Africa and the Gulf**  |      |     |        |
+| Accra                    | 531  | 596 | w 0.75 |
+| Addis Ababa              | 639  | 478 | s 0.81 |
+| Alexandria               | 734  | 418 | n 0.44 |
+| Antananarivo             | 714  | 756 | e 0.75 |
+| Cape Town                | 619  | 816 | s 0.5  |
+| Casablanca               | 433  | 398 | n 0.5  |
+| Dakar                    | 467  | 505 | w 0.69 |
+| Dar es Salaam            | 741  | 647 | s 0    |
+| Luanda                   | 593  | 690 | s 0.5  |
+| Muscat                   | 738  | 530 | s 0.5  |
+| Nairobi                  | 644  | 590 | s 0.38 |
+| Tunis                    | 542  | 422 | s 0.5  |
+| **Asia and the Pacific** |      |     |        |
+| Auckland                 | 1138 | 838 | w 0.31 |
+| Brisbane                 | 1057 | 760 | n 0.81 |
+| Busan                    | 961  | 326 | n 0.63 |
+| Cebu                     | 1003 | 529 | e 0.25 |
+| Chittagong               | 836  | 475 | s 0    |
+| Colombo                  | 835  | 587 | s 0.44 |
+| Hanoi                    | 941  | 436 | e 1    |
+| Kathmandu                | 848  | 363 | n 0.44 |
+| Perth                    | 943  | 801 | s 0.5  |
+| Sapporo                  | 1060 | 274 | n 0.5  |
+| Singapore                | 941  | 623 | s 0.5  |
+| Tashkent                 | 833  | 252 | n 0.06 |
 
-**Reading a name.** 12 px, weight 600, 13 px a line, white with a dark outline of 3.5 px. It starts from the box round everything in the city: pieces, pawns and station.
+**Reading a name.** 12 px, weight 600, one line of 13 px, white with a dark outline of 3.5 px. Names show from scale 0.55, and below it only those of a picked move. A name starts from the box round everything that stands in the city: objects and numbers, but not broken ground or a ring. Round an empty city the box is 8 units to each side, 7 up and 6 down.
 
-- North and south: 2.5 px outside the box. The name's left edge is the city's x minus the name's width times the number.
-- East and west: 4.5 px outside the box. The name's top edge is the city's y minus the name's height times the number.
-- _Free_: the name may ignore the pawns and the station.
-- The trial used 0.55 below scale 0.575, 0.60 to 0.69, 0.70 to 0.72 and 0.75 above.
+- North and south: 2 px outside the box. The name's left edge is the city's x minus the name's width times the number.
+- East and west: 3.5 px outside the box. The name's top edge is the middle of the box, minus the name's height times the number, plus the box's height times 0.6 times what the number lacks to 0.5. So a number under 0.5 moves the name down, and one over 0.5 moves it up.
 
-**Swedish names** that differ: Aten, Bukarest, Helsingfors, Prag, Havanna, Addis Abeba, Kapstaden, Muskat, Katmandu, Tasjkent. They stand as in the table, except:
+So a name moves out as the city fills, and never to another side. **Swedish names** that differ are Aten, Bukarest, Helsingfors, Prag, Havanna, Addis Abeba, Kapstaden, Muskat, Katmandu and Tasjkent.
 
-| Scale | Other place in Swedish                                                                 |
-| ----- | -------------------------------------------------------------------------------------- |
-| 0.55  | Havanna s 0.2, Aten w 0.5, Kraków n 0.65, Marseille e 0.2, Prag s 0.5, Rotterdam e 0.2 |
-| 0.60  | Havanna s 0.35, Prag s 0.5, Casablanca s 0.35                                          |
-| 0.70  | Bukarest e 1.1, Prag s 0.5, Alexandria n 0.5, Casablanca s 0.35                        |
-| 0.75  | Havanna s 0.05, Bukarest e 0.5, Prag s 0.5, Casablanca s 0.35, Katmandu n 0.5          |
+The places are chosen over 2,402 positions, nearly all of them from played matches, at the scales 0.55, 0.60, 0.67, 0.75 and 1, in both languages, and counted over 1,000 more. No name leaves the map. A name lies on another name, or on what stands in another city, only when two cities beside each other are very full:
 
-In the trial every name was nearest its own city, at least 6 px from all others, and none met another, in both languages. Another set of pieces can still make a new collision. Then the name moves first, and the city last.
+| Names                                              | Where                | Positions of 3,402 |
+| -------------------------------------------------- | -------------------- | ------------------ |
+| Addis Ababa and Tunis, on each other               | At 0.55              | 4                  |
+| Kathmandu, on what stands in a city beside it      | From 0.55 to under 1 | 2                  |
+| Casablanca, on what stands in a city beside it     | From 0.55 to under 1 | 2 at 0.55, else 1  |
+| ‹ Sapporo at the edge, on what stands in Anchorage | At 1                 | 1                  |
+
+A later count, over 794 other positions with fuller boards, also found Nairobi on what stands in Luanda: once, at 0.55, by 0.15 px.
+
+A ring may cross a name, and at 0.55 a name may touch the broken ground of a city beside it. `map-view.test.ts` keeps 24 positions in which wrong places show, and fails when a name lies on another or on what stands in another city, or leaves the map. If it fails, move the name first, and the city last.
 
 ### Links
 
@@ -109,38 +111,49 @@ Section 14 of the rules has all 90. Every link is straight, except these four.
 | Vancouver – Auckland    | From Vancouver to the left edge at 0, 284. From Auckland to the right edge at 1200, 776 |
 | Guayaquil – Auckland    | From Guayaquil to the left edge at 0, 649. From Auckland to the right edge at 1200, 817 |
 
-- **At the edge** stands the other city's name with an arrow: "‹ Sapporo", "‹ Auckland" twice, "Anchorage ›", "Vancouver ›" and "Guayaquil ›". They show when city names do. The two at Auckland stand over each other, above both lines. A press on one is a press on that city (not laid out).
+- **At the edge** stands the other city's name with an arrow: "‹ Sapporo", "‹ Auckland" twice, "Anchorage ›", "Vancouver ›" and "Guayaquil ›". They show when city names do. To the left the middle of the name is 26 px under its line. To the right it is 46 px over its line, and the two at Auckland stand over each other, above both lines. There they are clear of what stands in Anchorage, Sapporo and Brisbane, but for the one case in the table above. A press on one is a press on that city.
 - **Land** is a solid line. **Sea** is dashed: 7 px and 5 px between, or 3 and 3 below scale 0.5. Lines are 2 px wide, 1.3 px below scale 0.5, in `board-line`.
 - **Land shapes** (T61) are drawn coasts, one shape for each region, in `resources/games/four-fevers/land.json`. Every city lies on the land of its region, every land link stays on land, and every sea link has at least 20 units of open water in one stretch. The page fills them with the tints of section 9.
-- **The drawing** lies on the land as a picture of 1200 or 2400 px: relief, woods, deserts, ice, waves, ships and a compass rose. It lets the tints through, and it ends clear at the edges of the map. No drawn thing comes within 16 units of a link, 34 of a city or under a name, but the full-size names of a picked move at 375 px may cross trees and peaks. `resources/art/four-fevers/map.py` draws it from the cities and links, so run it again when one of them changes.
+- **The drawing** lies on the land as a picture of 1200 or 2400 px: relief, woods, deserts, ice, waves, ships and a compass rose. It lets the tints through, and it ends clear at the edges of the map. No drawn thing comes within 16 units of a link or 34 of a city. None stands where a name can: from its place beside an empty city to its place beside the largest box that a city can have, in both languages. Only the names of a picked move below scale 0.55 may cross trees and peaks. `resources/art/four-fevers/map.py` draws it from the cities, links and names, so run it again when one of them changes.
 
 ### What a city shows
 
-| Part              | Whole map, below scale 0.69                                        | Close, from 0.69                                 |
-| ----------------- | ------------------------------------------------------------------ | ------------------------------------------------ |
-| No pieces         | White dot, 8 px on a phone                                         | White dot, 8 px                                  |
-| One fever         | Its shape, 22 px on a phone, with the number in it                 | One piece: 20 x 20. Two: 34 x 20. Three: 34 x 32 |
-| Two fevers        | One row, 29 x 14                                                   | One row, 54 x 25                                 |
-| Three or four     | A square, 29 x 26                                                  | A square, 54 x 50                                |
-| 3 of one fever    | Its place is filled with the colour, and shape and number are dark | The same plate, under three dark pieces          |
-| Pawns and station | 9 px on a phone, 12 px at 768 and 1024                             | 14 px                                            |
+Everything in a city is a 3D object that stands on the board and throws a shadow: pieces, pawns and stations. They are pictures from one sheet, `objects.*` in `resources/games/four-fevers/`. An object is as large as fits in its place, so its size depends only on the scale and on what the city itself holds.
 
-- In a square each fever has a fixed place: Ember top left, Glass top right, Moss bottom left, Static bottom right. An empty place stays empty. In a row they stand in the same order.
-- Below 0.69 the marks grow with the scale: 1 at 0.4 or less, 1.35 at 0.54 or more.
-- Pawns stand together in one or two rows on the side where they hide least. The station stands apart from them.
-- A shape in a city is 7 px in the square on a phone, and its number is 12 px. Seen in grey, place and number do most of the work.
+| In the city                                | What shows                                                                                                                         |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Nothing                                    | A white dot, 8 px                                                                                                                  |
+| Up to three pieces, from scale 0.5         | Each piece by itself. The pawns share one place and a station has one, and there are four places in all                            |
+| More than that, and always below scale 0.5 | One object for each fever, with its number, at least 12 px                                                                         |
+| 3 of one fever                             | Broken or overgrown ground under them, another for each fever                                                                      |
+| Pawns                                      | All of them, your own in front. Where fevers have numbers the pawns stand in one row in front of them, and your own is the largest |
+| A cured fever                              | Dead: pale, and all but Ember have come apart                                                                                      |
+
+- One piece stands in the middle, two beside each other, and a third behind them. Four things stand two and two.
+- With three or four fevers each has a fixed place: Ember top left, Glass top right, Moss bottom left, Static bottom right. An empty place stays empty. Two fevers stand beside each other in the same order.
+- From scale 0.45 the largest box round what stands in a city reaches 46 units to each side, 54 up and 42 down, and what stands in two cities never touches, whatever is in them. On a smaller map numbers keep their 12 px and need more room, so very full cities beside each other can overlap (section 15). Shadows and rings do reach other cities.
+- Seen in grey, shape, place and number do most of the work.
+- From the back to the front lie the drawing, the broken ground, rings, shadows, objects, numbers and names.
 
 ### Where you can go
 
-| Mark                                                                   | Means                                                                    |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| White line, whole, 2 px on a dark one of 4 px, 2.5 px outside the city | Free: a link (R5.1), or station to station (R5.4)                        |
-| The same line, dashed                                                  | You hold that city's card (R5.2)                                         |
-| No mark                                                                | Not now, or only with a charter flight or your role. The slip says which |
+A ring lies on the board round the city and under what stands there. It is an ellipse of 110 x 70 units, with its middle 7 units under the city's. The line is 2.5 px on a dark one of 4.5 px, and below scale 0.5 it is 2 px on 4 px.
+
+| Ring          | Means                                                                    |
+| ------------- | ------------------------------------------------------------------------ |
+| White, whole  | Free: a link (R5.1), or station to station (R5.4)                        |
+| White, dashed | You hold that city's card (R5.2)                                         |
+| White, dotted | The Quarantine Specialist protects the city                              |
+| Gold, whole   | The picked city. It is the only ring then, and the lamp is on it         |
+| None          | Not now, or only with a charter flight or your role. The slip says which |
 
 With the card of your own city every city can be reached (R5.3). They are not all marked, or the marks would say nothing. The row "Move" says it instead (section 7).
 
-The picked city has the same white line, but there is only one and the lamp is on it.
+### Presses
+
+- A press on an object, its number or broken ground means that city alone, also far from its dot.
+- A press anywhere else means the cities within 22 px. When there are more than one, a list asks which. A ring is only a mark, so a press on its line follows this rule too.
+- A press on a name at the edge means that city. Where two stand over each other, a list asks which.
 
 ## 3. Wide: from 1024 px wide and 560 px high
 
@@ -156,20 +169,20 @@ The picked city has the same white line, but there is only one and the lamp is o
 +----------------------------------------------------------------+
 ```
 
-| Part                | 1440 x 900: place, size       | 1024 x 768: place, size                     |
-| ------------------- | ----------------------------- | ------------------------------------------- |
-| Seats, four         | 24, 24. 962 x 64              | 24, 24. 664 x 64                            |
-| Board               | 24, 104. 962 x 632            | 24, 104. 664 x 500                          |
-| Role card           | 24, 752. 112 x 124            | 24, 620. 112 x 124                          |
-| Hand                | 152, 752. 834 x 124           | 152, 620. 536 x 124                         |
-| Status line         | 1002, 24. 414 x 64            | 704, 24. 296 x 64                           |
-| Tracks              | On the board's edge           | 704, 98. 296 x 36                           |
-| Fevers              | 1002, 104. 414 x 52           | 704, 144. 296 x 52                          |
-| Decks               | 1002, 172. 414 x 104          | 704, 206. 296 x 58                          |
-| Turn, the checklist | 1002, 292. 414 x 96           | 704, 274. 296 x 104                         |
-| Actions, six rows   | 1002, 404. 414 x 366          | 704, 388. 296 x 300                         |
-| Tools               | 1002, 832. 414 x 44           | 704, 700. 296 x 44                          |
-| Map                 | Scale 0.702, pieces and names | Scale 0.553, shapes with numbers, and names |
+| Part                | 1440 x 900: place, size       | 1024 x 768: place, size       |
+| ------------------- | ----------------------------- | ----------------------------- |
+| Seats, four         | 24, 24. 962 x 64              | 24, 24. 664 x 64              |
+| Board               | 24, 104. 962 x 632            | 24, 104. 664 x 500            |
+| Role card           | 24, 752. 112 x 124            | 24, 620. 112 x 124            |
+| Hand                | 152, 752. 834 x 124           | 152, 620. 536 x 124           |
+| Status line         | 1002, 24. 414 x 64            | 704, 24. 296 x 64             |
+| Tracks              | On the board's edge           | 704, 98. 296 x 36             |
+| Fevers              | 1002, 104. 414 x 52           | 704, 144. 296 x 52            |
+| Decks               | 1002, 172. 414 x 104          | 704, 206. 296 x 58            |
+| Turn, the checklist | 1002, 292. 414 x 96           | 704, 274. 296 x 104           |
+| Actions, six rows   | 1002, 404. 414 x 366          | 704, 388. 296 x 300           |
+| Tools               | 1002, 832. 414 x 44           | 704, 700. 296 x 44            |
+| Map                 | Scale 0.702, pieces and names | Scale 0.553, pieces and names |
 
 - Margin 24 px, gaps 16 px. The right column has 10 px between its parts at 296 px.
 - **No Chat button until T69.** The other three tools share the row. This holds at every size.
@@ -273,18 +286,18 @@ The picked city has the same white line, but there is only one and the lamp is o
 
 ## 6. What is seen when
 
-| Information                                | Whole map                                                              | Close view  | After a press                |
-| ------------------------------------------ | ---------------------------------------------------------------------- | ----------- | ---------------------------- |
-| Pieces in a city                           | Shape and number for each fever. Pieces at 1440                        | The pieces  | Named, with the number       |
-| 3 of one fever                             | Filled plate, dark shape                                               | The same    | Where it would spread        |
-| Pawns, stations                            | Yes                                                                    | Yes         | Names                        |
-| Where you can go now                       | White lines                                                            | White lines | How, and what it costs       |
-| City names                                 | From scale 0.55. Not on a phone, nor in wide windows lower than 763 px | Yes         | Yes                          |
-| Outbreaks, rate, cards left                | Always, outside the map or on its edge                                 |             | What it means                |
-| Each fever: pieces left, cured, eradicated | Always, outside the map                                                |             | What it means                |
-| Whose turn, actions left, each role        | Always                                                                 |             | The role card                |
-| Cards in each hand                         | Four numbers and events, on the seat                                   |             | All hands, with names (R4.3) |
-| Both discard piles                         | The number                                                             |             | All cards (R4.3)             |
+| Information                                | Whole map                                                                                                                                                      | Close view                                     | After a press                |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------- |
+| Pieces in a city                           | Each piece from scale 0.5, as on a tablet. Below that, as on a phone, and in a city with more than it has room for: one object for each fever, with its number | Each piece. The same exception for a full city | Named, with the number       |
+| 3 of one fever                             | Broken or overgrown ground                                                                                                                                     | The same                                       | Where it would spread        |
+| Pawns, stations                            | Yes                                                                                                                                                            | Yes                                            | Names                        |
+| Where you can go now                       | White rings                                                                                                                                                    | White rings                                    | How, and what it costs       |
+| City names                                 | From scale 0.55. Not on a phone, nor in wide windows lower than 763 px                                                                                         | Yes                                            | Yes                          |
+| Outbreaks, rate, cards left                | Always, outside the map or on its edge                                                                                                                         |                                                | What it means                |
+| Each fever: pieces left, cured, eradicated | Always, outside the map                                                                                                                                        |                                                | What it means                |
+| Whose turn, actions left, each role        | Always                                                                                                                                                         |                                                | The role card                |
+| Cards in each hand                         | Four numbers and events, on the seat                                                                                                                           |                                                | All hands, with names (R4.3) |
+| Both discard piles                         | The number                                                                                                                                                     |                                                | All cards (R4.3)             |
 
 **Sheets.** These open as a `SheetDialog` at every size. Not laid out.
 
@@ -363,7 +376,7 @@ Each one follows "From picking to done" in the design language. "Laid out" says 
 | Stop early       | R4.2        | "Stop with 2 actions left?", and what comes next                                                   | "End actions and draw" | Yes      |
 
 - **Several ways to travel** stand together, each with its price. Those without a card come first: drive or ferry, shuttle, and the Dispatcher's way to another pawn (R11.3). Then direct and charter, and last the Operations Expert's way (R11.10). The first is chosen from the start. If that is R11.10, no card is chosen.
-- **A station that moves** is chosen in the list, or by a press on the map, where the six stations have the white line. The choice shows both ends: the old one as an outline, the new one lit. No station is chosen from the start.
+- **A station that moves** is chosen in the list, or by a press on the map, where the six stations have the white ring. The choice shows both ends: the old one as an outline, the new one lit. No station is chosen from the start.
 - **Paying for a cure.** The first cards that can pay are chosen from the start. A press on a chosen card puts it down, and a press on another of that colour takes it up. The button waits for the right number and says what is missing: "Choose 1 more".
 - **Cured and eradicated** (R5.9, R5.10) need no press. Section 9 has their look.
 
@@ -397,13 +410,13 @@ Everywhere a player must agree (R13.4): sharing, Airlift and the Dispatcher.
 | --------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Contingency Planner   | R11.1               | Row "Role: fetch an event", "2 among the used cards". The slip lists them by name with what they do. Button "Put it on my card". Cannot: "Your card has one already", "No event among the used cards"                                                                                                                                     |
 |                       | R11.2, R12.7        | The event stands on the role card, and the seat says "+1 event" ("+1" on a phone). On a phone it lies last in the hand, with a double edge and the word "Role". It is not in the count of cards. When it is played it leaves the match, and the slip says so                                                                              |
-| Dispatcher            | R11.3, R11.4        | Row "Role: move a pawn". First the slip lists all pawns with their cities. Then the white lines are drawn for that pawn, and you press a city. Ways, in the order above: drive or ferry, shuttle, "To Ingrid's pawn, no card", then direct and charter with your own cards. A charter flight needs the card of the city the pawn leaves   |
+| Dispatcher            | R11.3, R11.4        | Row "Role: move a pawn". First the slip lists all pawns with their cities. Then the white rings are drawn for that pawn, and you press a city. Ways, in the order above: drive or ferry, shuttle, "To Ingrid's pawn, no card", then direct and charter with your own cards. A charter flight needs the card of the city the pawn leaves   |
 |                       | R11.5               | Another player is asked. A bot says yes. No other action can be done with their pawn                                                                                                                                                                                                                                                      |
 | Medic                 | R11.6               | "Treat": each way says "takes all 3"                                                                                                                                                                                                                                                                                                      |
 |                       | R11.7, R11.8, R12.3 | No press. The pieces go when the pawn has landed or the cure is found. The slip or the log says "The Medic cleared Moss in Tunis"                                                                                                                                                                                                         |
 | Operations Expert     | R11.9, R12.2        | "Build a station" says "No card needed". All 6 out: as above                                                                                                                                                                                                                                                                              |
 |                       | R11.10              | Row "Role: fly anywhere", "Any city card, once a turn". You press a city, then a card in the hand. No card is chosen from the start. Cannot: "Used this turn", "You need a station here", "You have no city card". The Dispatcher never gets this way for that pawn                                                                       |
-| Quarantine Specialist | R11.11, R11.12      | No press. The role card names the protected cities and has "Show protected cities". It closes the sheet, shows the whole map and gives those cities a dotted white line, until a press in the table, Escape or a new position. The marks for where you can go are hidden meanwhile. When protection stops a piece, it is said (section 8) |
+| Quarantine Specialist | R11.11, R11.12      | No press. The role card names the protected cities and has "Show protected cities". It closes the sheet, shows the whole map and gives those cities a dotted white ring, until a press in the table, Escape or a new position. The marks for where you can go are hidden meanwhile. When protection stops a piece, it is said (section 8) |
 | Researcher            | R11.13              | "Share a card" says "Give any city card". You choose the card in the hand, then the player. On the turn of another player in the same city, their row says "Ask for any of Anna's cards", with a list. Cards to the Researcher follow R5.7                                                                                                |
 | Scientist             | R11.14              | "Find a cure" counts to 4: "You have 3 of 4 Moss cards"                                                                                                                                                                                                                                                                                   |
 
@@ -453,21 +466,21 @@ Laid out: the epidemic before the reshuffle, the offer to play Airlift on anothe
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Loading                                         | Flat shapes of seats, board, numbers and hand at their final size. No lamp. Not laid out                                                                                                                                                                                                                                                                                                                                      |
 | The match begins                                | A slip with your role and what it does, who starts and why (R3.8), and how many Epidemic cards are in the match (R3.7): "You are the Medic", "Ingrid starts. The Hanoi card has the most people.", "5 Epidemic cards are in the match." Button "To the table". The nine first cities (R3.4) already have their pieces, with no show, and the log lists them. The match does not wait for the slip. Not built: T57             |
-| Your turn                                       | Lamp on the hand, brass ring on your seat, white lines on the map, the list of actions                                                                                                                                                                                                                                                                                                                                        |
+| Your turn                                       | Lamp on the hand, brass ring on your seat, white rings on the map, the list of actions                                                                                                                                                                                                                                                                                                                                        |
 | An action is taken back                         | The pawn, the cards, the pieces and the ring are as before. "You took back your last action" is said, and is listed under "Since your last move"                                                                                                                                                                                                                                                                              |
 | Drawing (R6.1)                                  | Both cards come together. A city or event card goes to the hand. An Epidemic card opens the epidemic's slip before the hand is counted (R6.2). Not laid out                                                                                                                                                                                                                                                                   |
 | More than 7 cards (R6.3)                        | The slip says "9 cards, the limit is 7" and "Choose 2. 1 chosen.", and names what is chosen: "You throw away Athens." The button "Discard" waits until the number is right. An event can be played instead. No other action. Others see "Waiting for Alexandra to discard". On another player's turn, that turn's time stands still                                                                                           |
 | No answer to that (R13.5)                       | "Time is up. The game discarded Salvador and Kathmandu." Not laid out                                                                                                                                                                                                                                                                                                                                                         |
-| Epidemic (R7.1 to R7.4)                         | One slip with three steps: "Rate up, now 3 cards", "Hit, Perth: 3 Static", "Reshuffle, 12 cards on top". A tick on each that is done. The city has the white line and the lamp                                                                                                                                                                                                                                                |
+| Epidemic (R7.1 to R7.4)                         | One slip with three steps: "Rate up, now 3 cards", "Hit, Perth: 3 Static", "Reshuffle, 12 cards on top". A tick on each that is done. The city has the gold ring and the lamp                                                                                                                                                                                                                                                 |
 | Epidemic in a city that has that fever          | "Hit, Perth: filled to 3, then outbreak" (R7.2). The chain below follows before the reshuffle                                                                                                                                                                                                                                                                                                                                 |
 | Epidemic, protected or eradicated (R12.4, R7.2) | "Hit, Perth: protected" or "Hit, Perth: Static is gone". No piece. The other steps go on. Not laid out                                                                                                                                                                                                                                                                                                                        |
 | Two epidemics (R7.5)                            | The title says "Epidemic 1 of 2". Each has its own three steps. Not laid out                                                                                                                                                                                                                                                                                                                                                  |
-| Infecting (R8.1 to R8.3)                        | The card turns over beside its deck, the city gets the white line, one piece lands. The slip lists the cards of this step: "1. Hanoi: outbreak". Not laid out                                                                                                                                                                                                                                                                 |
+| Infecting (R8.1 to R8.3)                        | The card turns over beside its deck, the city gets the gold ring, one piece lands. The slip lists the cards of this step: "1. Hanoi: outbreak". Not laid out                                                                                                                                                                                                                                                                  |
 | Protected city (R11.8, R11.11)                  | The same, and the line says "Tunis: protected". Not laid out                                                                                                                                                                                                                                                                                                                                                                  |
 | Chain of outbreaks (R9.1 to R9.3, R12.1)        | See below                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | One piece left of a fever                       | A white line round that fever's number                                                                                                                                                                                                                                                                                                                                                                                        |
 | No piece left                                   | "none". The last piece may be placed (R1.4). The next one that is needed loses                                                                                                                                                                                                                                                                                                                                                |
-| 4 player cards or fewer                         | The number has the same white line. A draw with fewer than 2 left loses (R1.5). Not laid out                                                                                                                                                                                                                                                                                                                                  |
+| 4 player cards or fewer                         | The number has the same white line round it. A draw with fewer than 2 left loses (R1.5). Not laid out                                                                                                                                                                                                                                                                                                                         |
 | A question to you                               | The slip, your own time, the lamp on it. Any other slip waits, and comes back afterwards                                                                                                                                                                                                                                                                                                                                      |
 | You wait for an answer                          | The slip without buttons, and the time of the one who is asked. Not laid out                                                                                                                                                                                                                                                                                                                                                  |
 | A bot's turn                                    | "Ingrid's turn (bot)". Lamp and ring on its seat. Its moves play as those of a person                                                                                                                                                                                                                                                                                                                                         |
@@ -532,37 +545,71 @@ Lowest contrast against the board and the four tints. A shape needs 3, text 4.5.
 
 `key` on a fever's own colour has 7.13 or more, and 2.62 or more with the lamp down. In grey the four colours differ by 1.00 to 1.38, so **shape and place carry the meaning**.
 
-Lowest contrast against the lightest pixel of the drawing, in all four files of T61: within 16 units of a link, within 34 of a city and under the names, over the board and the four tints. Pawns and stations can push a name further out, and at 375 px the name of a picked move is larger. Such a name may cross trees and peaks, where only its dark outline carries it. The room that the lit fevers have left is 0.03, so the drawing may not become lighter there. In a city the pieces also have a ground of their own in the colour of the board.
+Lowest contrast of the same colours against the lightest pixel of the drawing, in all four files: within 16 units of a link, within 34 of a city and where a name can stand, over the board and the four tints. The room that the lit fevers have left is 0.03, so the drawing may not become lighter there. Only the names of a picked move below scale 0.55 may cross trees and peaks, where their dark outline carries them.
 
 |                     | No lamp | Lit  | In the shade |
 | ------------------- | ------- | ---- | ------------ |
 | The four fevers     | 5.45    | 3.03 | 7.08         |
-| White text          | 12.59   | 6.99 | 16.30        |
-| Links, `board-line` | 5.70    | 3.17 | 7.40         |
+| White text          | 12.57   | 6.98 | 16.29        |
+| Links, `board-line` | 5.71    | 3.17 | 7.40         |
 
-**Material** (T62, not laid out). Pictures made in 3D beforehand, moved with CSS. Translucent, with a cloudy core and the lamp's light gathered inside. The light never leaves the piece: no glow. There is no inner movement: the core never moves, in any condition, because up to 96 pieces lie on the map. Lit from the top left. One picture for each fever and each of these:
+These are the colours of the flat symbols: on cards, seats and the numbers outside the map, and on the map while they stand in for the objects.
 
-| Condition   | Piece                                                                   | Number outside the map                                          |
-| ----------- | ----------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Spreading   | Clear edge, cloudy core                                                 | "12 left of 24"                                                 |
-| 3 in a city | The three stand close on a filled plate. No blinking                    |                                                                 |
-| Cured       | The core has gone pale, and the edge is matt. The shape and colour stay | "✓ Cured" and the number                                        |
-| Eradicated  | None on the map                                                         | Grey, a crossed box, "✕ Eradicated". On a phone grey and "gone" |
+**On the map** (T62) a fever is a 3D object that stands on the board and throws a shadow. The objects are pictures made in Blender beforehand, and the browser only moves them (section 12). All are lit from the top left. The light inside a piece never leaves it: no glow. Nothing moves while a piece waits, because up to 96 lie on the map. Each fever has three bodies, one for each piece in a city.
 
-A piece must be known by its outline at 12 px, the smallest at 1440. Below scale 0.69 the flat shape with its number is used, not the picture.
+| Fever  | Spreading                                     | Under three of them                          | Cured                                           |
+| ------ | --------------------------------------------- | -------------------------------------------- | ----------------------------------------------- |
+| Ember  | A ball of coal with thorns and glowing cracks | Burnt, broken board that glows in the cracks | The same body, pale all over, without its glow  |
+| Glass  | Sharp crystals that stand close together      | Cracked ice with splinters                   | The crystals have snapped off and are hollow    |
+| Moss   | A rotting growth full of holes, with slime    | Board that is overgrown                      | It has sunk and dried, and its fingers are gone |
+| Static | A ring broken in four, with splinters         | Broken stone with purple light in the cracks | One part of the ring is gone                    |
+
+The ground of a cured fever is the same, without its colour and light.
+
+| Condition   | On the map                                                                      | Number outside the map                                          |
+| ----------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Spreading   | The living objects                                                              | "12 left of 24"                                                 |
+| 3 in a city | The three, or one with the number 3, on broken or overgrown ground. No blinking |                                                                 |
+| Cured       | The dead objects                                                                | "✓ Cured" and the number                                        |
+| Eradicated  | None                                                                            | Grey, a crossed box, "✕ Eradicated". On a phone grey and "gone" |
+
+**The flat stand-in.** Flat symbols, pawns and stations stand in the same places until the picture has loaded, when it fails, and for a player who asks for more contrast. The numbers are the same, and there are no shadows. Three of a fever then stand on a dark ellipse with a line in the fever's colour. A cured fever looks like a spreading one there, so the number outside the map tells it.
+
+Lowest contrast of the outline of an object, in the WebP picture. The goal is 3, and 2.62 with the lamp down. One side of a solid thing is lit and the other is dark, so what counts is the mean light of the outline. It is measured against the lightest and the darkest pixel within 34 units of a city, over the sea and the four tints, and against the ground of its own fever, with the map 800 and 375 px wide.
+
+| Object            | On the map | Lamp down | On its own ground | Lamp down |
+| ----------------- | ---------- | --------- | ----------------- | --------- |
+| Ember, spreading  | 2.07       | 1.33      | 2.98              | 1.53      |
+| Glass, spreading  | 4.38       | 2.08      | 1.61              | 1.34      |
+| Moss, spreading   | 3.25       | 1.71      | 2.26              | 1.51      |
+| Static, spreading | 1.81       | 1.25      | 2.06              | 1.33      |
+| Ember, cured      | 3.49       | 1.77      | 3.33              | 1.80      |
+| Glass, cured      | 3.02       | 1.63      | 3.20              | 1.68      |
+| Moss, cured       | 4.50       | 2.06      | 3.02              | 1.80      |
+| Static, cured     | 3.02       | 1.63      | 1.66              | 1.30      |
+| Pawn, ball        | 4.03       | 1.93      |                   |           |
+| Pawn, three-sided | 2.51       | 1.48      |                   |           |
+| Pawn, cube        | 4.88       | 2.19      |                   |           |
+| Pawn, diamond     | 3.14       | 1.66      |                   |           |
+| Station           | 3.99       | 1.95      |                   |           |
+
+- **Under the goal:** spreading Ember and Static and the three-sided pawn on the map, five of the eight on their own ground, and all of them with the lamp down. The owner keeps the look as it is (2026-12-30). Shape, place and number carry the rest, and a player can ask for more contrast.
+- **Weakest without colour:** spreading and cured Ember. They have the same outline, and their lightness differs only by 1.35 to 1.40.
+- **Not measured:** the smallest pieces, in a city with four fevers. `resources/art/four-fevers/SOURCES.md` says how the rest was measured.
 
 ## 10. Pawns, stations, cards and vehicles
 
-| Object         | Look                                                                                                                                                                                                    | Laid out          |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| Pawn           | The seat's colour and shape with a `key` outline. At 14 px and less: the shape only. In lists, sheets and from scale 1.0: also the role's symbol on it. T63 draws the seven symbols                     | Shape only        |
-| Station        | A white house with a dark door, the same size as a pawn                                                                                                                                                 | Yes               |
-| City card      | A band in the fever's colour with its shape in `key`, then the fever's name. Under it the city                                                                                                          | Yes               |
-| Event card     | A dark band with a white card symbol and "Event". Under it the event's name                                                                                                                             | Yes               |
-| Epidemic card  | A red-free, dark face with three steps printed on it. It never comes into a hand. The word "Epidemic" stands at the top left                                                                            | No                |
-| Infection card | As a city card, but with a dark stock edge all round and no picture, so that the two are never mixed up                                                                                                 | No                |
-| Role card      | A grey band with the seat's shape and "Your role". Under it the role's name, and a place for a stored event. What the role does is in the sheet that a press opens (section 6), in words only until T63 | Yes               |
-| Card backs     | Two, that differ in pattern and not only in colour                                                                                                                                                      | Flat colours only |
+| Object           | Look                                                                                                                                                                                                      | Laid out          |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Pawn, on the map | A turned 3D piece in the seat's colour, with a shadow. The head tells the seat: ball, three-sided, cube or diamond, in the order of the seats. A flat pawn stands in for it as for the fevers (section 9) | Yes               |
+| Pawn, elsewhere  | In seats, lists and sheets: the seat's colour and flat shape with a `key` outline. At 14 px and less: the shape only. T63 draws the symbols of the seven roles, for the pawns here and on the map         | Shape only        |
+| Station          | On the map a 3D house with a light blue roof, a lit window and a dark door, with a shadow. The flat stand-in is a white house with a dark door                                                            | Yes               |
+| City card        | A band in the fever's colour with its shape in `key`, then the fever's name. Under it the city                                                                                                            | Yes               |
+| Event card       | A dark band with a white card symbol and "Event". Under it the event's name                                                                                                                               | Yes               |
+| Epidemic card    | A red-free, dark face with three steps printed on it. It never comes into a hand. The word "Epidemic" stands at the top left                                                                              | No                |
+| Infection card   | As a city card, but with a dark stock edge all round and no picture, so that the two are never mixed up                                                                                                   | No                |
+| Role card        | A grey band with the seat's shape and "Your role". Under it the role's name, and a place for a stored event. What the role does is in the sheet that a press opens (section 6), in words only until T63   | Yes               |
+| Card backs       | Two, that differ in pattern and not only in colour                                                                                                                                                        | Flat colours only |
 
 - In a hand the top left corner says all that is needed: shape, and the start of the city's name. On cards under 80 px wide the fever's name is left out, and the shape stays. A stored event in a phone's hand has its name on up to two lines of 12 px. All five events had room, in both languages.
 - Cards on a phone are 85 to 90 px wide and 48 px high. There is no room for a picture. At 1440 the picture has the space under the name.
@@ -608,7 +655,17 @@ With the lamp down these stay clear: the picked cities with the way between them
 
 ## 12. Effects
 
-Not laid out. T64 and T65 build them. Times are the tokens of the design language, and what is not named here has none.
+Built by T62: the row Treat, and every new piece that drops, whatever placed it. T64 and T65 build the rest, which is not laid out: among it the cards that turn over, pieces that travel along the links, and the sweep of a cure. Times are the tokens of the design language, and what is not named here has none.
+
+**What T62 has built**
+
+- **Dissolving.** The pieces that left go clear and shrink where they stood, to 0.3 of their size, in 320 ms (`move`). Their shadows shrink with them. Broken ground that no longer has three pieces goes clear in the same time, and so does its shadow.
+- **Dropping.** Then the new pieces fall 18 px, 60 ms apart and closer when there are many, 420 ms each (`settle`). The shadow of each grows from 0.3 of its size where the piece will stand, and is there in full when the piece has landed. All have landed within 1200 ms (`moment`), the dissolving included. When nothing left, the drop starts at once.
+- **Where a fever has a number,** its one object drops together with the number when that rises, and dissolves with it when the last piece is gone. When the number falls but not to 0, only the number changes, and broken ground goes at once.
+- **A city that goes over** between single pieces and numbers changes at once, while other cities move. A city without pieces is neither, so the first pieces in it always drop.
+- **Broken ground** is there at once when the third piece comes, before that piece has landed.
+- **What ends it.** A new position or a zoom ends all of it, and nothing waits for it. When the map zooms by itself for a new position, as for a slip that covers the city, the zoom comes first and all of the movement plays after it.
+- **When nothing moves:** when the page opens, for an action that was taken back, in a hidden tab, with reduced motion, and after a lost connection. The flat stand-in moves in the same way, without shadows.
 
 | What happens     | Movement                                                                                                      | Reduced motion            | In words                        |
 | ---------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------- |
@@ -616,7 +673,7 @@ Not laid out. T64 and T65 build them. Times are the tokens of the design languag
 | A pawn moves     | Section 10. It lands with `settle`                                                                            | It stands there           | "Maximilian moved to Athens"    |
 | A card is drawn  | From the deck to the hand, `move`, turning over                                                               | It lies there             | "You drew Nairobi and Airlift"  |
 | A card is shared | From seat to seat, `move`                                                                                     | Both counts change        | "Alexandra gave you Alexandria" |
-| Treat            | The piece turns clear and shrinks away, `move`                                                                | It is gone                | "Moss in Tunis: 2 left"         |
+| Treat            | The piece goes clear and shrinks away with its shadow, `move`                                                 | It is gone                | "Moss in Tunis: 2 left"         |
 | A station        | It lands with `settle`. One that moves leaves an outline until it has landed                                  | It stands there           | "A station in Athens"           |
 | Cure             | The paying cards go to the fever's number, `move`. Then all its pieces turn pale at once, one `moment` in all | Check mark, pale pieces   | "Moss is cured"                 |
 | Eradicated       | The number turns grey and gets its cross, `settle`                                                            | The same, at once         | "Moss is eradicated"            |
@@ -657,7 +714,7 @@ Not tried with a real screen reader. Tab goes between the groups in this order a
 - A question to you is said at once, but does not take the focus. The holder's slip in a pause is said once for each turn, not at every pause.
 - Said without a press: a new turn, an epidemic, each outbreak, a cure, a fever with 1 piece left, and the end. A bot's turn is said as one line when it is done.
 - Escape lets go of a choice. It folds Forecast's sheet, as the cross does. It never answers a question and never plays "Do not play".
-- All that can be pressed is at least 44 x 44 px. Marks on the map are smaller but are no targets of their own. No text is under 12 px.
+- All that can be pressed is at least 44 x 44 px. What stands on the map may be smaller: a press on it, or within 22 px of its city, means the city. No text is under 12 px.
 - With `prefers-contrast: more` the land tints go, and the shade follows the design language. Tried only emulated.
 
 ## 14. Chat, sound and words
@@ -838,51 +895,53 @@ A phone's seat has room for one word of about 10 letters:
 
 ## 15. Limits, exceptions and what is open
 
-**Exceptions** to the design language, approved by the owner 2026-12-27, and the last one 2026-12-29. Each has a row in its section 17.
+**Exceptions** to the design language, approved by the owner 2026-12-27, but for those with a date of their own. Each has a row in its section 17.
 
-- The disease pieces are rendered pictures.
+- The fevers, pawns and stations on the map are pictures rendered in 3D. For the fevers this was approved 2026-12-27, and for pawns and stations with the plan of T62, 2026-12-29.
+- Some of those objects have less contrast than 3, and with the lamp down all have less than 2.62 (section 9). The owner keeps the look, 2026-12-30.
 - The board at 360 x 640 gets 43% of the height, not 45%. With 9 or 10 cards it gets 37%, until the cards are discarded.
 - Gaps are 16 px on wide screens and 8 px on phones. They are 12 px between the parts and 10 px between the seats on a tablet, 10 px in the narrow column, and 3 to 4 px at a phone's seats and edges.
 - Windows from 1024 px wide and lower than 560 px take the layout of a phone on its side.
-- A fever outside the choice, and the print on its card's band, may fall to 2.62 while the lamp is down.
-- Pieces, pawns and stations may be smaller than 24 px in the whole map. They are never targets of their own.
+- The colour of a fever outside the choice, and the print on its card's band, may fall to 2.62 while the lamp is down.
+- Pieces, pawns and stations may be smaller than 24 px in the whole map. A press on one means its city.
 - Text of 12 px, approved 2026-12-29, in these places only: city names on the map, the title "Outbreaks" over its track, on phones the role and card counts on a seat, the city names on cards and the numbers under 384 px wide, and on a phone on its side the second status line. All other text is 14 px or more, also in slips, sheets and the result.
 
 **Known limits**
 
-| Limit                                                                                                                                                                                                                                    | Rule until then                                                                                                                                                     |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| At 360 x 640 with 9 or 10 cards, and in lower phone windows, the board is 236 px high and the map 0.27. At 375 x 553 that is 42.7% of the height. The marks of Athens and Alexandria touch, and the pawns of Alexandria touch Chittagong | It lasts until the cards are discarded. The list of cities has it all                                                                                               |
-| On phones a far flight shows only its goal                                                                                                                                                                                               | The slip names both cities                                                                                                                                          |
-| Wide windows lower than 763 px, such as a small laptop at 1366 x 650, show no city names on the whole map                                                                                                                                | The names show in Close view and after a press. At 1366 x 650 the picked flight from Alexandria to Chittagong had no room for them on the map, so the slip has them |
-| In low wide windows a slip covers the checklist and up to 21 px of the decks (calculated)                                                                                                                                                | It closes with the cross                                                                                                                                            |
-| Open chat on a phone covers the hand, "Actions" and "End actions"                                                                                                                                                                        | Close the chat first                                                                                                                                                |
-| The list of actions covers most of a phone's map                                                                                                                                                                                         | It closes with the cross. A move needs no list                                                                                                                      |
-| At 1024 x 768 "Sapporo" and "Anchorage ›" stand on two lines close together                                                                                                                                                              | They do not touch, but may be read as one                                                                                                                           |
-| Five counts on a phone's seat have about 1 px between them at 360 px                                                                                                                                                                     | Shape and number were readable                                                                                                                                      |
-| No real phone, Safari, Firefox, touch or real screen reader was tried. Only Chrome, with keyboard, forced colours and 200% text emulated                                                                                                 | Not tried                                                                                                                                                           |
-| In the narrow layout (187 px) the whole map is at scale 0.16, and the marks of Europe and Africa lie on each other                                                                                                                       | Close view and Cities are the ways in                                                                                                                               |
-| In the narrow layout a slip that comes by itself can lie below the window                                                                                                                                                                | The status line and the screen reader tell of it                                                                                                                    |
-| In the 296 px column some slips are over 216 px high: a city with three ways, a trade with three options or more, three events and an epidemic with an event (Swedish), and "Fetch a used event". At 360 x 640 the trade                 | They scroll inside. Title and buttons stay                                                                                                                          |
-| A bot's epidemic can hit a city that lies under the slip, on a phone and at 768 x 1024                                                                                                                                                   | The slip names it, and the map scrolls                                                                                                                              |
-| A phone on its side that is 560 px wide cuts the role name on a seat by 1 px, and the last count reaches the edge                                                                                                                        | It fits from 640 px                                                                                                                                                 |
-| On a phone on its side, and at 200% text, the area of the text "Actions" reaches a little over its neighbours                                                                                                                            | Both can be pressed                                                                                                                                                 |
-| A list field with nothing chosen can be said twice by a screen reader                                                                                                                                                                    | Left as it is                                                                                                                                                       |
+| Limit                                                                                                                                                                                                                    | Rule until then                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| At 360 x 640 with 9 or 10 cards, and in lower phone windows, the board is 236 px high and the map 0.27. At 375 x 553 that is 42.7% of the height.                                                                        | It lasts until the cards are discarded. The list of cities has it all                                                                                               |
+| On phones a far flight shows only its goal                                                                                                                                                                               | The slip names both cities                                                                                                                                          |
+| Wide windows lower than 763 px, such as a small laptop at 1366 x 650, show no city names on the whole map                                                                                                                | The names show in Close view and after a press. At 1366 x 650 the picked flight from Alexandria to Chittagong had no room for them on the map, so the slip has them |
+| In low wide windows a slip covers the checklist and up to 21 px of the decks (calculated)                                                                                                                                | It closes with the cross                                                                                                                                            |
+| Open chat on a phone covers the hand, "Actions" and "End actions"                                                                                                                                                        | Close the chat first                                                                                                                                                |
+| The list of actions covers most of a phone's map                                                                                                                                                                         | It closes with the cross. A move needs no list                                                                                                                      |
+| At 1024 x 768 "Sapporo" and "Anchorage ›" stand on two lines close together                                                                                                                                              | They do not touch, but may be read as one                                                                                                                           |
+| Five counts on a phone's seat have about 1 px between them at 360 px                                                                                                                                                     | Shape and number were readable                                                                                                                                      |
+| No real phone, Safari, Firefox, touch or real screen reader was tried. Only Chrome, with keyboard, forced colours and 200% text emulated                                                                                 | Not tried                                                                                                                                                           |
+| In the narrow layout (187 px) the whole map is at scale 0.16, and all that stands in a city is about 14 px wide (calculated). The numbers can be read, but hardly the objects                                            | Close view and Cities are the ways in                                                                                                                               |
+| On a very small map, very full cities beside each other can overlap: by up to 0.6 px at scale 0.262, and by 2.4 px at 0.156 in the narrow layout                                                                         | Close view and Cities are the ways in                                                                                                                               |
+| In the narrow layout a slip that comes by itself can lie below the window                                                                                                                                                | The status line and the screen reader tell of it                                                                                                                    |
+| In the 296 px column some slips are over 216 px high: a city with three ways, a trade with three options or more, three events and an epidemic with an event (Swedish), and "Fetch a used event". At 360 x 640 the trade | They scroll inside. Title and buttons stay                                                                                                                          |
+| A bot's epidemic can hit a city that lies under the slip, on a phone and at 768 x 1024                                                                                                                                   | The slip names it, and the map scrolls                                                                                                                              |
+| A phone on its side that is 560 px wide cuts the role name on a seat by 1 px, and the last count reaches the edge                                                                                                        | It fits from 640 px                                                                                                                                                 |
+| On a phone on its side, and at 200% text, the area of the text "Actions" reaches a little over its neighbours                                                                                                            | Both can be pressed                                                                                                                                                 |
+| A list field with nothing chosen can be said twice by a screen reader                                                                                                                                                    | Left as it is                                                                                                                                                       |
 
 ## 16. What each task takes from here
 
-| Task                           | Sections                                                                                |
-| ------------------------------ | --------------------------------------------------------------------------------------- |
-| T47 City network               | 2: places, name sides, the curve and the three links over the edge                      |
-| T55 Plain playable board       | 2 to 8, 13, the words in 14, the limits in 15. Flat shapes from 9                       |
-| T56 Checklist and role cards   | 7 (checklist, actions, roles), 8 (more than 7 cards), the role card in 6 and 10         |
-| T57 Rooms                      | 7 (questions, pauses), 8 (the match begins, away, bot, connection), the seats in 3 to 5 |
-| T61 World map                  | 2, the colours and contrast in 9                                                        |
-| T62 Disease pieces             | 9, the sizes in 2                                                                       |
-| T63 Cards, pawns and one table | 3 to 6, 10, 11                                                                          |
-| T64 Vehicles                   | The links in 2, vehicles in 10, 12                                                      |
-| T65 Outbreaks and big moments  | 8 (epidemic, chain, ends), 11, 12                                                       |
-| T66 Sound in the platform      | 14: where the switch lies                                                               |
-| T67 Sounds of the game         | 12, 14                                                                                  |
-| T68 Shared chat                | 14: the sizes it must fit, 13                                                           |
-| T69 Chat in the match          | 14, the log in 6, the chat in 13, the limits in 15                                      |
+| Task                                                  | Sections                                                                                |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| T47 City network                                      | 2: places, name sides, the curve and the three links over the edge                      |
+| T55 Plain playable board                              | 2 to 8, 13, the words in 14, the limits in 15. Flat shapes from 9                       |
+| T56 Checklist and role cards                          | 7 (checklist, actions, roles), 8 (more than 7 cards), the role card in 6 and 10         |
+| T57 Rooms                                             | 7 (questions, pauses), 8 (the match begins, away, bot, connection), the seats in 3 to 5 |
+| T61 World map                                         | 2, the colours and contrast in 9                                                        |
+| T62 Disease pieces, and pawns and stations on the map | 2 (what a city shows, rings, presses), 9, 12, the first rows in 10                      |
+| T63 Cards, role symbols and one table                 | 3 to 6, 10, 11                                                                          |
+| T64 Vehicles                                          | The links in 2, vehicles in 10, 12                                                      |
+| T65 Outbreaks and big moments                         | 8 (epidemic, chain, ends), 11, 12                                                       |
+| T66 Sound in the platform                             | 14: where the switch lies                                                               |
+| T67 Sounds of the game                                | 12, 14                                                                                  |
+| T68 Shared chat                                       | 14: the sizes it must fit, 13                                                           |
+| T69 Chat in the match                                 | 14, the log in 6, the chat in 13, the limits in 15                                      |

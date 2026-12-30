@@ -19,7 +19,7 @@ Route::prefix('games/four-fevers')->name('four-fevers.')->group(function () {
     // HandleInertiaRequests forbids the browser to keep what a player gets, because a page holds their name. A picture does not.
     Route::get('map/{file}', [MapPictureController::class, 'show'])
         ->withoutMiddleware(HandleInertiaRequests::class)
-        ->where('file', 'map-(1200|2400)\.(avif|webp)')
+        ->where('file', '(map-(1200|2400)|objects)\.(avif|webp)')
         ->name('map-pictures.show');
 
     Route::middleware([IdentifyGuest::class, EnsureHasHandle::class])->group(function () {

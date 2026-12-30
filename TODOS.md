@@ -474,16 +474,20 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Our own drawing of land, sea, regions and shipping lanes, made from the network's data, with sources in `resources/art/`.
     - AVIF and WebP in two sizes, with the plain board as the fallback. Not public while the game is beta if a file would announce it.
     - Done when: every city, link and kind of link can be read at 375, 768 and 1440 px, and contrast is checked.
-- [ ] **T62 Disease pieces in 3D** [#123](https://github.com/bjorkgard/destination/issues/123)
+- [x] **T62 Disease pieces in 3D** [#123](https://github.com/bjorkgard/destination/issues/123)
       Blocked by: T45, T55.
-    - Draw the disease pieces as dangerous, poisoned objects in 3D.
-    - Four diseases with their own colour and shape: translucent and unpleasant, with light that stays inside and no glow. Nothing moves inside a piece, because up to 96 lie on the map. Three in one city look like a warning.
+    - Draw the disease pieces as dangerous, poisoned objects in 3D, and the pawns and research stations on the map in the same way.
+    - Four diseases with their own colour and shape: thorny coal, sharp crystals, a rotting growth and a broken ring, with light that stays inside and no glow. Nothing moves while a piece waits, because up to 96 lie on the map. Three in one city stand on broken or overgrown ground, as a warning.
+    - Every object stands on the map with its shadow. In the whole map on a phone, and in a full city, each disease is one object with its number.
     - A piece drops, settles and dissolves when it is treated. Cured and eradicated diseases look different.
     - Done when: the counts in every city can be named from a greyscale picture, and a full board runs smoothly on a mid-range phone.
+    - Decided 2026-12-29: the pawns and stations on the map moved here from T63.
+    - Left for the owner before the release: a real phone. The speed was measured on a computer with its processor slowed four times. From grey pictures of the page the counts in 40 of 40 full cities were named right, but not which disease is cured. The words outside the map say that.
 - [ ] **T63 Cards, pawns and one table** [#124](https://github.com/bjorkgard/destination/issues/124)
       Blocked by: T56, T61, T62.
-    - Draw the cards, role cards, pawns and research stations, and lay everything on one table.
-    - Original art for the city cards, the event and epidemic cards, both backs, and one portrait and one pawn for each role.
+    - Draw the cards and role cards, and lay everything on one table. The pawns and stations on the map are done in T62.
+    - Original art for the city cards, the event and epidemic cards, both backs, and one portrait and one symbol for each of the seven roles. The symbol also marks the role's pawn.
+    - The pawns and stations outside the map: in seats, hands, lists and sheets.
     - The whole match is one scene under the lamp, without dashboard panels, as `table-design.md` says.
     - Done when: the owner has approved it at 375, 768 and 1440 px, by day and in the evening.
 - [ ] **T64 Plane, boat and helicopter** [#125](https://github.com/bjorkgard/destination/issues/125)

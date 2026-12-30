@@ -352,17 +352,21 @@ def constant(file, pattern):
     return float(found[1])
 
 
-CLOSE_SCALE = constant('lib/map-view.ts', r'CLOSE_SCALE = ([\d.]+)')
 GAP_BESIDE = constant('lib/map-view.ts', r'NAME_GAP = \{ beside: ([\d.]+)')
 GAP_ABOVE = constant('lib/map-view.ts', r'NAME_GAP = \{ beside: [\d.]+, above: ([\d.]+)')
 NAME_LINE = constant('lib/city-picture.ts', r'NAME_LINE = (\d+)')
-EDGE_NAME_GAP = constant('lib/city-picture.ts', r'EDGE_NAME_GAP = (\d+)')
+EDGE_UNDER = constant('lib/city-picture.ts', r'EDGE_NAME_GAP = \{ under: (\d+)')
+EDGE_OVER = constant('lib/city-picture.ts', r'EDGE_NAME_GAP = \{ under: \d+, over: (\d+)')
+# Left, top, right and bottom of what stands in a city, from its middle in board units: a dot, and the most.
+DOT, LARGEST = (
+    tuple(constant('lib/city-picture.ts', rf'{name}: Sides = \[{r"(?:-?\d+), " * index}(-?\d+)') for index in range(4))
+    for name in ('DOT', 'LARGEST')
+)
 NAME_SIZE = constant('components/world-map.tsx', r'data-layer="names"\s+fontSize=\{(\d+)\}')
 OUTLINE = constant('components/world-map.tsx', r'data-layer="names"[^>]*?strokeWidth=\{([\d.]+)\}')
 
-# The places of a name, and the scales where each is used, as in labelScale in map-view.ts. Names keep their size in
-# pixels, so each set is widest at its lowest scale. Closer than 1.5 they all lie inside these.
-SCALES = {'0.55': (0.55, 0.5749), '0.60': (0.575, 0.69), '0.70': (0.6901, 0.72), '0.75': (0.7201, 0.75, 1, 1.5)}
+# From the lowest scale with names. They keep their size in pixels, so closer than 1.5 they lie inside these.
+SCALES = (constant('lib/map-view.ts', r'NAMES_SCALE = ([\d.]+)'), 0.75, 1, 1.5)
 # In units. No drawn thing comes closer to a route or the middle of a city.
 ROUTE_SPACE, CITY_SPACE = 16, 34
 
@@ -386,32 +390,21 @@ def text_width(text):
     return FONT.getlength(text) / 10
 
 
-def growth(scale):
-    """As in city-picture.ts."""
-    return 1 if scale >= CLOSE_SCALE else 1 + 0.35 * min(1, max(0, (scale - 0.4) / 0.14))
-
-
-def names_at(label_scale, scale, is_swedish=False, is_crowded=False):
-    """Each city name where the page draws it: its lines, its left end and top in pixels from the corner of the map, and
-    its width. As CityName in world-map.tsx, beside an empty city or one with all four fevers."""
-    grown = growth(scale)
-    half_width = half_height = 4 * grown
-
-    if is_crowded:
-        half_width, half_height = (27, 25) if scale >= CLOSE_SCALE else (14.5 * grown, 13 * grown)
+def names_at(scale, is_swedish=False, box=DOT):
+    """Each city name where the page draws it: its text, its side, its left end and top in pixels from the corner of the
+    map, and its width. As CityName in world-map.tsx and namePlace in map-view.ts, for a city whose box is this one."""
+    left, top, right, bottom = (part * scale for part in box)
 
     for city in WORLD['cities']:
-        labels = city['labels'] | (city.get('swedishLabels', {}) if is_swedish else {})
-        label = labels[label_scale]
-        side, push = label['side'], label['push']
+        side, push = city['label']['side'], city['label']['push']
         # A city that is not in names.ts has one name in both languages, and none of those is in sv.json.
         name = SWEDISH.get(city['name'], city['name']) if is_swedish else city['name']
-        lines = name.rsplit(' ', 1) if label.get('twoLines') else [name]
-        width, height = max(map(text_width, lines)), NAME_LINE * len(lines)
-        left = {'e': half_width + GAP_BESIDE, 'w': -half_width - GAP_BESIDE - width}.get(side, -width * push)
-        top = {'n': -half_height - GAP_ABOVE - height, 's': half_height + GAP_ABOVE}.get(side, -height * push)
+        width = text_width(name)
+        beside = (top + bottom) / 2 - NAME_LINE * push + (bottom - top) * (0.5 - push) * 0.6
+        x = {'e': right + GAP_BESIDE, 'w': left - GAP_BESIDE - width}.get(side, -width * push)
+        y = {'n': top - GAP_ABOVE - NAME_LINE, 's': bottom + GAP_ABOVE}.get(side, beside)
 
-        yield lines, side, city['x'] * scale + left, city['y'] * scale + top, width
+        yield name, side, city['x'] * scale + x, city['y'] * scale + y, width
 
 
 def edge_names_at(scale, is_swedish=False):
@@ -424,10 +417,10 @@ def edge_names_at(scale, is_swedish=False):
     ]
 
     for x, y, name in ends:
-        near = sorted(other for at, other, _ in ends if at == x and abs(other - y) < 60)
-        middle = y * scale + EDGE_NAME_GAP
-        if len(near) > 1:
-            middle = near[0] * scale - EDGE_NAME_GAP - NAME_LINE * sum(other > y for other in near)
+        middle = y * scale + EDGE_UNDER
+        if x > 0:
+            near = [other for at, other, _ in ends if at == x and abs(other - y) < 60]
+            middle = min(near) * scale - EDGE_OVER - NAME_LINE * sum(other > y for other in near)
 
         name = SWEDISH.get(name, name) if is_swedish else name
         text = f'‹ {name}' if x == 0 else f'{name} ›'
@@ -437,24 +430,22 @@ def edge_names_at(scale, is_swedish=False):
 
 
 def name_boxes():
-    """Where any name can stand, in board units, with its outline."""
+    """Where any name can stand, in board units, with its outline: from its place beside an empty city to the one beside
+    the largest box that a city can have, and all between."""
     boxes = []
 
-    for label_scale, scales in SCALES.items():
-        for scale in scales:
-            for is_swedish in (False, True):
-                places = [
-                    (left, top, width, NAME_LINE * len(lines))
-                    for is_crowded in (False, True)
-                    for lines, _, left, top, width in names_at(label_scale, scale, is_swedish, is_crowded)
-                ]
-                places += [(left, middle - NAME_LINE / 2, width, NAME_LINE) for _, left, middle, width in edge_names_at(scale, is_swedish)]
-                boxes += [
-                    [part / scale for part in (left - OUTLINE / 2, top, left + width + OUTLINE / 2, top + height)]
-                    for left, top, width, height in places
-                ]
+    for scale in SCALES:
+        for is_swedish in (False, True):
+            for near, far in zip(names_at(scale, is_swedish), names_at(scale, is_swedish, LARGEST)):
+                lefts, tops, width = (near[2], far[2]), (near[3], far[3]), near[4]
+                boxes.append((min(lefts), min(tops), max(lefts) + width, max(tops) + NAME_LINE, scale))
+            for _, left, middle, width in edge_names_at(scale, is_swedish):
+                boxes.append((left, middle - NAME_LINE / 2, left + width, middle + NAME_LINE / 2, scale))
 
-    return boxes
+    return [
+        [part / scale for part in (left - OUTLINE / 2, top, right + OUTLINE / 2, bottom)]
+        for left, top, right, bottom, scale in boxes
+    ]
 
 
 def from_line(x, y, start, end):
@@ -820,7 +811,7 @@ SHIPS = (
     ('the tall ship in the north Pacific', tall_ship, 70, 402, 0.95),
     ('the steamer in the Pacific', steamer, 140, 580, 0.85),
     ('the tall ship in the south Pacific', tall_ship, 262, 772, 0.8),
-    ('the tall ship in the south Atlantic', tall_ship, 484, 786, 1),
+    ('the tall ship in the south Atlantic', tall_ship, 484, 788, 0.9),
     ('the steamer in the Indian Ocean', steamer, 806, 868, 0.9),
     ('the large junk', junk, 1132, 374, 1.1),
     ('the small junk', junk, 1106, 500, 0.75),
@@ -1086,17 +1077,14 @@ def table(land, fevers, scale, size, picture=None, has_names=False):
 
     is_far = scale < 0.5
     dots = ''.join(
-        f'<circle cx="{city["x"] * scale}" cy="{city["y"] * scale}" r="{4 * growth(scale)}"/>' for city in WORLD['cities']
+        f'<circle cx="{city["x"] * scale}" cy="{city["y"] * scale}" r="4"/>' for city in WORLD['cities']
     )
     names = ''
 
     if has_names:
-        for texts, side, left, top, width in names_at('0.75', scale):
+        for text, side, left, top, width in names_at(scale):
             anchor, x = {'e': ('start', left), 'w': ('end', left + width)}.get(side, ('middle', left + width / 2))
-            names += ''.join(
-                f'<text x="{x:.2f}" y="{top + NAME_LINE * (index + 0.5):.2f}" dy="0.33em" text-anchor="{anchor}">{text}</text>'
-                for index, text in enumerate(texts)
-            )
+            names += f'<text x="{x:.2f}" y="{top + NAME_LINE / 2:.2f}" dy="0.33em" text-anchor="{anchor}">{text}</text>'
         names += ''.join(f'<text x="{left:.2f}" y="{middle:.2f}" dy="0.33em">{text}</text>' for text, left, middle, _ in edge_names_at(scale))
 
     return svg(

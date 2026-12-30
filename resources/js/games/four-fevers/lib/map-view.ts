@@ -1,4 +1,4 @@
-import type { City, Label, LabelScale, Link, WorldMap } from '../types';
+import type { City, Label, Link, WorldMap } from '../types';
 
 export type Point = { x: number; y: number };
 export type Size = { width: number; height: number };
@@ -7,8 +7,8 @@ export type Box = { left: number; right: number; top: number; bottom: number };
 /** The map in board units. */
 export const MAP: Size = { width: 1200, height: 900 };
 
-/** From this scale a city shows its pieces, and under it a number for each fever. */
-export const CLOSE_SCALE = 0.69;
+/** From this scale up to three pieces in a city stand one by one, and under it each fever has a number. */
+export const CLOSE_SCALE = 0.5;
 
 /** Under this scale the names have no room. */
 const NAMES_SCALE = 0.55;
@@ -26,48 +26,32 @@ const PICKED_MARGIN = 24;
 const PRESS_RADIUS = 22;
 
 /** From the box round a city to its name, in pixels. */
-const NAME_GAP = { beside: 4.5, above: 2.5 };
+const NAME_GAP = { beside: 3.5, above: 2 };
 
 /** The scale that shows the whole map. */
 export function wholeScale({ width, height }: Size): number {
     return Math.min(width / MAP.width, height / MAP.height);
 }
 
-/** Which of its places a name has at this scale. Null when no names show. */
-export function labelScale(scale: number): LabelScale | null {
-    if (scale < NAMES_SCALE) {
-        return null;
-    }
-
-    if (scale < 0.575) {
-        return '0.55';
-    }
-
-    if (scale <= 0.69) {
-        return '0.60';
-    }
-
-    return scale <= 0.72 ? '0.70' : '0.75';
-}
-
-/** The name as it is written there. Of three words the last stands alone. */
-export function nameLines(name: string, { twoLines }: Label): string[] {
-    const space = name.lastIndexOf(' ');
-
-    return twoLines && space !== -1
-        ? [name.slice(0, space), name.slice(space + 1)]
-        : [name];
+/** Whether the cities have their names at this scale. */
+export function showsNames(scale: number): boolean {
+    return scale >= NAMES_SCALE;
 }
 
 /**
- * The top left corner of a name, in pixels from its city. The box is round everything in the city, also from there. For
- * a name that is `free`, leave the pawns and the station out of it.
+ * The top left corner of a name, in pixels from its city. The box is round everything in the city, also from there.
+ * Beside the box the push goes from its lower part to its upper part, so that the name follows what stands there.
  */
 export function namePlace(
     { side, push }: Label,
     box: Box,
     { width, height }: Size,
 ): { left: number; top: number } {
+    const beside =
+        (box.top + box.bottom) / 2 -
+        height * push +
+        (box.bottom - box.top) * (0.5 - push) * 0.6;
+
     switch (side) {
         case 'n':
             return {
@@ -77,12 +61,9 @@ export function namePlace(
         case 's':
             return { left: -width * push, top: box.bottom + NAME_GAP.above };
         case 'e':
-            return { left: box.right + NAME_GAP.beside, top: -height * push };
+            return { left: box.right + NAME_GAP.beside, top: beside };
         case 'w':
-            return {
-                left: box.left - NAME_GAP.beside - width,
-                top: -height * push,
-            };
+            return { left: box.left - NAME_GAP.beside - width, top: beside };
     }
 }
 

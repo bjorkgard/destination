@@ -103,7 +103,7 @@ export function waysTo(
     });
 }
 
-/** The cities with a white line: whole when the way is free, dashed when it takes the card of that city. */
+/** The cities with a white ring: whole when the way is free, dashed when it takes the card of that city. */
 export function cityMarks(
     match: Match,
     pawn: number | null = null,

@@ -10,7 +10,7 @@ const SHAPES = [
     'M12 1L23 12L12 23L1 12Z',
 ];
 
-/** The pawn of a seat: its colour and its shape, and no more until T63 draws the pieces. The text beside it names the player. */
+/** The flat pawn of a seat: its colour and its shape, and no more until T63 draws the symbols of the roles. On the map it only stands in for the 3D one. The text beside it names the player. */
 export function Pawn({
     seat,
     className,

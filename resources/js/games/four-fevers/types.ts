@@ -258,15 +258,10 @@ export type Match = {
     events: MatchEvent[];
 };
 
-export type LabelScale = '0.55' | '0.60' | '0.70' | '0.75';
-
 /** The side of the city where its name stands, and how far it is pushed along that side. */
 export type Label = {
     side: 'n' | 'e' | 's' | 'w';
     push: number;
-    twoLines?: boolean;
-    /** It may lie over the pawns and the station. */
-    free?: boolean;
 };
 
 export type City = {
@@ -276,7 +271,7 @@ export type City = {
     region: Region;
     x: number;
     y: number;
-    labels: Record<LabelScale, Label>;
+    label: Label;
 };
 
 export type LinkKind = 'land' | 'sea';
@@ -291,6 +286,29 @@ export type Link = {
     edges: [[number, number], [number, number]] | null;
 };
 
+/** Left, top, right and bottom from the point where an object stands, in board units. */
+export type Sides = [number, number, number, number];
+
+/** A part of the sheet: its left, top, width and height in pixels, and what it covers of the board. */
+export type SheetCell = {
+    cell: [number, number, number, number];
+    covers: Sides;
+};
+
+/** The 3D objects as objects.py packs them, for one that is as large as when it stands alone in a city. */
+export type ObjectSheet = {
+    width: number;
+    height: number;
+    objects: Record<
+        string,
+        SheetCell & {
+            /** The object itself. */
+            body: Sides;
+            shadow: SheetCell;
+        }
+    >;
+};
+
 export type WorldMap = {
     cities: City[];
     links: Link[];
@@ -298,6 +316,8 @@ export type WorldMap = {
     land: Record<Region, string>;
     /** The addresses of the drawing on it: 1200 and 2400 pixels wide. */
     pictures: Record<'avif' | 'webp', { small: string; large: string }>;
+    /** What the 3D objects are cut out of, and its addresses. */
+    sheet: ObjectSheet & { pictures: Record<'avif' | 'webp', string> };
 };
 
 /** The rules in numbers, and how many Epidemic cards the match has. */
