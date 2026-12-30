@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.7.12.0] - 2026-12-30
+
+### Added
+
+- **The markers and vials of the game in closed beta are now 3D objects.** Both track markers and the bottles that fill when a cure is found stand on the board and throw shadows. Beta testers see it. Nothing changes for other players yet.
+
 ## [0.7.11.0] - 2026-12-30
 
 ### Changed
