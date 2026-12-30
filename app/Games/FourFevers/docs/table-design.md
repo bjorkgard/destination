@@ -187,15 +187,15 @@ Whole board                                          Panels
 - **Seats** stand two by two in the column on the whole board. With one or three players the last one is as wide as both.
 - **The printed places**, in units from the corner of the map:
 
-| Place                                 | x, y      | Size      | What it shows                                                                                                                                     |
-| ------------------------------------- | --------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Infection cards, and their used cards | 915, 10   | 328 x 107 | Two piles side by side, `CardPile`, each with its name and number                                                                                 |
-| Infection rate                        | 916, 119  | 294 x 76  | Seven places: 2, 2, 2, 3, 3, 4, 4, with a marker on the one now                                                                                   |
-| Player cards, and their used cards    | 1110, 350 | 154 x 234 | Two piles over each other. Below scale 0.64 the deck is called "Cards", not "Player cards"                                                        |
-| Outbreaks                             | -67, 383  | 150 x 240 | Nine places in two columns, from 0 down to 8, "Lost", with a marker on the number now                                                             |
-| The four fevers, "Pieces left"        | 48, 740   | 152 x 152 | A vial for each, with its shape and the pieces left. Cured: the vial is filled, with a check mark. Eradicated: ✕. Few left: a white line round it |
+| Place                                 | x, y      | Size      | What it shows                                                                                                                                                                                               |
+| ------------------------------------- | --------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Infection cards, and their used cards | 915, 10   | 328 x 107 | Two piles side by side, `CardPile`, each with its name and number                                                                                                                                           |
+| Infection rate                        | 916, 119  | 294 x 76  | Seven places: 2, 2, 2, 3, 3, 4, 4, with a marker on the one now                                                                                                                                             |
+| Player cards, and their used cards    | 1110, 350 | 154 x 234 | Two piles over each other. Below scale 0.64 the deck is called "Cards", not "Player cards"                                                                                                                  |
+| Outbreaks                             | -67, 383  | 150 x 240 | Nine places in two columns, from 0 down to 8, "Lost", with a marker on the number now                                                                                                                       |
+| The four fevers, "Pieces left"        | 48, 740   | 152 x 152 | A vial for each, with its shape and the pieces left. Cured: the vial is filled, with a check mark. Eradicated: the filled vial is dim, and ✕ takes the place of the number. Few left: a white line round it |
 
-- Each place is a button, each fever its own, at least 44 px each way at 1143 x 710 px. It lies under routes and pieces, and a press on it never reaches the map. The markers and vials are drawn by the page until T80.
+- Each place is a button, each fever its own, at least 44 px each way at 1143 x 710 px. It lies under routes and pieces, and a press on it never reaches the map. The markers and vials are 3D objects (section 9).
 - A card on a deck is 118 x 68 units, about 68 px wide at 1143 x 710 px. A used card is at least 82 px wide, so that the name of its city has room.
 - **Close view** on the whole board: the places are only pictures, and the row of numbers lies over the top edge of the board, 32 px high, 14 px down and at most 640 px wide. It can be pressed down to 52 px. As much is free over the map, so that Göteborg, Reykjavik and Helsinki can be scrolled out from under it. A picked city, and the one that the pawn leaves, stay clear of it with all that stands in them. When both would need a map under 1.25 times the whole map, the picked city shows alone, at the present scale or closer. These heights follow the text size.
 - **The slip** takes the place of the actions. It lies over the tools' gap, 16 px on the whole board and 10 px in the panel layout, and grows upwards. It is as wide as the column and 104 to 216 px high. Only the list of actions is higher: 264 px on the whole board (measured), where it covers nothing at 1143 x 710 px, and 239 px in the panel layout. The slip when the match begins has the same limit, so that the longest role needs no scrolling at 1440 x 900.
@@ -586,25 +586,41 @@ The ground of a cured fever is the same, without its colour and light.
 | Cured       | The dead objects                                                                | "✓ Cured" and the number                                        |
 | Eradicated  | None                                                                            | Grey, a crossed box, "✕ Eradicated". On a phone grey and "gone" |
 
-**The flat stand-in.** Flat symbols, pawns and stations stand in the same places until the picture has loaded, when it fails, and for a player who asks for more contrast. The numbers are the same, and there are no shadows. Three of a fever then stand on a dark ellipse with a line in the fever's colour. A cured fever looks like a spreading one there, so the number outside the map tells it.
+**In the printed places** (T80) the two markers and the four vials are objects from the same sheet, with the same light, shadow and dark edge. All vials have one shape, so the shape of the fever and the number beside each tell them apart.
 
-Lowest contrast of the outline of an object, over its bodies and both files, at 0.65 and 0.3125 pixels to a unit. The page draws a dark edge of 1 px round every object, and the outline is measured against that edge and what lies beside it: the darkest, the middle and the lightest pixel within 34 units of a city, each also under a disc, and the ground of its own fever. The goal is 3, and 2.62 with the lamp down. Under 1.75 on the map stops `objects.py`.
+| Fever      | Its vial        | Beside it                      |
+| ---------- | --------------- | ------------------------------ |
+| Spreading  | Empty, clear    | Its shape and the pieces left  |
+| Cured      | Filled          | The same, and a check mark     |
+| Eradicated | Filled, but dim | Its shape and ✕ for the number |
+| Few left   | As it is        | A white line round the number  |
+
+**The flat stand-in.** Flat symbols, pawns, stations, markers and vials stand in the same places until the picture has loaded, when it fails, and for a player who asks for more contrast. The numbers are the same, and only the markers and vials have a shadow. Three of a fever then stand on a dark ellipse with a line in the fever's colour. A cured fever looks like a spreading one there, so the number outside the map tells it. The flat markers are both round, and their places tell them apart. In forced colours too the markers and vials are the flat ones, in the person's colours.
+
+Lowest contrast of the outline of an object, over its bodies and both files, at 0.65 and 0.3125 pixels to a unit. The page draws a dark edge of 1 px round every object, and the outline is measured against that edge and what lies beside it: the darkest, the middle and the lightest pixel within 34 units of a city, each also under a disc, and the ground of its own fever. A marker or a vial is measured at 0.65 only, against its printed place over the darkest, the middle and the lightest pixel of the board there. The goal is 3, and 2.62 with the lamp down. Under 1.75 on the map or in its place stops `objects.py`.
 
 | Object            | On the map | Lamp down | On its own ground | Lamp down |
 | ----------------- | ---------- | --------- | ----------------- | --------- |
 | Ember, spreading  | 2.84       | 1.51      | 3.09              | 1.55      |
-| Glass, spreading  | 5.77       | 2.32      | 6.03              | 2.36      |
-| Moss, spreading   | 4.40       | 1.93      | 4.68              | 1.97      |
-| Static, spreading | 2.31       | 1.39      | 2.71              | 1.46      |
+| Glass, spreading  | 5.78       | 2.32      | 6.03              | 2.36      |
+| Moss, spreading   | 4.41       | 1.93      | 4.69              | 1.97      |
+| Static, spreading | 2.31       | 1.39      | 2.72              | 1.46      |
 | Ember, cured      | 4.27       | 1.92      | 5.05              | 2.04      |
-| Glass, cured      | 3.91       | 1.80      | 4.30              | 1.86      |
-| Moss, cured       | 6.19       | 2.35      | 6.51              | 2.39      |
-| Static, cured     | 3.51       | 1.75      | 4.21              | 1.85      |
-| Pawn, ball        | 5.74       | 2.21      |                   |           |
-| Pawn, three-sided | 3.57       | 1.70      |                   |           |
-| Pawn, cube        | 6.69       | 2.47      |                   |           |
+| Glass, cured      | 3.92       | 1.80      | 4.31              | 1.86      |
+| Moss, cured       | 6.20       | 2.35      | 6.51              | 2.39      |
+| Static, cured     | 3.51       | 1.74      | 4.21              | 1.85      |
+| Pawn, ball        | 5.64       | 2.20      |                   |           |
+| Pawn, three-sided | 3.57       | 1.69      |                   |           |
+| Pawn, cube        | 6.68       | 2.47      |                   |           |
 | Pawn, diamond     | 4.13       | 1.87      |                   |           |
-| Station           | 4.57       | 2.07      |                   |           |
+| Station           | 4.57       | 2.08      |                   |           |
+
+| In its printed place | Outline | Lamp down | Its number, on the darkest pixel under it |
+| -------------------- | ------- | --------- | ----------------------------------------- |
+| Outbreak marker      | 5.65    | 2.18      | 9.45                                      |
+| Rate marker          | 6.83    | 2.45      | 11.86                                     |
+| Vials, empty         | 6.05    | 2.30      |                                           |
+| Vials, full          | 6.02    | 2.29      |                                           |
 
 - **Under the goal:** spreading Ember and Static on the map, spreading Static on its own ground, and nearly all with the lamp down. The owner keeps the look (2026-12-30). Shape, place, number and the dark edge carry the rest, and a player can ask for more contrast.
 - **Weakest without colour:** spreading and cured Ember. They have the same outline, and their lightness differs only by 1.35 to 1.40.
@@ -625,7 +641,8 @@ Lowest contrast of the outline of an object, over its bodies and both files, at 
 | Card backs       | Two, that differ in pattern and not only in colour: a globe for the player cards, a germ for the infection cards                                                                                          | Yes        |
 | Card pile        | `CardPile` in the design language: a printed place with its name and number, and an edge of 2 px for each four cards, or for more where fewer edges have room. Used cards lie slightly turned             | Yes        |
 | Used card        | On its pile: the city's name on the fever's colour, over that part of the map, with the shape when there is room                                                                                          | Yes        |
-| Marker, vial     | The marker on a track and the bottle of a fever, drawn by the page until T80                                                                                                                              | Yes        |
+| Marker           | On its track a 3D object with a calm top, where the page writes the number: an amber block with six sides and a cracked rim for the outbreaks, a round green token with grooves for the infection rate    | Yes        |
+| Vial             | A 3D glass bottle with a stopper in the colour of the fever. Empty until the fever is cured, then filled with that colour. The shape, number, ring and marks beside it are drawn by the page              | Yes        |
 
 - In a hand the top left corner says all that is needed: shape, and the start of the city's name. On cards under 80 px wide the fever's name is left out, and the shape stays. A stored event in a phone's hand has its name on up to two lines of 12 px. All five events had room, in both languages.
 - Cards on a phone are 85 to 90 px wide and 48 px high. There is no room for a picture. At 1440 the picture has the space under the name.

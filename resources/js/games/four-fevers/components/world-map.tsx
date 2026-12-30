@@ -40,7 +40,7 @@ import type {
 import type { News } from '../use-match';
 import { FeverShape, feverColor } from './fever';
 import { Pawn } from './pawn';
-import { ObjectArt, useSheetPicture } from './piece-art';
+import { ObjectArt, SHADOWS, useSheetPicture } from './piece-art';
 import type { MapView } from './use-map-view';
 import { usePieceMoves } from './use-piece-moves';
 import type { Leaving } from './use-piece-moves';
@@ -62,9 +62,6 @@ const LINES: Partial<Record<string, SVGProps<SVGEllipseElement>>> = {
     },
     picked: { className: 'stroke-(--color-picked)' },
 };
-
-/** How strong the shadows are. They were made for a board that is nearly black. */
-const SHADOWS = { ground: 0.55, object: 0.85 };
 
 /** A city that is picked, and the one that the pawn would leave for it. Null when it cannot go there. */
 export type PickedCity = { cityId: string; from: string | null };
@@ -165,6 +162,7 @@ export function WorldMap({
                             <BoardPlaces
                                 table={drawing.table}
                                 scale={scale}
+                                picture={picture}
                                 isInUse={arePlacesInUse}
                                 onOpen={onOpen}
                             />

@@ -17,6 +17,7 @@ import type { WorldSheet } from '../lib/world';
 import { FEVERS } from '../types';
 import type { Fever, Match, Rules, Table, WorldMap } from '../types';
 import { EventShape, FeverShape, feverColor } from './fever';
+import { ObjectArt, SHADOWS } from './piece-art';
 import { useArrowKeys } from './use-arrow-keys';
 import { LAND_ID } from './world-ground';
 
@@ -36,6 +37,9 @@ const PILE_FOOT = 10;
 /** From this scale the long name of the deck and its number have room beside each other. */
 const LONG_NAME_SCALE = 0.64;
 
+/** How far over its place the top of a marker lies, in board units. objects.py reads it, to measure under the number. */
+const RISE = 6;
+
 /** The size of a text on the board, in board units. */
 const textSize = (size: number, scale: number) =>
     Math.max(size, LEAST_TEXT / scale);
@@ -48,17 +52,21 @@ const textSize = (size: number, scale: number) =>
 export function BoardPlaces({
     table: { match, map, rules },
     scale,
+    picture,
     isInUse,
     onOpen,
 }: {
     table: Table;
     /** Pixels for each board unit. */
     scale: number;
+    /** The address of the picture that the objects are cut out of. Null while drawings stand in for them. */
+    picture: string | null;
     isInUse: boolean;
     onOpen: (sheet: WorldSheet) => void;
 }) {
     const keys = useArrowKeys<HTMLElement>();
     const names = worldNames(match, rules);
+    const art = { picture, sheet: map.sheet, scale };
     const { playerDiscard, infectionDiscard } = match;
     /** The room of each pile. */
     const halves = {
@@ -108,7 +116,7 @@ export function BoardPlaces({
                 onClick={() => onOpen('tracks')}
                 className="forced-colors:bg-[Canvas]"
             >
-                <Outbreaks match={match} rules={rules} scale={scale} />
+                <Outbreaks match={match} rules={rules} art={art} />
             </Place>
             <Place
                 at={PLACES.rate}
@@ -116,7 +124,7 @@ export function BoardPlaces({
                 name={names.rate}
                 onClick={() => onOpen('tracks')}
             >
-                <Rate match={match} rules={rules} scale={scale} />
+                <Rate match={match} rules={rules} art={art} />
             </Place>
             <span
                 className="absolute flex items-end overflow-visible leading-none font-semibold whitespace-nowrap forced-colors:bg-[Canvas]"
@@ -155,7 +163,7 @@ export function BoardPlaces({
                             fever={fever}
                             match={match}
                             rules={rules}
-                            scale={scale}
+                            art={art}
                         />
                     </Place>
                 );
@@ -536,40 +544,120 @@ function Text({
     );
 }
 
-/** A thick round marker with a number on it. It stands in for the 3D one that T80 makes. */
-function Marker({
+/** What the objects in the places are cut out of, and the pixels for each board unit. */
+type Art = {
+    picture: string | null;
+    sheet: WorldMap['sheet'];
+    scale: number;
+};
+
+/**
+ * An object of the sheet, with its shadow and the dark edge of those on the map. The drawing stands in for it without the
+ * picture, and in forced colours, where it follows the person.
+ */
+function Solid({
+    name,
     x,
     y,
-    colour,
+    art: { picture, sheet, scale },
+    children,
+}: {
+    name: string;
+    x: number;
+    y: number;
+    art: Art;
+    children: ReactNode;
+}) {
+    const object = { name, x: 0, y: 0, size: scale };
+
+    return (
+        <>
+            {picture !== null && (
+                // In pixels, as the map, because the edge is one of them.
+                <g
+                    transform={`translate(${x} ${y}) scale(${1 / scale})`}
+                    className="forced-colors:hidden"
+                >
+                    <g opacity={SHADOWS.object}>
+                        <ObjectArt
+                            picture={picture}
+                            sheet={sheet}
+                            object={object}
+                            part="shadow"
+                        />
+                    </g>
+                    <g filter="url(#object-edge)">
+                        <ObjectArt
+                            picture={picture}
+                            sheet={sheet}
+                            object={object}
+                        />
+                    </g>
+                </g>
+            )}
+            <g
+                className={
+                    picture === null ? undefined : 'hidden forced-colors:inline'
+                }
+                data-stand-in=""
+            >
+                {children}
+            </g>
+        </>
+    );
+}
+
+/** The marker of a track with its number: a block with six sides or a round token. The drawing is round in both. */
+function Marker({
+    track,
+    x,
+    y,
+    art,
     size,
     children,
 }: {
+    track: 'outbreaks' | 'rate';
     x: number;
     y: number;
-    colour: string;
+    art: Art;
     size: number;
     children: ReactNode;
 }) {
+    const colour = `var(--color-marker-${track})`;
     const radius = 14.5;
-    const rise = 6;
-    const wall = `M${-radius} ${-rise}V0A${radius} ${radius} 0 0 0 ${radius} 0V${-rise}Z`;
+    const wall = `M${-radius} ${-RISE}V0A${radius} ${radius} 0 0 0 ${radius} 0V${-RISE}Z`;
     const dark = `color-mix(in oklab, ${colour}, black 48%)`;
 
     return (
-        <g data-marker="" transform={`translate(${x} ${y})`}>
-            <ellipse cx={6} cy={6} rx={20} ry={17} fill="url(#place-shadow)" />
-            <path d={wall} fill={dark} />
-            <path d={wall} fill="url(#place-wall)" />
-            <circle cy={-rise} r={radius} fill={colour} />
-            <circle cy={-rise} r={radius} fill="url(#place-dome)" />
-            <circle
-                cy={-rise}
-                r={0.8 * radius}
-                fill={colour}
-                stroke={dark}
-                strokeOpacity={0.55}
-            />
-            <Text x={0} y={-rise} size={size} className="fill-(--color-print)">
+        <g data-marker="">
+            <Solid name={`marker-${track}`} x={x} y={y} art={art}>
+                <g transform={`translate(${x} ${y})`}>
+                    <ellipse
+                        cx={6}
+                        cy={6}
+                        rx={20}
+                        ry={17}
+                        fill="url(#place-shadow)"
+                    />
+                    <path d={wall} fill={dark} />
+                    <path d={wall} fill="url(#place-wall)" />
+                    <circle cy={-RISE} r={radius} fill={colour} />
+                    <circle cy={-RISE} r={radius} fill="url(#place-dome)" />
+                    <circle
+                        cy={-RISE}
+                        r={0.8 * radius}
+                        fill={colour}
+                        stroke={dark}
+                        strokeOpacity={0.55}
+                    />
+                </g>
+            </Solid>
+            <Text
+                x={x}
+                y={y - RISE}
+                size={size}
+                className="fill-(--color-print)"
+            >
                 {children}
             </Text>
         </g>
@@ -587,15 +675,15 @@ const hexagon = (x: number, y: number, radius: number) =>
 function Outbreaks({
     match: { outbreaks },
     rules: { outbreaks: last },
-    scale,
+    art,
 }: {
     match: Match;
     rules: Rules;
-    scale: number;
+    art: Art;
 }) {
     const { width, height } = PLACES.outbreaks;
-    const size = textSize(14, scale);
-    const digit = textSize(16, scale);
+    const size = textSize(14, art.scale);
+    const digit = textSize(16, art.scale);
     const first = size + 24;
     const at = (step: number) => ({
         x: 26 + (step % 2) * 50,
@@ -654,11 +742,7 @@ function Outbreaks({
             >
                 {t('Lost')}
             </text>
-            <Marker
-                {...at(outbreaks)}
-                colour="var(--color-marker-outbreaks)"
-                size={digit}
-            >
+            <Marker track="outbreaks" {...at(outbreaks)} art={art} size={digit}>
                 {outbreaks}
             </Marker>
         </Drawing>
@@ -672,15 +756,15 @@ const TITLE =
 function Rate({
     match: { infectionRate, infectionStep },
     rules: { infectionRates },
-    scale,
+    art,
 }: {
     match: Match;
     rules: Rules;
-    scale: number;
+    art: Art;
 }) {
     const { width, height } = PLACES.rate;
-    const size = textSize(14, scale);
-    const digit = textSize(17, scale);
+    const size = textSize(14, art.scale);
+    const digit = textSize(17, art.scale);
     const at = (step: number) => 18 + 42 * step;
     const middle = 24;
     const line = 47 + 0.62 * size;
@@ -722,9 +806,10 @@ function Rate({
                 {t('Infection rate')}
             </Text>
             <Marker
+                track="rate"
                 x={at(infectionStep - 1)}
                 y={middle + 2}
-                colour="var(--color-marker-rate)"
+                art={art}
                 size={digit}
             >
                 {infectionRate}
@@ -733,25 +818,34 @@ function Rate({
     );
 }
 
-/** The vial of a fever, filled when it is cured, and how many of its pieces are left. */
+/** The vial of a fever, filled when it is cured, and how many of its pieces are left. The vial of an eradicated one is dim. */
 function FeverPlace({
     fever,
     match,
     rules,
-    scale,
+    art,
 }: {
     fever: Fever;
     match: Match;
     rules: Rules;
-    scale: number;
+    art: Art;
 }) {
     const { state, left, isFew } = feverStatus(fever, match, rules);
-    const size = textSize(21, scale);
+    const size = textSize(21, art.scale);
     const isCured = state !== 'spreading';
 
     return (
         <Drawing width={76} height={76}>
-            <Vial fever={fever} isFull={isCured} />
+            <g {...(state === 'eradicated' && GONE)}>
+                <Solid
+                    name={`vial-${fever}${isCured ? '-full' : ''}`}
+                    x={23}
+                    y={57.5}
+                    art={art}
+                >
+                    <Vial fever={fever} isFull={isCured} />
+                </Solid>
+            </g>
             <FeverShape
                 fever={fever}
                 x={45.5}
@@ -776,7 +870,7 @@ function FeverPlace({
             <Text x={54} y={39} size={size}>
                 {state === 'eradicated' ? '✕' : left}
             </Text>
-            {isCured && (
+            {state === 'cured' && (
                 <path
                     data-cured=""
                     d="M47 62L52 67L61.5 56.5"
@@ -790,7 +884,10 @@ function FeverPlace({
     );
 }
 
-/** A small bottle that stands on its foot. It stands in for the 3D one that T80 makes. */
+/** Dims the vial. Never the symbol, which alone tells the fevers apart without colour. */
+const GONE = { opacity: 0.4, 'data-gone': '' };
+
+/** A small bottle that stands on its foot, until the object is there. */
 function Vial({ fever, isFull }: { fever: Fever; isFull: boolean }) {
     const colour = feverColor(fever);
     const body =

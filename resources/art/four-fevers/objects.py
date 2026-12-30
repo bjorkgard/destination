@@ -1,10 +1,11 @@
-"""The 3D objects on the board of Four Fevers (T62): fevers, the ground under three pieces, pawns and a station.
+"""The 3D objects on the board of Four Fevers (T62, T80): fevers, the ground under three pieces, pawns, a station, the
+markers of the two tracks and the vials of the cures.
 
 Run from anywhere, on a Mac with Blender 5.2.3 in /Applications, and numpy and Pillow for python3:
 
     python3 -I resources/art/four-fevers/objects.py <folder for the pictures>
 
-It starts Blender on itself. There each of the 37 objects of objects_models.py is rendered alone on clear ground, and its
+It starts Blender on itself. There each of the 47 objects of objects_models.py is rendered alone on clear ground, and its
 shadow as a picture of its own that only darkens. Then it packs them into one sheet, checks it and writes the files that
 the game reads, in resources/games/four-fevers/:
 
@@ -14,7 +15,8 @@ the game reads, in resources/games/four-fevers/:
         covers    what the cell covers of the board: left, top, right and bottom from the point where the object stands
         body      the object itself, measured in the same way
 
-Lengths on the board are in the units of map.json, for a piece that is alone in its city.
+Lengths on the board are in the units of map.json, for a piece that is alone in its city. A marker and a vial have the size
+that they have in their place.
 
 With --contrast instead of a folder it only measures how today's objects stand out, without Blender and in some seconds. Any
 other word that begins with a dash stops it.
@@ -47,7 +49,7 @@ ROOT = Path(__file__).resolve().parents[3]
 GAME = ROOT / 'resources/games/four-fevers'
 PAGE = ROOT / 'resources/js/games/four-fevers'
 BLENDER = Path('/Applications/Blender.app/Contents/MacOS/Blender')
-LIMITS = {'avif': 150_000, 'webp': 250_000}
+LIMITS = {'avif': 164_500, 'webp': 273_500}
 
 FEVERS = ('ember', 'glass', 'moss', 'static')
 STATES = ('', '-cured')
@@ -57,6 +59,9 @@ NAMES = (
     *(f'{fever}{state}-ground' for state in STATES for fever in FEVERS),
     *(f'pawn-{seat}' for seat in range(SEATS)),
     'station',
+    'marker-outbreaks',
+    'marker-rate',
+    *(f'vial-{fever}{fill}' for fill in ('', '-full') for fever in FEVERS),
 )
 
 # --- In Blender ---------------------------------------------------------------------------
@@ -72,13 +77,19 @@ STRETCH = 1 / math.sin(LEAN)
 # How far each body is turned, and the room that an object fills.
 TURNS = {'ember': (0.4, 2.1, 4.0), 'glass': (0.3, 2.6, 4.4), 'moss': (0.2, 2.3, 4.5), 'static': (-0.22, 0.20, -0.05)}
 PIECE_ROOM, PLAYER_ROOM, GROUND_ROOM = (60, 63), (44, 55), (102, 64)
+# A marker lies in its place on the board, with its top 6 units over that. A vial stands in its own.
+MARKER_ROOMS, VIAL_ROOM = {'outbreaks': (28, 38.3), 'rate': (29, 35)}, (26, 60)
 
 
 def model(name, materials):
     """The parts of an object, how far it is turned and the room that it fills."""
     import objects_models as models
 
+    if name.startswith('vial'):
+        return models.vial(materials, name.split('-')[1], name.endswith('full')), 0, VIAL_ROOM
     kind, *state, which = name.split('-') if name != 'station' else (name, None)
+    if kind == 'marker':
+        return (models.marker_outbreaks if which == 'outbreaks' else models.marker_rate)(materials), 0, MARKER_ROOMS[which]
     if kind == 'station':
         return models.station(materials), 0.16, PLAYER_ROOM
     if kind == 'pawn':
@@ -104,9 +115,9 @@ def seen_box(parts, turn, scale):
 
 def scale_to_fill(name, parts, turn, room):
     left, top, right, bottom = seen_box(parts, turn, (1, 1, 1))
-    if not name.endswith('ground'):
+    if not name.endswith('ground') and not name.startswith('marker'):
         return (min(room[0] / (right - left), room[1] / (bottom - top)),) * 3
-    # The ground is drawn out like the board, so its depth is found by trying.
+    # The ground and the markers are drawn out like the board, so its depth is found by trying.
     across = deep = room[0] / (right - left)
     for _ in range(30):
         _, top, _, bottom = seen_box(parts, turn, (across, deep, min(across, deep)))
@@ -190,6 +201,8 @@ def render(work):
     materials = models.materials()
     plain = models.material('plain', (0.25, 0.25, 0.25, 1), 1, Specular_IOR_Level=0)
     table, board = set_up(models)
+    # The vials stand on the dark blue of their place, and that shows through the glass.
+    under_glass = models.material('under glass', models.lin('#0c1c42'), 0.8, Specular_IOR_Level=0.15)
     scene = bpy.context.scene
 
     def shoot(target, file_format, mode, depth):
@@ -220,7 +233,7 @@ def render(work):
             part.matrix_world = Matrix.Rotation(turn, 4, 'Z') @ Matrix.Diagonal((*scale, 1))
             part.visible_camera = not is_soot(part)
         # The board is there for polish and glass to show, and cuts off what is under it.
-        table.data.materials[0] = board
+        table.data.materials[0] = under_glass if name.startswith('vial') else board
         table.is_holdout = scene.render.film_transparent = True
         shoot(work / f'{name}.png', 'PNG', 'RGBA', '8')
         # Soot darkens the board, so it belongs to the shadow.
@@ -451,6 +464,10 @@ PIECE = r'SINGLES: Sides\[\]\[\] = \[\s*\['
 PIECE_FOOT = ((side(PIECE, 0) + side(PIECE, 2)) / 2, side(PIECE, 3))
 FAR_INNER = constant('lib/city-picture.ts', r'inner = scale < CLOSE_SCALE \? ([\d.]+)')
 CLOSE_INNER = constant('lib/city-picture.ts', r'inner = scale < CLOSE_SCALE \? [\d.]+ : ([\d.]+)')
+# How far over its place the page writes the number of a marker, and what the largest number covers round that: half its width
+# and half its height, in units.
+RISE = constant('components/board-places.tsx', r'RISE = ([\d.]+)')
+NUMBER, LEAST_NUMBER = (6, 8), 4.5
 GOAL, GOAL_IN_THE_SHADE = 3.0, 2.62
 # Some cannot reach the goal without another look, as SOURCES.md tells. None may have less than this to the map.
 LEAST = 1.75
@@ -497,23 +514,50 @@ def css_colour(token):
     return np.array([*bytes.fromhex(re.search(rf'--color-{token}: #(\w{{6}});', block)[1])]) / 255
 
 
-def shade():
-    """What lies over the map when the lamp is down: a colour and how much it covers."""
+def veil(token):
+    """What lies over the map and lets some of it through: a colour and how much it covers."""
     css = (ROOT / 'resources/css/app.css').read_text()
-    *colour, opacity = re.search(r'--color-shade-down: rgb\((\d+) (\d+) (\d+) / ([\d.]+)\);', css).groups()
+    *colour, opacity = re.search(rf'--color-{token}: rgb\((\d+) (\d+) (\d+) / ([\d.]+)\);', css).groups()
     return np.array(colour, float) / 255, float(opacity)
+
+
+def drawn_board():
+    return np.asarray(Image.open(GAME / 'map-large.webp').convert('RGB')) / 255
+
+
+def extremes(pixels):
+    light = luminance(pixels)
+    return [pixels[light.argmin()], np.median(pixels, axis=0), pixels[light.argmax()]]
 
 
 def map_colours():
     """The darkest, the middle and the lightest pixel of the board within 34 units of a city."""
-    drawing = np.asarray(Image.open(GAME / 'map-large.webp').convert('RGB')) / 255
+    drawing = drawn_board()
     down, across = np.mgrid[: drawing.shape[0], : drawing.shape[1]] / 2
     is_near = np.zeros(down.shape, bool)
     for city in json.loads((GAME / 'map.json').read_text())['cities']:
         is_near |= (across + LEFT - city['x']) ** 2 + (down - city['y']) ** 2 < 34**2
-    pixels = drawing[is_near]
-    light = luminance(pixels)
-    return [pixels[light.argmin()], np.median(pixels, axis=0), pixels[light.argmax()]]
+    return extremes(drawing[is_near])
+
+
+def place_colours(name):
+    """What a marker or a vial stands on: its printed place, over the darkest, the middle and the lightest pixel of the board
+    there, and the places that have a colour of their own."""
+    kind, _, which = name.partition('-')
+    place = 'fevers' if kind == 'vial' else which
+    left, top, width, height = (
+        int(constant('lib/board-places.ts', rf'\b{place}: {{[^}}]*\b{length}: (-?\d+)')) for length in ('x', 'y', 'width', 'height')
+    )
+    drawing = drawn_board()[2 * top : 2 * (top + height), 2 * (left - LEFT) : 2 * (left - LEFT + width)]
+    colour, opacity = veil('place')
+    grounds = [pixel * (1 - opacity) + colour * opacity for pixel in extremes(drawing.reshape(-1, 3))]
+    if which == 'outbreaks':
+        grounds.append(css_colour('loss'))
+    if which == 'rate':
+        # The page mixes them in another colour space, which gives nearly the same.
+        part = constant('components/board-places.tsx', r'var\(--color-print-infection\)_(\d+)%,var\(--color-print\)') / 100
+        grounds.append(css_colour('print-infection') * part + css_colour('print') * (1 - part))
+    return grounds
 
 
 def player_foot(scale):
@@ -561,9 +605,16 @@ def outline_contrast(piece, ground, down):
 
 
 def contrasts(sheet, objects):
-    """For each object, the lowest on the map and on its own broken ground."""
-    colours, down = map_colours(), shade()
+    """For each object, the lowest on the map and on its own broken ground, or in its place on the board."""
+    colours, down = map_colours(), veil('shade-down')
     for name in NAMES:
+        if name.startswith(('marker', 'vial')):
+            # A board that is too small for its places does not show them, so there is no far view.
+            scale = max(MAPS)
+            piece = drawn_at(sheet, objects[name], scale, math.ceil(scale * 110))
+            found = [outline_contrast(piece, np.ones(piece[..., :3].shape) * colour, down) for colour in place_colours(name)]
+            yield name, scale, 'place', *(min(values) for values in zip(*found))
+            continue
         for scale, crowded in MAPS.items():
             reach = math.ceil(scale * 110)
             piece = drawn_at(sheet, objects[name], scale, reach)
@@ -583,6 +634,19 @@ def contrasts(sheet, objects):
                 yield name, scale, 'ground', *outline_contrast(drawn_at(sheet, objects[name], scale * crowded, reach), ground, down)
 
 
+def number_contrasts(sheet, objects):
+    """The darkest and the lightest pixel of the top of each marker, where its number stands, against the number."""
+    number = luminance(css_colour('print'))
+    for name in NAMES:
+        if name.startswith('marker'):
+            cell, (left, top, right, _) = part_of(sheet, objects[name]['cell']), objects[name]['covers']
+            unit = cell.shape[1] / (right - left)
+            x, y = -left * unit, (-RISE - top) * unit
+            across, up = (reach * unit for reach in NUMBER)
+            under = cell[round(y - up) : round(y + up), round(x - across) : round(x + across), :3]
+            yield name, *(contrast(light, number) for light in (luminance(under).min(), luminance(under).max()))
+
+
 def report_contrasts(sheet, objects):
     problems = []
     print(f'Contrast of the outline to its edge, plain (goal {GOAL}) and with the lamp down (goal {GOAL_IN_THE_SHADE}), and how much reaches {GOAL}')
@@ -590,8 +654,12 @@ def report_contrasts(sheet, objects):
         missed = ' '.join(word for word, is_low in (('plain', plain < GOAL), ('down', dim < GOAL_IN_THE_SHADE)) if is_low)
         print(f'  {name:16} {place:6} at {scale}: {plain:5.2f} {dim:5.2f} {share:5.0%}  {missed and "below the goal: " + missed}')
         # Broken ground is no sign of its own: the three pieces, or their number, say that there are three.
-        if plain < LEAST and place == 'map' and not name.endswith('ground'):
-            problems.append(f'{name} has {plain:.2f}:1 to the map at {scale}, and may not have less than {LEAST}')
+        if plain < LEAST and place != 'ground' and not name.endswith('ground'):
+            problems.append(f'{name} has {plain:.2f}:1 to the {place} at {scale}, and may not have less than {LEAST}')
+    for name, dark, light in number_contrasts(sheet, objects):
+        print(f'  {name:16} number: {dark:.2f} on the darkest pixel under it, {light:.2f} on the lightest')
+        if min(dark, light) < LEAST_NUMBER:
+            problems.append(f'the number on {name} has {min(dark, light):.2f}:1, and may not have less than {LEAST_NUMBER}')
     stop(problems)
 
 

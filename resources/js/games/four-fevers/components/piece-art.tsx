@@ -50,6 +50,9 @@ async function decodedFile(address: string): Promise<HTMLImageElement> {
     return file;
 }
 
+/** How strong the shadows are. They were made for a board that is nearly black. */
+export const SHADOWS = { ground: 0.55, object: 0.85 };
+
 /** One object or its shadow, cut out of the sheet and as large as it is on the map. */
 export function ObjectArt({
     picture,
@@ -59,7 +62,7 @@ export function ObjectArt({
 }: {
     picture: string;
     sheet: WorldMap['sheet'];
-    object: PlacedObject;
+    object: Pick<PlacedObject, 'name' | 'x' | 'y' | 'size'>;
     part?: 'object' | 'shadow';
 }) {
     const { cell, covers } =
