@@ -171,9 +171,9 @@ The infection deck needs no rule for being empty. The most cards that can be tur
 - **R13.2** An event that was just drawn can be played from the next pause that allows it.
 - **R13.3** The match pauses in the same places during a bot's turn, when a person holds an event that fits.
 - **R13.4** Where a rule says that a player must agree, that player is asked. Until there is a yes, no action and no card is spent. A bot always agrees.
-- **R13.5** While the match waits for another player, the clock of the turn stands still and that player has a clock of their own. No answer to a question is a no. After "Wait", no answer means that the match goes on. A hand over the limit and no answer: the game discards what a bot would discard.
+- **R13.5** While the match waits for another player, the clock of the turn stands still and that player has a clock of their own. No answer to a question is a no. After "Wait", no answer means that the match goes on. A hand over the limit and no answer: the game discards what a bot would discard. A turn has 3 minutes. An answer, a hand over the limit and the order of a Forecast have 60 seconds each, and an event after "Wait" 30. Anyone who holds an event has 20 seconds to press "Wait" on a bot's turn, and if that time runs out the rest of that bot's turn does not stop for them again. These times are for rooms. A solo match has none.
 - **R13.6** The turn then goes on where it stopped, once. An answer that comes too late is refused.
-- **R13.7** The player whose turn it is can take back the last action, and then the one before it, back to the start of the turn. To stop early can be taken back too. All that the action led to goes back with it, such as a card that was discarded because of it. An event card, played by anyone, closes what came before it, but not what is done after it. Nothing can be taken back after the draw or when the match is over.
+- **R13.7** The player whose turn it is can take back the last action, and then the one before it, back to the start of the turn. To stop early can be taken back too. All that the action led to goes back with it, such as another player's yes and a card that was discarded because of it. An event card, played by anyone, closes what came before it, but not what is done after it. Nothing can be taken back after the draw or when the match is over.
 
 ## 14. The network
 

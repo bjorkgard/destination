@@ -3,10 +3,7 @@
 use App\Games\FourFevers\Role;
 use Symfony\Component\Finder\Finder;
 
-// These need the clock and the bots of T57. A rule leaves the list when it gets its test.
-const RULES_OF_T57 = ['R12.8', 'R13.5', 'R13.6'];
-
-test('every numbered rule is named by a test, except those that belong to T57', function () {
+test('every numbered rule is named by a test', function () {
     preg_match_all('/\*\*(R\d+\.\d+)\b/', file_get_contents(__DIR__.'/../../../../app/Games/FourFevers/docs/rules.md'), $rules);
 
     $tested = [];
@@ -17,7 +14,7 @@ test('every numbered rule is named by a test, except those that belong to T57', 
     }
 
     expect($rules[1])->toHaveCount(82)
-        ->and(array_values(array_diff($rules[1], $tested)))->toBe(RULES_OF_T57);
+        ->and(array_values(array_diff($rules[1], $tested)))->toBe([]);
 });
 
 test('no file of the module but Role and Roles names a role', function () {

@@ -2,12 +2,28 @@
 
 namespace Tests\Feature\Games\FourFevers;
 
+use App\Enums\BotLevel;
+use App\Games\FourFevers\Actions\Action;
+use App\Games\FourFevers\Actions\AddBot;
+use App\Games\FourFevers\Actions\CreateRoom;
+use App\Games\FourFevers\Actions\JoinRoom;
+use App\Games\FourFevers\Actions\OrderForecast;
+use App\Games\FourFevers\Actions\PlayAction;
+use App\Games\FourFevers\Actions\SaveMatch;
+use App\Games\FourFevers\Actions\StartRoom;
+use App\Games\FourFevers\Bots\Bot;
+use App\Games\FourFevers\Bots\EasyBot;
+use App\Games\FourFevers\Engine;
 use App\Games\FourFevers\FourFevers;
 use App\Games\FourFevers\MatchState;
 use App\Games\FourFevers\Role;
 use App\Games\FourFevers\State\GameState;
+use App\Games\FourFevers\WaitingKind;
 use App\Models\Game;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
+use Random\Randomizer;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Fixtures\Games\FourFevers\PublicFourFevers;
 use Tests\Unit\Games\FourFevers\MatchFixture;
@@ -18,11 +34,13 @@ use Tests\Unit\Games\FourFevers\MatchFixture;
 trait PlaysMatches
 {
     /**
-     * Called by Laravel before each test. The tests read props, so the pages need not be built.
+     * Called by Laravel before each test. The tests read props, so the pages need not be built. Jobs wait in the database
+     * until runDueJobs, because the sync queue would run them without their delay.
      */
     protected function setUpPlaysMatches(): void
     {
         $this->withoutVite();
+        config(['queue.default' => 'database']);
     }
 
     /**
@@ -131,5 +149,147 @@ trait PlaysMatches
         }
 
         expect($match['status'])->toBe('finished');
+    }
+
+    /**
+     * Create a room. Each person is a guest with that name, and the first is the host. The easy bots sit after them.
+     *
+     * @param  list<string>  $people
+     */
+    protected function createRoom(array $people = ['Anna'], int $bots = 0): Game
+    {
+        $room = app(CreateRoom::class)->handle($people[0], $this->guestHash($people[0]), null);
+
+        foreach (array_slice($people, 1) as $person) {
+            app(JoinRoom::class)->handle($room, $person, $this->guestHash($person), null);
+        }
+
+        for ($bot = 0; $bot < $bots; $bot++) {
+            app(AddBot::class)->handle($room, BotLevel::Easy);
+        }
+
+        return $room->refresh();
+    }
+
+    /**
+     * @param  list<string>  $people
+     */
+    protected function startRoom(array $people, int $bots = 0): Game
+    {
+        $room = $this->createRoom($people, $bots);
+        app(StartRoom::class)->handle($room);
+
+        return $room->refresh();
+    }
+
+    /**
+     * Start a room and save it in a position that was set up by hand, as the next version with its clock and its job.
+     *
+     * @param  list<string>  $people
+     * @param  list<array{Role, string, list<string>}>  $seats  The role, the city and the cards of each. Bots have those after the people.
+     */
+    protected function roomAt(array $people, array $seats, mixed ...$changes): Game
+    {
+        $room = $this->startRoom($people, count($seats) - count($people));
+        $room->events()->delete();
+        DB::table('jobs')->delete();
+        // Without it the same clock would go on, whose job is gone.
+        $room->forceFill(['deadline_at' => null])->save();
+        DB::transaction(fn () => app(SaveMatch::class)->handle($room, new MatchState(MatchFixture::position($seats, ...$changes))));
+
+        return $room->refresh();
+    }
+
+    /**
+     * Let a person make an action that is in their list now.
+     *
+     * @param  list<string>|null  $cards
+     * @param  int|null  $version  The version that they saw. Null is the current one.
+     * @return Game|null What PlayAction returns.
+     */
+    protected function act(Game $game, int $seat, Action $action, ?array $cards = null, ?int $version = null): ?Game
+    {
+        $place = array_find_key($this->choicesOf($game, $seat), fn (Action $choice) => $choice instanceof OrderForecast
+            ? $action instanceof OrderForecast
+            : Engine::isSame($choice, $action));
+        expect($place)->not->toBeNull('The person cannot choose '.$action::class.'.');
+
+        $played = app(PlayAction::class)->handle($game, $game->seats[$seat], $version ?? $game->version, $place, $cards);
+        $game->refresh();
+
+        return $played;
+    }
+
+    /**
+     * Get what a person in a room can choose now.
+     *
+     * @return list<Action>
+     */
+    protected function choicesOf(Game $game, int $seat): array
+    {
+        $match = MatchState::of($game->refresh());
+
+        return $match->personActions(MatchFixture::engine(), $seat, $match->botLevels($game));
+    }
+
+    /**
+     * Get whom a room waits for, and in how many seconds the time is up.
+     *
+     * @return array{WaitingKind, int|null, int|null}
+     */
+    protected function waitingOf(Game $game): array
+    {
+        $clock = MatchState::of($game->refresh())->clock;
+
+        return [$clock->waiting->kind, $clock->waiting->seat, $clock->endsAt === null ? null : (int) now()->diffInSeconds($clock->endsAt)];
+    }
+
+    /**
+     * Do what the queue worker does: run every job whose time has come, also those that they queue.
+     *
+     * @return int How many jobs ran.
+     */
+    protected function runDueJobs(): int
+    {
+        for ($count = 0; $job = Queue::pop(); $count++) {
+            $job->fire();
+        }
+
+        return $count;
+    }
+
+    /**
+     * Let the jobs of a room play until the match waits for a person or is over.
+     */
+    protected function letBotsPlay(Game $game): void
+    {
+        while ($this->waitingOf($game)[0] === WaitingKind::Bot) {
+            $this->travel(2)->seconds();
+            expect($this->runDueJobs())->toBeGreaterThan(0);
+        }
+    }
+
+    /**
+     * Let the time of whoever the room waits for run out.
+     */
+    protected function letTimeRunOut(Game $game): void
+    {
+        $this->travelTo($game->refresh()->deadline_at->addSecond());
+        $this->runDueJobs();
+        $game->refresh();
+    }
+
+    /**
+     * Have the easy bot only discard, stop and go on, so that chance does not decide what it does.
+     */
+    protected function useCautiousBots(): void
+    {
+        $this->app->bind(EasyBot::class, fn () => new class implements Bot
+        {
+            public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random): Action
+            {
+                return array_last($legalActions);
+            }
+        });
     }
 }
