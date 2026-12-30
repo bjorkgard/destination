@@ -1,5 +1,7 @@
+import { Bot } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { t, tc } from '@/lib/i18n';
+import { timeLabel } from '@/lib/live';
 import { cn } from '@/lib/utils';
 import {
     cardName,
@@ -8,6 +10,7 @@ import {
     roleName,
     shortRoleName,
 } from '../lib/names';
+import { isBotPlaying, isTimed, waitedSeat } from '../lib/room-match';
 import { FEVERS } from '../types';
 import type { Match, Seat, Table, WorldMap } from '../types';
 import { EventShape, FeverShape, feverColor } from './fever';
@@ -18,10 +21,15 @@ import { useArrowKeys } from './use-arrow-keys';
 export function Seats({
     match,
     map,
+    seconds = null,
     onOpen,
-}: Pick<Table, 'match' | 'map'> & { onOpen: (seat: number) => void }) {
+}: Pick<Table, 'match' | 'map'> & {
+    /** The seconds left of the clock that runs. Null without one. */
+    seconds?: number | null;
+    onOpen: (seat: number) => void;
+}) {
     const keys = useArrowKeys<HTMLElement>();
-    const { seats, seat: own, seatToAct, status } = match;
+    const { seats, seat: own, status } = match;
     const order = seats.map((_, index) => (own + index) % seats.length);
 
     return (
@@ -36,7 +44,10 @@ export function Seats({
                     match={match}
                     map={map}
                     seat={seat}
-                    isActing={status === 'playing' && seat === seatToAct}
+                    isActing={
+                        status === 'playing' && seat === waitedSeat(match)
+                    }
+                    seconds={isTimed(match, seat) ? seconds : null}
                     onOpen={() => onOpen(seat)}
                 />
             ))}
@@ -49,13 +60,16 @@ function SeatButton({
     map,
     seat,
     isActing,
+    seconds,
     onOpen,
 }: Pick<Table, 'match' | 'map'> & {
     seat: number;
     isActing: boolean;
+    seconds: number | null;
     onOpen: () => void;
 }) {
     const holder = match.seats[seat];
+    const isByBot = isBotPlaying(match, seat);
     const name = displayName(holder);
     const counts = cardCounts(holder, match, map);
 
@@ -65,7 +79,7 @@ function SeatButton({
             data-lamp={`seat-${seat}`}
             aria-current={isActing || undefined}
             aria-label={t(':name, :role, in :city. Cards: :cards', {
-                name,
+                name: isByBot ? `${name} (${t('Bot is playing')})` : name,
                 role: roleName(holder.role),
                 city: cardName(holder.cityId, map),
                 cards: [
@@ -88,8 +102,18 @@ function SeatButton({
             <span className="flex min-w-0 items-center gap-0.5 four-fevers-tablet:gap-1.5 four-fevers-wide:gap-1.5">
                 <Pawn
                     seat={seat}
-                    className="size-2.5 four-fevers-tablet:size-3.5 four-fevers-wide:size-3.5"
+                    data-flat={isByBot || undefined}
+                    className={cn(
+                        'size-2.5 four-fevers-tablet:size-3.5 four-fevers-wide:size-3.5',
+                        isByBot && 'origin-bottom scale-y-45',
+                    )}
                 />
+                {isByBot && (
+                    <Bot
+                        className="size-3 shrink-0 four-fevers-tablet:size-4 four-fevers-wide:size-4"
+                        aria-hidden
+                    />
+                )}
                 {/* On a phone the role says more than the name, which the status line has. */}
                 <span className="truncate text-count/4 font-semibold four-fevers-tablet:hidden four-fevers-wide:hidden">
                     {shortRoleName(holder.role)}
@@ -97,6 +121,12 @@ function SeatButton({
                 <span className="hidden truncate text-label/5 font-semibold four-fevers-tablet:inline four-fevers-wide:inline four-fevers-wide:text-small/5">
                     {name}
                 </span>
+                {/* The label of the button hides it from screen readers, which have it in the status line. */}
+                {seconds !== null && (
+                    <span className="ms-auto shrink-0 text-count/4 font-semibold tabular-nums four-fevers-tablet:text-small/5 four-fevers-wide:text-small/5">
+                        {timeLabel(seconds)}
+                    </span>
+                )}
             </span>
             <span className="hidden truncate text-small/4 four-fevers-tablet:block four-fevers-wide:block">
                 {roleName(holder.role)}

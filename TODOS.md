@@ -431,7 +431,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Every player's role is always in view. Pressing a role card shows its actions and abilities, on anyone's turn.
     - Done when: a tester who has not read the rules can say what they may do now and what each role does.
     - Decided: a player may take back actions, yes, until the draw; an event card closes what came before it (the owner, 2026-12-29).
-- [ ] **T57 Rooms: play together, with bots** [#118](https://github.com/bjorkgard/destination/issues/118)
+- [x] **T57 Rooms: play together, with bots** [#118](https://github.com/bjorkgard/destination/issues/118)
       Blocked by: T56.
     - Let guests and players open a room, share the link, play live and add bots.
     - Create, join with a code or a link, seats, roles, difficulty, start, leave and come back, a turn limit, and a bot that takes over when time runs out.
@@ -441,10 +441,12 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - `Game::botLevels()` gives a person's seat the level normal when a bot holds it, but Four Fevers gets its normal bot only in T58. Its takeover must use a level that it has by then, and a test must show it.
     - In a co-op game the bots are on the team, so "Against bots" in the profile and the lobby is wrong for it. The wording must be settled in this task.
     - Done when: feature tests cover two browsers in one match, a guest, a lost connection, a missed turn and a bot that is added during the match. **This ends the playable core.**
-    - **Changes Game Room**, needs the owner's yes. Only if the owner chooses to move the shared parts of rooms to the platform, see the question.
-    - Open question: Rooms today belong to Destination Göteborg's module, and a game may not import from another. Copy the pattern, or move the shared parts to the platform? Proposal: copy now, and move them when both games show what is truly the same.
-    - Open question: In a room, should taking back also undo another person's yes, or a card that they discarded because of it?
-    - Open question: May a bot join as an extra player in a match that has begun? It changes the balance. Proposal: a bot takes over a seat at any time, but new seats are added only before the start.
+    - **Changes Game Room**: "Against bots" is now "Bots only" (Swedish: "Bara datorn") for every game, since the bots can be on the team (the owner's yes, 2026-12-30).
+    - Decided: the room pages are a copy of the pattern of Destination Göteborg. The shared parts can move to the platform in a task of their own, now that both games show what is the same (the owner, 2026-12-30).
+    - Decided: taking back also undoes another person's yes, and a card that they discarded because of it, as R13.7 says (the owner, 2026-12-30).
+    - Decided: no bot joins as an extra player in a match that has begun. A bot takes over a seat at any time (the owner, 2026-12-30).
+    - Decided: whoever leaves can come back with the same link until the match ends. If a bot has the seat at the end, the match does not count as a win for them (the owner, 2026-12-30).
+    - Decided: 3 minutes for a turn, 60 seconds to answer, discard or order a Forecast, 30 seconds after "Wait" and 20 seconds to press it on a bot's turn (the owner, 2026-12-30).
 
 ## Phase 9: Four Fevers, better bots
 

@@ -30,7 +30,7 @@ type Options = {
     sending?: number;
     message?: Message;
     secondsLeft?: number;
-    isHeld?: boolean;
+    hasPressedWait?: boolean;
 };
 
 function slip(name: string, options: Options = {}): string {
@@ -61,7 +61,7 @@ function slip(name: string, options: Options = {}): string {
             sending: options.sending ?? null,
             message: options.message ?? null,
             secondsLeft: options.secondsLeft ?? null,
-            isHeld: options.isHeld ?? false,
+            hasPressedWait: options.hasPressedWait ?? false,
             onSend: nothing,
             onDiscard: nothing,
             onStop: nothing,
@@ -381,7 +381,7 @@ describe('the pauses', () => {
         'say that the match waits, and "Do not play" lets it go on: %s',
         (name) => {
             const before = slip(name, { secondsLeft: 17 });
-            const after = slip(name, { isHeld: true });
+            const after = slip(name, { hasPressedWait: true });
 
             expect(buttons(before)).toContain('Wait');
             expect(buttons(before)).not.toContain('Do not play');
@@ -394,7 +394,7 @@ describe('the pauses', () => {
     );
 
     it('say no such thing on the own turn, where nobody waits', () => {
-        const html = slip('chain-of-outbreaks', { isHeld: true });
+        const html = slip('chain-of-outbreaks', { hasPressedWait: true });
 
         expect(buttons(html)).toContain('Turn card 2 of 2');
         expect(buttons(html)).not.toContain('Do not play');

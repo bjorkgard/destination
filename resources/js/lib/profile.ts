@@ -46,7 +46,7 @@ export function splitLine(
     if (games === 0) {
         return split === 'people'
             ? t('No games with people')
-            : t('No games against bots');
+            : t('No games with bots only');
     }
 
     return [

@@ -2,6 +2,30 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.15.0] - 2026-12-30
+
+### Added
+
+- Rooms. Open one, share its code or link, fill empty seats with easy bots and choose the difficulty, which everyone in the room sees at once. The host starts the match. The limits, the name rules and the answers for a full, started, closed or unknown room are those of Destination Göteborg, and a code from another game is unknown here.
+- The pages for rooms. "With bots" and "With friends" stand beside each other where a new match starts. In a room the match difficulty and the players are two groups, one after the other. Everyone sees who comes and goes and what the host changes, and a screen reader says it.
+- A match for two to four seats, each in its own browser. It tells whom it waits for and until when, who can play an event, and which seats a bot holds. "Wait" and "Do not play" have an address of their own. So has the order of a Forecast while it is laid, which the others see change.
+- "Leave the match" and "Take back my seat". The same link leads back until the match ends. A seat that a bot plays lies flat with a bot sign, and a win does not count for whoever has a bot on their seat at the end. The menu, the notice and the result say so.
+- The match page follows the others live, and asks every five seconds when the connection is gone. What you have picked and the focus stay when someone else does something. The time of whoever is waited for shows on their seat and in the slip, by the clock of the server, and your own is read out at 30 and 10 seconds.
+- A slip for each thing that the match waits for from someone else, and one with your role when the match begins.
+
+A solo match gets the same data as before.
+
+## [1.14.0] - 2026-12-30
+
+### Added
+
+- What a room needs, on the server. Two to four seats with any mix of people and easy bots, a difficulty that the host chooses, and one clock: 3 minutes for a turn, 60 seconds to answer, discard or order a Forecast, 30 seconds after "Wait" and 20 seconds to press it on a bot's turn. The clock of the turn stands still while the match waits for someone else. Nobody can reach a room yet: the pages come in the next version.
+- A bot that takes over. It finishes a turn whose time ran out, and keeps the seat after two in a row or when its player leaves. The seat keeps its role, cards, pawn and stored event, and its player can take it back until the match ends.
+
+### Changed
+
+- "Take back" now also works after another player's yes, and after a card that they discarded because of it. A solo match plays as before, and matches in play load as they are.
+
 ## [1.13.0] - 2026-12-30
 
 ### Added

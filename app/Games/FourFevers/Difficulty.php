@@ -16,4 +16,14 @@ enum Difficulty: string
             self::Heroic => 6,
         };
     }
+
+    /**
+     * List the levels for a page where one is chosen.
+     *
+     * @return list<array{value: string, epidemicCards: int}>
+     */
+    public static function options(): array
+    {
+        return array_map(fn (self $difficulty) => ['value' => $difficulty->value, 'epidemicCards' => $difficulty->epidemicCards()], self::cases());
+    }
 }

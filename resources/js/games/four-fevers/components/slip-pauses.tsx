@@ -3,8 +3,11 @@ import { t, tc } from '@/lib/i18n';
 import { answers, placeOf, playableEvents } from '../lib/choices';
 import { lossOf, tell } from '../lib/events';
 import type { Picked } from '../lib/moment';
-import { cardName, eventText, feverName, listed } from '../lib/names';
+import { cardName, eventText, feverName, listed, roleName } from '../lib/names';
+import { abilitiesOf } from '../lib/roles';
+import { isRoom, waitingTitle } from '../lib/room-match';
 import type { MatchEvent, Question, Table } from '../types';
+import { PASS, WAIT } from '../use-match';
 import type { Sheet } from './sheets';
 import { MoveButton, SlipButton, SlipContent } from './slip-frame';
 import type { Sender } from './slip-frame';
@@ -17,9 +20,11 @@ export type PauseProps = {
     /** Until the match goes on by itself. Null when it does not. */
     secondsLeft: number | null;
     /** The person has pressed "Wait". */
-    isHeld: boolean;
+    hasPressedWait: boolean;
     onPick: (picked: Picked) => void;
     onWait: () => void;
+    /** "Do not play" in a room. In a solo match that is to go on. */
+    onPass?: () => void;
     onFold: () => void;
 };
 
@@ -55,21 +60,34 @@ export function PauseSlip(props: PauseProps) {
                     <TimeLeft {...props} />
                 </>
             }
-            onClose={onFold}
+            onClose={canFold(props) ? onFold : undefined}
             buttons={<PauseButtons {...props} goOn={t('Go on')} />}
         />
     );
 }
 
 /** Whether a bot's turn stands still because the person pressed "Wait". On the own turn nobody waits. */
-function isWaiting({ isHeld, table: { match } }: PauseProps): boolean {
-    return isHeld && match.activeSeat !== match.seat;
+function isMatchWaiting({
+    hasPressedWait,
+    table: { match },
+}: PauseProps): boolean {
+    return hasPressedWait && match.activeSeat !== match.seat;
+}
+
+/** Not on the own turn. In a room the others wait after "Wait", so that has to be ended with a yes or a no. */
+function canFold(props: PauseProps): boolean {
+    const { match } = props.table;
+
+    return (
+        match.activeSeat !== match.seat &&
+        !(isRoom(match) && isMatchWaiting(props))
+    );
 }
 
 function TimeLeft(props: PauseProps) {
     const { secondsLeft } = props;
 
-    if (isWaiting(props)) {
+    if (isMatchWaiting(props)) {
         return <p className="font-semibold">{t('The match waits for you.')}</p>;
     }
 
@@ -85,12 +103,15 @@ function PauseButtons({ goOn, ...props }: PauseProps & { goOn: string }) {
     const {
         table: { match, map },
         sender,
-        isHeld,
+        hasPressedWait,
         onPick,
         onWait,
+        onPass,
     } = props;
     const offered = playableEvents(match);
     const isSending = sender.sending !== null;
+    // The others in a room go on by themselves. A no is only for a match that waits for it.
+    const isOffer = isRoom(match) && match.activeSeat !== match.seat;
 
     return (
         <>
@@ -102,22 +123,37 @@ function PauseButtons({ goOn, ...props }: PauseProps & { goOn: string }) {
             />
             {offered.length > 0 &&
                 match.activeSeat !== match.seat &&
-                !isHeld && (
+                !hasPressedWait && (
                     <SlipButton
                         variant="white"
+                        isBusy={sender.sending === WAIT}
                         isDisabled={isSending}
                         onClick={onWait}
                     >
                         {t('Wait')}
                     </SlipButton>
                 )}
-            <MoveButton
-                variant={offered.length > 0 ? 'white' : 'blue'}
-                place={placeOf(match, 'go_on')}
-                sender={sender}
-            >
-                {isWaiting(props) ? t('Do not play') : goOn}
-            </MoveButton>
+            {!isOffer ? (
+                <MoveButton
+                    variant={offered.length > 0 ? 'white' : 'blue'}
+                    place={placeOf(match, 'go_on')}
+                    sender={sender}
+                >
+                    {isMatchWaiting(props) ? t('Do not play') : goOn}
+                </MoveButton>
+            ) : (
+                (hasPressedWait || match.clock?.kind === 'pause') &&
+                onPass && (
+                    <SlipButton
+                        variant="white"
+                        isBusy={sender.sending === PASS}
+                        isDisabled={isSending}
+                        onClick={onPass}
+                    >
+                        {t('Do not play')}
+                    </SlipButton>
+                )
+            )}
         </>
     );
 }
@@ -195,7 +231,7 @@ export function EpidemicSlip(props: PauseProps) {
                     : t('Epidemic')
             }
             text={<TimeLeft {...props} />}
-            onClose={match.activeSeat === match.seat ? undefined : onFold}
+            onClose={canFold(props) ? onFold : undefined}
             buttons={
                 <PauseButtons
                     {...props}
@@ -385,7 +421,8 @@ export function QuestionSlip({
             text={
                 <>
                     {yesText(question, table)}{' '}
-                    {t('If you say no, nothing is used.')}
+                    {t('If you say no, nothing is used.')}{' '}
+                    {isRoom(match) && t('No answer is a no.')}
                 </>
             }
             buttons={
@@ -519,6 +556,104 @@ export function DiscardSlip({
                 </>
             }
         />
+    );
+}
+
+/** What the match waits for from another person. It has no answer to give, but the cards of a Forecast can be seen. */
+export function WaitingSlip({
+    table,
+    events,
+    onOpenSheet,
+}: Pick<PauseProps, 'table' | 'events'> & {
+    onOpenSheet: (sheet: Sheet) => void;
+}) {
+    const { match, rules } = table;
+    const kind = match.clock?.kind;
+    // A page that was loaded after it does not know what was asked.
+    const asked = tell(
+        events
+            .filter(
+                ({ type }) => type === 'share_asked' || type === 'move_asked',
+            )
+            .slice(-1),
+        table,
+    ).at(0)?.text;
+    const { cards } = match.seats[match.seatToAct];
+
+    return (
+        <SlipContent
+            title={waitingTitle(match)}
+            text={
+                kind === 'answer' ? (
+                    <>
+                        {asked !== undefined && `${asked}. `}
+                        {t('No answer is a no.')}
+                    </>
+                ) : kind === 'discard' ? (
+                    t(':count cards, the limit is :limit', {
+                        count: cards.length,
+                        limit: rules.handLimit,
+                    })
+                ) : kind === 'event' ? (
+                    t('They can play an event now.')
+                ) : undefined
+            }
+            buttons={
+                kind === 'forecast' && (
+                    <SlipButton
+                        variant="white"
+                        onClick={() => onOpenSheet({ kind: 'forecast' })}
+                    >
+                        {t('See the cards')}
+                    </SlipButton>
+                )
+            }
+        />
+    );
+}
+
+/** What each person has to know when a match in a room begins. The match does not wait for it. */
+export function BeginSlip({
+    table: { match, rules },
+    events,
+    onBegin = () => {},
+}: Pick<PauseProps, 'table' | 'events'> & { onBegin?: () => void }) {
+    const { role } = match.seats[match.seat];
+    const start = events.find((event) => event.type === 'game_started');
+
+    return (
+        <SlipContent
+            title={t('You are the :role', { role: roleName(role) })}
+            buttons={
+                <SlipButton onClick={onBegin}>{t('To the table')}</SlipButton>
+            }
+        >
+            <div className="grid gap-1">
+                {abilitiesOf(role).map(({ text }) => (
+                    <p key={text}>{text}</p>
+                ))}
+                {start?.type === 'game_started' && (
+                    <p>
+                        {start.data.startingSeat === match.seat
+                            ? t(
+                                  'You start, with the city card that has the most people.',
+                              )
+                            : t(
+                                  ':name starts, with the city card that has the most people.',
+                                  {
+                                      name: match.seats[start.data.startingSeat]
+                                          .name,
+                                  },
+                              )}
+                    </p>
+                )}
+                <p>
+                    {t(':count Epidemic cards are in the match.', {
+                        count: rules.epidemicCards,
+                    })}
+                </p>
+            </div>
+        </SlipContent>
     );
 }
 

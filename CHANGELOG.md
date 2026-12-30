@@ -2,6 +2,22 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.7.14.0] - 2026-12-30
+
+### Added
+
+- **Beta testers can now play the game in closed beta together with friends.** They open a room, share its link and fill empty seats with bots. A bot finishes the turn of someone who is away, and the same link leads back to the match. Nothing changes for other players yet.
+
+### Changed
+
+- **The lobby and the profile now say "Bots only" for matches where all the other players are bots.** Before, they said "Against bots", which is wrong for a game where everyone is on the same team.
+
+## [0.7.13.0] - 2026-12-30
+
+### Added
+
+- **Groundwork for playing the game in closed beta together with friends.** Nothing changes for players yet.
+
 ## [0.7.12.0] - 2026-12-30
 
 ### Added

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\BotLevel;
 use App\Games\FourFevers\Actions\Action;
 use App\Games\FourFevers\Actions\Answer;
 use App\Games\FourFevers\Actions\GoOn;
@@ -20,7 +21,9 @@ use App\Games\FourFevers\MoveKind;
 use App\Games\FourFevers\Phase;
 use App\Games\FourFevers\Role;
 use App\Games\FourFevers\State\Question;
+use App\Games\FourFevers\WaitingKind;
 use App\Models\Game;
+use Carbon\CarbonImmutable;
 use Tests\Unit\Games\FourFevers\MatchFixture;
 
 beforeEach(function () {
@@ -124,6 +127,26 @@ test('R7.3 a match that was saved by 1.7.0 loads, and its next reshuffle gives t
         ]);
 });
 
+// The file was saved by 1.12.0 after two actions, with a declined question added to it. Never make it again, see above.
+test('R13.7 a match that was saved by 1.12.0 loads without anything of a room, and takes back its last action', function () {
+    $saved = json_decode((string) file_get_contents(__DIR__.'/../../../Fixtures/Games/FourFevers/match-1.12.0.json'), true, flags: JSON_THROW_ON_ERROR);
+    $game = new Game;
+    $game->state = $saved['state'];
+
+    $match = MatchState::of($game);
+
+    expect($match)->toEqual(new MatchState($match->position, [new Question(1, 0, new Move(MoveKind::ToPawn, 'riga', pawn: 0))], earlier: $match->earlier))
+        ->and($match->earlier)->toHaveCount(2)
+        ->and($match->position->seats[0]->cityId)->toBe('helsinki')
+        ->and($match->takenBack()->position->seats[0]->cityId)->toBe('goteborg')
+        ->and($match->personActions($this->engine, 0))->toContainEqual(new TakeBack);
+
+    // The room of a later version reads it too.
+    $game->setDateFormat('Y-m-d H:i:s')->code = 'ABC234';
+    $match->planned($this->engine, [1 => BotLevel::Easy], 5, CarbonImmutable::parse('2026-12-30'))->put($game);
+    expect($game->state)->toMatchArray($saved['state']);
+});
+
 // These values are written into saved matches. A rename stops matches in play from loading.
 test('the values of every enum that is saved in a match do not change', function (string $enum, array $values) {
     expect(array_column($enum::cases(), 'value'))->toBe($values);
@@ -135,5 +158,6 @@ test('the values of every enum that is saved in a match do not change', function
     [Loss::class, ['outbreaks', 'pieces', 'player-cards']],
     [Difficulty::class, ['introductory', 'standard', 'heroic']],
     [MoveKind::class, ['drive-or-ferry', 'direct-flight', 'charter-flight', 'shuttle-flight', 'to-pawn', 'station-flight', 'airlift']],
+    [WaitingKind::class, ['nobody', 'answer', 'forecast', 'discard', 'event', 'turn', 'pause', 'bot']],
     [Region::class, ['americas', 'europe', 'africa-and-the-gulf', 'asia-and-the-pacific']],
 ]);

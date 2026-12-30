@@ -1,0 +1,209 @@
+{
+    "state": {
+        "position": {
+            "seed": "saved by 1.12.0",
+            "shuffleCount": 9,
+            "difficulty": "standard",
+            "fevers": {
+                "americas": "ember",
+                "europe": "glass",
+                "africa-and-the-gulf": "moss",
+                "asia-and-the-pacific": "static"
+            },
+            "seats": [
+                {
+                    "role": "medic",
+                    "cityId": "helsinki",
+                    "cards": ["cebu", "riga", "one-quiet-night"],
+                    "storedEvent": null
+                },
+                {
+                    "role": "scientist",
+                    "cityId": "riga",
+                    "cards": ["porto"],
+                    "storedEvent": null
+                }
+            ],
+            "activeSeat": 0,
+            "playerDeck": [
+                "perth",
+                "hanoi",
+                "busan",
+                "tunis",
+                "epidemic",
+                "accra",
+                "dakar",
+                "luanda"
+            ],
+            "infectionDeck": [
+                "havana",
+                "denver",
+                "salvador",
+                "manaus",
+                "houston",
+                "halifax",
+                "cebu",
+                "perth"
+            ],
+            "infectionDiscard": ["porto", "tunis"],
+            "pieces": [],
+            "stations": ["goteborg"],
+            "playerDiscard": [],
+            "actionsLeft": 2,
+            "outbreaks": 0,
+            "infectionStep": 1,
+            "phase": "actions",
+            "epidemicsLeft": 0,
+            "infectionCardsLeft": 0,
+            "loss": null,
+            "cured": [],
+            "question": null,
+            "forecastSeat": null,
+            "quietNights": 0,
+            "isStationFlightUsed": false
+        },
+        "declined": [
+            {
+                "seat": 1,
+                "askedSeat": 0,
+                "type": "move",
+                "action": {
+                    "kind": "to-pawn",
+                    "cityId": "riga",
+                    "pawn": 0,
+                    "card": null
+                }
+            }
+        ],
+        "earlier": [
+            {
+                "seed": "saved by 1.12.0",
+                "shuffleCount": 9,
+                "difficulty": "standard",
+                "fevers": {
+                    "americas": "ember",
+                    "europe": "glass",
+                    "africa-and-the-gulf": "moss",
+                    "asia-and-the-pacific": "static"
+                },
+                "seats": [
+                    {
+                        "role": "medic",
+                        "cityId": "goteborg",
+                        "cards": ["cebu", "riga", "one-quiet-night"],
+                        "storedEvent": null
+                    },
+                    {
+                        "role": "scientist",
+                        "cityId": "riga",
+                        "cards": ["porto"],
+                        "storedEvent": null
+                    }
+                ],
+                "activeSeat": 0,
+                "playerDeck": [
+                    "perth",
+                    "hanoi",
+                    "busan",
+                    "tunis",
+                    "epidemic",
+                    "accra",
+                    "dakar",
+                    "luanda"
+                ],
+                "infectionDeck": [
+                    "havana",
+                    "denver",
+                    "salvador",
+                    "manaus",
+                    "houston",
+                    "halifax",
+                    "cebu",
+                    "perth"
+                ],
+                "infectionDiscard": ["porto", "tunis"],
+                "pieces": {
+                    "goteborg": {
+                        "glass": 2
+                    }
+                },
+                "stations": ["goteborg"],
+                "playerDiscard": [],
+                "actionsLeft": 4,
+                "outbreaks": 0,
+                "infectionStep": 1,
+                "phase": "actions",
+                "epidemicsLeft": 0,
+                "infectionCardsLeft": 0,
+                "loss": null,
+                "cured": [],
+                "question": null,
+                "forecastSeat": null,
+                "quietNights": 0,
+                "isStationFlightUsed": false
+            },
+            {
+                "seed": "saved by 1.12.0",
+                "shuffleCount": 9,
+                "difficulty": "standard",
+                "fevers": {
+                    "americas": "ember",
+                    "europe": "glass",
+                    "africa-and-the-gulf": "moss",
+                    "asia-and-the-pacific": "static"
+                },
+                "seats": [
+                    {
+                        "role": "medic",
+                        "cityId": "goteborg",
+                        "cards": ["cebu", "riga", "one-quiet-night"],
+                        "storedEvent": null
+                    },
+                    {
+                        "role": "scientist",
+                        "cityId": "riga",
+                        "cards": ["porto"],
+                        "storedEvent": null
+                    }
+                ],
+                "activeSeat": 0,
+                "playerDeck": [
+                    "perth",
+                    "hanoi",
+                    "busan",
+                    "tunis",
+                    "epidemic",
+                    "accra",
+                    "dakar",
+                    "luanda"
+                ],
+                "infectionDeck": [
+                    "havana",
+                    "denver",
+                    "salvador",
+                    "manaus",
+                    "houston",
+                    "halifax",
+                    "cebu",
+                    "perth"
+                ],
+                "infectionDiscard": ["porto", "tunis"],
+                "pieces": [],
+                "stations": ["goteborg"],
+                "playerDiscard": [],
+                "actionsLeft": 3,
+                "outbreaks": 0,
+                "infectionStep": 1,
+                "phase": "actions",
+                "epidemicsLeft": 0,
+                "infectionCardsLeft": 0,
+                "loss": null,
+                "cured": [],
+                "question": null,
+                "forecastSeat": null,
+                "quietNights": 0,
+                "isStationFlightUsed": false
+            }
+        ]
+    }
+}
