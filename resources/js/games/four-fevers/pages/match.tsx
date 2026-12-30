@@ -165,7 +165,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                 ? [picked.event]
                 : [];
 
-    /** The city that is lit with the white line: the picked one, or the one that the lamp stands on. */
+    /** The city that is lit with the gold ring: the picked one, or the one that the lamp stands on. */
     function cityOnMap(): PickedCity | null {
         const lit = lamp?.target.startsWith('city-')
             ? lamp.target.slice('city-'.length)
@@ -531,6 +531,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                 board={
                     <WorldMap
                         table={table}
+                        news={play.news}
                         view={view}
                         marks={
                             isShowingProtected

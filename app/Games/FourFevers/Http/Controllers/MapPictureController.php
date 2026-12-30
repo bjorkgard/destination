@@ -6,7 +6,8 @@ use App\Http\Controllers\Controller;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * The drawing on the map. It is not in the public build while the game is beta.
+ * The drawing on the map, and the sheet that its 3D objects are cut out of. They are not in the public build while the
+ * game is beta.
  */
 class MapPictureController extends Controller
 {
@@ -16,6 +17,8 @@ class MapPictureController extends Controller
         'map-1200.webp' => 'image/webp',
         'map-2400.avif' => 'image/avif',
         'map-2400.webp' => 'image/webp',
+        'objects.avif' => 'image/avif',
+        'objects.webp' => 'image/webp',
     ];
 
     /**
@@ -28,20 +31,26 @@ class MapPictureController extends Controller
     }
 
     /**
-     * Get the addresses for the page, each with a short hash of its file.
+     * Get the address of one of the pictures, with a short hash of its file.
+     */
+    public static function address(string $file): string
+    {
+        return route('four-fevers.map-pictures.show', [
+            'file' => $file,
+            'v' => substr((string) hash_file('xxh128', self::path($file)), 0, 8),
+        ], absolute: false);
+    }
+
+    /**
+     * Get the addresses of the drawing in both formats and sizes.
      *
      * @return array{avif: array{small: string, large: string}, webp: array{small: string, large: string}}
      */
     public static function addresses(): array
     {
-        $address = fn (string $file): string => route('four-fevers.map-pictures.show', [
-            'file' => $file,
-            'v' => substr((string) hash_file('xxh128', self::path($file)), 0, 8),
-        ], absolute: false);
-
         return [
-            'avif' => ['small' => $address('map-1200.avif'), 'large' => $address('map-2400.avif')],
-            'webp' => ['small' => $address('map-1200.webp'), 'large' => $address('map-2400.webp')],
+            'avif' => ['small' => self::address('map-1200.avif'), 'large' => self::address('map-2400.avif')],
+            'webp' => ['small' => self::address('map-1200.webp'), 'large' => self::address('map-2400.webp')],
         ];
     }
 

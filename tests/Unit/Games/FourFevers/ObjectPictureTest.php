@@ -1,0 +1,382 @@
+<?php
+
+/*
+ * The sheet that the 3D objects of the board are cut out of, and the file that says what lies where on it.
+ * resources/art/four-fevers/objects.py makes and measures them. This PHP cannot decode an AVIF, so of that file only the
+ * header and the parts are read here. The script decodes both, and compares each cell with its render.
+ */
+
+const OBJECT_FOLDER = 'resources/games/four-fevers';
+const OBJECT_FEVERS = ['ember', 'glass', 'moss', 'static'];
+
+/** @return array{width: int, height: int, objects: array<string, array{cell: list<int>, covers: list<float>, body: list<float>, shadow: array{cell: list<int>, covers: list<float>}}>} */
+function objectSheet(): array
+{
+    return json_decode(projectFile(OBJECT_FOLDER.'/objects.json'), true, flags: JSON_THROW_ON_ERROR);
+}
+
+/** @return array<string, array{cell: list<int>, covers: list<float>}> The cells of the objects, and those of their shadows. */
+function objectCells(): array
+{
+    $cells = [];
+
+    foreach (objectSheet()['objects'] as $name => $object) {
+        $cells[$name] = $object;
+        $cells["the shadow of {$name}"] = $object['shadow'];
+    }
+
+    return $cells;
+}
+
+function objectPicture(): GdImage
+{
+    return imagecreatefromstring(projectFile(OBJECT_FOLDER.'/objects.webp'));
+}
+
+/** How much a pixel covers, from 0 to 1. */
+function coverAt(GdImage $picture, int $x, int $y): float
+{
+    return 1 - (imagecolorat($picture, $x, $y) >> 24) / 127;
+}
+
+/**
+ * The pixels of a cell that cover more than so much, in units of the board from the point where the object stands.
+ *
+ * @param  array{cell: list<int>, covers: list<float>}  $cell
+ * @return array{list<float>, list<float>} How far to the right each lies, and how far down.
+ */
+function pointsOf(GdImage $picture, array $cell, float $least): array
+{
+    ['cell' => [$x, $y, $width, $height], 'covers' => [$left, $top, $right]] = $cell;
+    $unit = ($right - $left) / $width;
+    $points = [[], []];
+
+    for ($down = 0; $down < $height; $down++) {
+        for ($across = 0; $across < $width; $across++) {
+            if (coverAt($picture, $x + $across, $y + $down) > $least) {
+                $points[0][] = $left + ($across + 0.5) * $unit;
+                $points[1][] = $top + ($down + 0.5) * $unit;
+            }
+        }
+    }
+
+    return $points;
+}
+
+/**
+ * How far the red, green and blue of a colour lie from grey, whatever its lightness.
+ *
+ * @param  list<float>  $colour
+ * @return list<float>
+ */
+function castOf(array $colour): array
+{
+    $light = array_sum(array_slice($colour, 0, 3));
+
+    return array_map(fn (float $part): float => $part / $light - 1 / 3, array_slice($colour, 0, 3));
+}
+
+/** @return list<float> The cast of the mean colour of an object. */
+function objectCast(GdImage $picture, string $name): array
+{
+    [$x, $y, $width, $height] = objectSheet()['objects'][$name]['cell'];
+    $sum = [0.0, 0.0, 0.0];
+
+    for ($down = $y; $down < $y + $height; $down++) {
+        for ($across = $x; $across < $x + $width; $across++) {
+            if (coverAt($picture, $across, $down) >= 0.5) {
+                $colour = imagecolorat($picture, $across, $down);
+                $sum = [$sum[0] + ($colour >> 16 & 255), $sum[1] + ($colour >> 8 & 255), $sum[2] + ($colour & 255)];
+            }
+        }
+    }
+
+    return castOf($sum);
+}
+
+/** @param list<float> $cast */
+function strengthOf(array $cast): float
+{
+    return hypot(hypot($cast[0], $cast[1]), $cast[2]);
+}
+
+/**
+ * The name of the colour that a cast leans to most.
+ *
+ * @param  list<float>  $cast
+ * @param  array<string, string>  $colours
+ */
+function leansTo(array $cast, array $colours): string
+{
+    $near = array_map(function (string $colour) use ($cast): float {
+        $other = castOf(colourOf($colour));
+
+        return ($cast[0] * $other[0] + $cast[1] * $other[1] + $cast[2] * $other[2]) / strengthOf($other);
+    }, $colours);
+
+    return array_search(max($near), $near, true);
+}
+
+/**
+ * The parts that a file consists of, without what lies inside them: the boxes of an AVIF or the chunks of a WebP. Null when
+ * their lengths do not add up to the file.
+ *
+ * @return list<array{string, string}>|null The name and the content of each part.
+ */
+function partsOf(string $file): ?array
+{
+    $isWebp = str_starts_with($file, 'RIFF');
+    $parts = [];
+
+    for ($at = $isWebp ? 12 : 0; $at < strlen($file); $at += $length) {
+        if ($at + 8 > strlen($file)) {
+            return null;
+        }
+
+        // A chunk has its name first, counts its content only and is filled up to an even length. A box counts itself too.
+        ['length' => $length, 'name' => $name] = unpack($isWebp ? 'a4name/Vlength' : 'Nlength/a4name', $file, $at);
+        $length += $isWebp ? 8 + $length % 2 : 0;
+
+        if ($length < 8 || $at + $length > strlen($file)) {
+            return null;
+        }
+
+        $parts[] = [$name, substr($file, $at + 8, $length - 8)];
+    }
+
+    return $parts;
+}
+
+/**
+ * EXIF, XMP and colour profiles: a chunk of their own in a WebP, and in an AVIF an item or a colour box that `meta` lists.
+ *
+ * @return list<string>
+ */
+function metadataOf(string $file): array
+{
+    $found = [];
+
+    foreach (partsOf($file) ?? [] as [$name, $content]) {
+        if (in_array($name, ['EXIF', 'XMP ', 'ICCP'], true)) {
+            $found[] = $name;
+        }
+
+        if ($name === 'meta') {
+            preg_match_all('/infe.{8}\K(?:Exif|mime)|colr\K(?:prof|rICC)/s', $content, $listed);
+            array_push($found, ...$listed[0]);
+        }
+    }
+
+    return $found;
+}
+
+/**
+ * A piece at one pixel for each unit of the board, in a square of 100 with the point where it stands at 50, 70.
+ *
+ * @return array{pixels: array<int, true>, light: float} The pixels that it covers, and their mean luminance.
+ */
+function pieceOnBoard(GdImage $picture, string $name): array
+{
+    ['cell' => [$x, $y, $width, $height], 'covers' => [$left, $top, $right, $bottom]] = objectSheet()['objects'][$name];
+    $board = imagecreatetruecolor(100, 100);
+    imagealphablending($board, false);
+    imagefill($board, 0, 0, 127 << 24);
+    imagecopyresampled($board, $picture, (int) round(50 + $left), (int) round(70 + $top), $x, $y, (int) round($right - $left), (int) round($bottom - $top), $width, $height);
+    $pixels = [];
+    $light = 0;
+
+    foreach (range(0, 99) as $down) {
+        foreach (range(0, 99) as $across) {
+            if (coverAt($board, $across, $down) >= 0.5) {
+                $colour = imagecolorat($board, $across, $down);
+                $pixels[$down * 100 + $across] = true;
+                $light += luminance([$colour >> 16 & 255, $colour >> 8 & 255, $colour & 255, 1.0]);
+            }
+        }
+    }
+
+    return ['pixels' => $pixels, 'light' => $light / max(count($pixels), 1)];
+}
+
+/** Why two pieces cannot be told apart without colour, or null if they can. */
+function likeness(GdImage $picture, string $one, string $other): ?string
+{
+    [$first, $second] = [pieceOnBoard($picture, $one), pieceOnBoard($picture, $other)];
+    $both = count(array_intersect_key($first['pixels'], $second['pixels']));
+    $outline = 1 - $both / max(count($first['pixels'] + $second['pixels']), 1);
+    $lights = [$first['light'] + 0.05, $second['light'] + 0.05];
+    $lightness = max($lights) / min($lights);
+
+    return $outline >= 0.3 || $lightness >= 1.3
+        ? null
+        : sprintf('%s and %s: %d%% of the outline differs, and the lightness by %.2f', $one, $other, $outline * 100, $lightness);
+}
+
+it('is one sheet in two formats, whole, as large as objects.json says, within its bytes and without metadata', function (string $file, int $type, int $most) {
+    $content = projectFile(OBJECT_FOLDER."/{$file}");
+    $header = getimagesizefromstring($content);
+    ['width' => $width, 'height' => $height] = objectSheet();
+
+    expect(array_slice($header ?: [], 0, 3))->toBe([$width, $height, $type])
+        ->and(strlen($content))->toBeLessThanOrEqual($most)
+        ->and(partsOf($content))->not->toBeNull('the file is cut off')
+        ->and(metadataOf($content))->toBe([]);
+})->with([
+    'AVIF' => ['objects.avif', IMAGETYPE_AVIF, 150_000],
+    'WebP' => ['objects.webp', IMAGETYPE_WEBP, 250_000],
+]);
+
+it('has four fevers in three bodies, living and cured, the ground of each, four pawns and a station', function () {
+    $names = ['station', ...array_map(fn (int $seat): string => "pawn-{$seat}", range(0, 3))];
+
+    foreach (OBJECT_FEVERS as $fever) {
+        foreach (['', '-cured'] as $state) {
+            array_push($names, ...array_map(fn (int|string $which): string => "{$fever}{$state}-{$which}", [0, 1, 2, 'ground']));
+        }
+    }
+
+    expect(array_keys(objectSheet()['objects']))->toEqualCanonicalizing($names);
+});
+
+it('has something in every cell, a clear edge round it and no cell on another', function () {
+    $picture = objectPicture();
+    ['width' => $sheetWidth, 'height' => $sheetHeight] = objectSheet();
+    [$faults, $taken] = [[], []];
+
+    foreach (objectCells() as $name => ['cell' => [$x, $y, $width, $height]]) {
+        if (min($x, $y) < 0 || $x + $width > $sheetWidth || $y + $height > $sheetHeight) {
+            $faults[] = "{$name} lies outside the sheet";
+
+            continue;
+        }
+
+        [$filled, $edge, $isOnAnother] = [0, 0.0, false];
+
+        for ($down = $y; $down < $y + $height; $down++) {
+            for ($across = $x; $across < $x + $width; $across++) {
+                $cover = coverAt($picture, $across, $down);
+                $filled += $cover > 0.1 ? 1 : 0;
+                $isOnAnother = $isOnAnother || isset($taken[$down * $sheetWidth + $across]);
+                $taken[$down * $sheetWidth + $across] = true;
+
+                if (in_array($across, [$x, $x + $width - 1], true) || in_array($down, [$y, $y + $height - 1], true)) {
+                    $edge = max($edge, $cover);
+                }
+            }
+        }
+
+        // A thin ring fills least, about a quarter of its cell. The packing of the file may leave a little at the edge.
+        if ($filled < 0.12 * $width * $height || $edge > 0.14 || $isOnAnother) {
+            $faults[] = sprintf('%s: %d%% filled, %.2f at the edge%s', $name, 100 * $filled / ($width * $height), $edge, $isOnAnother ? ', on another cell' : '');
+        }
+    }
+
+    expect($faults)->toBe([]);
+});
+
+it('says truly how large each cell is on the board, and where the body of the object lies in it', function () {
+    $picture = objectPicture();
+    $faults = [];
+
+    foreach (objectCells() as $name => ['cell' => [, , $width, $height], 'covers' => $covers]) {
+        if (abs($width / ($covers[2] - $covers[0]) - $height / ($covers[3] - $covers[1])) > 0.001) {
+            $faults[] = "{$name} would be stretched";
+        }
+    }
+
+    foreach (objectSheet()['objects'] as $name => $object) {
+        [$across, $down] = pointsOf($picture, $object, 0.1);
+        $drawn = [min($across), min($down), max($across), max($down)];
+        $off = max(array_map(fn (float $seen, float $said): float => abs($seen - $said), $drawn, $object['body']));
+
+        // In units of the board, of which the largest piece has 63. A tip is thinner than a pixel.
+        if ($off > 2.2) {
+            $faults[] = sprintf('the body of %s is %.1f units off', $name, $off);
+        }
+    }
+
+    expect($faults)->toBe([]);
+});
+
+it('has the colour of its own fever in each piece and living ground, and is paler when cured', function (string $fever) {
+    $picture = objectPicture();
+    $tokens = tokenBlocks(TOKEN_FILE)['.four-fevers'];
+    $colours = array_combine(OBJECT_FEVERS, array_map(fn (string $name): string => $tokens["--color-fever-{$name}"], OBJECT_FEVERS));
+
+    foreach ([0, 1, 2, 'ground'] as $which) {
+        [$living, $cured] = [objectCast($picture, "{$fever}-{$which}"), objectCast($picture, "{$fever}-cured-{$which}")];
+
+        expect(leansTo($living, $colours))->toBe($fever, "{$fever}-{$which}")
+            ->and(strengthOf($cured))->toBeLessThan(0.75 * strengthOf($living), "{$fever}-cured-{$which}");
+
+        // Cured ground is ash and moss, and has no colour of its own.
+        if ($which !== 'ground') {
+            expect(leansTo($cured, $colours))->toBe($fever, "{$fever}-cured-{$which}");
+        }
+    }
+})->with(OBJECT_FEVERS);
+
+it('has the colour of its own seat in each pawn', function () {
+    $picture = objectPicture();
+    $tokens = tokenBlocks(TOKEN_FILE)['@theme static'];
+    $casts = array_map(fn (int $seat): array => objectCast($picture, "pawn-{$seat}"), range(0, 3));
+    $colours = ['1' => $tokens['--color-player-1'], '2' => $tokens['--color-player-2'], '3' => $tokens['--color-player-3']];
+
+    // The first seat is white, which leans nowhere.
+    expect(strengthOf($casts[0]))->toBeLessThan(0.5 * min(array_map(strengthOf(...), array_slice($casts, 1))));
+
+    foreach ([1, 2, 3] as $seat) {
+        expect((int) leansTo($casts[$seat], $colours))->toBe($seat);
+    }
+});
+
+it('stands on its point, with a shadow that starts at its foot and falls away from the lamp', function (string $name) {
+    $picture = objectPicture();
+    $object = objectSheet()['objects'][$name];
+    [$left, , $right, $bottom] = $object['body'];
+    [$across, $down] = pointsOf($picture, $object, 0.5);
+    [$shadeAcross, $shadeDown] = pointsOf($picture, $object['shadow'], 0.5);
+
+    // The point lies in the middle of the foot, so the shadow begins as far behind it as the body comes in front of it.
+    expect(abs($left + $right) / 2)->toBeLessThan(6)
+        ->and($bottom + min($shadeDown))->toBeBetween(-13, 5);
+
+    if (str_ends_with($name, 'ground')) {
+        // Ground is flat, so its shadow lies round it.
+        expect(abs(min($shadeAcross) + max($shadeAcross)) / 2)->toBeLessThan(6);
+
+        return;
+    }
+
+    // The lamp stands behind to the left. It throws a shadow no farther than 1.2 times the height, measured from the top.
+    $reach = max(array_map(fn (float $x, float $y): float => $x - 1.2 * $y, $across, $down));
+
+    expect(min($shadeAcross))->toBeBetween($left - 2, 0)
+        ->and(max($shadeAcross))->toBeGreaterThan($right)
+        ->and(max($shadeDown))->toBeGreaterThan($bottom - 1)
+        ->and(max($shadeAcross) - $reach)->toBeBetween(-24, 3);
+})->with(function (): iterable {
+    foreach (array_keys(objectSheet()['objects']) as $name) {
+        yield $name => [$name];
+    }
+});
+
+it('shows four fevers that can be told apart without colour, living and cured', function () {
+    $picture = objectPicture();
+    $alike = [];
+
+    foreach (OBJECT_FEVERS as $index => $fever) {
+        foreach (range(0, 2) as $body) {
+            $alike[] = likeness($picture, "{$fever}-{$body}", "{$fever}-cured-{$body}");
+
+            foreach (array_slice(OBJECT_FEVERS, $index + 1) as $other) {
+                foreach (range(0, 2) as $otherBody) {
+                    $alike[] = likeness($picture, "{$fever}-{$body}", "{$other}-{$otherBody}");
+                    $alike[] = likeness($picture, "{$fever}-cured-{$body}", "{$other}-cured-{$otherBody}");
+                }
+            }
+        }
+    }
+
+    expect(array_values(array_filter($alike)))->toBe([]);
+});

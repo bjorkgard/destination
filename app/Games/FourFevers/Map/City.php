@@ -5,8 +5,7 @@ namespace App\Games\FourFevers\Map;
 final readonly class City
 {
     /**
-     * @param  array<string, array{side: string, push: float, twoLines?: bool, free?: bool}>  $labels  Where the name stands, by scale.
-     * @param  array<string, array{side: string, push: float}>  $swedishLabels  Only the scales that differ in Swedish.
+     * @param  array{side: string, push: float}  $label  Where the name stands, at every scale and in both languages.
      */
     public function __construct(
         public string $id,
@@ -15,7 +14,6 @@ final readonly class City
         public int $population,
         public int $x,
         public int $y,
-        public array $labels,
-        public array $swedishLabels,
+        public array $label,
     ) {}
 }

@@ -41,6 +41,9 @@ type Job = {
     isOwnPress: boolean;
 };
 
+/** What the answer to a move brought: the position that showed until then, and what has happened since. */
+export type News = { before: Match; events: MatchEvent[] };
+
 /** Whether the match cannot be reached any more, so that nothing can be sent. */
 export const isFinal = (message: Message | null) =>
     message === 'not_found' || message === 'expired';
@@ -69,6 +72,8 @@ export function useMatch(
         remembered.match.version >= loaded.version
             ? remembered
             : { match: loaded, events: loaded.events };
+    /** Null for a position that did not come as the answer to a move, but was loaded or asked for. */
+    const [news, setNews] = useState<News | null>(null);
     const [pause, setPause] = useState(NO_PAUSE);
     /** The place that was pressed, until the server has answered. */
     const [sending, setSending] = useState<Place | null>(null);
@@ -92,7 +97,12 @@ export function useMatch(
         setMessage((earlier) => (isFinal(earlier) ? earlier : next));
     }
 
-    function show(next: Match, isChosen: boolean, isOwnPress: boolean) {
+    function show(
+        next: Match,
+        isChosen: boolean,
+        isOwnPress: boolean,
+        isAnswer: boolean,
+    ) {
         const { current: before } = shown;
 
         if (next.version <= before.match.version) {
@@ -100,18 +110,19 @@ export function useMatch(
         }
 
         const last = before.events.at(-1)?.sequence ?? 0;
-        const news = next.events.filter(({ sequence }) => sequence > last);
+        const fresh = next.events.filter(({ sequence }) => sequence > last);
 
         shown.current = {
             match: next,
-            events: isChosen ? news : [...before.events, ...news],
+            events: isChosen ? fresh : [...before.events, ...fresh],
         };
         shownAt.current = performance.now();
         setRemembered(shown.current);
+        setNews(isAnswer ? { before: before.match, events: fresh } : null);
         setPause((earlier) => pauseAfter(earlier, next));
         announce(
             [
-                tellAsOne(news, { match: next, map, rules }),
+                tellAsOne(fresh, { match: next, map, rules }),
                 lastPieces(before.match, next, rules),
                 eventOffer(next),
             ]
@@ -179,7 +190,7 @@ export function useMatch(
         if (latest === null) {
             warn('unconfirmed');
         } else if (latest.version > shown.current.match.version) {
-            show(latest, isChosen, isOwnPress);
+            show(latest, isChosen, isOwnPress, false);
 
             return true;
         } else {
@@ -226,7 +237,7 @@ export function useMatch(
         );
 
         if (next !== null) {
-            show(next, job.isChosen, job.isOwnPress);
+            show(next, job.isChosen, job.isOwnPress, true);
 
             return true;
         }
@@ -240,7 +251,7 @@ export function useMatch(
             const latest = (await fetchPosition()) ?? reply.newest;
 
             if (latest !== null) {
-                show(latest, false, false);
+                show(latest, false, false, false);
             }
         }
 
@@ -326,6 +337,7 @@ export function useMatch(
     return {
         match,
         events,
+        news,
         pause,
         sending,
         message,

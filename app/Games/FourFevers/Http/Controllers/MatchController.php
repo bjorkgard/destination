@@ -62,11 +62,18 @@ class MatchController extends Controller
                     'region' => $city->region,
                     'x' => $city->x,
                     'y' => $city->y,
-                    'labels' => app()->isLocale('sv') ? [...$city->labels, ...$city->swedishLabels] : $city->labels,
+                    'label' => $city->label,
                 ], array_values($map->cities)),
                 'links' => $map->links,
                 'land' => File::json(resource_path('games/four-fevers/land.json')),
                 'pictures' => MapPictureController::addresses(),
+                'sheet' => [
+                    ...File::json(resource_path('games/four-fevers/objects.json')),
+                    'pictures' => [
+                        'avif' => MapPictureController::address('objects.avif'),
+                        'webp' => MapPictureController::address('objects.webp'),
+                    ],
+                ],
             ],
             'rules' => [
                 'cures' => count(Fever::cases()),

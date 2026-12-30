@@ -103,10 +103,15 @@ function widthOnMap(string $name): float
     ));
 }
 
+/** The box round what stands in a city, in board units from its middle. */
+function boxOnMap(string $name): array
+{
+    return array_map(fn (int $index): float => numberOnMap('lib/city-picture.ts', "/{$name}: Sides = \\[(?:-?\\d+, ){{$index}}(-?\\d+)/"), range(0, 3));
+}
+
 /**
- * Where the page draws the names while all of them show, in board units: at the lowest and the highest scale of each set
- * of places, in both languages, beside an empty city and one with four fevers, and at the edges. Pawns and stations can
- * push a name further out, over the drawing. That is not measured: the name's dark outline carries it there.
+ * Where the page can draw the names while all of them show, in board units, in both languages: from beside an empty city
+ * to beside the largest box that a city can have, and all between, and at the edges.
  *
  * @return list<array{float, float, float, float}> Left, top, right and bottom.
  */
@@ -114,11 +119,12 @@ function namesOnMap(): array
 {
     ['cities' => $cities, 'links' => $links] = drawnWorld();
     $swedish = json_decode(projectFile('lang/sv.json'), true, flags: JSON_THROW_ON_ERROR);
-    $closeScale = numberOnMap('lib/map-view.ts', '/CLOSE_SCALE = ([\d.]+)/');
+    $lowestScale = numberOnMap('lib/map-view.ts', '/NAMES_SCALE = ([\d.]+)/');
     $beside = numberOnMap('lib/map-view.ts', '/NAME_GAP = \{ beside: ([\d.]+)/');
     $above = numberOnMap('lib/map-view.ts', '/NAME_GAP = \{ beside: [\d.]+, above: ([\d.]+)/');
     $line = numberOnMap('lib/city-picture.ts', '/NAME_LINE = (\d+)/');
-    $edgeGap = numberOnMap('lib/city-picture.ts', '/EDGE_NAME_GAP = (\d+)/');
+    $edgeUnder = numberOnMap('lib/city-picture.ts', '/EDGE_NAME_GAP = \{ under: (\d+)/');
+    $edgeOver = numberOnMap('lib/city-picture.ts', '/EDGE_NAME_GAP = \{ under: \d+, over: (\d+)/');
     $size = numberOnMap('components/world-map.tsx', '/data-layer="names"\s+fontSize=\{(\d+)\}/');
     $outline = numberOnMap('components/world-map.tsx', '/data-layer="names"[^>]*?strokeWidth=\{([\d.]+)\}/') / 2;
     $names = array_column($cities, 'name', 'id');
@@ -131,44 +137,42 @@ function namesOnMap(): array
         }
     }
 
-    // As labelScale in map-view.ts. Names keep their size in pixels, so closer than 1.5 they lie inside these.
-    foreach (['0.55' => [0.55, 0.5749], '0.60' => [0.575, 0.69], '0.70' => [0.6901, 0.72], '0.75' => [0.7201, 1.5]] as $place => $scales) {
-        foreach ($scales as $scale) {
-            // As growth in city-picture.ts.
-            $grown = $scale >= $closeScale ? 1 : 1 + 0.35 * min(1, ($scale - 0.4) / 0.14);
-            $crowded = $scale >= $closeScale ? [27, 25] : [14.5 * $grown, 13 * $grown];
+    // Names keep their size in pixels, so closer than 1.5 they lie inside these.
+    foreach ([$lowestScale, 0.75, 1, 1.5] as $scale) {
+        foreach ([false, true] as $isSwedish) {
+            $shown = fn (string $name): string => $isSwedish ? $swedish[$name] ?? $name : $name;
+            $add = function (float $left, float $top, float $right, float $bottom) use (&$boxes, $scale, $outline): void {
+                $boxes[] = [($left - $outline) / $scale, $top / $scale, ($right + $outline) / $scale, $bottom / $scale];
+            };
 
-            foreach ([false, true] as $isSwedish) {
-                $shown = fn (string $name): string => $isSwedish ? $swedish[$name] ?? $name : $name;
-                $add = function (float $left, float $top, float $width, float $height) use (&$boxes, $scale, $outline): void {
-                    $boxes[] = [($left - $outline) / $scale, $top / $scale, ($left + $width + $outline) / $scale, ($top + $height) / $scale];
-                };
+            foreach ($cities as $city) {
+                ['side' => $side, 'push' => $push] = $city['label'];
+                $width = $size * widthOnMap($shown($city['name']));
+                // As namePlace in map-view.ts.
+                $places = array_map(function (array $box) use ($scale, $side, $push, $width, $line, $beside, $above): array {
+                    [$left, $top, $right, $bottom] = array_map(fn (float $part): float => $part * $scale, $box);
+                    $aside = ($top + $bottom) / 2 - $line * $push + ($bottom - $top) * (0.5 - $push) * 0.6;
 
-                foreach ($cities as $city) {
-                    $label = [...$city['labels'], ...($isSwedish ? $city['swedishLabels'] ?? [] : [])][$place];
-                    $lines = ($label['twoLines'] ?? false) ? preg_split('/ (?=\S+$)/', $shown($city['name'])) : [$shown($city['name'])];
-                    [$width, $height] = [$size * max(array_map(widthOnMap(...), $lines)), $line * count($lines)];
+                    return match ($side) {
+                        'n' => [-$width * $push, $top - $above - $line],
+                        's' => [-$width * $push, $bottom + $above],
+                        'e' => [$right + $beside, $aside],
+                        'w' => [$left - $beside - $width, $aside],
+                    };
+                }, [boxOnMap('DOT'), boxOnMap('LARGEST')]);
+                [$lefts, $tops] = [array_column($places, 0), array_column($places, 1)];
+                $add($city['x'] * $scale + min($lefts), $city['y'] * $scale + min($tops), $city['x'] * $scale + max($lefts) + $width, $city['y'] * $scale + max($tops) + $line);
+            }
 
-                    foreach ([[4 * $grown, 4 * $grown], $crowded] as [$halfWidth, $halfHeight]) {
-                        [$left, $top] = match ($label['side']) {
-                            'n' => [-$width * $label['push'], -$halfHeight - $above - $height],
-                            's' => [-$width * $label['push'], $halfHeight + $above],
-                            'e' => [$halfWidth + $beside, -$height * $label['push']],
-                            'w' => [-$halfWidth - $beside - $width, -$height * $label['push']],
-                        };
-                        $add($city['x'] * $scale + $left, $city['y'] * $scale + $top, $width, $height);
-                    }
-                }
-
-                // As edgeNamePlaces in city-picture.ts.
-                foreach ($ends as [$x, $y, $name]) {
-                    $near = array_column(array_filter($ends, fn (array $end): bool => $end[0] === $x && abs($end[1] - $y) < 60), 1);
-                    $middle = count($near) === 1
-                        ? $y * $scale + $edgeGap
-                        : min($near) * $scale - $edgeGap - $line * count(array_filter($near, fn (int $other): bool => $other > $y));
-                    $width = $size * widthOnMap("‹ {$shown($name)}");
-                    $add($x === 0 ? 2 : $x * $scale - 2 - $width, $middle - $line / 2, $width, $line);
-                }
+            // As edgeNamePlaces in city-picture.ts.
+            foreach ($ends as [$x, $y, $name]) {
+                $near = array_column(array_filter($ends, fn (array $end): bool => $end[0] === $x && abs($end[1] - $y) < 60), 1);
+                $middle = $x === 0
+                    ? $y * $scale + $edgeUnder
+                    : min($near) * $scale - $edgeOver - $line * count(array_filter($near, fn (int $other): bool => $other > $y));
+                $width = $size * widthOnMap("‹ {$shown($name)}");
+                $left = $x === 0 ? 2 : $x * $scale - 2 - $width;
+                $add($left, $middle - $line / 2, $left + $width, $middle + $line / 2);
             }
         }
     }
@@ -379,7 +383,7 @@ it('shows the fever of each region through the drawing, and ends clear at the ed
 it('answers a guest and a player without beta access with 404 for each picture', function (string $file) {
     $this->get("/games/four-fevers/map/{$file}")->assertNotFound();
     $this->actingAs(User::factory()->create())->get("/games/four-fevers/map/{$file}")->assertNotFound();
-})->with(['map-1200.avif', 'map-1200.webp', 'map-2400.avif', 'map-2400.webp']);
+})->with(['map-1200.avif', 'map-1200.webp', 'map-2400.avif', 'map-2400.webp', 'objects.avif', 'objects.webp']);
 
 it('sends a tester each picture, to be kept by their own browser only', function (string $file, string $type) {
     $response = $this->actingAs(User::factory()->betaTester()->create())->get("/games/four-fevers/map/{$file}")
@@ -393,11 +397,26 @@ it('sends a tester each picture, to be kept by their own browser only', function
     ['map-1200.webp', 'image/webp'],
     ['map-2400.avif', 'image/avif'],
     ['map-2400.webp', 'image/webp'],
+    ['objects.avif', 'image/avif'],
+    ['objects.webp', 'image/webp'],
 ]);
+
+it('gives the page what lies where on the sheet of objects, and its addresses, which change with the files', function () {
+    $game = $this->playAsGuest()->startMatch();
+
+    $sheet = $this->get(route('four-fevers.matches.show', $game))->assertOk()->inertiaProps('map.sheet');
+
+    $address = fn (string $type): string => "/games/four-fevers/map/objects.{$type}?v=".substr(hash('xxh128', projectFile(WORLD_FILES."/objects.{$type}")), 0, 8);
+
+    expect($sheet)->toEqual([
+        ...json_decode(projectFile(WORLD_FILES.'/objects.json'), true),
+        'pictures' => ['avif' => $address('avif'), 'webp' => $address('webp')],
+    ]);
+});
 
 it('has no other file at that address', function (string $file) {
     $this->actingAs(User::factory()->betaTester()->create())->get("/games/four-fevers/map/{$file}")->assertNotFound();
-})->with(['land.json', 'map.json', 'map-1200.png', 'map-1200xwebp', 'map-2400-avif', 'map-1200/webp', '..%2Fmap-1200.webp']);
+})->with(['land.json', 'map.json', 'map-1200.png', 'map-1200xwebp', 'map-2400-avif', 'map-1200/webp', '..%2Fmap-1200.webp', 'objects.json', 'objects.png', 'objects-webp', 'map-objects.webp', 'pieces.webp']);
 
 it('gives the page the land, and addresses of the pictures that change with the files', function () {
     $game = $this->playAsGuest()->startMatch();

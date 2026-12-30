@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.7.10.0] - 2026-12-30
+
+### Added
+
+- **On the map of the game in closed beta, everything is now a 3D object that stands on the board with its shadow.** New pieces fall onto the map, and treated ones shrink away. Beta testers see it on the board. Nothing changes for other players yet.
+
 ## [0.7.9.0] - 2026-12-29
 
 ### Added

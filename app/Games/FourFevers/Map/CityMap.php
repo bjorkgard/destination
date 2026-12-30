@@ -57,8 +57,7 @@ final readonly class CityMap
                 $city['population'],
                 $city['x'],
                 $city['y'],
-                $city['labels'],
-                $city['swedishLabels'] ?? [],
+                $city['label'],
             );
         }
 

@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { Fever, Match } from '../types';
-import { cityPictures, overlap, pressedCities } from './city-picture';
-import type { CityPicture } from './city-picture';
+import { FEVERS } from '../types';
+import type { Fever, Match, Sides } from '../types';
+import {
+    LARGEST,
+    SPREAD,
+    cityLayout,
+    cityPictures,
+    contentsOf,
+    numberBox,
+    pressedCities,
+} from './city-picture';
+import type { CityPicture, Contents, GroundPlace } from './city-picture';
+import type { Point } from './map-view';
 import { saved } from './saved.test-helper';
 
 const start = saved('start');
@@ -16,144 +26,462 @@ function pictureOf(
     return cityPictures(table, scale).get('tunis')!;
 }
 
-const sizeOf = ({ box }: CityPicture) => [
-    Math.round(box.right - box.left),
-    Math.round(box.bottom - box.top),
-];
+const namesOf = ({ objects }: CityPicture) => objects.map(({ name }) => name);
 
-describe('the pieces in a city', () => {
-    it.each<[string, Partial<Record<Fever, number>>, number[], number[]]>([
-        ['no piece', {}, [8, 8], [8, 8]],
-        ['one', { moss: 1 }, [22, 22], [20, 20]],
-        ['two of one fever', { moss: 2 }, [22, 22], [34, 20]],
-        ['three of one fever', { moss: 3 }, [22, 22], [34, 32]],
-        ['two fevers', { moss: 1, static: 2 }, [29, 14], [54, 25]],
-        ['three fevers', { ember: 1, moss: 1, static: 1 }, [29, 26], [54, 50]],
-    ])('take the size of the design: %s', (_, pieces, onPhone, close) => {
-        expect(sizeOf(pictureOf(pieces, 0.3))).toEqual(onPhone);
-        expect(sizeOf(pictureOf(pieces, 0.75))).toEqual(close);
-    });
+describe('what stands in a city', () => {
+    const [phone, close] = [0.3, 0.75];
 
-    it('grow with the map up to 1.35', () => {
-        expect(sizeOf(pictureOf({ moss: 1 }, 0.4))).toEqual([22, 22]);
-        expect(sizeOf(pictureOf({ moss: 1 }, 0.47))).toEqual([26, 26]);
-        expect(sizeOf(pictureOf({ moss: 1 }, 0.6))).toEqual([30, 30]);
-    });
-
-    it('have a fixed place for each fever in a square', () => {
-        const { places } = pictureOf({ static: 1, ember: 3, moss: 2 }, 0.3);
-
-        expect(
-            places.map(({ fever, x, y }) => [
-                fever,
-                Math.sign(x),
-                Math.sign(y),
-            ]),
-        ).toEqual([
-            ['ember', -1, -1],
-            ['moss', -1, 1],
-            ['static', 1, 1],
-        ]);
-    });
-
-    it('tell when a fever fills its place', () => {
-        const { places } = pictureOf({ glass: 3, moss: 2 }, 0.3);
-
-        expect(places.map(({ isFull }) => isFull)).toEqual([true, false]);
-    });
-});
-
-describe('the pawns and the station', () => {
-    // Everyone and a station in one city, for each of the 48.
-    const crowded = (cityId: string) =>
-        saved('start', {
-            seats: Array.from({ length: 4 }, () => ({
-                ...start.match.seats[0],
-                cityId,
-            })),
-            stations: [cityId],
-            pieces: Object.fromEntries(
-                start.map.cities.map(({ id }) => [
-                    id,
-                    { ember: 1, glass: 1, moss: 1 },
-                ]),
-            ),
-        });
-
-    it.each([0.3, 0.55, 0.6, 0.702, 1])(
-        'cover no pieces and not each other at scale %d',
-        (scale) => {
-            for (const { id } of start.map.cities) {
-                const pictures = cityPictures(crowded(id), scale);
-                const own = pictures.get(id)!;
-                const half = own.pawnSize / 2;
-                const marks = [...own.pawns, own.station!].map(({ x, y }) => ({
-                    left: x - half,
-                    right: x + half,
-                    top: y - half,
-                    bottom: y + half,
-                }));
-
-                expect(own.pawns).toHaveLength(4);
-                marks.forEach((mark, index) => {
-                    expect(overlap(mark, own.box)).toBe(0);
-                    marks
-                        .slice(index + 1)
-                        .forEach((other) =>
-                            expect(overlap(mark, other)).toBeCloseTo(0),
-                        );
-                });
-            }
+    it.each<[string, Partial<Record<Fever, number>>, string[], string[]]>([
+        ['nothing', {}, [], []],
+        ['one', { moss: 1 }, ['moss-0'], ['moss-0']],
+        [
+            'three of one fever',
+            { moss: 3 },
+            ['moss-0'],
+            ['moss-2', 'moss-0', 'moss-1'],
+        ],
+        [
+            'three of two fevers',
+            { moss: 1, static: 2 },
+            ['moss-0', 'static-0'],
+            ['static-2', 'moss-0', 'static-1'],
+        ],
+        [
+            'more than three',
+            { static: 1, ember: 3, moss: 2 },
+            ['ember-0', 'moss-0', 'static-0'],
+            ['ember-0', 'moss-0', 'static-0'],
+        ],
+    ])(
+        'is each piece from half scale and else one object for each fever, from the back: %s',
+        (_, pieces, onPhone, near) => {
+            expect(namesOf(pictureOf(pieces, phone))).toEqual(onPhone);
+            expect(namesOf(pictureOf(pieces, 0.499))).toEqual(onPhone);
+            expect(namesOf(pictureOf(pieces, 0.5))).toEqual(near);
+            expect(namesOf(pictureOf(pieces, close))).toEqual(near);
         },
     );
 
-    it('are counted in the box that the name stands outside', () => {
-        const { whole, box, station, pawns, pawnSize } = cityPictures(
-            start,
-            0.6,
-        ).get('goteborg')!;
+    it('counts when the pawns and a station leave no place for the pieces', () => {
+        const here = { ...start.match.seats[0], cityId: 'tunis' };
+        const isCounted = (changes: Partial<Match>) =>
+            pictureOf({ moss: 3 }, close, changes).objects.some(
+                ({ number }) => number !== undefined,
+            );
 
-        expect(pawnSize).toBeCloseTo(12, 0);
-        expect(pawns.map(({ seat }) => seat)).toEqual([0, 1, 2]);
+        expect(isCounted({ seats: [here, here], stations: [] })).toBe(false);
+        expect(isCounted({ seats: [here], stations: ['tunis'] })).toBe(true);
+    });
 
-        for (const { x, y } of [...pawns, station!]) {
-            expect(whole.left).toBeLessThanOrEqual(x - 6);
-            expect(whole.right).toBeGreaterThanOrEqual(x + 6);
-            expect(whole.top).toBeLessThanOrEqual(y - 6);
-            expect(whole.bottom).toBeGreaterThanOrEqual(y + 6);
+    it('has fixed places for four fevers, each with its number', () => {
+        const { objects } = pictureOf(
+            { static: 1, glass: 2, ember: 3, moss: 2 },
+            phone,
+        );
+        const places = Object.fromEntries(
+            objects.map(({ kind, number }) => [
+                kind,
+                [Math.sign(number!.x), Math.sign(number!.y), number!.count],
+            ]),
+        );
+
+        // Ember and Glass stand behind, and their numbers above the middle.
+        expect(places).toMatchObject({
+            ember: [expect.anything(), -1, 3],
+            glass: [1, -1, 2],
+            moss: [expect.anything(), 1, 2],
+            static: [1, 1, 1],
+        });
+    });
+
+    it('has the own pawn in front of the others, first in the row', () => {
+        const seats = start.match.seats.map((seat) => ({
+            ...seat,
+            cityId: 'tunis',
+        }));
+
+        expect(
+            contentsOf({ ...start.match, seats, seat: 2 }, 'tunis').pawns,
+        ).toEqual([2, 0, 1]);
+        expect(
+            namesOf(pictureOf({ moss: 1 }, phone, { seats, seat: 2 })).at(-1),
+        ).toBe('pawn-2');
+    });
+
+    it('never has a number under 12 px, whatever is in the city', () => {
+        const seats = start.match.seats.map((seat) => ({
+            ...seat,
+            cityId: 'tunis',
+        }));
+
+        for (const scale of [0.25, 0.3, 0.45, 0.5, 1]) {
+            for (const pieces of [
+                { moss: 2 },
+                { ember: 1, moss: 3 },
+                { ember: 3, glass: 3, moss: 3, static: 3 },
+            ]) {
+                for (const changes of [
+                    {},
+                    { seats, stations: ['tunis'] },
+                ] as Partial<Match>[]) {
+                    for (const { number } of pictureOf(pieces, scale, changes)
+                        .objects) {
+                        expect(number?.size ?? 12).toBeGreaterThanOrEqual(
+                            11.999,
+                        );
+                    }
+                }
+            }
+        }
+    });
+
+    it('is inside the box that the name stands outside', () => {
+        const { objects, box } = cityPictures(start, phone).get('goteborg')!;
+
+        expect(objects).toHaveLength(4);
+
+        for (const { body, number } of objects) {
+            for (const one of number ? [body, numberBox(number)] : [body]) {
+                expect(box.left).toBeLessThanOrEqual(one.left);
+                expect(box.right).toBeGreaterThanOrEqual(one.right);
+                expect(box.top).toBeLessThanOrEqual(one.top);
+                expect(box.bottom).toBeGreaterThanOrEqual(one.bottom);
+            }
+        }
+    });
+});
+
+describe('near cities', () => {
+    /** The scales of a phone's whole map, both sides of where the pieces stand one by one, and a close map. */
+    const SCALES = [0.283, 0.3125, 0.4, 0.5, 0.6, 1.5];
+
+    /** As many pieces of the first fevers. Which ones they are changes little, and four of them take every place. */
+    const PIECES = [
+        [],
+        [1],
+        [2],
+        [3],
+        [1, 1],
+        [2, 1],
+        [3, 3],
+        [1, 1, 1],
+        [3, 3, 3],
+        [3, 3, 3, 3],
+    ];
+
+    const CONTENTS: Contents[] = PIECES.flatMap((counts) =>
+        [0, 1, 2, 3, 4].flatMap((pawns) =>
+            [false, true].map((hasStation) => ({
+                fevers: Object.fromEntries(
+                    counts.map((count, index) => [FEVERS[index], count]),
+                ),
+                pawns: Array.from({ length: pawns }, (_, seat) => seat),
+                hasStation,
+            })),
+        ),
+    );
+
+    type Shapes = {
+        pawns: number;
+        around: Sides;
+        boxes: Sides[];
+        grounds: GroundPlace[];
+    };
+
+    /** In pixels. Göteborg and Riga come this near at the smallest scale, and nobody can see it. */
+    const UNSEEN = 0.15;
+
+    /** All that a city covers: each thing as its whole place, the numbers and the broken ground. */
+    function shapesOf(contents: Contents, scale: number): Shapes {
+        const { things, grounds: whole } = cityLayout(contents, scale);
+        const spared = UNSEEN / scale / 2;
+        const boxes = things
+            .flatMap(({ place, number }): Sides[] => {
+                const box = number && numberBox(number);
+
+                return box
+                    ? [place, [box.left, box.top, box.right, box.bottom]]
+                    : [place];
+            })
+            .map(([left, top, right, bottom]): Sides => [
+                left + spared,
+                top + spared,
+                right - spared,
+                bottom - spared,
+            ]);
+        const grounds = whole.map((ground) => ({
+            ...ground,
+            reach: ground.reach - spared,
+        }));
+        const all = [
+            ...boxes,
+            ...grounds.map(({ x, y, reach }) => [
+                x - reach,
+                y - reach * SPREAD,
+                x + reach,
+                y + reach * SPREAD,
+            ]),
+        ];
+
+        return {
+            pawns: contents.pawns.length,
+            around: [
+                Math.min(...all.map(([left]) => left)),
+                Math.min(...all.map(([, top]) => top)),
+                Math.max(...all.map(([, , right]) => right)),
+                Math.max(...all.map(([, , , bottom]) => bottom)),
+            ],
+            boxes,
+            grounds,
+        };
+    }
+
+    /** The other box is that much further to the right and down. */
+    const boxesTouch = (
+        one: Sides,
+        other: Sides,
+        right: number,
+        down: number,
+    ) =>
+        one[0] < other[2] + right &&
+        one[2] > other[0] + right &&
+        one[1] < other[3] + down &&
+        one[3] > other[1] + down;
+
+    /** Broken ground is round when the board is drawn that much higher. */
+    const groundTouches = (
+        { x, y, reach }: GroundPlace,
+        [left, top, right, bottom]: Sides,
+    ) =>
+        Math.hypot(
+            x - Math.min(Math.max(x, left), right),
+            (y - Math.min(Math.max(y, top), bottom)) / SPREAD,
+        ) < reach;
+
+    function touches(one: Shapes, other: Shapes, x: number, y: number) {
+        return (
+            boxesTouch(one.around, other.around, x, y) &&
+            (one.boxes.some((box) =>
+                other.boxes.some((beside) => boxesTouch(box, beside, x, y)),
+            ) ||
+                one.grounds.some((ground) => {
+                    const from = {
+                        ...ground,
+                        x: ground.x - x,
+                        y: ground.y - y,
+                    };
+
+                    return (
+                        other.boxes.some((box) => groundTouches(from, box)) ||
+                        other.grounds.some(
+                            (beside) =>
+                                Math.hypot(
+                                    from.x - beside.x,
+                                    (from.y - beside.y) / SPREAD,
+                                ) <
+                                from.reach + beside.reach,
+                        )
+                    );
+                }) ||
+                other.grounds.some((ground) => {
+                    const from = {
+                        ...ground,
+                        x: ground.x + x,
+                        y: ground.y + y,
+                    };
+
+                    return one.boxes.some((box) => groundTouches(from, box));
+                }))
+        );
+    }
+
+    it('are never larger than the box that the map keeps names clear of', () => {
+        const all = SCALES.flatMap((scale) =>
+            CONTENTS.flatMap((contents) => shapesOf(contents, scale).boxes),
+        );
+
+        // Rounded, since shapesOf spares a part of a pixel.
+        expect([
+            Math.round(Math.min(...all.map(([left]) => left))),
+            Math.round(Math.min(...all.map(([, top]) => top))),
+            Math.round(Math.max(...all.map(([, , right]) => right))),
+            Math.round(Math.max(...all.map(([, , , bottom]) => bottom))),
+        ]).toEqual(LARGEST);
+    });
+
+    it('never touch, whatever is in them', () => {
+        const { cities } = start.map;
+        const pairs = cities.flatMap((one, index) =>
+            cities
+                .slice(index + 1)
+                .map((other) => ({
+                    ids: `${one.id} ${other.id}`,
+                    x: other.x - one.x,
+                    y: other.y - one.y,
+                }))
+                .filter(({ x, y }) => Math.abs(x) < 125 && Math.abs(y) < 125),
+        );
+        const found: string[] = [];
+        let tried = 0;
+
+        for (const scale of SCALES) {
+            const shapes = CONTENTS.map((contents) =>
+                shapesOf(contents, scale),
+            );
+
+            for (const { ids, x, y } of pairs) {
+                shapes.forEach((one, first) =>
+                    shapes.forEach((other, second) => {
+                        // There are only four pawns.
+                        if (one.pawns + other.pawns > 4) {
+                            return;
+                        }
+
+                        tried++;
+
+                        if (touches(one, other, x, y)) {
+                            found.push(
+                                `${scale} ${ids} ${JSON.stringify([CONTENTS[first], CONTENTS[second]])}`,
+                            );
+                        }
+                    }),
+                );
+            }
         }
 
-        expect(whole).not.toEqual(box);
+        expect(found.slice(0, 12)).toEqual([]);
+        expect(tried).toBeGreaterThan(2_000_000);
     });
 });
 
 describe('a press', () => {
-    const at = (id: string) => start.map.cities.find((city) => city.id === id)!;
+    const [phone, close] = [0.3, 0.75];
+    const cityAt = (id: string) =>
+        start.map.cities.find((city) => city.id === id)!;
+    /** So many pixels from the middle of a city. */
+    const from = (id: string, { x, y }: Point, scale: number): Point => ({
+        x: cityAt(id).x + x / scale,
+        y: cityAt(id).y + y / scale,
+    });
 
     it('on a city finds it, and on the sea nothing', () => {
-        expect(pressedCities(start.map, at('perth'), 1)).toEqual(['perth']);
-        expect(pressedCities(start.map, { x: 600, y: 890 }, 1)).toEqual([]);
+        expect(pressedCities(start, cityAt('perth'), 1)).toEqual(['perth']);
+        expect(pressedCities(start, { x: 600, y: 890 }, 1)).toEqual([]);
     });
 
     it('between two cities finds both', () => {
-        const [accra, dakar] = [at('accra'), at('dakar')];
+        const table = saved('start', { pieces: {} });
+        const [accra, dakar] = [cityAt('accra'), cityAt('dakar')];
 
         expect(
             pressedCities(
-                start.map,
+                table,
                 { x: (accra.x + dakar.x) / 2, y: (accra.y + dakar.y) / 2 },
-                0.3,
+                phone,
             ).toSorted(),
         ).toEqual(['accra', 'dakar']);
     });
 
+    it('on the tip of the tallest object finds its city, and nothing without the object', () => {
+        const pieces = { tunis: { ember: 1, glass: 1, moss: 1 } };
+        const table = saved('start', {
+            pieces,
+            stations: ['tunis'],
+            seats: start.match.seats.map((seat) => ({
+                ...seat,
+                cityId: 'tunis',
+            })),
+        });
+        const { objects } = cityPictures(table, 1.5).get('tunis')!;
+        const { body } = objects.reduce((one, other) =>
+            other.body.top < one.body.top ? other : one,
+        );
+        const tip = { x: (body.left + body.right) / 2, y: body.top + 1 };
+        const press = from('tunis', tip, 1.5);
+
+        expect(Math.hypot(tip.x, tip.y)).toBeGreaterThan(22);
+        expect(pressedCities(table, press, 1.5)).toEqual(['tunis']);
+        expect(
+            pressedCities(
+                saved('start', { pieces: {}, stations: [] }),
+                press,
+                1.5,
+            ),
+        ).toEqual([]);
+    });
+
+    it('on a number finds its city far from the dot too', () => {
+        const table = saved('start', {
+            pieces: { tunis: { ember: 2, glass: 2, moss: 2, static: 2 } },
+        });
+        const far = cityPictures(table, 1.5)
+            .get('tunis')!
+            .objects.map(({ number }) => number!)
+            .filter(({ x, y }) => Math.hypot(x, y) > 22);
+
+        expect(far).not.toEqual([]);
+
+        for (const number of far) {
+            expect(
+                pressedCities(table, from('tunis', number, 1.5), 1.5),
+            ).toEqual(['tunis']);
+        }
+    });
+
+    it.each([
+        ['an object', 'object'],
+        ['its number', 'number'],
+        ['the broken ground', 'ground'],
+    ])('on %s means its city alone, also with another one near', (_, what) => {
+        const pieces = Object.fromEntries(
+            start.map.cities.map(({ id }) => [id, { moss: 3 }]),
+        );
+        const table = saved('start', { pieces, seats: [], stations: [] });
+
+        for (const { id } of start.map.cities) {
+            const {
+                objects: [{ body, number }],
+                grounds: [ground],
+            } = cityPictures(table, phone).get(id)!;
+            const at =
+                what === 'number'
+                    ? number!
+                    : what === 'object'
+                      ? {
+                            x: (body.left + body.right) / 2,
+                            y: (body.top + body.bottom) / 2,
+                        }
+                      : {
+                            x: ground.body.left + 0.5,
+                            y: (ground.body.top + ground.body.bottom) / 2,
+                        };
+
+            expect(pressedCities(table, from(id, at, phone), phone)).toEqual([
+                id,
+            ]);
+        }
+    });
+
+    it('beside every object keeps the rule of the near cities', () => {
+        const table = saved('start', { pieces: { tunis: { moss: 1 } } });
+        const press = (right: number) =>
+            pressedCities(
+                table,
+                from('tunis', { x: right, y: 0 }, close),
+                close,
+            );
+
+        expect(press(-21)).toEqual(['tunis']);
+        expect(press(-23)).toEqual([]);
+    });
+
     it('on a name at the edge is a press on that city', () => {
         // Under the line from Anchorage, and over the two lines from Auckland.
-        expect(pressedCities(start.map, { x: 40, y: 139 }, 0.7)).toContain(
+        expect(pressedCities(start, { x: 40, y: 139 }, 0.7)).toContain(
             'sapporo',
         );
         expect(
-            pressedCities(start.map, { x: 1160, y: 745 }, 0.7).toSorted(),
+            pressedCities(start, { x: 1160, y: 701 }, 0.7).toSorted(),
         ).toEqual(['guayaquil', 'vancouver']);
     });
 });

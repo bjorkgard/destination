@@ -1032,3 +1032,25 @@ it('chooses the cards of the first cure, from the row and from the slip with the
     press(() => slip().onPick({ kind: 'cure' }));
     expect(slip().cards).toEqual(chosen);
 });
+
+it('the map learns what an answer brought, and not what a lost one did', async () => {
+    start('turn-of-bot');
+
+    const { match } = table;
+    const first = next(match);
+    const send = async (...replies: typeof server.replies) => {
+        server.replies.push(...replies);
+        press(() => slip().onSend(placeOf(match, 'go_on')!));
+        // Longer than what counts as the second press of a double one.
+        await wait(600);
+    };
+
+    expect(part(WorldMap).news).toBeNull();
+
+    await send(first);
+    expect(part(WorldMap).news).toEqual({ before: match, events: [] });
+
+    await send('offline', next(first));
+    expect(part(WorldMap).table.match.version).toBe(match.version + 2);
+    expect(part(WorldMap).news).toBeNull();
+});
