@@ -1,12 +1,12 @@
 # Table design for Four Fevers
 
-Status: written 2026-12-27 for T45 (#106). Approved by the owner 2026-12-27. T47, T55 to T57 and T61 to T69 build from it.
+Status: written 2026-12-27 for T45 (#106). Approved by the owner 2026-12-27. T47, T55 to T57 and T61 to T69 build from it. T79 (2026-12-30) built the printed board.
 
 ## 1. What this document decides
 
 Where each part of the match lies, how big it is and what it says. How things look and move is in the [design language](../../../../docs/design/design-language.md) and is not repeated here. If the two disagree, the design language wins. What the game does is in the [rules](rules.md), and R-numbers point there. The shapes, the map, the layout and the words are our own.
 
-- "Units" are board units: the map is 1200 x 900. "Scale" is pixels per unit. Sizes are CSS pixels, width x height.
+- "Units" are board units. The map is 1200 x 900. The board is 1350 x 900 and goes 75 units past the map on each side, from x = -75 to 1275. "Scale" is pixels per unit. Sizes are CSS pixels, width x height.
 - **Measured** numbers come from a trial page with flat shapes: 15 states, and 3 of them with the chat open, at seven sizes, in English and Swedish. Colours were also looked at in the evening. Unmarked sizes in sections 2 to 6 are measured. Low windows (375 x 553, 512 x 384, 1366 x 650 and 1024 x 570) and a hand of ten were measured afterwards, in both languages and by day.
 - **Calculated** means worked out from the trial's numbers, but not seen.
 - **Not laid out** means decided here and never drawn. The task that builds it tries it first, and changes this document if it is wrong.
@@ -15,7 +15,7 @@ Where each part of the match lies, how big it is and what it says. How things lo
 | ---------------------------------------------------- | ---------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------- |
 | ![The table on a wide screen](table/board-1440.webp) | ![The table on a tablet](table/board-768.webp) | ![The table on a phone](table/board-375.webp) | ![The table in the evening](table/board-1440-evening.webp) |
 
-The pictures show the layout, not finished art.
+The pictures show the page with a made-up match.
 
 ## 2. The map
 
@@ -80,60 +80,52 @@ Cities stand apart from their true places, so that a finger can reach them. Each
 | Singapore                | 941  | 623 | s 0.5  |
 | Tashkent                 | 833  | 252 | n 0.06 |
 
-**Reading a name.** 12 px, weight 600, one line of 13 px, white with a dark outline of 3.5 px. Names show from scale 0.55, and below it only those of a picked move. A name starts from the box round everything that stands in the city: objects and numbers, but not broken ground or a ring. Round an empty city the box is 8 units to each side, 7 up and 6 down.
+**Reading a name.** 12 px, weight 600, one line of 13 px, white with a dark outline of 4.4 px. Names show from scale 0.55, and below it only those of a picked move. A name starts from the box round everything that stands in the city, its disc too: objects and numbers, but not broken ground or a ring. Round an empty city the box is 17 units each way.
 
 - North and south: 2 px outside the box. The name's left edge is the city's x minus the name's width times the number.
 - East and west: 3.5 px outside the box. The name's top edge is the middle of the box, minus the name's height times the number, plus the box's height times 0.6 times what the number lacks to 0.5. So a number under 0.5 moves the name down, and one over 0.5 moves it up.
 
 So a name moves out as the city fills, and never to another side. **Swedish names** that differ are Aten, Bukarest, Helsingfors, Prag, Havanna, Addis Abeba, Kapstaden, Muskat, Katmandu and Tasjkent.
 
-The places are chosen over 2,402 positions, nearly all of them from played matches, at the scales 0.55, 0.60, 0.67, 0.75 and 1, in both languages, and counted over 1,000 more. No name leaves the map. A name lies on another name, or on what stands in another city, only when two cities beside each other are very full:
-
-| Names                                              | Where                | Positions of 3,402 |
-| -------------------------------------------------- | -------------------- | ------------------ |
-| Addis Ababa and Tunis, on each other               | At 0.55              | 4                  |
-| Kathmandu, on what stands in a city beside it      | From 0.55 to under 1 | 2                  |
-| Casablanca, on what stands in a city beside it     | From 0.55 to under 1 | 2 at 0.55, else 1  |
-| ‹ Sapporo at the edge, on what stands in Anchorage | At 1                 | 1                  |
-
-A later count, over 794 other positions with fuller boards, also found Nairobi on what stands in Luanda: once, at 0.55, by 0.15 px.
-
-A ring may cross a name, and at 0.55 a name may touch the broken ground of a city beside it. `map-view.test.ts` keeps 24 positions in which wrong places show, and fails when a name lies on another or on what stands in another city, or leaves the map. If it fails, move the name first, and the city last.
+The places are chosen over positions from played matches. `map-view.test.ts` keeps 24 positions in which wrong places show, from real matches, at the scales 0.55, 0.58, 0.60, 0.67, 0.75 and 1, in both languages, on the whole board and on the map alone. It fails when a name lies on another, on what stands in another city or on a printed place of the board, or leaves what shows. If it fails, move the name first, and the city last. A ring may cross a name, and at 0.55 a name may touch the broken ground of a city beside it.
 
 ### Links
 
 Section 14 of the rules has all 90. Every link is straight, except these four.
 
-| Link                    | How it is drawn                                                                         |
-| ----------------------- | --------------------------------------------------------------------------------------- |
-| Vancouver – Panama City | A curve along the coast, with one control point at 70, 431.5 (quadratic)                |
-| Anchorage – Sapporo     | From Anchorage to the left edge at 0, 119. From Sapporo to the right edge at 1200, 257  |
-| Vancouver – Auckland    | From Vancouver to the left edge at 0, 284. From Auckland to the right edge at 1200, 776 |
-| Guayaquil – Auckland    | From Guayaquil to the left edge at 0, 649. From Auckland to the right edge at 1200, 817 |
+| Link                    | How it is drawn                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------- |
+| Vancouver – Panama City | A curve along the coast, with one control point at 70, 431.5 (quadratic)                            |
+| Anchorage – Sapporo     | From Anchorage to the map's left edge at 0, 119. From Sapporo to the map's right edge at 1200, 257  |
+| Vancouver – Auckland    | From Vancouver to the map's left edge at 0, 284. From Auckland to the map's right edge at 1200, 776 |
+| Guayaquil – Auckland    | From Guayaquil to the map's left edge at 0, 649. From Auckland to the map's right edge at 1200, 817 |
 
-- **At the edge** stands the other city's name with an arrow: "‹ Sapporo", "‹ Auckland" twice, "Anchorage ›", "Vancouver ›" and "Guayaquil ›". They show when city names do. To the left the middle of the name is 26 px under its line. To the right it is 46 px over its line, and the two at Auckland stand over each other, above both lines. There they are clear of what stands in Anchorage, Sapporo and Brisbane, but for the one case in the table above. A press on one is a press on that city.
-- **Land** is a solid line. **Sea** is dashed: 7 px and 5 px between, or 3 and 3 below scale 0.5. Lines are 2 px wide, 1.3 px below scale 0.5, in `board-line`.
-- **Land shapes** (T61) are drawn coasts, one shape for each region, in `resources/games/four-fevers/land.json`. Every city lies on the land of its region, every land link stays on land, and every sea link has at least 20 units of open water in one stretch. The page fills them with the tints of section 9.
-- **The drawing** lies on the land as a picture of 1200 or 2400 px: relief, woods, deserts, ice, waves, ships and a compass rose. It lets the tints through, and it ends clear at the edges of the map. No drawn thing comes within 16 units of a link or 34 of a city. None stands where a name can: from its place beside an empty city to its place beside the largest box that a city can have, in both languages. Only the names of a picked move below scale 0.55 may cross trees and peaks. `resources/art/four-fevers/map.py` draws it from the cities, links and names, so run it again when one of them changes.
+- **Over the edge** a line goes on, in the same direction, to the edge of the board at x = -75 or 1275. The frame opens for it.
+- **At the edge** stands the other city's name with an arrow: "‹ Sapporo", "‹ Auckland" twice, "Anchorage ›", "Vancouver ›" and "Guayaquil ›". They show when city names do, and a press on one is a press on that city. On the whole board a name is 12 px inside the edge. To the left, and where a line is alone, its middle is 17 px under the line. Of the two from Auckland one stands 26 units over its line and the other in the lower corner. Where only the map shows, a name is 2 px inside its edge: to the left 26 px under its line, to the right 46 px over it, and the two from Auckland over each other, above both lines.
+- **Land** is a solid line. **Sea** is dashed: 7 px and 4.5 px between, or 3 and 2.6 below scale 0.5. Lines are 1.6 px or 2.1 px times the scale, whichever is more, and 1.2 px below scale 0.5, in `board-line` over a wider dark line.
+- **Land shapes** (T61) are drawn coasts, one shape for each region, in `resources/games/four-fevers/land.json`. Every city lies on the land of its region, every land link stays on land, and every sea link has at least 20 units of open water in one stretch. All land has one blue. The shapes show flat until the picture has come, or when it fails.
+- **The picture** of the whole board is 1350 or 2700 px wide: land with relief, the sea with its grid and light coasts, one ship and a compass rose. Routes, discs, names, the frame and the title are not in it: the page draws them. The relief is weaker and the coast line darker where a route, a city or a name can stand. `resources/art/four-fevers/map.py` draws it from the cities, links and names, so run it again when one of them changes.
+- **The frame** (whole board only) is a line with cut corners round the board, the title "Four Fevers" in the upper left corner with the four fever shapes under it.
 
 ### What a city shows
 
-Everything in a city is a 3D object that stands on the board and throws a shadow: pieces, pawns and stations. They are pictures from one sheet, `objects.*` in `resources/games/four-fevers/`. An object is as large as fits in its place, so its size depends only on the scale and on what the city itself holds.
+Each city has a disc printed on the board, in the colour and with the symbol of the fever of its region: 13 units from the middle to the edge of the colour and at least 6 px, with a dark and a light line round it and a soft glow. What stands in a city is a 3D object that throws a shadow: pieces, pawns and stations. They are pictures from one sheet, `objects.*` in `resources/games/four-fevers/`, and each has a dark edge of 1 px. An object is as large as fits in its place, so its size depends only on the scale and on what the city itself holds.
 
 | In the city                                | What shows                                                                                                                         |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Nothing                                    | A white dot, 8 px                                                                                                                  |
+| Nothing                                    | The disc                                                                                                                           |
 | Up to three pieces, from scale 0.5         | Each piece by itself. The pawns share one place and a station has one, and there are four places in all                            |
 | More than that, and always below scale 0.5 | One object for each fever, with its number, at least 12 px                                                                         |
 | 3 of one fever                             | Broken or overgrown ground under them, another for each fever                                                                      |
 | Pawns                                      | All of them, your own in front. Where fevers have numbers the pawns stand in one row in front of them, and your own is the largest |
 | A cured fever                              | Dead: pale, and all but Ember have come apart                                                                                      |
 
-- One piece stands in the middle, two beside each other, and a third behind them. Four things stand two and two.
+- One piece stands in the middle, two beside each other, and a third behind them. Four things stand two and two. Pieces may cover the disc.
+- **Without fever pieces** a station or pawn stands beside the disc, so that the colour and symbol show, and the disc lies over all shadows. What is alone stands to the right. With both, the station stands left and the pawns right. Of pawns alone your own stands right and the others left. It begins 9 units from the middle, and 12.5 below scale 0.5.
 - With three or four fevers each has a fixed place: Ember top left, Glass top right, Moss bottom left, Static bottom right. An empty place stays empty. Two fevers stand beside each other in the same order.
 - From scale 0.45 the largest box round what stands in a city reaches 46 units to each side, 54 up and 42 down, and what stands in two cities never touches, whatever is in them. On a smaller map numbers keep their 12 px and need more room, so very full cities beside each other can overlap (section 15). Shadows and rings do reach other cities.
 - Seen in grey, shape, place and number do most of the work.
-- From the back to the front lie the drawing, the broken ground, rings, shadows, objects, numbers and names.
+- From the back to the front lie the board with its printed places, routes, discs without pieces, broken ground, discs under pieces, rings, shadows, objects, numbers and names.
 
 ### Where you can go
 
@@ -157,51 +149,67 @@ With the card of your own city every city can be reached (R5.3). They are not al
 
 ## 3. Wide: from 1024 px wide and 560 px high
 
+There are two wide layouts. From 1143 x 710 px the whole board shows, and the cards, tracks and fevers lie on it. In a smaller wide window the board shows only the map, without frame and title, and those lie in panels beside it. The limits grow with the text size of the browser: the style sheet asks for a height of 522 px + 11.75 rem and a table width of 783 px + 22.5 rem. The style sheet alone decides, and the page reads it from there.
+
 ```
-+----------------------------------------------------------------+
-| [you     ][seat    ][seat    ][seat    ]  [status    0:42    =]|
-| +--+------------------------------+--+    [ember glass moss st]|
-| |0 |                              |2 |    [cards][us][inf][us] |
-| |..|            map               |..|    [turn    End actions]|
-| |8!|                              |4 |    [what you can do   ] |
-| +--+------------------------------+--+    [six rows, or slip ] |
-| [role][ your hand                    ]    [map][cities][snd][ch]|
-+----------------------------------------------------------------+
+Whole board                                          Panels
++------------------------------------------+------+  +--------------------------------+------+
+| +--------------------------------------+ |status|  | [seat  ][seat  ][seat  ][seat] |status|
+| | title                         [inf.] | |seats |  | +----------------------------+ |tracks|
+| |                               [rate] | |turn  |  | |                            | |fevers|
+| | [outbreaks]        map        [cards]| |what  |  | |            map             | |decks |
+| |      [fevers]                        | |you   |  | +----------------------------+ |turn  |
+| +--------------------------------------+ |can do|  | [role][ your hand            ] |what  |
+| [role][ your hand                      ] |tools |  |                                |tools |
++------------------------------------------+------+  +--------------------------------+------+
 ```
 
-| Part                | 1440 x 900: place, size       | 1024 x 768: place, size       |
-| ------------------- | ----------------------------- | ----------------------------- |
-| Seats, four         | 24, 24. 962 x 64              | 24, 24. 664 x 64              |
-| Board               | 24, 104. 962 x 632            | 24, 104. 664 x 500            |
-| Role card           | 24, 752. 112 x 124            | 24, 620. 112 x 124            |
-| Hand                | 152, 752. 834 x 124           | 152, 620. 536 x 124           |
-| Status line         | 1002, 24. 414 x 64            | 704, 24. 296 x 64             |
-| Tracks              | On the board's edge           | 704, 98. 296 x 36             |
-| Fevers              | 1002, 104. 414 x 52           | 704, 144. 296 x 52            |
-| Decks               | 1002, 172. 414 x 104          | 704, 206. 296 x 58            |
-| Turn, the checklist | 1002, 292. 414 x 96           | 704, 274. 296 x 104           |
-| Actions, six rows   | 1002, 404. 414 x 366          | 704, 388. 296 x 300           |
-| Tools               | 1002, 832. 414 x 44           | 704, 700. 296 x 44            |
-| Map                 | Scale 0.702, pieces and names | Scale 0.553, pieces and names |
+| Part                | 1440 x 900: place, size              | 1143 x 710: place, size   | 1024 x 768, panels        |
+| ------------------- | ------------------------------------ | ------------------------- | ------------------------- |
+| Board               | 24, 24. 1068 x 712                   | 24, 24. 783 x 522         | 24, 104. 664 x 500        |
+| Seats, four         | 1120, 104. Two by two, each 143 x 64 | 823, 104. The same        | 24, 24. One row, 664 x 64 |
+| Role card           | 24, 752. 112 x 124                   | 24, 562. 112 x 124        | 24, 620. 112 x 124        |
+| Hand                | 152, 752. 952 x 124                  | 152, 562. 655 x 124       | 152, 620. 536 x 124       |
+| Status line         | 1120, 24. 296 x 64                   | 823, 24. 296 x 64         | 704, 24. 296 x 64         |
+| Tracks              | On the board                         | On the board              | 704, 98. 296 x 36         |
+| Fevers              | On the board                         | On the board              | 704, 144. 296 x 52        |
+| Decks               | On the board                         | On the board              | 704, 206. 296 x 58        |
+| Turn, the checklist | 1120, 258. 296 x 96                  | 823, 258. 296 x 96        | 704, 274. 296 x 104       |
+| Actions, six rows   | 1120, 370. 296 x 446                 | A button in the checklist | 704, 388. 296 x 302       |
+| Tools               | 1120, 832. 296 x 44                  | 823, 642. 296 x 44        | 704, 700. 296 x 44        |
+| Map                 | Scale 0.79, with names               | Scale 0.58, with names    | Scale 0.55, with names    |
 
-- Margin 24 px, gaps 16 px. The right column has 10 px between its parts at 296 px.
+- Margin 24 px. The right column is 296 px at every width, at the usual text size. On the whole board the gaps are 16 px. In the panel layout they are 16 px between the columns and 10 px between the parts.
+- **The board** has the shape 3:2 and stands to the left. From 1700 px wide, board and column stand together in the middle of the window.
 - **No Chat button until T69.** The other three tools share the row. This holds at every size.
-- With a role that has no row of its own, the list has five rows, and is 304 px high at 1440 x 900.
+- With a role that has no row of its own, the list has five rows.
 - The hand lies by fever, not in the order drawn.
-- From 1435 px wide the right column is 414 px. Under that it is 296 px, and the tracks leave the board's edge.
-- **Tracks on the edge.** Left: outbreaks, nine places from 0 to "8 !". Right: the infection rate, seven places: 2, 2, 2, 3, 3, 4, 4. The place now is filled white with dark text.
-- **The slip** takes the place of the actions. It lies 16 px over the tools, or 10 px in the narrow column, and grows upwards. It is as wide as the column and 104 to 216 px high. Only the list of actions is higher, 239 px in the narrow column.
-- **Hand.** At 1440, up to seven cards lie side by side, 120 px wide, with at least 90 px of each showing. They are cut by the hand's lower edge, and a picked card rises 10 px. When a card would show less than 90 px, and always at 1024, the hand is two rows of whole cards: four in a row, five from nine cards.
-- **Low windows.** The six rows need 294 px. They fit from 782 px high with the wide column and from 760 px with the narrow one (calculated). In lower windows the button "Actions" stands in the checklist and opens them as a slip.
-- **What a slip covers there.** It may cover the checklist and the decks until it is closed, but never the status line. With the narrow column, the list covers 45 px of the checklist at 1366 x 650. At 1024 x 570 it covers the whole checklist and 11 px of the decks. The table has the heights from which nothing is covered (calculated, with the chat closed. Section 14 has the open chat).
+- **Seats** stand two by two in the column on the whole board. With one or three players the last one is as wide as both.
+- **The printed places**, in units from the corner of the map:
 
-| Slip                 | Wide column, covers nothing from | Narrow column, covers nothing from |
-| -------------------- | -------------------------------- | ---------------------------------- |
-| The list of actions  | 684 px                           | 695 px                             |
-| Treat, four fevers   | 688 px                           | 672 px                             |
-| A flight, three ways | 636 px                           | 620 px                             |
+| Place                                 | x, y      | Size      | What it shows                                                                                                                                     |
+| ------------------------------------- | --------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Infection cards, and their used cards | 915, 10   | 328 x 107 | Two piles side by side, `CardPile`, each with its name and number                                                                                 |
+| Infection rate                        | 916, 119  | 294 x 76  | Seven places: 2, 2, 2, 3, 3, 4, 4, with a marker on the one now                                                                                   |
+| Player cards, and their used cards    | 1110, 350 | 154 x 234 | Two piles over each other. Below scale 0.64 the deck is called "Cards", not "Player cards"                                                        |
+| Outbreaks                             | -67, 383  | 150 x 240 | Nine places in two columns, from 0 down to 8, "Lost", with a marker on the number now                                                             |
+| The four fevers, "Pieces left"        | 48, 740   | 152 x 152 | A vial for each, with its shape and the pieces left. Cured: the vial is filled, with a check mark. Eradicated: ✕. Few left: a white line round it |
 
-- **City names in low windows.** Lower than 763 px (calculated) the whole map is below scale 0.55 and has no city names. The scale is 0.424 at 1366 x 650 and 0.336 at 1024 x 570. The names show in Close view and after a press. The slip always has the name, and the map has it when there is room.
+- Each place is a button, each fever its own, at least 44 px each way at 1143 x 710 px. It lies under routes and pieces, and a press on it never reaches the map. The markers and vials are drawn by the page until T80.
+- A card on a deck is 118 x 68 units, about 68 px wide at 1143 x 710 px. A used card is at least 82 px wide, so that the name of its city has room.
+- **Close view** on the whole board: the places are only pictures, and the row of numbers lies over the top edge of the board, 32 px high, 14 px down and at most 640 px wide. It can be pressed down to 52 px. As much is free over the map, so that Göteborg, Reykjavik and Helsinki can be scrolled out from under it. A picked city, and the one that the pawn leaves, stay clear of it with all that stands in them. When both would need a map under 1.25 times the whole map, the picked city shows alone, at the present scale or closer. These heights follow the text size.
+- **The slip** takes the place of the actions. It lies over the tools' gap, 16 px on the whole board and 10 px in the panel layout, and grows upwards. It is as wide as the column and 104 to 216 px high. Only the list of actions is higher: 264 px on the whole board (measured), where it covers nothing at 1143 x 710 px, and 239 px in the panel layout.
+- **Hand.** From 1435 px wide, up to seven cards lie side by side, 120 px wide, with at least 90 px of each showing. They are cut by the hand's lower edge, and a picked card rises 10 px. When a card would show less than 90 px, and always under 1435 px, the hand is two rows of whole cards: four in a row, five from nine cards.
+- **The list of actions** lies on the table from 764 px high (47.75 rem), and on the whole board with one or two players from 710 px. In lower windows the button "Actions" stands in the checklist and opens it as a slip.
+- **What a slip covers in the panel layout.** It may cover the checklist and the decks until it is closed, but never the status line. The list covers 45 px of the checklist at 1366 x 650. At 1024 x 570 it covers the whole checklist and 11 px of the decks. The table has the heights from which nothing is covered (calculated, with the chat closed. Section 14 has the open chat).
+
+| Slip                 | Panel layout, covers nothing from |
+| -------------------- | --------------------------------- |
+| The list of actions  | 695 px                            |
+| Treat, four fevers   | 672 px                            |
+| A flight, three ways | 620 px                            |
+
+- **City names in low windows.** In the panel layout, lower than 763 px (calculated) the map is below scale 0.55 and has no city names. The scale is 0.424 at 1366 x 650 and 0.336 at 1024 x 570. The names show in Close view and after a press. The slip always has the name, and the map has it when there is room.
 - Windows from 1024 px wide that are lower than 560 px take the layout of a phone on its side (section 4).
 
 ## 4. 640 to 1023 px, and a phone on its side
@@ -286,18 +294,18 @@ With the card of your own city every city can be reached (R5.3). They are not al
 
 ## 6. What is seen when
 
-| Information                                | Whole map                                                                                                                                                      | Close view                                     | After a press                |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------- |
-| Pieces in a city                           | Each piece from scale 0.5, as on a tablet. Below that, as on a phone, and in a city with more than it has room for: one object for each fever, with its number | Each piece. The same exception for a full city | Named, with the number       |
-| 3 of one fever                             | Broken or overgrown ground                                                                                                                                     | The same                                       | Where it would spread        |
-| Pawns, stations                            | Yes                                                                                                                                                            | Yes                                            | Names                        |
-| Where you can go now                       | White rings                                                                                                                                                    | White rings                                    | How, and what it costs       |
-| City names                                 | From scale 0.55. Not on a phone, nor in wide windows lower than 763 px                                                                                         | Yes                                            | Yes                          |
-| Outbreaks, rate, cards left                | Always, outside the map or on its edge                                                                                                                         |                                                | What it means                |
-| Each fever: pieces left, cured, eradicated | Always, outside the map                                                                                                                                        |                                                | What it means                |
-| Whose turn, actions left, each role        | Always                                                                                                                                                         |                                                | The role card                |
-| Cards in each hand                         | Four numbers and events, on the seat                                                                                                                           |                                                | All hands, with names (R4.3) |
-| Both discard piles                         | The number                                                                                                                                                     |                                                | All cards (R4.3)             |
+| Information                                | Whole map                                                                                                                                                      | Close view                                               | After a press                |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------- |
+| Pieces in a city                           | Each piece from scale 0.5, as on a tablet. Below that, as on a phone, and in a city with more than it has room for: one object for each fever, with its number | Each piece. The same exception for a full city           | Named, with the number       |
+| 3 of one fever                             | Broken or overgrown ground                                                                                                                                     | The same                                                 | Where it would spread        |
+| Pawns, stations                            | Yes                                                                                                                                                            | Yes                                                      | Names                        |
+| Where you can go now                       | White rings                                                                                                                                                    | White rings                                              | How, and what it costs       |
+| City names                                 | From scale 0.55. Not on a phone, nor in the panel layout lower than 763 px                                                                                     | Yes                                                      | Yes                          |
+| Outbreaks, rate, cards left                | Always: on the board, or outside the map                                                                                                                       | In the row over the board's top edge, or outside the map | What it means                |
+| Each fever: pieces left, cured, eradicated | Always: on the board, or outside the map                                                                                                                       | The same                                                 | What it means                |
+| Whose turn, actions left, each role        | Always                                                                                                                                                         |                                                          | The role card                |
+| Cards in each hand                         | Four numbers and events, on the seat                                                                                                                           |                                                          | All hands, with names (R4.3) |
+| Both discard piles                         | The number                                                                                                                                                     |                                                          | All cards (R4.3)             |
 
 **Sheets.** These open as a `SheetDialog` at every size. Not laid out.
 
@@ -312,7 +320,7 @@ With the card of your own city every city can be reached (R5.3). They are not al
 | The rings in the checklist, or "This turn" in the menu    | "This turn": the actions taken this turn as a numbered list, or "No action taken yet", and "Take back" when it can be used. Under it "Since your last move". It opens with the focus on its title                                                                                                                                                                                                                                                                                                             |
 | "The log", in the menu and in the sheet "This turn" (T69) | All that has happened, newest first, grouped by turn, with the bots' reasons (T69). It takes the place of the sheet it was opened from. Not laid out                                                                                                                                                                                                                                                                                                                                                          |
 
-**Close view.** "Whole map" shows the whole map. When it is already whole, the button says "Close view" and goes to the last place, or to your pawn, at 0.75 (1.0 from 1435 px). Two fingers zoom and one moves the map. Not laid out.
+**Close view.** "Whole map" shows the whole map. When it is already whole, the button says "Close view" and goes to the last place, or to your pawn, at 0.75 (1.0 where the whole board shows), and always at least 1.25 times as close as the whole map. Where the row of numbers lies over the map, a picked city never takes it under that: when the two cities of a move do not fit, the picked one shows alone. Two fingers zoom and one moves the map. Not laid out.
 
 **The board never moves to another player's move.** What happens outside the picture gets an edge marker and "Show move", as in section 7 of the design language.
 
@@ -320,7 +328,7 @@ With the card of your own city every city can be reached (R5.3). They are not al
 
 ### The checklist
 
-Three steps in one row: "Actions" with four rings, "Draw 2" and "Spread 3". The number after "Spread" is the infection rate. The step now is bold with a 3 px enamel line under it. Where "Actions" is a button, the button itself marks that step: it is there only while you have actions, and the line marks the other two. Where there is room it says "Draw 2 cards" and "Spread to 3 cities".
+Three steps in one row: "Actions" with four rings, "Draw 2" and "Spread 3". The number after "Spread" is the infection rate. The step now is bold with a 3 px enamel line under it. Where "Actions" is a button, the button itself marks that step: it is there only while you have actions, and the line marks the other two.
 
 - A ring is filled for each action taken. If you stop early, the rings left stay empty. An event and a pass are not actions.
 - **Ticks.** A finished step gets a check mark before its word, and screen readers hear "done". What each action was stands as a numbered list in the sheet "This turn", behind the rings, and first in the "Actions" slip where "Actions" is a button. In a bot's turn the sheet lists the bot's actions.
@@ -333,7 +341,7 @@ Three steps in one row: "Actions" with four rings, "Draw 2" and "Spread 3". The 
 
 | Layout                                                                                                | Where "Take back" stands                                                                                                                                                                                     |
 | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Wide, where the six rows lie on the table                                                             | In the checklist, under the steps and left of "End actions" or "Draw 2 cards". It takes the place of "Stop early and go on to the draw". Also in "This turn"                                                 |
+| Wide, where the six rows lie on the table                                                             | In the checklist, under the steps and left of "End actions" or "Draw 2 cards". Also in "This turn"                                                                                                           |
 | Every other: low wide windows, 640 to 1023 px, a phone held upright or on its side, the narrow layout | First in the "Actions" slip, with the list, and in "This turn". When "Actions" is no longer a button, only in "This turn". On a phone on its side the menu opens it while "Draw 2 cards" lies over the rings |
 
 ### The list of actions
@@ -528,32 +536,26 @@ Not laid out. T65 tries it with someone who has not seen it.
 | Moss   | A clump with three lobes         | `#a6d93f` | Mossa   |
 | Static | A ring broken in four            | `#d98cff` | Brus    |
 
-- The game's CSS file names the four colours, for example `--color-fever-ember`. It also sets the board to `#10212b`, `on-board` to `#ffffff` and `board-line` to `#9db0cf`.
-- The land under a region has a faint tint of its fever: `#2b2f36` Ember, `#1d3440` Glass, `#243728` Moss, `#2a2c43` Static.
-- Chance gives each region its fever (R3.1). Cities, cards and land take the colour and the shape of that match. The drawing never paints a region in one fever's colour.
+- The game's CSS file names the colours, for example `--color-fever-ember`. The board is `sea` `#0f2356` and `land` `#2064a4`, with `on-board` `#ffffff`, `board-line` `#d9edff`, `frame` `#a9d3ee` and the dark `print` `#071026`. Panels and seats keep `felt` `#10212b`, and a printed place is `rgb(8 22 56 / 0.72)` over the board.
+- All land has one blue. The disc of each city carries the colour and symbol of its region.
+- Chance gives each region its fever (R3.1). Cities and cards take the colour and the shape of that match. The picture never paints a region in one fever's colour.
 
-Lowest contrast against the board and the four tints. A shape needs 3, text 4.5.
+Contrast, calculated from the colours in `app.css`. A shape needs 3, text 4.5. The lamp adds neither light nor shade to the board.
 
-|                     | No lamp | Lit  | In the shade | Lamp down, outside the choice |
-| ------------------- | ------- | ---- | ------------ | ----------------------------- |
-| Ember               | 5.55    | 3.08 | 7.15         | 2.62                          |
-| Glass               | 7.53    | 4.18 | 9.70         | 3.29                          |
-| Moss                | 7.64    | 4.24 | 9.84         | 3.31                          |
-| Static              | 5.54    | 3.07 | 7.13         | 2.64                          |
-| White text          | 12.71   | 7.05 | 16.37        | 18.42                         |
-| Links, `board-line` | 5.78    | 3.20 | 7.44         | 2.74                          |
+|              | On `felt` | In a printed place, over sea / land | On `sea` | On `land` |
+| ------------ | --------- | ----------------------------------- | -------- | --------- |
+| Ember        | 7.19      | 7.44 / 6.06                         | 6.57     | 2.68      |
+| Glass        | 9.76      | 10.09 / 8.22                        | 8.92     | 3.64      |
+| Moss         | 9.90      | 10.24 / 8.34                        | 9.04     | 3.69      |
+| Static       | 7.18      | 7.42 / 6.05                         | 6.56     | 2.67      |
+| White text   | 16.48     | 17.04 / 13.88                       | 15.05    | 6.14      |
+| `board-line` | 13.74     | 14.21 / 11.57                       | 12.55    | 5.12      |
 
-`key` on a fever's own colour has 7.13 or more, and 2.62 or more with the lamp down. In grey the four colours differ by 1.00 to 1.38, so **shape and place carry the meaning**.
+A fever's colour never lies bare on the land: on a disc and on the flat stand-in it has the dark print against it. The print has 8.23 or more on each of the four. In grey the four colours differ by 1.00 to 1.38, so **shape and place carry the meaning**.
 
-Lowest contrast of the same colours against the lightest pixel of the drawing, in all four files: within 16 units of a link, within 34 of a city and where a name can stand, over the board and the four tints. The room that the lit fevers have left is 0.03, so the drawing may not become lighter there. Only the names of a picked move below scale 0.55 may cross trees and peaks, where their dark outline carries them.
+The picture has relief, so `map.py` measures the four files against the lightest pixel near each mark: routes 3.95 or more, the light line round a disc 4.01 or more, names 4.75 or more.
 
-|                     | No lamp | Lit  | In the shade |
-| ------------------- | ------- | ---- | ------------ |
-| The four fevers     | 5.45    | 3.03 | 7.08         |
-| White text          | 12.57   | 6.98 | 16.29        |
-| Links, `board-line` | 5.71    | 3.17 | 7.40         |
-
-These are the colours of the flat symbols: on cards, seats and the numbers outside the map, and on the map while they stand in for the objects.
+These are the colours of the flat symbols: on cards, seats, discs, panels and printed places, and on the map while they stand in for the objects.
 
 **On the map** (T62) a fever is a 3D object that stands on the board and throws a shadow. The objects are pictures made in Blender beforehand, and the browser only moves them (section 12). All are lit from the top left. The light inside a piece never leaves it: no glow. Nothing moves while a piece waits, because up to 96 lie on the map. Each fever has three bodies, one for each piece in a city.
 
@@ -566,7 +568,7 @@ These are the colours of the flat symbols: on cards, seats and the numbers outsi
 
 The ground of a cured fever is the same, without its colour and light.
 
-| Condition   | On the map                                                                      | Number outside the map                                          |
+| Condition   | On the map                                                                      | Number on its place or panel                                    |
 | ----------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | Spreading   | The living objects                                                              | "12 left of 24"                                                 |
 | 3 in a city | The three, or one with the number 3, on broken or overgrown ground. No blinking |                                                                 |
@@ -575,41 +577,44 @@ The ground of a cured fever is the same, without its colour and light.
 
 **The flat stand-in.** Flat symbols, pawns and stations stand in the same places until the picture has loaded, when it fails, and for a player who asks for more contrast. The numbers are the same, and there are no shadows. Three of a fever then stand on a dark ellipse with a line in the fever's colour. A cured fever looks like a spreading one there, so the number outside the map tells it.
 
-Lowest contrast of the outline of an object, in the WebP picture. The goal is 3, and 2.62 with the lamp down. One side of a solid thing is lit and the other is dark, so what counts is the mean light of the outline. It is measured against the lightest and the darkest pixel within 34 units of a city, over the sea and the four tints, and against the ground of its own fever, with the map 800 and 375 px wide.
+Lowest contrast of the outline of an object, over its bodies and both files, at 0.65 and 0.3125 pixels to a unit. The page draws a dark edge of 1 px round every object, and the outline is measured against that edge and what lies beside it: the darkest, the middle and the lightest pixel within 34 units of a city, each also under a disc, and the ground of its own fever. The goal is 3, and 2.62 with the lamp down. Under 1.75 on the map stops `objects.py`.
 
 | Object            | On the map | Lamp down | On its own ground | Lamp down |
 | ----------------- | ---------- | --------- | ----------------- | --------- |
-| Ember, spreading  | 2.07       | 1.33      | 2.98              | 1.53      |
-| Glass, spreading  | 4.38       | 2.08      | 1.61              | 1.34      |
-| Moss, spreading   | 3.25       | 1.71      | 2.26              | 1.51      |
-| Static, spreading | 1.81       | 1.25      | 2.06              | 1.33      |
-| Ember, cured      | 3.49       | 1.77      | 3.33              | 1.80      |
-| Glass, cured      | 3.02       | 1.63      | 3.20              | 1.68      |
-| Moss, cured       | 4.50       | 2.06      | 3.02              | 1.80      |
-| Static, cured     | 3.02       | 1.63      | 1.66              | 1.30      |
-| Pawn, ball        | 4.03       | 1.93      |                   |           |
-| Pawn, three-sided | 2.51       | 1.48      |                   |           |
-| Pawn, cube        | 4.88       | 2.19      |                   |           |
-| Pawn, diamond     | 3.14       | 1.66      |                   |           |
-| Station           | 3.99       | 1.95      |                   |           |
+| Ember, spreading  | 2.84       | 1.51      | 3.09              | 1.55      |
+| Glass, spreading  | 5.77       | 2.32      | 6.03              | 2.36      |
+| Moss, spreading   | 4.40       | 1.93      | 4.68              | 1.97      |
+| Static, spreading | 2.31       | 1.39      | 2.71              | 1.46      |
+| Ember, cured      | 4.27       | 1.92      | 5.05              | 2.04      |
+| Glass, cured      | 3.91       | 1.80      | 4.30              | 1.86      |
+| Moss, cured       | 6.19       | 2.35      | 6.51              | 2.39      |
+| Static, cured     | 3.51       | 1.75      | 4.21              | 1.85      |
+| Pawn, ball        | 5.74       | 2.21      |                   |           |
+| Pawn, three-sided | 3.57       | 1.70      |                   |           |
+| Pawn, cube        | 6.69       | 2.47      |                   |           |
+| Pawn, diamond     | 4.13       | 1.87      |                   |           |
+| Station           | 4.57       | 2.07      |                   |           |
 
-- **Under the goal:** spreading Ember and Static and the three-sided pawn on the map, five of the eight on their own ground, and all of them with the lamp down. The owner keeps the look as it is (2026-12-30). Shape, place and number carry the rest, and a player can ask for more contrast.
+- **Under the goal:** spreading Ember and Static on the map, spreading Static on its own ground, and nearly all with the lamp down. The owner keeps the look (2026-12-30). Shape, place, number and the dark edge carry the rest, and a player can ask for more contrast.
 - **Weakest without colour:** spreading and cured Ember. They have the same outline, and their lightness differs only by 1.35 to 1.40.
 - **Not measured:** the smallest pieces, in a city with four fevers. `resources/art/four-fevers/SOURCES.md` says how the rest was measured.
 
 ## 10. Pawns, stations, cards and vehicles
 
-| Object           | Look                                                                                                                                                                                                      | Laid out          |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| Pawn, on the map | A turned 3D piece in the seat's colour, with a shadow. The head tells the seat: ball, three-sided, cube or diamond, in the order of the seats. A flat pawn stands in for it as for the fevers (section 9) | Yes               |
-| Pawn, elsewhere  | In seats, lists and sheets: the seat's colour and flat shape with a `key` outline. At 14 px and less: the shape only. T63 draws the symbols of the seven roles, for the pawns here and on the map         | Shape only        |
-| Station          | On the map a 3D house with a light blue roof, a lit window and a dark door, with a shadow. The flat stand-in is a white house with a dark door                                                            | Yes               |
-| City card        | A band in the fever's colour with its shape in `key`, then the fever's name. Under it the city                                                                                                            | Yes               |
-| Event card       | A dark band with a white card symbol and "Event". Under it the event's name                                                                                                                               | Yes               |
-| Epidemic card    | A red-free, dark face with three steps printed on it. It never comes into a hand. The word "Epidemic" stands at the top left                                                                              | No                |
-| Infection card   | As a city card, but with a dark stock edge all round and no picture, so that the two are never mixed up                                                                                                   | No                |
-| Role card        | A grey band with the seat's shape and "Your role". Under it the role's name, and a place for a stored event. What the role does is in the sheet that a press opens (section 6), in words only until T63   | Yes               |
-| Card backs       | Two, that differ in pattern and not only in colour                                                                                                                                                        | Flat colours only |
+| Object           | Look                                                                                                                                                                                                      | Laid out   |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| Pawn, on the map | A turned 3D piece in the seat's colour, with a shadow. The head tells the seat: ball, three-sided, cube or diamond, in the order of the seats. A flat pawn stands in for it as for the fevers (section 9) | Yes        |
+| Pawn, elsewhere  | In seats, lists and sheets: the seat's colour and flat shape with a `key` outline. At 14 px and less: the shape only. T63 draws the symbols of the seven roles, for the pawns here and on the map         | Shape only |
+| Station          | On the map a 3D house with a light blue roof, a lit window and a dark door, with a shadow. The flat stand-in is a white house with a dark door                                                            | Yes        |
+| City card        | A band in the fever's colour with its shape in `key`, then the fever's name. Under it the city                                                                                                            | Yes        |
+| Event card       | A dark band with a white card symbol and "Event". Under it the event's name                                                                                                                               | Yes        |
+| Epidemic card    | A red-free, dark face with three steps printed on it. It never comes into a hand. The word "Epidemic" stands at the top left                                                                              | No         |
+| Infection card   | As a city card, but with a dark stock edge all round and no picture, so that the two are never mixed up                                                                                                   | No         |
+| Role card        | A grey band with the seat's shape and "Your role". Under it the role's name, and a place for a stored event. What the role does is in the sheet that a press opens (section 6), in words only until T63   | Yes        |
+| Card backs       | Two, that differ in pattern and not only in colour: a globe for the player cards, a germ for the infection cards                                                                                          | Yes        |
+| Card pile        | `CardPile` in the design language: a printed place with its name and number, and an edge of 2 px for each four cards, or for more where fewer edges have room. Used cards lie slightly turned             | Yes        |
+| Used card        | On its pile: the city's name on the fever's colour, over that part of the map, with the shape when there is room                                                                                          | Yes        |
+| Marker, vial     | The marker on a track and the bottle of a fever, drawn by the page until T80                                                                                                                              | Yes        |
 
 - In a hand the top left corner says all that is needed: shape, and the start of the city's name. On cards under 80 px wide the fever's name is left out, and the shape stays. A stored event in a phone's hand has its name on up to two lines of 12 px. All five events had room, in both languages.
 - Cards on a phone are 85 to 90 px wide and 48 px high. There is no room for a picture. At 1440 the picture has the space under the name.
@@ -651,7 +656,7 @@ When the Dispatcher uses R11.4, the vehicle is that of the way chosen. The fligh
 | Lost                                | The city that did it. For R1.5: the player cards             | Object            | R1.4 only     |
 | Result                              | The result                                                   | Page              | Yes           |
 
-With the lamp down these stay clear: the picked cities with the way between them, the paying cards, the slip, seats, status line and all names on the map. The tools are shaded but can still be pressed.
+The lamp adds no light and no shade to the board, so that its colours stay as drawn. A choice shades the board by itself. With the lamp down these stay clear: the picked cities with the way between them, the paying cards, the slip, seats, status line and all names on the map. The tools are shaded but can still be pressed.
 
 ## 12. Effects
 
@@ -706,7 +711,7 @@ Not tried with a real screen reader. Tab goes between the groups in this order a
 | Chat    | "Chat"                             | Only when open: messages, field, "Send", close                                                                                           |
 
 - In the sheets "Cities" and "Order the cards", each list is one Tab stop with arrows inside. "Cities" has one for each part.
-- **Forced colours:** the map and the two tracks on it keep their own colours. All else follows the person's colours, with an edge where a shadow was the only one. The active seat has a double edge.
+- **Forced colours:** the map, its names, the title and the pieces keep their own colours, without the picture. The frame, the discs, the printed places with their cards and numbers, and all else follow the person's colours, with an edge where a shadow was the only one. The active seat has a double edge.
 - **Text at 200%:** section 5.
 - **Cities** is a sheet with everything the map can do. Four parts: "You are here", "No card needed", "With a card", "The others". In each the cities stand in alphabetical order in the reader's language. A row: "Muscat. 3 Moss, 1 Static. One more Moss breaks out. Linked to Alexandria". A press closes the sheet and opens the same slip as a press on the map. When an event or a role asks for a city, the sheet has only the cities that can be chosen. "Cities" can be reached at every size while that slip is open. On a phone on its side it stands in the slip (section 4).
 - Picking moves the focus to the slip's title. Letting go returns it. After your own action it goes to the turn's first row that can be used, or else to the button of the step. It never goes to "Take back" by itself, so a second Enter takes nothing back: in the checklist that button comes after the step's own.
@@ -715,19 +720,19 @@ Not tried with a real screen reader. Tab goes between the groups in this order a
 - Said without a press: a new turn, an epidemic, each outbreak, a cure, a fever with 1 piece left, and the end. A bot's turn is said as one line when it is done.
 - Escape lets go of a choice. It folds Forecast's sheet, as the cross does. It never answers a question and never plays "Do not play".
 - All that can be pressed is at least 44 x 44 px. What stands on the map may be smaller: a press on it, or within 22 px of its city, means the city. No text is under 12 px.
-- With `prefers-contrast: more` the land tints go, and the shade follows the design language. Tried only emulated.
+- With `prefers-contrast: more` the picture, the flat land and the glow of the frame go, the discs take the person's colours, and the shade follows the design language. Tried only emulated.
 
 ## 14. Chat, sound and words
 
 **Sound and chat** always lie outside the board, the slip and the result, in one row with "Whole map" and "Cities". Sound is a switch: "Sound on" and "Sound off" for screen readers, and a crossed symbol when off (the crossed symbol is not laid out). The place of the volume is left to T66. Typing dots and hiding a player are left to T68. New messages stand as a number on the button's corner.
 
-| Size       | Open chat lies                                                                         | Size when a move is picked            | It covers                                                       |
-| ---------- | -------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------- |
-| 1440 x 900 | In the right column, under the actions or the slip. The decks shrink from 104 to 58 px | 414 x 278                             | Nothing                                                         |
-| 1024 x 768 | The same. It takes the place of the list, and "Actions" stands in the checklist        | 296 x 128. With Treat open: 296 x 100 | Nothing. With Treat open the slip covers 14 px of the checklist |
-| 768 x 1024 | Over the role card and the hand                                                        | 720 x 124                             | Role card, hand                                                 |
-| Phone      | Over the turn and the hand                                                             | The width less 16 px x 152            | "Actions", "End actions", hand                                  |
-| 640 x 360  | The same                                                                               | 244 x 212                             | The same                                                        |
+| Size       | Open chat lies                                                                          | Size when a move is picked            | It covers                                                       |
+| ---------- | --------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------- |
+| 1440 x 900 | In the right column, under the actions or the slip. Not laid out since the board of T79 | Not laid out                          | Not laid out                                                    |
+| 1024 x 768 | The same. It takes the place of the list, and "Actions" stands in the checklist         | 296 x 128. With Treat open: 296 x 100 | Nothing. With Treat open the slip covers 14 px of the checklist |
+| 768 x 1024 | Over the role card and the hand                                                         | 720 x 124                             | Role card, hand                                                 |
+| Phone      | Over the turn and the hand                                                              | The width less 16 px x 152            | "Actions", "End actions", hand                                  |
+| 640 x 360  | The same                                                                                | 244 x 212                             | The same                                                        |
 
 **The least height** of the chat is 100 px: the field and one or two lines. If less is left over, the slip moves up over the checklist and the decks. In windows from 1024 px wide that are lower than 633 px (calculated) this would cover more than that, so there the chat closes when a slip opens (not laid out).
 
@@ -783,6 +788,7 @@ The Swedish is a proposal. Texts in the trial had room in both languages at ever
 | :city: protected / Show protected cities                                | :city: skyddad / Visa skyddade städer                         | No           |
 | :count cards, the limit is 7 / Choose 2. 1 chosen. / Discard            | :count kort, gränsen är 7 / Välj 2. 1 valt. / Släng           | Yes          |
 | left of 24 / Cured / Eradicated / gone / none                           | kvar av 24 / Botad / Utrotad / borta / slut                   | Yes          |
+| Pieces left / Lost                                                      | Bitar kvar / Förlust                                          | Yes          |
 | No, stay / Yes, move me                                                 | Nej, stanna / Ja, flytta mig                                  | Yes          |
 | Whole map / Close view                                                  | Hela kartan / Nära                                            | First only   |
 | Cities / Sound / Chat                                                   | Städer / Ljud / Chatt                                         | Yes          |
@@ -912,11 +918,12 @@ A phone's seat has room for one word of about 10 letters:
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | At 360 x 640 with 9 or 10 cards, and in lower phone windows, the board is 236 px high and the map 0.27. At 375 x 553 that is 42.7% of the height.                                                                        | It lasts until the cards are discarded. The list of cities has it all                                                                                               |
 | On phones a far flight shows only its goal                                                                                                                                                                               | The slip names both cities                                                                                                                                          |
-| Wide windows lower than 763 px, such as a small laptop at 1366 x 650, show no city names on the whole map                                                                                                                | The names show in Close view and after a press. At 1366 x 650 the picked flight from Alexandria to Chittagong had no room for them on the map, so the slip has them |
-| In low wide windows a slip covers the checklist and up to 21 px of the decks (calculated)                                                                                                                                | It closes with the cross                                                                                                                                            |
+| In the panel layout, windows lower than 763 px, such as a small laptop at 1366 x 650, show no city names on the whole map                                                                                                | The names show in Close view and after a press. At 1366 x 650 the picked flight from Alexandria to Chittagong had no room for them on the map, so the slip has them |
+| In the panel layout in low windows a slip covers the checklist and up to 21 px of the decks (calculated)                                                                                                                 | It closes with the cross                                                                                                                                            |
 | Open chat on a phone covers the hand, "Actions" and "End actions"                                                                                                                                                        | Close the chat first                                                                                                                                                |
 | The list of actions covers most of a phone's map                                                                                                                                                                         | It closes with the cross. A move needs no list                                                                                                                      |
 | At 1024 x 768 "Sapporo" and "Anchorage ›" stand on two lines close together                                                                                                                                              | They do not touch, but may be read as one                                                                                                                           |
+| Text in the printed places is 14 px, and 12 px on a small board, and does not follow the text size of the browser. No approval lists it                                                                                  | The sheets behind the places follow the text size                                                                                                                   |
 | Five counts on a phone's seat have about 1 px between them at 360 px                                                                                                                                                     | Shape and number were readable                                                                                                                                      |
 | No real phone, Safari, Firefox, touch or real screen reader was tried. Only Chrome, with keyboard, forced colours and 200% text emulated                                                                                 | Not tried                                                                                                                                                           |
 | In the narrow layout (187 px) the whole map is at scale 0.16, and all that stands in a city is about 14 px wide (calculated). The numbers can be read, but hardly the objects                                            | Close view and Cities are the ways in                                                                                                                               |

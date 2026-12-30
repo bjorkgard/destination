@@ -2,6 +2,15 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.12.0] - 2026-12-30
+
+### Changed
+
+- A new board, in our own drawing. All land is one blue on a deep sea, with a frame and the title. Each city has a disc in the colour and with the symbol of the fever of its region, and a station or a pawn in a city without pieces stands beside the disc.
+- In a window of at least 1143 x 710 pixels the decks, the used cards, both tracks and the four fevers lie on the board, and the players and their cards are counted in the right column. A larger text size needs a larger window. Smaller windows have them beside the map, as before.
+- The lamp no longer lights or shades the board. A choice still shades it.
+- The words "Stop early and go on to the draw" under the steps are gone. The buttons are the same.
+
 ## [1.11.0] - 2026-12-30
 
 ### Added

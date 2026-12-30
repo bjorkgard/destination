@@ -10,12 +10,15 @@ beforeAll(() =>
     setLocaleFrom({ locale: 'en', translations: { locale: 'en', texts: {} } }),
 );
 
-function markup(changes: Partial<Match> = {}): string {
+type Props = Partial<Parameters<typeof StateOfWorld>[0]>;
+
+function markup(changes: Partial<Match> = {}, props: Props = {}): string {
     return renderToStaticMarkup(
         createElement(StateOfWorld, {
             ...saved('start', { pieces: {}, ...changes }),
             isShaded: false,
             onOpen: () => {},
+            ...props,
         }),
     );
 }
@@ -39,10 +42,7 @@ describe('the state of the world', () => {
         });
 
         expect(names(html)).toEqual([
-            // Together, and from 1435 px on each side of the board.
             'Outbreaks: 3 of 8. Infection rate: 3',
-            'Outbreaks: 3 of 8',
-            'Infection rate: 3',
             'Ember: 24 left of 24, not cured',
             'Glass: 24 left of 24, not cured',
             'Moss: 21 left of 24, not cured',
@@ -80,12 +80,8 @@ describe('the state of the world', () => {
         ]).toHaveLength(1);
     });
 
-    it('has every place of the two tracks, and marks the one now', () => {
-        const html = markup({ outbreaks: 3, infectionStep: 4 });
-        const places = [
-            ...html.matchAll(/<li( data-now="")?[^>]*>([^<]+)<\/li>/g),
-        ].map(([, now, text]) => (now ? `[${text}]` : text));
-
-        expect(places.join(' ')).toBe('0 1 2 [3] 4 5 6 7 8 ! 2 2 2 [3] 3 4 4');
+    it('has the mark of the lamp only while the player cards are not on the board', () => {
+        expect(markup()).toContain('data-lamp="player-cards"');
+        expect(markup({}, { isOnBoard: true })).not.toContain('data-lamp');
     });
 });

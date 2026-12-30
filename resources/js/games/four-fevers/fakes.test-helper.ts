@@ -54,6 +54,18 @@ export const hooks = {
     useState,
     useRef: (current: unknown) => slot(() => ({ current })).value,
     useEffectEvent: (callback: unknown) => callback,
+    useSyncExternalStore: (
+        subscribe: (tell: () => void) => () => void,
+        read: () => unknown,
+    ) => {
+        const kept = slot(() => undefined);
+
+        kept.cleanup ??= subscribe(() => {
+            react.isStale = true;
+        });
+
+        return read();
+    },
     useEffect: (effect: () => (() => void) | void, deps: unknown[]) => {
         const kept = slot(() => undefined);
 

@@ -7,11 +7,13 @@ import {
     cityLayout,
     cityPictures,
     contentsOf,
+    edgeNamePlaces,
     numberBox,
     pressedCities,
 } from './city-picture';
 import type { CityPicture, Contents, GroundPlace } from './city-picture';
-import type { Point } from './map-view';
+import { BOARD, MIDDLE } from './map-view';
+import type { Box, Point } from './map-view';
 import { saved } from './saved.test-helper';
 
 const start = saved('start');
@@ -148,6 +150,124 @@ describe('what stands in a city', () => {
                 expect(box.bottom).toBeGreaterThanOrEqual(one.bottom);
             }
         }
+    });
+});
+
+describe('a city without fevers', () => {
+    /** The symbol on the disc, in board units from the middle of the city. On a phone the disc keeps its size in pixels. */
+    const symbolAt = (scale: number) => Math.max(8, (0.62 * 6) / scale - 0.5);
+
+    const cases = [
+        [1, false],
+        [2, false],
+        [3, false],
+        [4, false],
+        [0, true],
+        [1, true],
+        [2, true],
+        [3, true],
+        [4, true],
+    ].flatMap(([pawns, hasStation]) =>
+        // A phone, both sides of where pieces stand one by one, and a close view.
+        [0.3, 0.499, 0.5, 0.75, 1.5].map(
+            (scale) => [pawns, hasStation, scale] as [number, boolean, number],
+        ),
+    );
+
+    function standing(pawns: number, hasStation: boolean, scale: number) {
+        const [seat] = start.match.seats;
+
+        return pictureOf({}, scale, {
+            seat: 0,
+            seats: Array.from({ length: pawns }, () => ({
+                ...seat,
+                cityId: 'tunis',
+            })),
+            stations: hasStation ? ['tunis'] : [],
+        }).objects;
+    }
+
+    it.each(cases)(
+        'shows its symbol beside %i pawns, with a station: %s, at %f',
+        (pawns, hasStation, scale) => {
+            const objects = standing(pawns, hasStation, scale);
+            const fromMiddle = ({ left, right, top, bottom }: Box) =>
+                Math.hypot(
+                    Math.max(left, -right, 0),
+                    Math.max(top, -bottom, 0),
+                ) / scale;
+
+            expect(objects).toHaveLength(pawns + Number(hasStation));
+
+            for (const { body } of objects) {
+                expect(fromMiddle(body)).toBeGreaterThanOrEqual(
+                    symbolAt(scale),
+                );
+            }
+        },
+    );
+
+    it.each(cases)(
+        'has %i pawns, with a station: %s, at %f on the ground that the disc lies on',
+        (pawns, hasStation, scale) => {
+            const objects = standing(pawns, hasStation, scale);
+            // Some stand behind others, but none further away than the disc reaches.
+            for (const { y } of objects) {
+                expect(Math.abs(y / scale)).toBeLessThanOrEqual(13);
+            }
+        },
+    );
+
+    it('has a lone thing on the same side in every case', () => {
+        for (const [pawns, hasStation] of [
+            [1, false],
+            [0, true],
+        ] as const) {
+            const [{ body }] = standing(pawns, hasStation, 0.75);
+
+            expect(body.left).toBeGreaterThan(0);
+        }
+    });
+
+    it('has a station and pawns on one side each', () => {
+        for (const pawns of [1, 2, 3, 4]) {
+            const sides = standing(pawns, true, 0.75).map(({ kind, body }) => [
+                kind,
+                body.left > 0,
+            ]);
+
+            expect(new Set(sides.map(String))).toEqual(
+                new Set(['station,false', 'pawn,true']),
+            );
+        }
+    });
+
+    it('has the own pawn in front, and no other one larger', () => {
+        for (const [pawns, hasStation, scale] of cases) {
+            const own = standing(pawns, hasStation, scale).at(-1);
+
+            if (pawns === 0) {
+                continue;
+            }
+
+            expect(own!.name).toBe('pawn-0');
+
+            for (const { kind, size } of standing(pawns, hasStation, scale)) {
+                // The four bodies differ a little in shape.
+                expect(kind === 'station' || size < 1.07 * own!.size).toBe(
+                    true,
+                );
+            }
+        }
+    });
+
+    it('keeps its name outside the disc', () => {
+        const { box } = pictureOf({}, 0.75);
+
+        expect(Math.max(box.left, box.top)).toBeLessThanOrEqual(-13 * 0.75);
+        expect(Math.min(box.right, box.bottom)).toBeGreaterThanOrEqual(
+            13 * 0.75,
+        );
     });
 });
 
@@ -475,13 +595,43 @@ describe('a press', () => {
         expect(press(-23)).toEqual([]);
     });
 
-    it('on a name at the edge is a press on that city', () => {
+    // The map at 1366 x 768 and at 1280 x 720, when the seats have moved out of the height that it takes.
+    it.each([0.653, 0.6])(
+        'on each of the six names at the edge is a press on that city alone, at %f',
+        (scale) => {
+            for (const { cityId, side, x, middle } of edgeNamePlaces(
+                start.map,
+                scale,
+                BOARD,
+            )) {
+                const { length } = cityAt(cityId).name;
+
+                // On its first letter, in its middle and on its last.
+                for (const along of [4, 3.2 * length, 6 * length]) {
+                    expect(
+                        pressedCities(
+                            start,
+                            {
+                                x:
+                                    (side === 'left' ? x + along : x - along) /
+                                    scale,
+                                y: middle / scale,
+                            },
+                            scale,
+                        ),
+                    ).toEqual([cityId]);
+                }
+            }
+        },
+    );
+
+    it('on a name at the edge of the middle is a press on that city too', () => {
         // Under the line from Anchorage, and over the two lines from Auckland.
-        expect(pressedCities(start, { x: 40, y: 139 }, 0.7)).toContain(
+        expect(pressedCities(start, { x: 40, y: 139 }, 0.7, MIDDLE)).toContain(
             'sapporo',
         );
         expect(
-            pressedCities(start, { x: 1160, y: 701 }, 0.7).toSorted(),
+            pressedCities(start, { x: 1160, y: 701 }, 0.7, MIDDLE).toSorted(),
         ).toEqual(['guayaquil', 'vancouver']);
     });
 });

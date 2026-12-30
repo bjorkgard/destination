@@ -6,17 +6,17 @@ use App\Http\Controllers\Controller;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * The drawing on the map, and the sheet that its 3D objects are cut out of. They are not in the public build while the
+ * The picture of the board, and the sheet that its 3D objects are cut out of. They are not in the public build while the
  * game is beta.
  */
 class MapPictureController extends Controller
 {
     /** The name of each picture and its type, which not every server knows for AVIF. */
     public const array TYPES = [
-        'map-1200.avif' => 'image/avif',
-        'map-1200.webp' => 'image/webp',
-        'map-2400.avif' => 'image/avif',
-        'map-2400.webp' => 'image/webp',
+        'map-small.avif' => 'image/avif',
+        'map-small.webp' => 'image/webp',
+        'map-large.avif' => 'image/avif',
+        'map-large.webp' => 'image/webp',
         'objects.avif' => 'image/avif',
         'objects.webp' => 'image/webp',
     ];
@@ -42,15 +42,15 @@ class MapPictureController extends Controller
     }
 
     /**
-     * Get the addresses of the drawing in both formats and sizes.
+     * Get the addresses of the picture of the board in both formats and sizes.
      *
      * @return array{avif: array{small: string, large: string}, webp: array{small: string, large: string}}
      */
     public static function addresses(): array
     {
         return [
-            'avif' => ['small' => self::address('map-1200.avif'), 'large' => self::address('map-2400.avif')],
-            'webp' => ['small' => self::address('map-1200.webp'), 'large' => self::address('map-2400.webp')],
+            'avif' => ['small' => self::address('map-small.avif'), 'large' => self::address('map-large.avif')],
+            'webp' => ['small' => self::address('map-small.webp'), 'large' => self::address('map-large.webp')],
         ];
     }
 

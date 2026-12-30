@@ -1,19 +1,23 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vite-plus/test';
 import type { Match } from '../types';
+import { PLACES } from './board-places';
 import {
+    LARGEST,
     NAME_LINE,
     cityPictures,
     edgeNamePlaces,
     numberBox,
 } from './city-picture';
 import {
-    MAP,
+    BOARD,
+    MIDDLE,
     citiesNear,
     edgeNames,
     linkPaths,
     namePlace,
     pictureOf,
+    placeOnBoard,
     showsNames,
     wholeScale,
 } from './map-view';
@@ -29,11 +33,31 @@ const city = (id: string) => map.cities.find((one) => one.id === id)!;
 
 describe('the map', () => {
     it.each([
-        ['1440 x 900', { width: 962, height: 632 }, 0.702],
-        ['1024 x 768', { width: 664, height: 500 }, 0.553],
-        ['360 x 640', { width: 360, height: 276 }, 0.3],
-    ])('shows whole at %s', (_, board, scale) => {
-        expect(wholeScale(board)).toBeCloseTo(scale, 3);
+        ['1440 x 900', { width: 1068, height: 712 }, BOARD, 0.791],
+        ['1366 x 768', { width: 870, height: 580 }, BOARD, 0.644],
+        ['1024 x 768', { width: 664, height: 500 }, MIDDLE, 0.553],
+        ['360 x 640', { width: 360, height: 276 }, MIDDLE, 0.3],
+    ])('shows whole at %s', (_, size, part, scale) => {
+        expect(wholeScale(size, part)).toBeCloseTo(scale, 3);
+    });
+
+    it.each([
+        ['the whole board', BOARD],
+        ['its middle in a small window', MIDDLE],
+    ])('has every city inside %s, whatever stands in it', (_, part) => {
+        const [left, top, right, bottom] = LARGEST;
+
+        expect(
+            map.cities
+                .filter(
+                    ({ x, y }) =>
+                        x + left < part.left ||
+                        x + right > part.left + part.width ||
+                        y + top < 0 ||
+                        y + bottom > part.height,
+                )
+                .map(({ id }) => id),
+        ).toEqual([]);
     });
 
     it('has 48 cities and 90 links, three of them with both ends at the edge', () => {
@@ -57,24 +81,94 @@ describe('the map', () => {
             'M140 223Q70 431.5 290 520',
         ]);
         expect(pathsOf('anchorage', 'sapporo')).toEqual([
-            'M62 102L0 119',
-            'M1060 274L1200 257',
+            'M62 102L-75 139.6',
+            'M1060 274L1275 247.9',
         ]);
     });
 
-    it('names the other city at each edge', () => {
-        expect(
-            edgeNames(map).map(({ cityId, side, y }) => [side, cityId, y]),
-        ).toEqual([
-            ['left', 'sapporo', 119],
-            ['right', 'anchorage', 257],
-            ['left', 'auckland', 284],
-            ['right', 'vancouver', 776],
-            ['left', 'auckland', 649],
-            ['right', 'guayaquil', 817],
+    it.each([
+        ['of the board', BOARD, [139.6, 247.9, 316.7, 701, 655.1, 791.6]],
+        ['of its middle', MIDDLE, [119, 257, 284, 776, 649, 817]],
+    ])('names the other city at each edge %s', (_, part, heights) => {
+        const names = edgeNames(map, part);
+
+        expect(names.map(({ cityId, side }) => [side, cityId])).toEqual([
+            ['left', 'sapporo'],
+            ['right', 'anchorage'],
+            ['left', 'auckland'],
+            ['right', 'vancouver'],
+            ['left', 'auckland'],
+            ['right', 'guayaquil'],
         ]);
+        expect(names.map(({ y }) => y)).toEqual(heights);
     });
 });
+
+describe('the places for cards, tracks and fevers', () => {
+    const places = Object.entries(PLACES);
+    /** At 1143 x 710 px, the smallest window with places. */
+    const LEAST_SCALE = 0.58;
+
+    it.each(places)(
+        '%s: inside the board, and large enough for a finger',
+        (_, { x, y, width, height }) => {
+            expect(x).toBeGreaterThan(BOARD.left);
+            expect(x + width).toBeLessThan(BOARD.left + BOARD.width);
+            expect(y).toBeGreaterThan(0);
+            expect(y + height).toBeLessThan(BOARD.height);
+            expect(
+                Math.min(width, height) * LEAST_SCALE,
+            ).toBeGreaterThanOrEqual(44);
+        },
+    );
+
+    it.each(places)(
+        '%s: clear of every route and of what stands in a full city',
+        (_, { x, y, width, height }) => {
+            const [left, top, right, bottom] = LARGEST;
+            const from = (at: Point) =>
+                Math.hypot(
+                    Math.max(x - at.x, 0, at.x - x - width),
+                    Math.max(y - at.y, 0, at.y - y - height),
+                );
+            const routes = map.links.flatMap((link) =>
+                linkPaths(link, map).flatMap(alongPath),
+            );
+
+            expect(Math.min(...routes.map(from))).toBeGreaterThan(16);
+            expect(
+                map.cities
+                    .filter(
+                        (one) =>
+                            one.x + left < x + width &&
+                            one.x + right > x &&
+                            one.y + top < y + height &&
+                            one.y + bottom > y,
+                    )
+                    .map(({ id }) => id),
+            ).toEqual([]);
+        },
+    );
+});
+
+/** Points along a line or a curve of a link, a hundredth apart. */
+function alongPath(path: string): Point[] {
+    const numbers = path.match(/-?[\d.]+/g)!.map(Number);
+    const [x, y] = numbers;
+    const [endX, endY] = numbers.slice(-2);
+    const [overX, overY] =
+        numbers.length === 6
+            ? numbers.slice(2, 4)
+            : [(x + endX) / 2, (y + endY) / 2];
+
+    return Array.from({ length: 101 }, (_, step) => {
+        const at = step / 100;
+        const mix = (from: number, over: number, to: number) =>
+            (1 - at) ** 2 * from + 2 * at * (1 - at) * over + at ** 2 * to;
+
+        return { x: mix(x, overX, endX), y: mix(y, overY, endY) };
+    });
+}
 
 describe('the names', () => {
     it('show from the scale where all of them have room', () => {
@@ -134,11 +228,24 @@ describe('the names', () => {
     ) as (Pick<Match, 'pieces' | 'stations' | 'cured'> & { seats: string[] })[];
 
     it.each([
-        ['English', (name: string) => name],
-        ['Swedish', (name: string) => SWEDISH[name] ?? name],
+        ['English', 'the whole board', (name: string) => name, BOARD],
+        ['English', 'its middle', (name: string) => name, MIDDLE],
+        [
+            'Swedish',
+            'the whole board',
+            (name: string) => SWEDISH[name] ?? name,
+            BOARD,
+        ],
+        [
+            'Swedish',
+            'its middle',
+            (name: string) => SWEDISH[name] ?? name,
+            MIDDLE,
+        ],
     ])(
-        'never lie on each other, on what stands in another city or over the edge in %s',
-        (_, translated) => {
+        'never lie on each other, on what stands in another city or over the edge in %s, on %s',
+        (_language, _part, translated, part) => {
+            const [start, end] = [part.left, part.left + part.width];
             const faults: string[] = [];
             const meets = (one: Box, other: Box) =>
                 one.left < other.right &&
@@ -146,14 +253,13 @@ describe('the names', () => {
                 one.top < other.bottom &&
                 one.bottom > other.top;
 
-            for (const scale of [0.55, 0.6, 0.67, 0.75, 1]) {
-                const edges = edgeNamePlaces(map, scale).map(
-                    ({ cityId, side, middle }) => {
+            for (const scale of [0.55, 0.58, 0.6, 0.67, 0.75, 1]) {
+                const edges = edgeNamePlaces(map, scale, part).map(
+                    ({ cityId, side, x, middle }) => {
                         const width = widthOf(
                             `‹ ${translated(city(cityId).name)}`,
                         );
-                        const left =
-                            side === 'left' ? 2 : MAP.width * scale - 2 - width;
+                        const left = side === 'left' ? x : x - width;
 
                         return {
                             id: `the edge name ${cityId}`,
@@ -164,6 +270,24 @@ describe('the names', () => {
                         };
                     },
                 );
+
+                // They have no room, and do not show, in a smaller picture of the board.
+                const places =
+                    part === BOARD && scale >= 0.58
+                        ? Object.entries(PLACES).map(
+                              ([id, { x, y, width, height }]) => ({
+                                  id,
+                                  boxes: [
+                                      {
+                                          left: x * scale,
+                                          right: (x + width) * scale,
+                                          top: y * scale,
+                                          bottom: (y + height) * scale,
+                                      },
+                                  ],
+                              }),
+                          )
+                        : [];
 
                 POSITIONS.forEach(({ seats, ...position }, index) => {
                     const match = {
@@ -218,17 +342,17 @@ describe('the names', () => {
                                 .slice(order + 1)
                                 .filter((other) => meets(name, other))
                                 .map(({ id }) => `the name of ${id}`),
-                            ...things
+                            ...[...things, ...places]
                                 .filter(
                                     ({ id, boxes }) =>
                                         id !== name.id &&
                                         boxes.some((box) => meets(name, box)),
                                 )
                                 .map(({ id }) => `what stands in ${id}`),
-                            ...(name.left < 0 ||
+                            ...(name.left < start * scale ||
                             name.top < 0 ||
-                            name.right > MAP.width * scale ||
-                            name.bottom > MAP.height * scale
+                            name.right > end * scale ||
+                            name.bottom > part.height * scale
                                 ? ['the edge']
                                 : []),
                         ];
@@ -249,6 +373,17 @@ describe('the names', () => {
 });
 
 describe('a press on the map', () => {
+    it('is as far from the left edge of what shows as from the corner of the picture', () => {
+        expect(placeOnBoard({ x: 30, y: 60 }, 0.6, BOARD)).toEqual({
+            x: -25,
+            y: 100,
+        });
+        expect(placeOnBoard({ x: 30, y: 60 }, 0.6, MIDDLE)).toEqual({
+            x: 50,
+            y: 100,
+        });
+    });
+
     it('finds the cities within 22 px, the nearest first', () => {
         const { x, y } = city('kathmandu');
         const near = (scale: number, press: { x: number; y: number }) =>

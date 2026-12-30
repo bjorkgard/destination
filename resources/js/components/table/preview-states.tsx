@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { typeColor } from '@/components/game/badges';
 import { glow } from '@/lib/motion';
 import { cn } from '@/lib/utils';
+import { CardPile } from './card-pile';
 import { Die } from './die';
 import type { DieValue } from './die-roll';
 import { PaperPanel } from './paper-panel';
@@ -170,6 +171,31 @@ export function PreviewStates() {
                     <State name="Loading, compact">
                         <CardPlace isCompact isLoading />
                     </State>
+                </Part>
+                <Part name="CardPile">
+                    {[0, 1, 4, 5, 48, 100].map((count) => (
+                        <State key={count} name={`${count} cards`}>
+                            <CardPile
+                                label="Deck"
+                                count={count}
+                                className="h-46 w-34"
+                            >
+                                <PlayingCard isFaceDown back={<Back />} />
+                            </CardPile>
+                        </State>
+                    ))}
+                    {[0, 9].map((count) => (
+                        <State key={count} name={`${count} cards, used`}>
+                            <CardPile
+                                label="Used"
+                                count={count}
+                                isUsed
+                                className="h-46 w-34"
+                            >
+                                <PlayingCard {...FERRY} count={undefined} />
+                            </CardPile>
+                        </State>
+                    ))}
                 </Part>
                 {BUTTONS.map(({ variant, label, hover }) => (
                     <Part key={variant} name={`TactileButton, ${variant}`}>

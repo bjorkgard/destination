@@ -11,6 +11,7 @@ import {
 } from 'vite-plus/test';
 import { draw, leave } from '../fakes.test-helper';
 import { cityPictures } from '../lib/city-picture';
+import { BOARD } from '../lib/map-view';
 import { event, saved } from '../lib/saved.test-helper';
 import type { Fever, Match, MatchEvent, Table } from '../types';
 import type { News } from '../use-match';
@@ -224,12 +225,14 @@ function render() {
                 scroller: { current: null },
                 scale,
                 space: { above: 0, below: 0 },
+                part: BOARD,
                 isScrollable: true,
             } as unknown as Parameters<typeof WorldMap>[0]['view'],
             marks: new Map(),
             picked: null,
             isShaded: false,
             onPress: () => {},
+            onOpen: () => {},
         });
         const map = find(page, (props) => 'data-map' in props);
 

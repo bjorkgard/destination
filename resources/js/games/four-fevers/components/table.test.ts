@@ -33,6 +33,23 @@ function orderOf(html: string): string[] {
 }
 
 describe('the parts of the table', () => {
+    it('leave the left of a large window to the printed board and the hand', () => {
+        const [, areas] = markup()
+            .replaceAll('&quot;', '"')
+            .match(/four-fevers-board:\[grid-template-areas:([^\]]+)\]/)!;
+
+        expect(
+            [...areas.matchAll(/"([^"]+)"/g)].map(([, row]) => row.split('_')),
+        ).toEqual([
+            ['board', 'status'],
+            ['board', 'seats'],
+            ['board', 'turn'],
+            ['board', 'actions'],
+            ['hand', 'actions'],
+            ['hand', 'tools'],
+        ]);
+    });
+
     it('come in the order of the keyboard', () => {
         expect(orderOf(markup())).toEqual([
             'status',

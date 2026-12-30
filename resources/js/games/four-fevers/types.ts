@@ -314,7 +314,7 @@ export type WorldMap = {
     links: Link[];
     /** The coasts of each region, as an SVG path in board units. */
     land: Record<Region, string>;
-    /** The addresses of the drawing on it: 1200 and 2400 pixels wide. */
+    /** The addresses of the picture of the board: 1350 and 2700 pixels wide. */
     pictures: Record<'avif' | 'webp', { small: string; large: string }>;
     /** What the 3D objects are cut out of, and its addresses. */
     sheet: ObjectSheet & { pictures: Record<'avif' | 'webp', string> };

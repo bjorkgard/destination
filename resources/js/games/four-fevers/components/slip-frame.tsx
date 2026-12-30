@@ -75,7 +75,7 @@ export function SlipContent({
         <section
             data-lamp="slip"
             aria-labelledby={SLIP_TITLE_ID}
-            className="relative flex min-h-0 flex-col gap-1 p-2 four-fevers-wide:min-[1435px]:px-3"
+            className="relative flex min-h-0 flex-col gap-1 p-2 four-fevers-wide:min-[89.6875rem]:px-3"
         >
             <div
                 className={cn(

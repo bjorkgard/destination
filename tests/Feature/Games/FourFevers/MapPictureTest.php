@@ -3,12 +3,11 @@
 use App\Models\User;
 
 /*
- * The drawn world under the routes. resources/art/four-fevers/map.py makes and measures it. Not every PHP decodes AVIF,
+ * The printed board under the routes. resources/art/four-fevers/map.py makes and measures it. Not every PHP decodes AVIF,
  * so the pixels are read from the WebP files. The script makes the same checks on all four.
  */
 
 const WORLD_FILES = 'resources/games/four-fevers';
-const WORLD_FEVERS = ['ember', 'glass', 'moss', 'static'];
 
 /** @return array{cities: list<array<string, mixed>>, links: list<array<string, mixed>>} */
 function drawnWorld(): array
@@ -82,14 +81,24 @@ function pointsOfLink(array $link): array
     }, $lines);
 }
 
-/** A number from the code of the page. It fails when it is gone, so nothing is measured with an old one. */
-function numberOnMap(string $file, string $pattern): float
+/** A number from the code of the page, or of the script. It fails when it is gone, so nothing is measured with an old one. */
+function numberOnMap(string $file, string $pattern, string $folder = 'resources/js/games/four-fevers'): float
 {
-    if (preg_match($pattern, projectFile("resources/js/games/four-fevers/{$file}"), $match) !== 1) {
+    if (preg_match($pattern, projectFile("{$folder}/{$file}"), $match) !== 1) {
         throw new RuntimeException("{$file} no longer holds {$pattern}. Read it here in its new form.");
     }
 
     return (float) $match[1];
+}
+
+/**
+ * The whole board, or the MIDDLE of it that a small window shows.
+ *
+ * @return list<int> Left, width and height, in the units of map.json.
+ */
+function partOnMap(string $name): array
+{
+    return array_map(fn (string $side): int => (int) numberOnMap('lib/map-view.ts', "/{$name}: BoardPart = [^}]*{$side}: (-?\\d+)/"), ['left', 'width', 'height']);
 }
 
 /** How wide a name is in em. The widths were measured in Familjen Grotesk 600 and rounded up, so it is never less than drawn. */
@@ -123,17 +132,22 @@ function namesOnMap(): array
     $beside = numberOnMap('lib/map-view.ts', '/NAME_GAP = \{ beside: ([\d.]+)/');
     $above = numberOnMap('lib/map-view.ts', '/NAME_GAP = \{ beside: [\d.]+, above: ([\d.]+)/');
     $line = numberOnMap('lib/city-picture.ts', '/NAME_LINE = (\d+)/');
+    [$boardUnder, $boardAbove, $boardInside] = array_map(
+        fn (string $name): float => numberOnMap('lib/city-picture.ts', "/BOARD_NAME_GAP = \\{[^}]*{$name}: (\\d+)/"),
+        ['under', 'above', 'inside'],
+    );
     $edgeUnder = numberOnMap('lib/city-picture.ts', '/EDGE_NAME_GAP = \{ under: (\d+)/');
     $edgeOver = numberOnMap('lib/city-picture.ts', '/EDGE_NAME_GAP = \{ under: \d+, over: (\d+)/');
     $size = numberOnMap('components/world-map.tsx', '/data-layer="names"\s+fontSize=\{(\d+)\}/');
     $outline = numberOnMap('components/world-map.tsx', '/data-layer="names"[^>]*?strokeWidth=\{([\d.]+)\}/') / 2;
     $names = array_column($cities, 'name', 'id');
+    $places = array_column($cities, null, 'id');
     $ends = [];
     $boxes = [];
 
     foreach ($links as $link) {
-        if (isset($link['edges'])) {
-            array_push($ends, [...$link['edges'][0], $names[$link['to']]], [...$link['edges'][1], $names[$link['from']]]);
+        foreach (isset($link['edges']) ? [[0, 'from', 'to'], [1, 'to', 'from']] : [] as [$index, $here, $there]) {
+            $ends[] = [$link['edges'][$index], $places[$link[$here]], $names[$link[$there]]];
         }
     }
 
@@ -149,7 +163,7 @@ function namesOnMap(): array
                 ['side' => $side, 'push' => $push] = $city['label'];
                 $width = $size * widthOnMap($shown($city['name']));
                 // As namePlace in map-view.ts.
-                $places = array_map(function (array $box) use ($scale, $side, $push, $width, $line, $beside, $above): array {
+                $sides = array_map(function (array $box) use ($scale, $side, $push, $width, $line, $beside, $above): array {
                     [$left, $top, $right, $bottom] = array_map(fn (float $part): float => $part * $scale, $box);
                     $aside = ($top + $bottom) / 2 - $line * $push + ($bottom - $top) * (0.5 - $push) * 0.6;
 
@@ -160,19 +174,34 @@ function namesOnMap(): array
                         'w' => [$left - $beside - $width, $aside],
                     };
                 }, [boxOnMap('DOT'), boxOnMap('LARGEST')]);
-                [$lefts, $tops] = [array_column($places, 0), array_column($places, 1)];
+                [$lefts, $tops] = [array_column($sides, 0), array_column($sides, 1)];
                 $add($city['x'] * $scale + min($lefts), $city['y'] * $scale + min($tops), $city['x'] * $scale + max($lefts) + $width, $city['y'] * $scale + max($tops) + $line);
             }
 
-            // As edgeNamePlaces in city-picture.ts.
-            foreach ($ends as [$x, $y, $name]) {
-                $near = array_column(array_filter($ends, fn (array $end): bool => $end[0] === $x && abs($end[1] - $y) < 60), 1);
-                $middle = $x === 0
-                    ? $y * $scale + $edgeUnder
-                    : min($near) * $scale - $edgeOver - $line * count(array_filter($near, fn (int $other): bool => $other > $y));
-                $width = $size * widthOnMap("‹ {$shown($name)}");
-                $left = $x === 0 ? 2 : $x * $scale - 2 - $width;
-                $add($left, $middle - $line / 2, $left + $width, $middle + $line / 2);
+            // As edgeNamePlaces in city-picture.ts. On the board a line goes on past the edge of the map.
+            foreach (['BOARD', 'MIDDLE'] as $part) {
+                [$start, $across, $height] = partOnMap($part);
+                $isBoard = $part === 'BOARD';
+                $shownEnds = array_map(function (array $end) use ($start, $across): array {
+                    [[$x, $y], $city, $name] = $end;
+                    $to = $x === 0 ? $start : $start + $across;
+
+                    return [$to, $city['y'] + ($y - $city['y']) * ($to - $city['x']) / ($x - $city['x']), $name];
+                }, $ends);
+
+                foreach ($shownEnds as [$x, $y, $name]) {
+                    $isLeft = $x === $start;
+                    $near = array_column(array_filter($shownEnds, fn (array $end): bool => $end[0] === $x && abs($end[1] - $y) < 100), 1);
+                    $middle = match (true) {
+                        $isLeft || ($isBoard && count($near) === 1) => $y * $scale + ($isBoard ? $boardUnder : $edgeUnder),
+                        $isBoard => $y === min($near) ? ($y - $boardAbove) * $scale : $height * $scale - $boardInside,
+                        default => min($near) * $scale - $edgeOver - $line * count(array_filter($near, fn (float $other): bool => $other > $y)),
+                    };
+                    $width = $size * widthOnMap("‹ {$shown($name)}");
+                    $inside = $isBoard ? $boardInside : 2;
+                    $left = $isLeft ? $x * $scale + $inside : $x * $scale - $inside - $width;
+                    $add($left, $middle - $line / 2, $left + $width, $middle + $line / 2);
+                }
             }
         }
     }
@@ -183,26 +212,27 @@ function namesOnMap(): array
 /** Marks where the calm ground of a kind is, as large as the picture. */
 function calmGround(string $kind, int $scale): GdImage
 {
-    $mask = imagecreate(1200 * $scale, 900 * $scale);
+    [$start, $width, $height] = partOnMap('BOARD');
+    $mask = imagecreate($width * $scale, $height * $scale);
     imagecolorallocate($mask, 0, 0, 0);
     $white = imagecolorallocate($mask, 255, 255, 255);
-    $dot = fn (float $x, float $y, int $radius) => imagefilledellipse($mask, (int) round($x * $scale), (int) round($y * $scale), 2 * $radius * $scale, 2 * $radius * $scale, $white);
+    // The coast line is dark so far from a route and from the middle of a city.
+    [$besideRoute, $besideCity] = array_map(fn (int $index): int => (int) numberOnMap('map.py', "/^ROUTE_CLEAR, CITY_CLEAR = (?:\\d+, ){{$index}}(\\d+)/m", 'resources/art/four-fevers'), [0, 1]);
+    $dot = fn (float $x, float $y, int $radius) => imagefilledellipse($mask, (int) round(($x - $start) * $scale), (int) round($y * $scale), 2 * $radius * $scale, 2 * $radius * $scale, $white);
 
     match ($kind) {
-        // The room that the drawing leaves beside a route and round a city.
-        'routes' => array_map(fn (array $link) => array_map(fn (array $line) => array_map(fn (array $point) => $dot(...[...$point, 16]), $line), pointsOfLink($link)), drawnWorld()['links']),
-        'fevers' => array_map(fn (array $city) => $dot($city['x'], $city['y'], 34), drawnWorld()['cities']),
-        'names' => array_map(fn (array $box) => imagefilledrectangle($mask, ...[...array_map(fn (float $side): int => (int) round($side * $scale), $box), $white]), namesOnMap()),
+        'routes' => array_map(fn (array $link) => array_map(fn (array $line) => array_map(fn (array $point) => $dot(...[...$point, $besideRoute]), $line), pointsOfLink($link)), drawnWorld()['links']),
+        'discs' => array_map(fn (array $city) => $dot($city['x'], $city['y'], $besideCity), drawnWorld()['cities']),
+        'names' => array_map(fn (array $box) => imagefilledrectangle($mask, ...[(int) round(($box[0] - $start) * $scale), (int) round($box[1] * $scale), (int) round(($box[2] - $start) * $scale), (int) round($box[3] * $scale), $white]), namesOnMap()),
     };
 
     return $mask;
 }
 
 /**
- * The red, green, blue and opacity of every colour in the picture under the mask, each once. GD halves the levels of the
- * opacity, which moves a colour by less than a level.
+ * The red, green and blue of every colour in the picture under the mask, each once.
  *
- * @return list<array{int, int, int, float}>
+ * @return list<array{int, int, int}>
  */
 function coloursUnder(GdImage $picture, GdImage $mask): array
 {
@@ -216,40 +246,10 @@ function coloursUnder(GdImage $picture, GdImage $mask): array
         }
     }
 
-    return array_map(fn (int $colour): array => [$colour >> 16 & 255, $colour >> 8 & 255, $colour & 255, 1 - ($colour >> 24) / 127], array_keys($seen));
+    return array_map(fn (int $colour): array => [$colour >> 16 & 255, $colour >> 8 & 255, $colour & 255], array_keys($seen));
 }
 
-/**
- * The luminance of the lightest of the colours, when they lie on this ground and under this layer of the lamp.
- *
- * @param  list<array{int, int, int, float}>  $colours
- * @param  array{float, float, float, float}  $ground
- */
-function lightestOver(array $colours, array $ground, ?string $cover): float
-{
-    // Red, green and blue in steps of an eighth, rounded up, because there are too many colours for the formula.
-    static $steps = array_map(fn (array $channel): array => array_map(
-        fn (int $step): float => luminance([...array_map(fn (int $part): float => $part * $step / 8, $channel), 1.0]),
-        range(0, 2040),
-    ), [[1, 0, 0], [0, 1, 0], [0, 0, 1]]);
-    [$red, $green, $blue, $dim] = $cover === null ? [0, 0, 0, 0] : colourOf($cover);
-    [$groundRed, $groundGreen, $groundBlue] = $ground;
-    $lightest = 0.0;
-
-    foreach ($colours as [$r, $g, $b, $opacity]) {
-        $through = 1 - $opacity;
-        $lightest = max(
-            $lightest,
-            $steps[0][(int) ceil(8 * (($r * $opacity + $groundRed * $through) * (1 - $dim) + $red * $dim) - 1e-6)]
-            + $steps[1][(int) ceil(8 * (($g * $opacity + $groundGreen * $through) * (1 - $dim) + $green * $dim) - 1e-6)]
-            + $steps[2][(int) ceil(8 * (($b * $opacity + $groundBlue * $through) * (1 - $dim) + $blue * $dim) - 1e-6)],
-        );
-    }
-
-    return $lightest;
-}
-
-it('has the four pictures in their size and within their bytes, with transparency and without metadata', function (string $name, int $width, int $height, int $most, string $transparency) {
+it('has the four pictures in their size and within their bytes, without metadata', function (string $name, int $width, int $height, int $most) {
     $file = base_path(WORLD_FILES."/{$name}");
     $content = file_get_contents($file);
     // How the two formats name the parts that hold them, and a colour profile.
@@ -258,13 +258,12 @@ it('has the four pictures in their size and within their bytes, with transparenc
     // Reads the header only, so it also works for AVIF.
     expect(array_slice(getimagesize($file), 0, 2))->toBe([$width, $height])
         ->and(strlen($content))->toBeLessThanOrEqual($most)
-        ->and($content)->toContain($transparency)
         ->and($metadata[0])->toBe([]);
 })->with([
-    'small AVIF' => ['map-1200.avif', 1200, 900, 150_000, 'auxiliary:alpha'],
-    'small WebP' => ['map-1200.webp', 1200, 900, 187_500, 'ALPH'],
-    'large AVIF' => ['map-2400.avif', 2400, 1800, 350_000, 'auxiliary:alpha'],
-    'large WebP' => ['map-2400.webp', 2400, 1800, 437_500, 'ALPH'],
+    'small AVIF' => ['map-small.avif', 1350, 900, 150_000],
+    'small WebP' => ['map-small.webp', 1350, 900, 187_500],
+    'large AVIF' => ['map-large.avif', 2700, 1800, 350_000],
+    'large WebP' => ['map-large.webp', 2700, 1800, 437_500],
 ]);
 
 it('is drawn from the cities and links that the game has now', function () {
@@ -317,73 +316,29 @@ it('keeps every land route on land and leads every sea route over open water', f
     expect($failures)->toBe([]);
 });
 
-it('lets every route, fever and name stand out from the lightest pixel under it, over each fever and wherever the lamp stands', function (string $file, string $kind, array $marks, float $needed) {
+it('lets every route, disc and name stand out from the lightest pixel under it', function (string $file, string $kind, string $mark, float $needed) {
     $picture = imagecreatefromwebp(base_path(WORLD_FILES."/{$file}"));
-    $colours = coloursUnder($picture, calmGround($kind, intdiv(imagesx($picture), 1200)));
+    $colours = coloursUnder($picture, calmGround($kind, intdiv(imagesx($picture), partOnMap('BOARD')[1])));
     $tokens = tokenBlocks(TOKEN_FILE)['.four-fevers'];
-    $darkest = min(array_map(fn (string $mark): float => luminance(colourOf($tokens[$mark])), $marks));
-    $failures = [];
 
     // A mask that marks nothing would make all of it pass.
     expect(count($colours))->toBeGreaterThan(1000);
 
-    foreach (['--color-felt', ...array_map(fn (string $fever): string => "--color-land-{$fever}", WORLD_FEVERS)] as $ground) {
-        foreach (['no lamp' => null, 'lit' => $tokens['--lamp-felt'], 'in the shade' => $tokens['--lamp-felt-shade']] as $light => $cover) {
-            // Under 1 when the ground is lighter than the mark.
-            $measured = ($darkest + 0.05) / (lightestOver($colours, colourOf($tokens[$ground]), $cover) + 0.05);
+    $lightest = max(array_map(fn (array $colour): float => luminance([...$colour, 1.0]), $colours));
 
-            if ($measured < $needed) {
-                $failures[] = sprintf('%s over %s, %s: %.2f, needs %.1f', $kind, $ground, $light, $measured, $needed);
-            }
-        }
-    }
-
-    expect($failures)->toBe([]);
-})->with(['map-1200.webp', 'map-2400.webp'])->with([
-    'routes' => ['routes', ['--color-board-line'], 3],
-    'fevers' => ['fevers', array_map(fn (string $fever): string => "--color-fever-{$fever}", WORLD_FEVERS), 3],
-    'names' => ['names', ['--color-on-board'], 4.5],
+    // Under 1 when the ground is lighter than the mark.
+    expect((luminance(colourOf($tokens[$mark])) + 0.05) / ($lightest + 0.05))->toBeGreaterThanOrEqual($needed);
+})->with(['map-small.webp', 'map-large.webp'])->with([
+    'routes' => ['routes', '--color-board-line', 3],
+    // A disc has a light line round it.
+    'discs' => ['discs', '--color-board-line', 3],
+    'names' => ['names', '--color-on-board', 4.5],
 ]);
-
-it('shows the fever of each region through the drawing, and ends clear at the edges', function (string $file) {
-    $picture = imagecreatefromwebp(base_path(WORLD_FILES."/{$file}"));
-    [$width, $height] = [imagesx($picture), imagesy($picture)];
-    $scale = $width / 1200;
-    $clear = fn (int $x, int $y): float => (imagecolorat($picture, $x, $y) >> 24) / 127;
-    $edges = [];
-
-    // What is clear shows that share of the difference between two fevers.
-    foreach (drawnLand() as $region => $shapes) {
-        $shown = [];
-
-        for ($y = 5; $y < 900; $y += 10) {
-            for ($x = 5; $x < 1200; $x += 10) {
-                if (isOnLand($x, $y, $shapes)) {
-                    $shown[] = $clear((int) ($x * $scale), (int) ($y * $scale));
-                }
-            }
-        }
-
-        sort($shown);
-        expect(count($shown))->toBeGreaterThan(100)
-            ->and($shown[intdiv(count($shown), 2)])->toBeGreaterThan(0.5, "Most of {$region} hides its fever.");
-    }
-
-    foreach (range(0, $width - 1) as $x) {
-        array_push($edges, $clear($x, 0), $clear($x, $height - 1));
-    }
-
-    foreach (range(0, $height - 1) as $y) {
-        array_push($edges, $clear(0, $y), $clear($width - 1, $y));
-    }
-
-    expect(min($edges))->toEqual(1);
-})->with(['map-1200.webp', 'map-2400.webp']);
 
 it('answers a guest and a player without beta access with 404 for each picture', function (string $file) {
     $this->get("/games/four-fevers/map/{$file}")->assertNotFound();
     $this->actingAs(User::factory()->create())->get("/games/four-fevers/map/{$file}")->assertNotFound();
-})->with(['map-1200.avif', 'map-1200.webp', 'map-2400.avif', 'map-2400.webp', 'objects.avif', 'objects.webp']);
+})->with(['map-small.avif', 'map-small.webp', 'map-large.avif', 'map-large.webp', 'objects.avif', 'objects.webp']);
 
 it('sends a tester each picture, to be kept by their own browser only', function (string $file, string $type) {
     $response = $this->actingAs(User::factory()->betaTester()->create())->get("/games/four-fevers/map/{$file}")
@@ -393,10 +348,10 @@ it('sends a tester each picture, to be kept by their own browser only', function
 
     expect($response->baseResponse->getFile()->getPathname())->toBe(base_path(WORLD_FILES."/{$file}"));
 })->with([
-    ['map-1200.avif', 'image/avif'],
-    ['map-1200.webp', 'image/webp'],
-    ['map-2400.avif', 'image/avif'],
-    ['map-2400.webp', 'image/webp'],
+    ['map-small.avif', 'image/avif'],
+    ['map-small.webp', 'image/webp'],
+    ['map-large.avif', 'image/avif'],
+    ['map-large.webp', 'image/webp'],
     ['objects.avif', 'image/avif'],
     ['objects.webp', 'image/webp'],
 ]);
@@ -416,7 +371,7 @@ it('gives the page what lies where on the sheet of objects, and its addresses, w
 
 it('has no other file at that address', function (string $file) {
     $this->actingAs(User::factory()->betaTester()->create())->get("/games/four-fevers/map/{$file}")->assertNotFound();
-})->with(['land.json', 'map.json', 'map-1200.png', 'map-1200xwebp', 'map-2400-avif', 'map-1200/webp', '..%2Fmap-1200.webp', 'objects.json', 'objects.png', 'objects-webp', 'map-objects.webp', 'pieces.webp']);
+})->with(['land.json', 'map.json', 'map-small.png', 'map-smallxwebp', 'map-large-avif', 'map-small/webp', '..%2Fmap-small.webp', 'objects.json', 'objects.png', 'objects-webp', 'map-objects.webp', 'pieces.webp']);
 
 it('gives the page the land, and addresses of the pictures that change with the files', function () {
     $game = $this->playAsGuest()->startMatch();
@@ -425,8 +380,8 @@ it('gives the page the land, and addresses of the pictures that change with the 
     expect($map['land'])->toBe(json_decode(projectFile(WORLD_FILES.'/land.json'), true));
 
     foreach (['avif', 'webp'] as $type) {
-        foreach (['small' => 1200, 'large' => 2400] as $size => $width) {
-            $file = "map-{$width}.{$type}";
+        foreach (['small', 'large'] as $size) {
+            $file = "map-{$size}.{$type}";
             $version = substr(hash('xxh128', projectFile(WORLD_FILES."/{$file}")), 0, 8);
 
             expect($map['pictures'][$type][$size])->toBe("/games/four-fevers/map/{$file}?v={$version}");

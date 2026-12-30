@@ -8,13 +8,13 @@ import type {
     WorldMap,
 } from '../types';
 import {
+    BOARD,
     CLOSE_SCALE,
-    MAP,
     citiesNear,
     edgeNames,
     showsNames,
 } from './map-view';
-import type { Box, EdgeName, Point } from './map-view';
+import type { BoardPart, Box, EdgeName, Point } from './map-view';
 import { cityName } from './names';
 
 /** What is in a city. All that it shows depends on this and on the scale, never on its neighbours. */
@@ -35,7 +35,7 @@ type Thing = {
     kind: Kind;
     /** The seat of a pawn, and of a piece which of the three bodies it has. */
     which: number;
-    /** From the dot of the city. */
+    /** From the middle of the city. */
     place: Sides;
     /** How many pieces it stands for. Without it the thing is only itself. */
     number?: CountPlace;
@@ -59,9 +59,9 @@ export type PlacedObject = Point & {
 /** What a city shows, in pixels from its middle and from the back to the front. */
 export type CityPicture = {
     grounds: PlacedObject[];
-    /** None in a city that is only a dot. */
+    /** None in a city that is only its disc. */
     objects: PlacedObject[];
-    /** Round all objects and numbers. The name stands outside. */
+    /** Round the disc and all objects and numbers. The name stands outside. */
     box: Box;
 };
 
@@ -97,8 +97,16 @@ const SINGLES: Sides[][] = [
     ],
 ];
 
-/** One or two pawns or a station with nothing else. */
-const ALONE: Sides = [-22, -34, 22, 21];
+/**
+ * Beside the disc of a city without fevers, so that its colour and symbol show. The feet stand on the ground at its height.
+ * What is alone stands to the right, since fewer routes run there and its shadow falls away from the disc. In the far view
+ * the disc keeps a least size, so there it needs more room.
+ */
+function besideDisc(scale: number): Record<'left' | 'right', Sides> {
+    const inner = scale < CLOSE_SCALE ? 12.5 : 9;
+
+    return { left: [-45, -43, -inner, 12], right: [inner, -43, 45, 12] };
+}
 
 /** The height of the broken ground for its width. */
 export const SPREAD = 32 / 51;
@@ -108,12 +116,15 @@ export const RING = { x: 0, y: 7, across: 55, down: 35 };
 
 /**
  * The largest box round what stands in a city, in board units. The drawing of the map keeps clear of the names from the
- * box of a dot to this one: map.py and MapPictureTest.php read it.
+ * box of a disc to this one: map.py and MapPictureTest.php read it.
  */
 export const LARGEST: Sides = [-46, -54, 46, 42];
 
-/** An empty city is a dot. Its name stands outside this. */
-const DOT: Sides = [-8, -7, 8, 6];
+/** How far the colour of the disc of a city reaches from its middle, in board units. */
+export const DISC = 13;
+
+/** Round the disc with its two edges. The name stands outside this also when nothing is in the city. */
+const DOT: Sides = [-17, -17, 17, 17];
 
 /** About the width of a letter in a name on the map. */
 const LETTER = 6.4;
@@ -121,8 +132,15 @@ const LETTER = 6.4;
 /** The height of a line of a name. */
 export const NAME_LINE = 13;
 
-/** How far from its line a name at the edge has its middle: under it to the left, and over it to the right. */
+/** How far from its line a name at the edge of the middle has its own: under it to the left, and over it to the right. */
 const EDGE_NAME_GAP = { under: 26, over: 46 };
+
+/**
+ * At the edge of the board: under its line, in pixels. The two lines from Auckland are steep, so there one name stands over
+ * its line, in board units, and the other one under both, in the corner. Each lies so many pixels inside the edge, clear of
+ * the frame.
+ */
+const BOARD_NAME_GAP = { under: 17, above: 26, inside: 12 };
 
 /** How far from a name at the edge a press still finds it. */
 const PRESS_MARGIN = 16;
@@ -155,7 +173,7 @@ export function showsEachPiece(
 }
 
 /**
- * What stands where in a city, in board units from its dot and from the back to the front. The places are such that two
+ * What stands where in a city, in board units from its middle and from the back to the front. The places are such that two
  * cities never touch, whatever is in them. One that counts has fixed places: Ember top left, Glass top right, Moss bottom
  * left and Static bottom right, or in that order beside each other. The own pawn stands in front, and there it is the
  * largest.
@@ -211,31 +229,28 @@ export function cityLayout(
 
 const fromTheBack = (one: Thing, other: Thing) => one.place[3] - other.place[3];
 
+/** On both sides of the disc: the own pawn to the right and the others to the left, or a station there and all pawns to the right. */
 function withoutFevers(
     { pawns, hasStation }: Contents,
     scale: number,
 ): Thing[] {
+    const { left, right } = besideDisc(scale);
     const station = (place: Sides): Thing => ({
         kind: 'station',
         which: 0,
         place,
     });
 
-    if (scale < CLOSE_SCALE && pawns.length > 1) {
-        return hasStation
-            ? [station([-46, -26, -14, 22]), ...inFront(pawns, -14, 46, 22)]
-            : inFront(pawns, -32, 32, 22);
-    }
-
     if (hasStation) {
         return pawns.length > 0
-            ? [station(SINGLES[1][0]), ...together(SINGLES[1][1], pawns)]
-            : [station(ALONE)];
+            ? [station(left), ...together(right, pawns)]
+            : [station(right)];
     }
 
-    return pawns.length > 0
-        ? together(pawns.length < 3 ? ALONE : [-32, -34, 32, 22], pawns)
-        : [];
+    return [
+        ...together(left, pawns.slice(1)),
+        ...together(right, pawns.slice(0, 1)),
+    ];
 }
 
 /** The pawns that share one place, the own one to the left in front. From three on there are two rows. */
@@ -246,8 +261,8 @@ function together([left, top, right, bottom]: Sides, pawns: number[]): Thing[] {
         place,
     });
 
-    if (pawns.length === 1) {
-        return [pawn(0, [left, top, right, bottom])];
+    if (pawns.length < 2) {
+        return pawns.map((_, index) => pawn(index, [left, top, right, bottom]));
     }
 
     if (pawns.length === 2) {
@@ -519,13 +534,12 @@ export function cityPictures(
                         placedGround(ground, map.sheet, match.cured, scale),
                     ),
                     objects,
-                    box: union(
-                        objects.length === 0
-                            ? [boxOf(DOT, scale)]
-                            : objects.flatMap(({ body, number }) =>
-                                  number ? [body, numberBox(number)] : [body],
-                              ),
-                    ),
+                    box: union([
+                        boxOf(DOT, scale),
+                        ...objects.flatMap(({ body, number }) =>
+                            number ? [body, numberBox(number)] : [body],
+                        ),
+                    ]),
                 },
             ];
         }),
@@ -640,41 +654,64 @@ function union(boxes: Box[]): Box {
 }
 
 /**
- * The middle of each name at the edge, in pixels on the map. It is so far from its line that what stands in Anchorage,
- * Sapporo or Brisbane has room. Where two lines end close to each other the names stand over both.
+ * Where each name at the edge starts, or ends to the right, and its middle, in pixels on the board. They are so far from
+ * their lines that what stands in Anchorage, Sapporo, Brisbane or Auckland has room.
  */
 export function edgeNamePlaces(
     map: WorldMap,
     scale: number,
+    part: BoardPart = BOARD,
 ): (EdgeName & { middle: number })[] {
-    const names = edgeNames(map);
+    const names = edgeNames(map, part);
+    const isBoard = part === BOARD;
+    const inside = isBoard ? BOARD_NAME_GAP.inside : 2;
 
     return names.map((name) => {
-        if (name.side === 'left') {
-            return { ...name, middle: name.y * scale + EDGE_NAME_GAP.under };
+        const x = name.x * scale + (name.side === 'left' ? inside : -inside);
+        const near = names.filter(
+            ({ side, y }) => side === name.side && Math.abs(y - name.y) < 100,
+        );
+        const others = near.filter(({ y }) => y !== name.y);
+
+        if (name.side === 'left' || (isBoard && others.length === 0)) {
+            const { under } = isBoard ? BOARD_NAME_GAP : EDGE_NAME_GAP;
+
+            return { ...name, x, middle: name.y * scale + under };
         }
 
-        const near = names.filter(
-            ({ side, y }) => side === 'right' && Math.abs(y - name.y) < 60,
-        );
+        const isUpper = others.every(({ y }) => y > name.y);
+
+        if (isBoard) {
+            const middle = isUpper
+                ? (name.y - BOARD_NAME_GAP.above) * scale
+                : BOARD.height * scale - inside;
+
+            return { ...name, x, middle };
+        }
+
+        // Over both lines, one name over the other.
         const top = Math.min(...near.map(({ y }) => y));
-        const below = near.filter(({ y }) => y > name.y).length;
 
         return {
             ...name,
-            middle: top * scale - EDGE_NAME_GAP.over - below * NAME_LINE,
+            x,
+            middle:
+                top * scale -
+                EDGE_NAME_GAP.over -
+                (isUpper ? others.length : 0) * NAME_LINE,
         };
     });
 }
 
 /**
  * The cities that a press may mean, by ID. `press` is in board units. On an object, its number or the broken ground it is
- * that city alone, also far from its dot. A name at the edge counts while the names show.
+ * that city alone, also far from its middle. A name at the edge counts while the names show.
  */
 export function pressedCities(
     { match, map }: Pick<Table, 'match' | 'map'>,
     press: Point,
     scale: number,
+    part: BoardPart = BOARD,
 ): string[] {
     const pictures = cityPictures({ match, map }, scale);
     const pressed = map.cities.find((city) =>
@@ -692,15 +729,15 @@ export function pressedCities(
     const [x, y] = [press.x * scale, press.y * scale];
     const atEdge = !showsNames(scale)
         ? []
-        : edgeNamePlaces(map, scale)
-              .filter(({ cityId, side, middle }) => {
+        : edgeNamePlaces(map, scale, part)
+              .filter(({ cityId, side, x: start, middle }) => {
                   const { length } = cityName(
                       map.cities.find(({ id }) => id === cityId)!,
                   );
-                  const fromEdge = side === 'left' ? x : MAP.width * scale - x;
+                  const along = side === 'left' ? x - start : start - x;
 
                   return (
-                      fromEdge < (length + 2) * LETTER + PRESS_MARGIN &&
+                      along < (length + 2) * LETTER + PRESS_MARGIN &&
                       Math.abs(y - middle) <= PRESS_MARGIN
                   );
               })

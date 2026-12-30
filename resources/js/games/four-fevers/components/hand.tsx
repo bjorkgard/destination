@@ -132,7 +132,7 @@ export function Hand({
                         : [
                               'four-fevers-tablet:grid-cols-4 four-fevers-wide:grid-cols-4',
                               // Side by side, cut by the lower edge. What rises out of the hand still shows.
-                              'four-fevers-wide:min-[1435px]:flex four-fevers-wide:min-[1435px]:gap-0 four-fevers-wide:min-[1435px]:[clip-path:inset(-20px_-20px_0)]',
+                              'four-fevers-wide:min-[89.6875rem]:flex four-fevers-wide:min-[89.6875rem]:gap-0 four-fevers-wide:min-[89.6875rem]:[clip-path:inset(-20px_-20px_0)]',
                           ],
                 )}
             >
@@ -147,9 +147,9 @@ export function Hand({
                         className={cn(
                             '@container min-w-0 focus-within:z-1',
                             held.length <= 8 &&
-                                'four-fevers-wide:min-[1435px]:flex-[0_1_120px] four-fevers-wide:min-[1435px]:*:h-[calc(100%+12px)] four-fevers-wide:min-[1435px]:*:w-30',
+                                'four-fevers-wide:min-[89.6875rem]:flex-[0_1_120px] four-fevers-wide:min-[89.6875rem]:*:h-[calc(100%+12px)] four-fevers-wide:min-[89.6875rem]:*:w-30',
                             index === held.length - 1 &&
-                                'four-fevers-wide:min-[1435px]:shrink-0',
+                                'four-fevers-wide:min-[89.6875rem]:shrink-0',
                         )}
                     >
                         {draw(one)}
@@ -201,14 +201,14 @@ function Card({
             className={cn(
                 'relative flex size-full cursor-pointer flex-col rounded-piece bg-card-stock text-start text-key shadow-rest outline-none focus-visible:z-1 focus-visible:focus-table-inset forced-colors:border',
                 isChosen &&
-                    'z-1 -translate-y-1 outline-solid four-fevers-wide:min-[1435px]:-translate-y-2.5',
+                    'z-1 -translate-y-1 outline-solid four-fevers-wide:min-[89.6875rem]:-translate-y-2.5',
                 isChosen && MARK,
             )}
         >
             {!isOnRoleCard && (
                 <span
                     className={cn(
-                        'flex h-4 w-full shrink-0 items-center gap-1 rounded-t-[inherit] px-1 text-small/4 font-semibold four-fevers-tablet:h-4.5 four-fevers-wide:h-4.5 four-fevers-wide:min-[1435px]:h-6.5 four-fevers-wide:min-[1435px]:px-1.5',
+                        'flex h-4 w-full shrink-0 items-center gap-1 rounded-t-[inherit] px-1 text-small/4 font-semibold four-fevers-tablet:h-4.5 four-fevers-wide:h-4.5 four-fevers-wide:min-[89.6875rem]:h-6.5 four-fevers-wide:min-[89.6875rem]:px-1.5',
                         fever === null && 'bg-key text-white',
                     )}
                     style={
@@ -218,11 +218,11 @@ function Card({
                     }
                 >
                     {fever === null ? (
-                        <EventShape className="size-3 four-fevers-wide:min-[1435px]:size-4" />
+                        <EventShape className="size-3 four-fevers-wide:min-[89.6875rem]:size-4" />
                     ) : (
                         <FeverShape
                             fever={fever}
-                            className="size-3 four-fevers-wide:min-[1435px]:size-4"
+                            className="size-3 four-fevers-wide:min-[89.6875rem]:size-4"
                         />
                     )}
                     {/* The shape is enough where the card is narrow. That it is stored is not said by any shape. */}
@@ -239,9 +239,9 @@ function Card({
             )}
             <span
                 className={cn(
-                    'px-1 text-count/3.5 font-semibold four-fevers-tablet:pt-0.5 four-fevers-tablet:text-small/4 four-fevers-tablet:font-semibold four-fevers-wide:pt-0.5 four-fevers-wide:text-small/4 four-fevers-wide:font-semibold four-fevers-wide:min-[1435px]:px-1.5 four-fevers-wide:min-[1435px]:pt-1.5 four-fevers-wide:min-[1435px]:text-label/4.5',
+                    'px-1 text-count/3.5 font-semibold four-fevers-tablet:pt-0.5 four-fevers-tablet:text-small/4 four-fevers-tablet:font-semibold four-fevers-wide:pt-0.5 four-fevers-wide:text-small/4 four-fevers-wide:font-semibold four-fevers-wide:min-[89.6875rem]:px-1.5 four-fevers-wide:min-[89.6875rem]:pt-1.5 four-fevers-wide:min-[89.6875rem]:text-label/4.5',
                     isOnRoleCard &&
-                        'four-fevers-wide:min-[1435px]:pt-0.5 four-fevers-wide:min-[1435px]:text-small/4',
+                        'four-fevers-wide:min-[89.6875rem]:pt-0.5 four-fevers-wide:min-[89.6875rem]:text-small/4',
                 )}
             >
                 {name}

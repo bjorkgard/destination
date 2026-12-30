@@ -604,7 +604,7 @@ Plan, approved by the owner 2026-12-30: `docs/designs/t78-boards-like-the-printe
     - Write the rules for every board, current and coming, in `.ai/rules/design-quality.md` and the design manual.
     - The printed board of a game is the reference for its layout, colours and feel, in our own drawing. Everything that lies on it is 3D. Shared cards lie on it when a card is at least 64 px wide there.
     - Done when: the rules, the design manual and the guide for new games agree, and every task that follows from them has an issue.
-- [ ] **T79 Four Fevers: a board like the printed one, with cards on it** [#166](https://github.com/bjorkgard/destination/issues/166)
+- [x] **T79 Four Fevers: a board like the printed one, with cards on it** [#166](https://github.com/bjorkgard/destination/issues/166)
       Blocked by: T78.
     - Redraw the board: blue land on a deep blue sea with a fine grid, and a disc for each city in the colour and with the symbol of its fever. Our own coasts, cities, routes and lettering stay.
     - Printed places on the board for both decks, their used cards, the outbreaks, the infection rate and the four fevers. The board is 1350 x 900 units.

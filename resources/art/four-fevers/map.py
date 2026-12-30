@@ -1,21 +1,20 @@
-"""Draws the world of Four Fevers (T61): the coasts, and the see-through illustration that lies on them.
+"""Draws the board of Four Fevers (T79): the world in blue on a deep sea, as one picture without routes, cities and names.
 
 Run from anywhere, on macOS with Google Chrome in /Applications, after npm run build, with avifenc, avifdec, cwebp and
 dwebp installed, and with numpy and Pillow for Python:
 
-    python3 -I resources/art/four-fevers/map.py <folder for the pictures>
+    python3 -I resources/art/four-fevers/map.py <folder for the picture>
 
-It writes resources/games/four-fevers/land.json, with one SVG path for each region in board units. The page fills
-them with the colours of the fevers, which chance gives to the regions, so the illustration has no ground of its own.
-Beside it lies the illustration as map-1200 and map-2400, both as AVIF and WebP.
+It writes all files of the board in resources/games/four-fevers/: land.json, with one SVG path for each region in board
+units, which the page fills with one blue while there is no picture, and the picture as map-small and map-large, both as
+AVIF and WebP. In the folder it writes map.png, the same picture without loss, 2700 x 1800.
 
-In the folder it writes map.png, the illustration, 2400 x 1800 and clear where nothing is drawn, and pictures to look
-at: first-look-a.png and first-look-b.png with two draws of the fevers, first-look-phone.png, and plain.png, which is
-land.json without the illustration.
+The page draws the rest over it, because it depends on the match or on the window: routes, the discs of the cities, names,
+and the frame with the title, which a small window has no room for.
 
 Cities, links and the places of the names are read from the game's own files, so run it again when one of them
 changes. It stops, and writes nothing, when the world does not fit them, or when one of the four files, decoded again, is
-over its limit, hides a fever, a route or a name, or does not end clear. SOURCES.md has the inputs and the last numbers.
+over its limit or too light under a route, a disc or a name. SOURCES.md has the inputs and the last numbers.
 """
 
 import base64
@@ -45,8 +44,6 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE.parent / 'landing'))
 import board as landing
 import encode
-
-WIDTH, HEIGHT = 1200, 900
 WORLD = json.loads(MAP_FILE.read_text())
 CITIES = {city['id']: city for city in WORLD['cities']}
 LINKS = WORLD['links']
@@ -194,9 +191,6 @@ SHORES = {
             (1129, 811), (1139, 817), (1147, 827), (1161, 832), (1155, 845), (1145, 856), (1134, 851), (1128, 839), (1133, 826),
         ],
         'New Zealand, south': [(1127, 859), (1136, 862), (1124, 876), (1109, 889), (1098, 888), (1107, 874)],
-        'Hawaii': [(46, 452), (54, 454), (55, 461), (48, 461)],
-        'Maui': [(35, 445), (40, 444), (41, 448), (36, 449)],
-        'Oahu': [(25, 439), (30, 438), (31, 442), (26, 443)],
     },
 }
 
@@ -281,7 +275,7 @@ def is_in(points, shapes):
 
 
 def link_lines(link):
-    """The lines of a link, as linkPaths in map-view.ts: two for one that goes over the edge. A point for every half unit."""
+    """The lines of a link on the map: two for one that goes over the edge. A point for every half unit."""
     start, end = ((CITIES[link[side]]['x'], CITIES[link[side]]['y']) for side in ('from', 'to'))
 
     if 'edges' in link:
@@ -352,12 +346,20 @@ def constant(file, pattern):
     return float(found[1])
 
 
+# The board goes on past the map on both sides. A small window shows only the map, without the frame.
+LEFT, WIDTH, HEIGHT, MAP_LEFT, MAP_WIDTH = (
+    int(constant('lib/map-view.ts', rf'{part}: BoardPart = [^}}]*{side}: (-?\d+)'))
+    for part, side in (('BOARD', 'left'), ('BOARD', 'width'), ('BOARD', 'height'), ('MIDDLE', 'left'), ('MIDDLE', 'width'))
+)
 GAP_BESIDE = constant('lib/map-view.ts', r'NAME_GAP = \{ beside: ([\d.]+)')
 GAP_ABOVE = constant('lib/map-view.ts', r'NAME_GAP = \{ beside: [\d.]+, above: ([\d.]+)')
 NAME_LINE = constant('lib/city-picture.ts', r'NAME_LINE = (\d+)')
 EDGE_UNDER = constant('lib/city-picture.ts', r'EDGE_NAME_GAP = \{ under: (\d+)')
 EDGE_OVER = constant('lib/city-picture.ts', r'EDGE_NAME_GAP = \{ under: \d+, over: (\d+)')
-# Left, top, right and bottom of what stands in a city, from its middle in board units: a dot, and the most.
+BOARD_UNDER = constant('lib/city-picture.ts', r'BOARD_NAME_GAP = \{ under: (\d+)')
+BOARD_ABOVE = constant('lib/city-picture.ts', r'BOARD_NAME_GAP = \{ under: \d+, above: (\d+)')
+BOARD_INSIDE = constant('lib/city-picture.ts', r'BOARD_NAME_GAP = \{ under: \d+, above: \d+, inside: (\d+)')
+# Left, top, right and bottom of what stands in a city, from its middle in board units: its disc, and the most.
 DOT, LARGEST = (
     tuple(constant('lib/city-picture.ts', rf'{name}: Sides = \[{r"(?:-?\d+), " * index}(-?\d+)') for index in range(4))
     for name in ('DOT', 'LARGEST')
@@ -367,8 +369,10 @@ OUTLINE = constant('components/world-map.tsx', r'data-layer="names"[^>]*?strokeW
 
 # From the lowest scale with names. They keep their size in pixels, so closer than 1.5 they lie inside these.
 SCALES = (constant('lib/map-view.ts', r'NAMES_SCALE = ([\d.]+)'), 0.75, 1, 1.5)
-# In units. No drawn thing comes closer to a route or the middle of a city.
+# In units. So far from a route and from the middle of a city the land gets no more light than it needs.
 ROUTE_SPACE, CITY_SPACE = 16, 34
+# So far from the middle of a route and of a city the coast line stays dark too, and the contrast is measured.
+ROUTE_CLEAR, CITY_CLEAR = 5, 33
 
 
 def name_font():
@@ -380,9 +384,8 @@ def name_font():
     return found[0]
 
 
-FONT_FILE = name_font()
 # Ten times as large, because the widths of a small font are rounded.
-FONT = ImageFont.truetype(FONT_FILE, NAME_SIZE * 10)
+FONT = ImageFont.truetype(name_font(), NAME_SIZE * 10)
 SWEDISH = json.loads((ROOT / 'lang/sv.json').read_text())
 
 
@@ -391,7 +394,7 @@ def text_width(text):
 
 
 def names_at(scale, is_swedish=False, box=DOT):
-    """Each city name where the page draws it: its text, its side, its left end and top in pixels from the corner of the
+    """Each city name where the page draws it: its text, its side, its left end and top in pixels from the start of the
     map, and its width. As CityName in world-map.tsx and namePlace in map-view.ts, for a city whose box is this one."""
     left, top, right, bottom = (part * scale for part in box)
 
@@ -407,26 +410,35 @@ def names_at(scale, is_swedish=False, box=DOT):
         yield name, side, city['x'] * scale + x, city['y'] * scale + y, width
 
 
-def edge_names_at(scale, is_swedish=False):
-    """The names where a link leaves the map: the text, its left end and middle in pixels, and its width. As
-    edgeNamePlaces in city-picture.ts."""
-    ends = [
-        (*edge, CITIES[link[other]]['name'])
-        for link in LINKS
-        for edge, other in zip(link.get('edges', ()), ('to', 'from'))
-    ]
+def over_the_edge(left, right):
+    """Where each line that goes over an edge of the map gets to these two: its side, that point and the city at its other end."""
+    for link in LINKS:
+        for (x, y), here, there in zip(link.get('edges', ()), ('from', 'to'), ('to', 'from')):
+            city, end = CITIES[link[here]], left if x == 0 else right
+            yield x == 0, end, city['y'] + (y - city['y']) * (end - city['x']) / (x - city['x']), CITIES[link[there]]['name']
 
-    for x, y, name in ends:
-        middle = y * scale + EDGE_UNDER
-        if x > 0:
-            near = [other for at, other, _ in ends if at == x and abs(other - y) < 60]
+
+def edge_names_at(scale, is_swedish=False, is_board=True):
+    """The names where a link leaves the board, or the map in a small window: the left end and the middle in pixels, and the
+    width. As edgeNamePlaces in city-picture.ts."""
+    left, right = (LEFT, LEFT + WIDTH) if is_board else (MAP_LEFT, MAP_LEFT + MAP_WIDTH)
+    inside = BOARD_INSIDE if is_board else 2
+    ends = list(over_the_edge(left, right))
+
+    for is_left, x, y, name in ends:
+        near = [other for side, _, other, _ in ends if side == is_left and abs(other - y) < 100]
+
+        if is_left or (is_board and len(near) == 1):
+            middle = y * scale + (BOARD_UNDER if is_board else EDGE_UNDER)
+        elif is_board:
+            middle = (y - BOARD_ABOVE) * scale if y == min(near) else HEIGHT * scale - inside
+        else:
             middle = min(near) * scale - EDGE_OVER - NAME_LINE * sum(other > y for other in near)
 
         name = SWEDISH.get(name, name) if is_swedish else name
-        text = f'‹ {name}' if x == 0 else f'{name} ›'
-        width = text_width(text)
+        width = text_width(f'‹ {name}')
 
-        yield text, 2 if x == 0 else x * scale - 2 - width, middle, width
+        yield x * scale + (inside if is_left else -inside - width), middle, width
 
 
 def name_boxes():
@@ -439,7 +451,7 @@ def name_boxes():
             for near, far in zip(names_at(scale, is_swedish), names_at(scale, is_swedish, LARGEST)):
                 lefts, tops, width = (near[2], far[2]), (near[3], far[3]), near[4]
                 boxes.append((min(lefts), min(tops), max(lefts) + width, max(tops) + NAME_LINE, scale))
-            for _, left, middle, width in edge_names_at(scale, is_swedish):
+            for left, middle, width in (*edge_names_at(scale, is_swedish), *edge_names_at(scale, is_swedish, is_board=False)):
                 boxes.append((left, middle - NAME_LINE / 2, left + width, middle + NAME_LINE / 2, scale))
 
     return [
@@ -456,6 +468,19 @@ def from_line(x, y, start, end):
     return np.hypot(x - x1 - along * (x2 - x1), y - y1 - along * (y2 - y1))
 
 
+def board_lines(link):
+    """The lines of a link as the page draws them. One over the edge goes on to the edge of the board."""
+    lines = link_lines(link)
+
+    if 'edges' not in link:
+        return lines
+
+    return [
+        np.array([line[0], line[0] + (line[-1] - line[0]) * ((LEFT if line[-1][0] == 0 else LEFT + WIDTH) - line[0][0]) / (line[-1][0] - line[0][0])])
+        for line in lines
+    ]
+
+
 def room(scale=1, reach=40, kinds=('routes', 'cities', 'names')):
     """How far the middle of each pixel is from the ground that has to stay calm, in units, and at most the reach. Under
     0 it lies on that ground, or on the part of it that belongs to these kinds."""
@@ -463,13 +488,13 @@ def room(scale=1, reach=40, kinds=('routes', 'cities', 'names')):
 
     def cut(left, top, right, bottom, distance):
         """Lowers the room in a part of the map to what the function gives for its pixels."""
-        x1, y1 = (max(0, math.floor(part * scale)) for part in (left, top))
-        x2, y2 = (max(0, math.ceil(part * scale)) for part in (right, bottom))
+        x1, y1 = (max(0, math.floor(part * scale)) for part in (left - LEFT, top))
+        x2, y2 = (max(0, math.ceil(part * scale)) for part in (right - LEFT, bottom))
         part = free[y1:y2, x1:x2]
         y, x = np.mgrid[y1 : y1 + part.shape[0], x1 : x1 + part.shape[1]]
-        np.minimum(part, distance((x + 0.5) / scale, (y + 0.5) / scale), out=part)
+        np.minimum(part, distance((x + 0.5) / scale + LEFT, (y + 0.5) / scale), out=part)
 
-    for link, line in ((link, line) for link in LINKS if 'routes' in kinds for line in link_lines(link)):
+    for link, line in ((link, line) for link in LINKS if 'routes' in kinds for line in board_lines(link)):
         corners = line[np.linspace(0, len(line) - 1, 60 if 'curve' in link else 2).astype(int)]
 
         for (x1, y1), (x2, y2) in zip(corners, corners[1:]):
@@ -494,32 +519,9 @@ def room(scale=1, reach=40, kinds=('routes', 'cities', 'names')):
     return free
 
 
-# --- Things on the map ------------------------------------------------------------
+# --- What is drawn ----------------------------------------------------------------
 
 SHADE, INK, CREAM = '#060d14', '#a9bbcf', '#dccda6'
-SPRUCES = (('#20473f', '#39705f'), ('#1c4240', '#33685f'), ('#28503f', '#4a7c62'))
-CROWNS = (('#28543c', '#4c8259'), ('#305a38', '#5d8a54'), ('#24504a', '#44796a'))
-JUNGLE = (('#1b4f3c', '#3b8560'), ('#235a39', '#4f9058'), ('#17463f', '#2f7868'))
-ACACIAS = (('#4e5a32', '#8b9250'), ('#59582f', '#a0935a'))
-
-# Where the ranges run: how large their mountains are, whether snow lies on them, and points along them.
-RANGES = (
-    (1, True, [(30, 72), (90, 72), (120, 110), (134, 150), (160, 196)]),
-    (0.9, True, [(150, 235), (176, 250)]),
-    (0.9, True, [(150, 300), (164, 340), (182, 380)]),
-    (1.1, True, [(272, 676), (296, 706), (318, 742), (324, 790), (326, 830), (334, 866)]),
-    (0.8, True, [(790, 50), (786, 100), (780, 130), (790, 190)]),
-    (1, True, [(872, 330), (896, 352), (914, 372)]),
-    (1.25, True, [(870, 238), (910, 200), (960, 186), (1000, 168)]),
-    (1.05, True, [(1000, 120), (1050, 110), (1090, 92), (1140, 82), (1172, 92)]),
-    (0.9, True, [(1124, 150), (1130, 190)]),
-    (0.8, False, [(690, 480), (686, 540), (670, 520)]),
-    (0.75, False, [(640, 730), (628, 760)]),
-    (0.8, True, [(1084, 656), (1112, 670), (1150, 682)]),
-    (0.75, False, [(1064, 800), (1048, 828)]),
-    (0.8, True, [(546, 26), (590, 24), (612, 24)]),
-    (0.8, True, [(1058, 312), (1050, 340)]),
-)
 
 # Rises that are only light and shade, so they also run under routes and names: half their width, and points along them.
 RISES = (
@@ -538,167 +540,6 @@ RISES = (
     (9, [(470, 100), (478, 150), (488, 190)]), (9, [(1140, 820), (1144, 846), (1104, 884)]),
 )
 
-# What grows where: the middle of an ellipse, and half its width and height.
-GROUNDS = (
-    ('ice', 372, 66, 58, 74), ('ice', 312, 24, 30, 20), ('ice', 300, 82, 44, 34), ('ice', 200, 40, 90, 22), ('ice', 444, 62, 34, 24),
-    ('ice', 812, 12, 26, 16), ('ice', 975, 11, 20, 10), ('ice', 512, 18, 20, 14), ('ice', 1072, 36, 20, 10), ('ice', 930, 14, 60, 20),
-    ('spruce', 180, 130, 150, 80), ('spruce', 320, 170, 60, 60), ('spruce', 900, 110, 150, 90), ('spruce', 1060, 130, 130, 80),
-    ('spruce', 650, 20, 130, 40), ('spruce', 760, 100, 60, 90), ('spruce', 140, 270, 40, 60), ('spruce', 1050, 270, 40, 30),
-    ('crown', 270, 320, 50, 60), ('crown', 600, 200, 160, 90), ('crown', 480, 150, 30, 70), ('crown', 930, 330, 60, 70),
-    ('crown', 1040, 340, 50, 60), ('crown', 440, 300, 50, 50), ('crown', 380, 780, 60, 60), ('crown', 1136, 850, 50, 50),
-    ('jungle', 390, 610, 110, 110), ('jungle', 280, 470, 50, 60), ('jungle', 590, 620, 60, 60), ('jungle', 920, 510, 60, 80),
-    ('jungle', 990, 620, 40, 50), ('jungle', 920, 660, 50, 60), ('jungle', 1040, 620, 30, 40), ('jungle', 1110, 665, 70, 40),
-    ('jungle', 970, 704, 50, 20), ('jungle', 1010, 520, 40, 70), ('jungle', 715, 756, 24, 44), ('jungle', 800, 520, 30, 60),
-    ('jungle', 1040, 726, 30, 30), ('jungle', 340, 415, 70, 30), ('jungle', 836, 588, 24, 24),
-    ('acacia', 670, 600, 70, 90), ('acacia', 640, 730, 60, 90), ('acacia', 500, 560, 60, 40), ('acacia', 1060, 800, 34, 60),
-    ('sand', 550, 480, 150, 74), ('sand', 740, 480, 60, 80), ('sand', 1000, 772, 70, 50), ('sand', 180, 380, 34, 60),
-    ('sand', 940, 270, 70, 34), ('sand', 780, 350, 60, 50), ('sand', 300, 750, 24, 50),
-)
-
-
-def mountain(x, y, width, has_snow, rng):
-    """A peak with its lit side to the left. Its foot fades into the land, whatever colour that has."""
-    height = width * rng.uniform(0.78, 0.98)
-    half = width / 2
-    top = (x + rng.uniform(-0.1, 0.04) * width, y - height)
-    left, right = (x - half, y), (x + half, y)
-    # The ridge comes down towards the player and parts light from shade.
-    ridge = [top, (top[0] + 0.05 * width, y - 0.68 * height), (top[0] - 0.03 * width, y - 0.4 * height), (top[0] + 0.1 * width, y + 0.04 * height)]
-    west = [left, (x - 0.34 * width, y - 0.3 * height), (x - 0.23 * width, y - 0.44 * height), top]
-    east = [top, (x + 0.16 * width, y - 0.56 * height), (x + 0.29 * width, y - 0.34 * height), right]
-    strokes = ''.join(
-        f'M{top[0] + width * (0.06 + 0.38 * t):.1f} {y - height * (0.8 - 0.72 * t):.1f}l{width * 0.06:.1f} {height * (0.26 - 0.14 * t):.1f}'
-        for t in (0.05, 0.25, 0.45, 0.65, 0.85)
-    )
-    folds = f'M{x - 0.2 * width:.1f} {y - 0.36 * height:.1f}l{-0.05 * width:.1f} {0.24 * height:.1f}M{x - 0.1 * width:.1f} {y - 0.5 * height:.1f}l{-0.04 * width:.1f} {0.34 * height:.1f}'
-    snow = ''
-
-    if has_snow:
-        line = [(-0.13, 0.62), (-0.07, 0.68), (-0.02, 0.6), (0.05, 0.7), (0.1, 0.62), (0.15, 0.6)]
-        corners = [(top[0] + a * width, y - b * height) for a, b in line]
-        snow = (
-            f'<path d="{landing.path([top, *corners])}" fill="#dfe8ee" opacity="0.88"/>'
-            f'<path d="{landing.path([top, *corners[3:]])}" fill="#7f95ab" opacity="0.85"/>'
-        )
-
-    return (
-        f'<path d="{landing.path(west + ridge[1:])}" fill="url(#lit)"/><path d="{landing.path(east + ridge[:0:-1])}" fill="url(#dim)"/>{snow}'
-        f'<path d="{strokes}" stroke="{SHADE}" stroke-width="0.8" opacity="0.7" fill="none"/>'
-        f'<path d="{folds}" stroke="{SHADE}" stroke-width="0.7" opacity="0.4" fill="none"/>'
-        f'<path d="{landing.path(west + east[1:], closed=False)}" fill="none" stroke="{INK}" stroke-width="0.9"/>'
-    )
-
-
-def spruce(x, y, rng):
-    height = rng.uniform(9, 14.5)
-    half = height * rng.uniform(0.26, 0.32)
-    dark, light = rng.choice(SPRUCES)
-    tiers = ''.join(
-        f'<path d="M{x - half * wide:.1f} {y - height * low:.1f}L{x:.1f} {y - height * high:.1f}L{x + half * wide:.1f} {y - height * low:.1f}Z" fill="{dark}"/>'
-        f'<path d="M{x - half * wide:.1f} {y - height * low:.1f}L{x:.1f} {y - height * high:.1f}L{x - half * 0.1:.1f} {y - height * low:.1f}Z" fill="{light}"/>'
-        for wide, low, high in ((1, 0.1, 0.56), (0.8, 0.34, 0.78), (0.56, 0.58, 1))
-    )
-
-    return f'<path d="M{x:.1f} {y:.1f}v{-height * 0.14:.1f}" stroke="#0c1a1c" stroke-width="1.3"/>{tiers}'
-
-
-def crown(x, y, rng, colours=CROWNS, size=None):
-    """A broad tree, light where the lamp falls on it."""
-    size = size or rng.uniform(3.4, 5)
-    dark, light = rng.choice(colours)
-    turns = [math.tau * step / 9 for step in range(9)]
-    edge = [size * rng.uniform(0.86, 1.12) for _ in turns]
-    middle = y - size * 1.45
-
-    def outline(part, dx, dy):
-        return landing.path([(x + dx + math.cos(turn) * r * part, middle + dy + math.sin(turn) * r * part) for turn, r in zip(turns, edge)])
-
-    return (
-        f'<path d="M{x:.1f} {y:.1f}v{-size * 0.8:.1f}" stroke="#0c1a1c" stroke-width="1.2"/><path d="{outline(1, 0, 0)}" fill="{dark}"/>'
-        f'<path d="{outline(0.62, -size * 0.24, -size * 0.26)}" fill="{light}"/>'
-    )
-
-
-def palm(x, y, rng):
-    height, lean = rng.uniform(9, 12), rng.uniform(-3, 3)
-    dark, light = rng.choice(JUNGLE)
-    top = (x + lean, y - height)
-    leaves = ''.join(
-        f'<path d="M{top[0]:.1f} {top[1]:.1f}q{dx * 0.5:.1f} {dy - 2.4:.1f} {dx:.1f} {dy:.1f}" stroke="{light if dx < 1 else dark}" stroke-width="1.7" fill="none"/>'
-        for dx, dy in ((5.4, 2.6), (4.2, -1.6), (2, 4), (-2.2, 4), (-5.6, 2.4), (-4.4, -1.8), (0.4, -3.4))
-    )
-
-    return f'<path d="M{x:.1f} {y:.1f}q{lean * 0.2:.1f} {-height * 0.6:.1f} {lean:.1f} {-height:.1f}" stroke="#6d5a43" stroke-width="1.3" fill="none"/>{leaves}'
-
-
-def acacia(x, y, rng):
-    height, half = rng.uniform(7, 9.5), rng.uniform(5, 7.4)
-    dark, light = rng.choice(ACACIAS)
-    top = y - height
-
-    return (
-        f'<path d="M{x:.1f} {y:.1f}V{top + 1:.1f}M{x:.1f} {y - height * 0.5:.1f}L{x - half * 0.5:.1f} {top:.1f}M{x:.1f} {y - height * 0.45:.1f}L{x + half * 0.5:.1f} {top:.1f}" stroke="#2a2118" stroke-width="1.1" fill="none"/>'
-        f'<path d="M{x - half:.1f} {top + 0.8:.1f}Q{x - half * 0.7:.1f} {top - 3.4:.1f} {x:.1f} {top - 3.6:.1f}T{x + half:.1f} {top + 0.8:.1f}Q{x:.1f} {top + 2.2:.1f} {x - half:.1f} {top + 0.8:.1f}Z" fill="{dark}"/>'
-        f'<path d="M{x - half * 0.86:.1f} {top - 0.2:.1f}Q{x - half * 0.6:.1f} {top - 2.8:.1f} {x:.1f} {top - 3:.1f}Q{x - half * 0.1:.1f} {top - 0.8:.1f} {x - half * 0.86:.1f} {top - 0.2:.1f}Z" fill="{light}"/>'
-    )
-
-
-def grass(x, y, rng):
-    blades = ''.join(f'M{x + step * 1.7:.1f} {y:.1f}q{step * 0.3:.1f} {-2 - rng.random():.1f} {step * 0.9 + rng.uniform(-0.4, 0.4):.1f} {-rng.uniform(2.6, 4.4):.1f}' for step in (-1, 0, 1))
-    return f'<path d="{blades}" fill="none" stroke="{rng.choice(("#55735d", "#5f7050", "#4a6b60"))}" stroke-width="0.9"/>'
-
-
-def dune(x, y, rng):
-    """A crescent of sand: the crest, its lit back and the hollow behind it."""
-    half = rng.uniform(8, 13)
-    height = half * rng.uniform(0.36, 0.5)
-    crest = f'M{x - half:.1f} {y:.1f}Q{x - half * 0.35:.1f} {y - height * 1.5:.1f} {x + half * 0.1:.1f} {y - height:.1f}Q{x + half * 0.6:.1f} {y - height * 0.4:.1f} {x + half:.1f} {y:.1f}'
-    dots = ''.join(f'M{x + rng.uniform(-1, 0.8) * half:.1f} {y + rng.uniform(1.6, 4):.1f}h0' for _ in range(5))
-
-    return (
-        f'<path d="{crest}Q{x + half * 0.3:.1f} {y + 1:.1f} {x - half:.1f} {y:.1f}Z" fill="url(#sand)"/>'
-        f'<path d="M{x + half * 0.1:.1f} {y - height:.1f}Q{x + half * 0.6:.1f} {y - height * 0.4:.1f} {x + half:.1f} {y:.1f}Q{x + half * 0.36:.1f} {y + 0.6:.1f} {x + half * 0.02:.1f} {y - 0.3:.1f}Q{x + half * 0.3:.1f} {y - height * 0.4:.1f} {x + half * 0.1:.1f} {y - height:.1f}Z" fill="{SHADE}" opacity="0.5"/>'
-        f'<path d="{crest}" fill="none" stroke="#c9a46c" stroke-width="0.9"/><path d="{dots}" stroke="#b08f60" stroke-width="1" opacity="0.7"/>'
-    )
-
-
-def snowfield(x, y, rng):
-    """A hummock of ice: a lit side, a blue side and a crack that runs down from it."""
-    half = rng.uniform(4, 10)
-    rise = half * rng.uniform(0.55, 0.85)
-    left, top, right = (x - half, y), (x - half * rng.uniform(0, 0.3), y - rise), (x + half, y)
-    shoulder = (x + half * 0.45, y - rise * 0.62)
-    fold = (x + half * 0.05, y + 0.6)
-
-    return (
-        f'<path d="{landing.path([left, (x - half * 0.6, y - rise * 0.5), top, fold])}" fill="url(#snow)"/>'
-        f'<path d="{landing.path([top, shoulder, right, fold])}" fill="url(#melt)"/>'
-        f'<path d="{landing.path([left, (x - half * 0.6, y - rise * 0.5), top, shoulder, right], closed=False)}" fill="none" stroke="#dbe7ee" stroke-width="0.8" opacity="0.85"/>'
-    )
-
-
-def iceberg(x, y, size, rng):
-    points = [(-1, 0), (-0.8, -0.5), (-0.35, -0.95), (0.05, -0.7), (0.4, -1.15), (0.75, -0.4), (1, 0)]
-    outline = [(x + a * size, y + b * size * rng.uniform(0.85, 1.05)) for a, b in points]
-
-    return (
-        f'<path d="{landing.path(outline)}" fill="#c4d6e0"/><path d="{landing.path([outline[3], outline[4], outline[5], outline[6], (x + size * 0.2, y)])}" fill="#6d8ba0"/>'
-        f'<path d="M{x - size * 1.1:.1f} {y + 1.6:.1f}q{size * 0.55:.1f} 2.4 {size * 1.1:.1f} 0t{size * 1.1:.1f} 0" fill="none" stroke="#7fa3b5" stroke-width="1" opacity="0.7"/>'
-    )
-
-
-def wave(x, y, rng):
-    """One to three soft swells, none of them in a row with another."""
-    swells = []
-
-    for step in range(rng.choice((1, 2, 2, 3))):
-        size = rng.uniform(2.8, 4.2)
-        left, top = x + (-5, 1, -9)[step] + rng.uniform(-1.5, 1.5), y + (0, 4.6, 8)[step]
-        swells.append(f'M{left - size:.1f} {top:.1f}q{size * 0.5:.1f} {-size * 0.62:.1f} {size:.1f} 0t{size:.1f} 0' + (f't{size:.1f} 0' if step == 0 else ''))
-
-    return f'<path d="{"".join(swells)}" opacity="{rng.uniform(0.3, 0.7):.2f}"/>'
-
-
 def tall_ship(x, y, size):
     """A ship with three masts, in no colours of any country."""
     sails = ''.join(
@@ -713,27 +554,6 @@ def tall_ship(x, y, size):
         f'<path d="M-25-9L-24-2Q-22 7-12 7H12Q21 5 26-6L20-4H-17L-18-9Z" fill="#6b4334"/><path d="M-22 0Q0 4 22-1" fill="none" stroke="#c79a5b" stroke-width="1.3"/>'
         '<path d="M-30 9q6-3.4 11 0t11 0t11 0t11 0t11 0" fill="none" stroke-width="1.1"/></g>'
     )
-
-
-def junk(x, y, size):
-    """A ship with stiff ribbed sails, for the seas of Asia."""
-    sails = ''.join(
-        f'<path d="M{mast - 7 * scale} -5L{mast - 5 * scale} {-5 - 20 * scale}Q{mast + 3 * scale} {-7 - 25 * scale} {mast + 7 * scale} {-3 - 16 * scale}L{mast + 8 * scale} -6Z" fill="{colour}"/>'
-        f'<path d="M{mast - 6.4 * scale} {-5 - 6 * scale}L{mast + 7.8 * scale} {-5 - 5 * scale}M{mast - 5.8 * scale} {-5 - 13 * scale}L{mast + 7.4 * scale} {-4 - 11 * scale}" fill="none" stroke-width="0.8"/>'
-        for mast, scale, colour in ((-10, 0.8, '#a8553c'), (4, 1.1, '#bd6a48'), (17, 0.6, '#a8553c'))
-    )
-
-    return (
-        f'<g transform="translate({x} {y}) scale({size})">{sails}<path d="M-24-10L-20 0Q-17 6-9 6H11Q20 5 25-6Q12-1-10-2L-17-9Z" fill="#5a4038"/>'
-        '<path d="M-27 9q5-3 10 0t10 0t10 0t10 0t10 0" fill="none" stroke-width="1.1"/></g>'
-    )
-
-
-def steamer(x, y, size):
-    ship = landing.steamer(0, 0, '#2c5f68', '#c9cfd2', '#93a3b0', '#a8553c')
-    smoke = '<path d="M1-29q-5-4-1-8t-3-9q7 2 7 8t3 7q0 3-6 2Z" fill="#8fa1ae" stroke="none" opacity="0.4"/>'
-    swell = '<path d="M-29 8q5-3 10 0t10 0t10 0t10 0t10 0t9 0" fill="none"/>'
-    return f'<g transform="translate({x} {y}) scale({size})">{smoke}{ship}{swell}</g>'
 
 
 def compass(x, y, radius):
@@ -768,157 +588,6 @@ def compass(x, y, radius):
     return f'<g transform="translate({x} {y})">{"".join(parts)}<circle r="{radius * 0.075:.1f}" fill="#0b1720" stroke-width="1.2"/><circle r="{radius * 0.03:.1f}" fill="{CREAM}" stroke="none"/></g>'
 
 
-# --- Where the things stand ---------------------------------------------------------
-
-
-class Ground:
-    """What may still be drawn on, one point for each square unit of the map."""
-
-    def __init__(self, land_mask):
-        # A little more than the rule asks, for the pen and the soft shadow.
-        self.free = room() > 2.5
-        # What fades out at the edges of the map would be cut in half.
-        self.free[:9] = self.free[-9:] = False
-        self.free[:, :9] = self.free[:, -9:] = False
-        self.land = land_mask
-
-    @staticmethod
-    def cut(left, top, right, bottom):
-        return slice(max(0, math.floor(top)), math.ceil(bottom)), slice(max(0, math.floor(left)), math.ceil(right))
-
-    def is_free(self, *box):
-        part = self.free[self.cut(*box)]
-        return part.size > 0 and bool(part.all()) and box[0] >= 0 and box[1] >= 0 and box[2] <= WIDTH and box[3] <= HEIGHT
-
-    def is_land(self, *box):
-        return bool(self.land[self.cut(*box)].all())
-
-    def is_sea(self, *box):
-        return not self.land[self.cut(*box)].any()
-
-    def take(self, *box):
-        self.free[self.cut(*box)] = False
-
-    def claim(self, name, *box):
-        """The place of a thing that is not strewn. It stops when the map data has moved a route or a name there."""
-        if not self.is_free(*box) or not self.is_sea(*box):
-            sys.exit(f'STOP: {name} stands in the way of a route, a city, a name or the land. Move it.')
-        self.take(*box)
-
-
-COMPASS = (138, 800, 58)
-SHIPS = (
-    ('the tall ship in the north Pacific', tall_ship, 70, 402, 0.95),
-    ('the steamer in the Pacific', steamer, 140, 580, 0.85),
-    ('the tall ship in the south Pacific', tall_ship, 262, 772, 0.8),
-    ('the tall ship in the south Atlantic', tall_ship, 484, 788, 0.9),
-    ('the steamer in the Indian Ocean', steamer, 806, 868, 0.9),
-    ('the large junk', junk, 1132, 374, 1.1),
-    ('the small junk', junk, 1106, 500, 0.75),
-)
-
-
-def strew(ground, rng):
-    """Mountains, dunes, ice, trees and waves wherever nothing else is, from the largest to the smallest."""
-    things, waves = [], []
-
-    def kind_at(x, y):
-        """The ground that the point lies deepest in, with uneven borders."""
-        depth, kind = max((1 - math.hypot((x - cx) / rx, (y - cy) / ry), kind) for kind, cx, cy, rx, ry in GROUNDS)
-        return kind if depth + rng.uniform(-0.12, 0.12) > 0 else None
-
-    def place(x, y, half, height, taken, drawing, depth=2):
-        """Draws a thing with its foot at the point, if it has room. Others may stand close behind it."""
-        if not ground.is_free(x - half, y - height, x + half + 1, y + depth) or not ground.is_land(x - half * 0.8, y - 3, x + half * 0.8, y + 1):
-            return False
-        ground.take(x - half * taken, y - height * taken * 0.7, x + half * taken, y + 1)
-        things.append((y, drawing()))
-        return True
-
-    for size, has_snow, points in RANGES:
-        length = sum(math.dist(a, b) for a, b in zip(points, points[1:]))
-
-        for _ in range(int(length * 5)):
-            index = rng.randrange(len(points) - 1)
-            t = rng.random()
-            x, y = (a + (b - a) * t + rng.gauss(0, 9) for a, b in zip(points[index], points[index + 1]))
-            width = size * rng.choice((rng.uniform(15, 24), rng.uniform(22, 38)))
-            place(x, y, width / 2, width, 0.72, lambda: mountain(x, y, width, has_snow and width > 19, rng))
-
-    for attempt in range(150000):
-        x, y = rng.uniform(9, WIDTH - 9), rng.uniform(9, HEIGHT - 9)
-        if not ground.free[int(y), int(x)]:
-            continue
-
-        if not ground.land[int(y), int(x)]:
-            if y < 70 and rng.random() < 0.05 and ground.is_free(x - 9, y - 11, x + 9, y + 5) and ground.is_sea(x - 11, y - 9, x + 11, y + 5):
-                ground.take(x - 16, y - 14, x + 16, y + 10)
-                things.append((y, iceberg(x, y, rng.uniform(4, 7), rng)))
-            elif len(waves) < 420 and ground.is_free(x - 13, y - 6, x + 15, y + 9) and ground.is_sea(x - 20, y - 14, x + 20, y + 14):
-                ground.take(x - 17 - rng.uniform(0, 12), y - 13, x + 17 + rng.uniform(0, 12), y + 14)
-                waves.append(wave(x, y, rng))
-            continue
-
-        kind = kind_at(x, y)
-        # Woods grow in groves, with glades between them.
-        is_glade = math.sin(x / 13 + 2 * math.sin(y / 29)) + math.sin(y / 11 + 2 * math.sin(x / 31)) < -1.35
-
-        if kind not in ('ice', 'sand') and (is_glade or kind is None or attempt > 110000):
-            if rng.random() < 0.02:
-                place(x, y, 3.4, 5, 2.4, lambda: grass(x, y, rng))
-            continue
-
-        if kind == 'sand':
-            place(x, y, 13, 7, 0.9, lambda: dune(x, y, rng), 5)
-        elif kind == 'ice' and rng.random() < 0.25:
-            place(x, y, 11, 8, 0.8, lambda: snowfield(x, y, rng))
-        elif kind == 'spruce':
-            place(x, y, 4.6, 15, 0.46, lambda: spruce(x, y, rng))
-        elif kind == 'crown':
-            place(x, y, 5.6, 13, 0.54, lambda: crown(x, y, rng))
-        elif kind == 'acacia':
-            place(x, y, 7.8, 14, 0.95, lambda: acacia(x, y, rng))
-        elif kind == 'jungle':
-            if rng.random() < 0.2:
-                place(x, y, 7, 16, 0.55, lambda: palm(x, y, rng))
-            else:
-                place(x, y, 6.2, 14, 0.5, lambda: crown(x, y, rng, JUNGLE, rng.uniform(3.8, 5.4)))
-
-    return ''.join(drawing for _, drawing in sorted(things)), ''.join(waves)
-
-
-# --- The picture --------------------------------------------------------------------
-
-
-def relief(quiet):
-    """Light and shade on the rises of the land, as a picture. The lamp stands to the top left."""
-    chance = np.random.default_rng(61)
-    y, x = np.mgrid[0:HEIGHT, 0:WIDTH] + 0.5
-    height, folds = np.zeros((HEIGHT, WIDTH)), np.zeros((HEIGHT, WIDTH))
-
-    for cell, strength in ((54, 0.5), (27, 0.36), (13, 0.2), (7, 0.08)):
-        waves = Image.fromarray(chance.uniform(-1, 1, (HEIGHT // cell + 2, WIDTH // cell + 2)))
-        waves = np.asarray(waves.resize(((WIDTH // cell + 2) * cell, (HEIGHT // cell + 2) * cell), Image.BICUBIC))
-        # Ridges where the waves cross zero, as water leaves them.
-        folds += strength * (1 - 2 * np.abs(waves[:HEIGHT, :WIDTH]))
-
-    for half_width, points in RISES:
-        away = np.min([from_line(x, y, *ends) for ends in zip(points, points[1:])], axis=0)
-        height = np.maximum(height, np.exp(-((away / half_width) ** 2)))
-
-    rows, columns = np.gradient(folds * (2.6 + 12 * height) + 6 * height)
-    slope = columns * 0.55 + rows * 0.85
-    picture = np.zeros((HEIGHT, WIDTH, 4))
-    picture[..., :3] = np.where((slope > 0)[..., None], (196, 212, 224), (4, 9, 14))
-    picture[..., 3] = np.where(slope > 0, np.clip(slope * 0.32, 0, 0.36) * quiet, np.clip(-slope * 0.62, 0, 0.6)) * 255
-
-    return np.rint(picture).astype(np.uint8)
-
-
-SIZE = (WIDTH * 2, HEIGHT * 2)
-WHOLE = f'width="{WIDTH}" height="{HEIGHT}"'
-
-
 def data_address(picture, kind='image/png'):
     """A file, or a picture as an array, to use inside a drawing."""
     if isinstance(picture, Path):
@@ -931,252 +600,152 @@ def data_address(picture, kind='image/png'):
     return f'data:{kind};base64,{base64.b64encode(content).decode()}'
 
 
-def svg(content, size=SIZE, view=(WIDTH, HEIGHT)):
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{size[0]}" height="{size[1]}" viewBox="0 0 {view[0]} {view[1]}">{content}</svg>'
+SIZE = (WIDTH * 2, HEIGHT * 2)
+WHOLE = f'x="{LEFT}" y="0" width="{WIDTH}" height="{HEIGHT}"'
+# From the deepest to the lightest, and what the light of the relief may add where no name, route or city is.
+LAND, LAND_LIFT = (32, 100, 164), (34, 58, 60)
+SEA, SEA_LIFT = (12, 29, 70), (12, 26, 48)
+# Under a name the coast line is no lighter than the land may be.
+COAST_LINE, COAST_CALM = '#97d6f8', '#2b679f'
+# Where they stand, and how large they are.
+COMPASS = (492, 783, 26)
+SHIP = (158, 590, 0.95)
 
 
-def ground_drawing(coast):
-    """All that lies flat: water, shade and light on the land, borders and the coast line. It may lie under routes and
-    names, so all of it that is light fades out there."""
-    free = room()
-    # Lines fade out quickly, and broad light slowly, so that nobody sees where the calm ground begins.
-    quiet, hushed = np.clip(free / 14, 0, 1), np.clip(free / 30, 0, 1)
-    hushed = np.asarray(Image.fromarray((hushed * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9))) / 255 * np.clip(free / 18, 0, 1)
-    shallows, lit_shallows = (
-        ''.join(
-            f'<path d="{coast}" fill="none" stroke="{colour}" stroke-width="{2 * far}" stroke-linejoin="round" opacity="{opacity}"/>'
-            for far, opacity in zip((46, 31, 18, 8), opacities)
-        )
-        for colour, opacities in (('#205062', (0.07, 0.09, 0.09, 0.08)), ('#347c8c', (0.07, 0.1, 0.13, 0.2)))
-    )
-    washes = {
-        kind: ''.join(f'<ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{ry}"/>' for one, x, y, rx, ry in GROUNDS if one == kind)
-        for kind in ('ice', 'spruce', 'crown', 'jungle', 'acacia', 'sand')
-    }
-
-    borders = landing.path(URALS, closed=False) + landing.path(KHORASAN, closed=False)
-
-    return svg(f"""<defs>{landing.stain('night', 12, 0.005, '#050c12', 2.6, 0.47)}{landing.stain('teal', 31, 0.006, '#1c5262', 2.2, 0.5)}
-{landing.stain('dusk', 47, 0.012, SHADE, 2.4, 0.48)}
-<filter id="soft" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2.6"/></filter><filter id="broad" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="12"/></filter>
-<clipPath id="land"><path d="{coast}" clip-rule="evenodd"/></clipPath>
-<mask id="water"><rect {WHOLE} fill="#fff"/><path d="{coast}" fill="#000" fill-rule="evenodd"/></mask>
-<mask id="edges"><rect {WHOLE} fill="#000"/><rect x="30" y="30" width="{WIDTH - 60}" height="{HEIGHT - 60}" rx="30" fill="#fff" filter="url(#broad)"/></mask>
-<mask id="quiet"><image {WHOLE} href="{data_address((quiet * 255).astype(np.uint8))}"/></mask>
-<mask id="hushed"><image {WHOLE} href="{data_address((hushed * 255).astype(np.uint8))}"/></mask></defs>
-<g mask="url(#edges)"><g mask="url(#water)"><rect {WHOLE} filter="url(#night)" opacity="0.6"/><rect {WHOLE} filter="url(#teal)" opacity="0.28"/>
-{shallows}<g mask="url(#hushed)">{lit_shallows}</g>
-<path d="{coast}" fill="{SHADE}" fill-rule="evenodd" transform="translate(4 7)" filter="url(#soft)" opacity="0.75"/></g></g>
-<g clip-path="url(#land)">
-<rect {WHOLE} filter="url(#dusk)" opacity="0.24"/>
-<g filter="url(#broad)"><g fill="#04130f" opacity="0.2">{washes['spruce']}{washes['crown']}{washes['jungle']}</g></g>
-<image {WHOLE} href="{data_address(relief(quiet))}"/>
-<g mask="url(#hushed)"><g filter="url(#broad)"><g fill="#c98f4e" opacity="0.24">{washes['sand']}</g><g fill="#8a8a48" opacity="0.13">{washes['acacia']}</g><g fill="#a9c6d6" opacity="0.5">{washes['ice']}</g></g></g>
-<path d="{coast}" fill="none" stroke="{SHADE}" stroke-width="13" filter="url(#soft)" transform="translate(-3 -5)" opacity="0.5"/>
-<g mask="url(#quiet)"><path d="{coast}" fill="none" stroke="#b9cbe0" stroke-width="7" filter="url(#soft)" transform="translate(2 3)" opacity="0.3"/></g></g>
-<path d="{coast}" fill="none" stroke="{SHADE}" stroke-width="2.8" stroke-linejoin="round" opacity="0.8"/>
-<path d="{borders}" fill="none" stroke="{SHADE}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0 6" opacity="0.7"/>
-<g mask="url(#quiet)"><path d="{coast}" fill="none" stroke="#b4c4d8" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="{borders}" fill="none" stroke="{INK}" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0 6" opacity="0.8"/></g>""")
+def svg(content):
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE[0]}" height="{SIZE[1]}" viewBox="{LEFT} 0 {WIDTH} {HEIGHT}">{content}</svg>'
 
 
-def things_drawing(land_mask, rng):
-    """All that is an object. The script measures that none of it comes near routes, cities and names."""
-    ground = Ground(land_mask)
-    x, y, radius = COMPASS
-    ground.claim('the compass rose', x - radius * 1.2, y - radius * 1.2, x + radius * 1.2, y + radius * 1.2)
-    ships = []
-
-    for name, draw, x, y, size in SHIPS:
-        ground.claim(name, x - 32 * size, y - 38 * size, x + 36 * size, y + 12 * size)
-        ships.append(draw(x, y, size))
-
-    scenery, waves = strew(ground, rng)
-
-    return svg(f"""<defs>
-<filter id="cast" color-interpolation-filters="sRGB" x="-0.02" y="-0.02" width="1.04" height="1.04"><feDropShadow dx="0.9" dy="1.5" stdDeviation="0.8" flood-color="{SHADE}" flood-opacity="0.7"/></filter>
-<linearGradient id="lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3ccd2" stop-opacity="0.95"/><stop offset="0.55" stop-color="#8795a0" stop-opacity="0.7"/><stop offset="1" stop-color="#6f7f8c" stop-opacity="0.12"/></linearGradient>
-<linearGradient id="dim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26384a" stop-opacity="0.98"/><stop offset="0.6" stop-color="#142430" stop-opacity="0.85"/><stop offset="1" stop-color="{SHADE}" stop-opacity="0.2"/></linearGradient>
-<linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b98d55" stop-opacity="0.75"/><stop offset="1" stop-color="#8a6a42" stop-opacity="0.1"/></linearGradient>
-<linearGradient id="snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5e3eb" stop-opacity="0.85"/><stop offset="1" stop-color="#88a4b6" stop-opacity="0.08"/></linearGradient>
-<linearGradient id="melt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d8098" stop-opacity="0.85"/><stop offset="1" stop-color="#38566b" stop-opacity="0.15"/></linearGradient></defs>
-<g fill="none" stroke="#7ea3b6" stroke-width="1.2" stroke-linecap="round">{waves}</g>
-<g stroke-linejoin="round" stroke-linecap="round"><g filter="url(#cast)">{scenery}</g>
-<g stroke="{INK}" stroke-width="1.1" filter="url(#cast)">{''.join(ships)}</g><g stroke="{CREAM}">{compass(*COMPASS)}</g></g>""")
+def enlarged(field):
+    """A field with one value for each unit, as large as the picture."""
+    return np.asarray(Image.fromarray(field.astype(np.float32)).resize(SIZE, Image.BICUBIC))
 
 
-def edge_fade(scale=2):
-    """Leaves nothing at the edges of the map, because the board goes on past them without a drawing."""
-    y, x = np.mgrid[0 : HEIGHT * scale, 0 : WIDTH * scale] / scale
-    aside = np.minimum(np.minimum(x, WIDTH - 1 / scale - x), np.minimum(y, HEIGHT - 1 / scale - y))
+def noise(chance, cell):
+    """Soft waves between -1 and 1, about as wide as the cell in pixels. They are turned, so that no grid shows."""
+    across = math.ceil(math.hypot(*SIZE)) + 4
+    count = across // cell + 3
+    waves = Image.fromarray(chance.uniform(-1, 1, (count, count)).astype(np.float32)).resize((count * cell, count * cell), Image.BICUBIC)
+    left, top = ((count * cell - part) // 2 for part in SIZE)
 
-    return np.clip(aside / 7, 0, 1)
-
-
-# How strong the light and the dark of the paper are.
-GRAIN = (1.1, 2.2)
+    return np.asarray(waves.rotate(chance.uniform(10, 80), Image.BICUBIC))[top : top + SIZE[1], left : left + SIZE[0]]
 
 
-def with_grain(picture, land_mask):
-    """Lays the paper tile over the drawing as light and shade, since there is no ground under it to change. Its light
-    stays away from the calm ground."""
-    tile = np.asarray(Image.open(PAPER_TILE).convert('L'), float)
-    grain = np.tile(tile / np.median(tile) - 1, (2, 3))[: SIZE[1], : SIZE[0]]
-    quiet = np.clip(room(2) / 14, 0, 1)
-    strength = np.where(grain > 0, grain * quiet * GRAIN[0], -grain * GRAIN[1])
-    # Where the sea has faded out there is no paper either.
-    y, x = np.mgrid[0 : SIZE[1], 0 : SIZE[0]] / 2
-    aside = np.minimum(np.minimum(x, WIDTH - x), np.minimum(y, HEIGHT - y))
-    strength *= np.where(land_mask.repeat(2, 0).repeat(2, 1), 1, np.clip((aside - 12) / 36, 0, 1))
-    layer = np.zeros((*grain.shape, 4))
-    layer[..., :3] = np.where(grain > 0, 225, 4)[..., None]
-    layer[..., 3] = np.clip(strength, 0, 0.5) * 255
-
-    return Image.alpha_composite(picture, Image.fromarray(np.rint(layer).astype(np.uint8)))
+def blurred(field, radius):
+    """A field between 0 and 1, made soft over so many units."""
+    return np.asarray(Image.fromarray((field * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(radius * 2)), float) / 255
 
 
-def thing_problems(things):
-    """Where a drawn thing lies on the ground that has to stay calm. Read from its pixels, not from the plan."""
-    seen = np.asarray(things)[..., 3] > 8
-    rows, columns = np.nonzero(seen & (room(2) < 0))
-    spots = []
+def ground_picture(land):
+    """The land in one blue with its relief, and the sea, which is lighter along the coasts. The lamp stands to the top left."""
+    chance = np.random.default_rng(79)
+    y, x = np.mgrid[0:HEIGHT, LEFT : LEFT + WIDTH] + 0.5
+    rises = np.zeros((HEIGHT, WIDTH))
 
-    for x, y in zip(columns / 2, rows / 2):
-        if all(math.dist((x, y), spot) > 30 for spot in spots):
-            spots.append((x, y))
+    for half_width, points in RISES:
+        away = np.min([from_line(x, y, *ends) for ends in zip(points, points[1:])], axis=0)
+        rises = np.maximum(rises, np.exp(-((away / half_width) ** 2)))
 
-    return [
-        f'a drawn thing at {x:.0f}, {y:.0f} is within {ROUTE_SPACE} units of a route, {CITY_SPACE} of a city or under a name'
-        for x, y in spots
+    rises = enlarged(rises)
+    # Ridges where the waves cross zero, as water leaves them.
+    folds = sum(strength * (1 - 2 * np.abs(noise(chance, cell))) for cell, strength in ((116, 0.5), (58, 0.34), (29, 0.2), (14, 0.1), (7, 0.04)))
+    height = folds * (3.4 + 15 * rises) + 9 * rises
+    rows, columns = np.gradient(height)
+    slope = columns * 0.6 + rows * 0.8
+    # Broad light, so that nobody sees where the calm ground begins.
+    free = enlarged(np.clip(room() / 30, 0, 1))
+    free = blurred(np.clip(free, 0, 1), 9) * np.clip(free * 1.6, 0, 1)
+    light = np.clip(slope * 0.9, 0, 1) * (0.26 + 0.74 * free) + 0.34 * free * (0.5 + 0.5 * noise(chance, 230)) + 0.22 * rises * free
+    shade = 1 - np.clip(-slope * 0.62, 0, 0.42)
+    # The land falls off a little towards the sea.
+    inner = np.clip((blurred(land, 5) - 0.5) * 2, 0, 1)
+    ground = (np.array(LAND) + np.array(LAND_LIFT) * np.clip(light, 0, 1.15)[..., None]) * (shade * (0.9 + 0.1 * inner))[..., None]
+
+    down, aside = np.mgrid[0 : SIZE[1], 0 : SIZE[0]] / SIZE[0]
+    lamp = np.clip(1 - np.hypot(aside - 0.3, down - 0.2) / 0.95, 0, 1)
+    shallows = 0.5 * blurred(land, 5) + 0.7 * blurred(land, 16) + 0.5 * blurred(land, 40)
+    sea = np.array(SEA) + np.array(SEA_LIFT) * (0.45 * lamp + 1.25 * shallows + 0.12 * noise(chance, 320) + 0.05 * noise(chance, 60))[..., None]
+    # The land lies a little over the sea, and its shadow falls away from the lamp.
+    cast = blurred(np.roll(land, (9, 6), (0, 1)), 2.2)
+    sea *= (1 - 0.42 * cast)[..., None]
+
+    grain = np.asarray(Image.open(PAPER_TILE).convert('L'), float)
+    grain = np.tile(grain / np.median(grain) - 1, (2, 3))[: SIZE[1], : SIZE[0]]
+    picture = (sea * (1 - land[..., None]) + ground * land[..., None]) * (1 + 0.55 * grain[..., None])
+
+    return np.rint(np.clip(picture, 0, 255)).astype(np.uint8)
+
+
+def coast_light():
+    """Where the coast line may be light: not under a route, the disc of a city or a name. Its land there is dark enough."""
+    clear = np.min([room(2, kinds=(kind,)) - beside for kind, (_, beside, _) in MARKS.items()], axis=0)
+    # A small file smears the line a little.
+    return (np.clip((clear - 3) / 7, 0, 1) * 255).astype(np.uint8)
+
+
+def drawing(ground, light, coast):
+    """The ground, and what is printed on it: the grid of the sea, the coast lines, a compass and a ship."""
+    lines = [
+        ''.join(f'M{x} 0V{HEIGHT}' for x in range(LEFT + step, LEFT + WIDTH, step))
+        + ''.join(f'M{LEFT} {y}H{LEFT + WIDTH}' for y in range(step, HEIGHT, step))
+        for step in (25, 150)
     ]
 
+    return svg(f"""<defs><mask id="water"><rect {WHOLE} fill="#fff"/><path d="{coast}" fill="#000" fill-rule="evenodd"/></mask>
+<clipPath id="land"><path d="{coast}" clip-rule="evenodd"/></clipPath><mask id="light"><image {WHOLE} href="{data_address(light)}"/></mask>
+<filter id="glow" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2.4"/></filter>
+<filter id="ink" color-interpolation-filters="sRGB"><feColorMatrix values="0.3 0.5 0.2 0 0 0.3 0.5 0.2 0 0 0.3 0.5 0.2 0 0 0 0 0 1 0"/>
+<feComponentTransfer><feFuncR type="table" tableValues="0.04 0.24 0.62 0.82"/><feFuncG type="table" tableValues="0.1 0.44 0.82 0.94"/><feFuncB type="table" tableValues="0.26 0.68 0.95 1"/></feComponentTransfer></filter></defs>
+<image {WHOLE} href="{data_address(ground)}"/>
+<g mask="url(#water)" fill="none" stroke="#86b8ea"><path d="{lines[0]}" stroke-width="0.6" opacity="0.15"/><path d="{lines[1]}" stroke-width="0.8" opacity="0.2"/>
+<path d="{coast}" stroke="#5aa9e6" stroke-width="13" stroke-linejoin="round" opacity="0.13"/><path d="{coast}" stroke="#071230" stroke-width="4.4" stroke-linejoin="round" opacity="0.6"/></g>
+<g clip-path="url(#land)" mask="url(#light)" fill="none" stroke-linejoin="round"><path d="{coast}" stroke="{COAST_LINE}" stroke-width="6" opacity="0.28" filter="url(#glow)"/></g>
+<path d="{coast}" fill="none" stroke="{COAST_CALM}" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="{coast}" fill="none" stroke="{COAST_LINE}" stroke-width="1.3" stroke-linejoin="round" mask="url(#light)"/>
+<g filter="url(#ink)" opacity="0.8" stroke-linejoin="round" stroke-linecap="round"><g stroke="{INK}" stroke-width="1.1">{tall_ship(*SHIP)}</g><g stroke="{CREAM}">{compass(*COMPASS)}</g></g>""")
 
-# --- Pictures to look at --------------------------------------------------------------
 
-FEVERS = ('ember', 'glass', 'moss', 'static')
-CSS = re.search(r'\n    \.four-fevers \{(.*?)\n    \}', (ROOT / 'resources/css/app.css').read_text(), re.S)[1]
-COLOURS = dict(re.findall(r'--color-([\w-]+): (#[0-9a-f]{6});', CSS))
-DRAWS = {'first-look-a': ('glass', 'static', 'ember', 'moss'), 'first-look-b': ('moss', 'ember', 'static', 'glass')}
+def draw(shores, folder):
+    """The whole picture, without its files for the page."""
+    coast = path_of(shores)
+    mask, target = folder / 'land.png', folder / 'map.png'
+    landing.render(svg(f'<rect {WHOLE}/><path d="{coast}" fill="#fff" fill-rule="evenodd"/>'), SIZE, mask)
+    land = np.asarray(Image.open(mask).convert('L'), float) / 255
+    landing.render(drawing(ground_picture(land), coast_light(), coast), SIZE, target)
 
-
-def line_path(line):
-    """A link with fewer points, since a tenth of them still looks smooth."""
-    return landing.path(line[:: max(1, (len(line) - 1) // 60)], closed=False) + f'L{line[-1][0]} {line[-1][1]}'
-
-
-def table(land, fevers, scale, size, picture=None, has_names=False):
-    """The board as the page draws it at this scale, with an empty city everywhere, and enlarged to the size."""
-    ground = ''.join(
-        f'<path d="{path}" fill="{COLOURS[f"land-{fever}"]}"/>' for path, fever in zip(land.values(), fevers)
-    )
-    drawing = f'<image {WHOLE} href="{data_address(picture)}"/>' if picture else ''
-    lines = {'land': '', 'sea': ''}
-
-    for link in LINKS:
-        lines[link['kind']] += ''.join(line_path(line) for line in link_lines(link))
-
-    is_far = scale < 0.5
-    dots = ''.join(
-        f'<circle cx="{city["x"] * scale}" cy="{city["y"] * scale}" r="4"/>' for city in WORLD['cities']
-    )
-    names = ''
-
-    if has_names:
-        for text, side, left, top, width in names_at(scale):
-            anchor, x = {'e': ('start', left), 'w': ('end', left + width)}.get(side, ('middle', left + width / 2))
-            names += f'<text x="{x:.2f}" y="{top + NAME_LINE / 2:.2f}" dy="0.33em" text-anchor="{anchor}">{text}</text>'
-        names += ''.join(f'<text x="{left:.2f}" y="{middle:.2f}" dy="0.33em">{text}</text>' for text, left, middle, _ in edge_names_at(scale))
-
-    return svg(
-        f'<style>@font-face{{font-family:Page;font-weight:600;src:url({data_address(FONT_FILE, "font/woff2")})}}</style>'
-        f'<rect width="100%" height="100%" fill="{COLOURS["felt"]}"/><g transform="scale({scale})">{ground}{drawing}'
-        f'<g fill="none" stroke="{COLOURS["board-line"]}" stroke-width="{(1.3 if is_far else 2) / scale}"><path d="{lines["land"]}"/>'
-        f'<path d="{lines["sea"]}" stroke-dasharray="{" ".join(str(part / scale) for part in ((3, 3) if is_far else (7, 5)))}"/></g></g>'
-        f'<g fill="{COLOURS["on-board"]}" stroke="{COLOURS["felt"]}"><g stroke-width="2">{dots}</g>'
-        f'<g font-family="Page" font-weight="600" font-size="{NAME_SIZE}" stroke-width="{OUTLINE}" stroke-linejoin="round" paint-order="stroke">{names}</g></g>',
-        size,
-        (WIDTH * scale, HEIGHT * scale),
-    )
+    return Image.open(target).convert('RGB')
 
 
 # --- The files for the page ---------------------------------------------------------------
 
-# The width in pixels, and the most bytes of the AVIF. A WebP may have 25% more.
-WIDTHS = ((WIDTH, 150_000), (WIDTH * 2, 350_000))
-# A WebP keeps its transparency without loss, so it gets only each 16th of the 255 levels. An AVIF does best with all.
-STEPS = {'.avif': 1, '.webp': 16}
-# So much of 255 may be left at the edges of an AVIF. There the sea has the colour of the board, so nobody sees it.
-CLEAR = 8
-
+CSS = re.search(r'\n    \.four-fevers \{(.*?)\n    \}', (ROOT / 'resources/css/app.css').read_text(), re.S)[1]
+COLOURS = dict(re.findall(r'--color-([\w-]+): (#[0-9a-f]{6});', CSS))
 
 def rgb(colour):
     return np.array(list(bytes.fromhex(colour[1:])), float)
 
 
-TINTS = {name: rgb(COLOURS[name]) for name in ('felt', *(f'land-{fever}' for fever in FEVERS))}
+# The name, the width in pixels, and the most bytes of the AVIF. A WebP may have 25% more.
+SIZES = (('small', WIDTH, 150_000), ('large', WIDTH * 2, 350_000))
 
-
-def lamp(name):
-    """The colour and the opacity of a layer of the lamp."""
-    light = re.search(r'--lamp-light: ([\d ]+);', (ROOT / 'resources/css/app.css').read_text())[1]
-    colour, opacity = re.search(rf'--{name}: rgb\(([\d ]+) / ([\d.]+)\);', CSS.replace('var(--lamp-light)', light)).groups()
-
-    return np.array(colour.split(), float), float(opacity)
-
-
-LAMPS = {'no lamp': (0, 0), 'lit': lamp('lamp-felt'), 'in the shade': lamp('lamp-felt-shade')}
-# What lies on each kind of calm ground, and the least contrast that it needs there.
+# What is drawn on the picture, how far from its middle or outside its box the picture is measured, in units, and the least
+# contrast to the lightest pixel there. A disc has a light line round it, so that its colour needs nothing from the map. The
+# lamp adds no light to the board.
 MARKS = {
-    'routes': (['board-line'], 3),
-    'cities': ([f'fever-{fever}' for fever in FEVERS], 3),
-    'names': (['on-board'], 4.5),
+    'routes': ('board-line', ROUTE_CLEAR - ROUTE_SPACE, 3),
+    'cities': ('board-line', CITY_CLEAR - CITY_SPACE, 3),
+    'names': ('on-board', 0, 4.5),
 }
 
 
-def with_calm_alpha(picture, land_mask, step):
-    """The picture as it looks, with a transparency that takes little room in a file. The grain in the transparency took
-    more bytes than all the colours. So it is made smooth here, in steps, and the colours make up for it. The sea always
-    lies on the board, so there the board is painted in and nothing shows through. On land the colours are made for the
-    middle of the four tints. Over a single tint they differ from the drawing by half a level of 255."""
-    scale = picture.width // WIDTH
-    is_land = land_mask.repeat(scale, 0).repeat(scale, 1)
-    pixels = np.asarray(picture, float)
-    alpha, most = pixels[..., 3], 255 * edge_fade(scale)
-    smooth = picture.getchannel('A').filter(ImageFilter.GaussianBlur(1.5 * scale))
-    calm = np.where(is_land, np.minimum(np.asarray(smooth, float), most), most)
-    calm = np.minimum(np.rint(calm / step) * step, 255)
-    tints = np.mean([TINTS[f'land-{fever}'] for fever in FEVERS], axis=0)
-    ground = np.where(is_land[..., None], tints, TINTS['felt'])
-    colours = ground + (pixels[..., :3] - ground) * (alpha / np.maximum(calm, 1))[..., None]
-
-    return Image.fromarray(np.dstack((np.rint(np.clip(colours, 0, 255)), calm)).astype(np.uint8))
-
-
 def decode(path):
-    """All four channels, unlike the helpers for solid pictures in materials/make.py."""
     target = path.with_name(f'{path.name}.png')
     if path.suffix == '.avif':
         encode.run('avifdec', '-d', 8, path, target)
     else:
         encode.run('dwebp', '-quiet', path, '-o', target)
 
-    return Image.open(target)
-
-
-def has_metadata(path):
-    """Looks for the parts themselves. encode.has_metadata takes any transparent WebP for a file with metadata."""
-    if path.suffix == '.avif':
-        return encode.has_metadata(path)
-
-    content, at = path.read_bytes(), 12
-
-    while at < len(content):
-        if content[at : at + 4] in (b'EXIF', b'XMP ', b'ICCP'):
-            return True
-        length = int.from_bytes(content[at + 4 : at + 8], 'little')
-        at += 8 + length + length % 2
-
-    return False
+    return Image.open(target).convert('RGB')
 
 
 def luminance(colours):
@@ -1188,82 +757,52 @@ def luminance(colours):
 
 
 def least_contrasts(pixels, calm):
-    """The lowest contrast of each kind of mark in each light, over the board and all four tints."""
+    """The contrast of each kind of mark to the lightest pixel under it."""
     lowest = {}
 
     for kind, mask in calm.items():
+        mark = encode.luminance(rgb(COLOURS[MARKS[kind][0]]))
         # The same pixel comes back many times.
         seen = np.unique(pixels[mask], axis=0).astype(float)
-        alpha = seen[:, 3:] / 255
-        darkest = min(encode.luminance(rgb(COLOURS[mark])) for mark in MARKS[kind][0])
-
-        for light, (cover, opacity) in LAMPS.items():
-            lightest = max(
-                luminance((seen[:, :3] * alpha + ground * (1 - alpha)) * (1 - opacity) + np.multiply(cover, opacity)).max()
-                for ground in TINTS.values()
-            )
-            # Under 1 when the ground is lighter than the mark.
-            lowest[kind, light] = (darkest + 0.05) / (lightest + 0.05)
+        # Under 1 when the ground is lighter than the mark.
+        lowest[kind] = (mark + 0.05) / (luminance(seen).max() + 0.05)
 
     return lowest
 
 
-def file_problems(path, picture, lowest, land):
-    """What is wrong with a decoded file."""
-    name, scale = path.name, picture.width // WIDTH
-    alpha = np.asarray(picture)[..., 3]
-    problems = [
-        f'{name}: {kind} have {contrast:.2f}:1 {light}, at least {MARKS[kind][1]}'
-        for (kind, light), contrast in lowest.items()
-        if contrast < MARKS[kind][1]
-    ]
-    # A tenth of the units each way is enough to tell.
-    x, y = (part.ravel() for part in np.meshgrid(np.arange(5, WIDTH, 10), np.arange(5, HEIGHT, 10)))
-    for region, line in land.items():
-        inside = is_in(np.column_stack((x, y)), read_path(line))
-        if np.median(alpha[y[inside] * scale, x[inside] * scale]) > 127:
-            problems.append(f'{name}: hides more than half of the fever on most of {region}')
-    if max(alpha[[0, -1]].max(), alpha[:, [0, -1]].max()) > CLEAR:
-        problems.append(f'{name}: is not clear at the edges')
-    if has_metadata(path):
-        problems.append(f'{name}: has metadata')
-
-    return problems
-
-
-def encode_all(picture, land_mask, land, folder):
+def encode_all(picture, folder):
     """The four files in the folder, each at the highest quality that fits its limit, and only if all of them are right."""
     jobs = []
 
-    for width, limit in WIDTHS:
-        sized = picture.resize((width, width * HEIGHT // WIDTH), Image.LANCZOS)
-        for kind, most in (('.avif', limit), ('.webp', limit * 5 // 4)):
-            target = folder / f'map-{width}{kind}'
-            source = target.with_name(f'{target.name}-source.png')
-            with_calm_alpha(sized, land_mask, STEPS[kind]).save(source)
-            jobs.append((source, target, most))
+    for name, width, limit in SIZES:
+        source = folder / f'map-{name}.png'
+        picture.resize((width, width * HEIGHT // WIDTH), Image.LANCZOS).save(source)
+        jobs += [(source, folder / f'map-{name}{kind}', most) for kind, most in (('.avif', limit), ('.webp', limit * 5 // 4))]
 
     with ThreadPoolExecutor() as pool:
         qualities = list(pool.map(lambda job: encode.encode_within(*job), jobs))
 
-    calm = {width: {kind: room(width // WIDTH, 1, (kind,)) < 0 for kind in MARKS} for width, _ in WIDTHS}
+    calm = {width: {kind: room(width // WIDTH, kinds=(kind,)) < beside for kind, (_, beside, _) in MARKS.items()} for _, width, _ in SIZES}
     problems = []
 
     for (_, path, limit), quality in zip(jobs, qualities):
         decoded = decode(path)
-        if decoded.mode != 'RGBA' or decoded.width not in calm or decoded.height * WIDTH != decoded.width * HEIGHT:
-            sys.exit(f'STOP: {path.name} is {decoded.size} {decoded.mode}. Nothing was written.')
+        if decoded.width not in calm or decoded.height * WIDTH != decoded.width * HEIGHT:
+            sys.exit(f'STOP: {path.name} is {decoded.size}. Nothing was written.')
         lowest = least_contrasts(np.asarray(decoded), calm[decoded.width])
         print(f'{path.name:<14}{path.stat().st_size:>8,} of {limit:,} bytes, quality {quality}')
-        print('\n'.join(f'    {kind:<8}{light:<14}{contrast:.2f}' for (kind, light), contrast in lowest.items()))
-        problems += file_problems(path, decoded, lowest, land)
+        print('\n'.join(f'    {kind:<8}{contrast:.2f}' for kind, contrast in lowest.items()))
+        problems += [
+            f'{path.name}: {kind} have {contrast:.2f}:1, at least {MARKS[kind][2]}'
+            for kind, contrast in lowest.items()
+            if contrast < MARKS[kind][2]
+        ]
+        if encode.has_metadata(path):
+            problems.append(f'{path.name}: has metadata')
 
     stop_at(problems)
 
     return [path for _, path, _ in jobs]
-
-
-# --- Files ----------------------------------------------------------------------------
 
 
 def path_of(lines):
@@ -1284,35 +823,19 @@ def main():
     land = {region: path_of(lines) for region, lines in regions.items()}
     stop_at(world_problems(land))
 
-    x, y = np.meshgrid(np.arange(WIDTH) + 0.5, np.arange(HEIGHT) + 0.5)
-    land_mask = is_in(np.column_stack((x.ravel(), y.ravel())), [np.array(shore) for shore in shores]).reshape(HEIGHT, WIDTH)
-
     with tempfile.TemporaryDirectory() as temporary:
-        temporary = Path(temporary)
-        landing.render(things_drawing(land_mask, random.Random(63)), SIZE, temporary / 'things.png')
-        landing.render(ground_drawing(path_of(shores)), SIZE, temporary / 'ground.png')
-        ground, things = (Image.open(temporary / name).convert('RGBA') for name in ('ground.png', 'things.png'))
-        stop_at(thing_problems(things))
-        pixels = np.array(with_grain(Image.alpha_composite(ground, things), land_mask))
-        pixels[..., 3] = np.rint(pixels[..., 3] * edge_fade())
-        files = encode_all(Image.fromarray(pixels), land_mask, land, temporary)
+        picture = draw(shores, Path(temporary))
+        # To look at, also when a file is not right.
+        folder = Path(sys.argv[1]).resolve()
+        folder.mkdir(parents=True, exist_ok=True)
+        picture.save(folder / 'map.png')
+        files = encode_all(picture, Path(temporary))
         # One by one: a run broken off here leaves a mix, which a new run repairs.
         LAND_FILE.write_text(json.dumps(land, indent=4) + '\n')
         for path in files:
             move(path, LAND_FILE.with_name(path.name))
 
     print(f'{LAND_FILE} {LAND_FILE.stat().st_size:,} bytes')
-    folder = Path(sys.argv[1]).resolve()
-    folder.mkdir(parents=True, exist_ok=True)
-    picture = folder / 'map.png'
-    Image.fromarray(pixels).save(picture)
-
-    for name, fevers in DRAWS.items():
-        landing.render(table(land, fevers, 0.75, SIZE, picture, has_names=True), SIZE, folder / f'{name}.png')
-
-    fevers, phone = DRAWS['first-look-a'], (750, 563)
-    landing.render(table(land, fevers, 375 / WIDTH, phone, picture), phone, folder / 'first-look-phone.png')
-    landing.render(table(land, fevers, 0.75, SIZE), SIZE, folder / 'plain.png')
 
 
 if __name__ == '__main__':
