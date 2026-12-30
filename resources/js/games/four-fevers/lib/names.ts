@@ -1,5 +1,13 @@
 import { currentLocale, t } from '@/lib/i18n';
-import type { City, EventCard, Fever, Match, Role, WorldMap } from '../types';
+import type {
+    City,
+    Difficulty,
+    EventCard,
+    Fever,
+    Match,
+    Role,
+    WorldMap,
+} from '../types';
 
 /** The cities with another name in Swedish. The others have one name in both languages. */
 const CITY_NAMES: Record<string, () => string> = {
@@ -52,6 +60,16 @@ const SHORT_ROLE_NAMES: Record<Role, () => string> = {
     // Its full name in Swedish has 13 letters.
     scientist: () => t('Science'),
 };
+
+const DIFFICULTY_NAMES: Record<Difficulty, () => string> = {
+    introductory: () => t('Introductory'),
+    standard: () => t('Standard'),
+    heroic: () => t('Heroic'),
+};
+
+export function difficultyName(difficulty: Difficulty): string {
+    return DIFFICULTY_NAMES[difficulty]();
+}
 
 export function cityName({ id, name }: City): string {
     return CITY_NAMES[id]?.() ?? name;

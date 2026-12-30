@@ -1,6 +1,5 @@
 <?php
 
-use App\Games\FourFevers\Actions\ChangePause;
 use App\Games\FourFevers\Actions\Pass;
 use App\Games\FourFevers\Actions\PlayEvent;
 use App\Games\FourFevers\Event;
@@ -8,7 +7,6 @@ use App\Games\FourFevers\MatchState;
 use App\Games\FourFevers\Role;
 use App\Games\FourFevers\WaitingKind;
 use App\Models\Game;
-use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
     $this->freezeSecond();
@@ -25,11 +23,11 @@ beforeEach(function () {
         [Role::OperationsExpert, 'goteborg', ['airlift']],
         [Role::Medic, 'goteborg', []],
     ], activeSeat: 2);
-    $this->press = function (Game $game, int $seat, bool $waits, ?int $version = null): ?Game {
-        $pressed = app(ChangePause::class)->handle($game, $game->seats[$seat], $version ?? $game->refresh()->version, $waits);
-        $game->refresh();
-
-        return $pressed;
+    // Press from the browser of the person, and get the status of the answer.
+    $this->press = function (Game $game, int $seat, bool $waits, ?int $version = null): int {
+        return $this->playAs($game, $seat)->sendPause($game, $version ?? $game->refresh()->version, $waits)
+            ->assertJsonPath('version', $game->refresh()->version)
+            ->status();
     };
 });
 
@@ -39,7 +37,7 @@ it('gives two people who press "Wait" with the same version a time each, in turn
     $this->travel(20)->seconds();
 
     foreach ($order as $seat) {
-        expect(($this->press)($game, $seat, true, $seen))->not->toBeNull();
+        expect(($this->press)($game, $seat, true, $seen))->toBe(200);
     }
 
     expect($game->version)->toBe($seen + 2)
@@ -60,8 +58,8 @@ it('refuses a press after the match has gone on', function (bool $waits) {
     $this->act($game, 1, new Pass);
     $before = $game->getAttributes();
 
-    expect(($this->press)($game, 0, $waits, $seen))->toBeNull()
-        ->and(($this->press)($game, 0, $waits, $game->version + 1))->toBeNull()
+    expect(($this->press)($game, 0, $waits, $seen))->toBe(409)
+        ->and(($this->press)($game, 0, $waits, $game->version + 1))->toBe(409)
         ->and($game->getAttributes())->toBe($before);
 })->with(['"Wait"' => true, '"Do not play"' => false]);
 
@@ -70,9 +68,9 @@ it('refuses a press after the time, also when the job is late, and the bot then 
     $seen = $game->version;
     $this->travelTo($game->deadline_at->addSeconds(2));
 
-    expect(($this->press)($game, 0, true, $seen))->toBeNull()
+    expect(($this->press)($game, 0, true, $seen))->toBe(409)
         ->and($this->waitingOf($game))->toBe([WaitingKind::Bot, 2, null])
-        ->and(($this->press)($game, 0, true, $seen))->toBeNull()
+        ->and(($this->press)($game, 0, true, $seen))->toBe(409)
         ->and($game->version)->toBe($seen + 1);
 });
 
@@ -82,9 +80,9 @@ it('refuses the same version of "Wait" when that time ran out, and takes the nex
     $seen = $game->version;
     $this->letTimeRunOut($game);
 
-    expect(($this->press)($game, 0, true, $seen))->toBeNull()
+    expect(($this->press)($game, 0, true, $seen))->toBe(409)
         ->and($this->waitingOf($game)[0])->toBe(WaitingKind::Turn)
-        ->and(($this->press)($game, 0, true))->not->toBeNull()
+        ->and(($this->press)($game, 0, true))->toBe(200)
         ->and($this->waitingOf($game))->toBe([WaitingKind::Event, 0, 30]);
 });
 
@@ -104,6 +102,21 @@ it('lets the bot go on when everyone who holds an event has said "Do not play"',
     // The next pause of the turn asks both again.
     expect($this->waitingOf($game))->toBe([WaitingKind::Pause, null, 20])
         ->and(MatchState::of($game)->passes)->toBe([]);
+});
+
+it('remembers for the page who has said "Do not play", until the position changes', function () {
+    $game = ($this->withBot)();
+    ($this->press)($game, 0, false);
+
+    expect($this->seenBy($game, 0)['hasPassed'])->toBeTrue()
+        ->and($this->seenBy($game, 1)['hasPassed'])->toBeFalse();
+
+    ($this->press)($game, 1, false);
+    $this->travel(2)->seconds();
+    $this->runDueJobs();
+
+    expect($this->waitingOf($game)[0])->toBe(WaitingKind::Pause)
+        ->and($this->seenBy($game, 0)['hasPassed'])->toBeFalse();
 });
 
 it('does not stop again in the turn for those who were silent, who can still press "Wait"', function () {
@@ -126,7 +139,7 @@ it('changes nothing on a second press', function (bool $waits) {
     ($this->press)($game, 0, $waits);
     $before = $game->getAttributes();
 
-    expect(($this->press)($game, 0, $waits))->not->toBeNull()
+    expect(($this->press)($game, 0, $waits))->toBe(200)
         ->and($game->getAttributes())->toBe($before);
 })->with(['"Wait"' => true, '"Do not play"' => false]);
 
@@ -137,8 +150,10 @@ it('is only for a person who can play an event in the turn of another', function
     foreach ([[$game, 1], [$solo, 0]] as [$match, $seat]) {
         $version = $match->refresh()->version;
 
-        expect(fn () => ($this->press)($match, $seat, true))->toThrow(ValidationException::class)
-            ->and($match->refresh()->version)->toBe($version);
+        $browser = $match->is($solo) ? $this->playAsGuest() : $this->playAs($match, $seat);
+        $browser->sendPause($match, $version, true)->assertUnprocessable()->assertJsonValidationErrors(['wait' => 'The selected action is not possible.']);
+
+        expect($match->refresh()->version)->toBe($version);
     }
 });
 
@@ -149,4 +164,13 @@ it('counts a press as a sign that the person is there', function () {
     ($this->press)($game, 0, false);
 
     expect($game->seats[0]->refresh()->missed_turns)->toBe(0);
+});
+
+it('refuses a press without a version or without a choice', function () {
+    $game = ($this->people)();
+
+    $this->playAs($game, 0)->postJson(route('four-fevers.matches.pause.store', $game))->assertUnprocessable()->assertJsonValidationErrors(['version', 'wait']);
+    $this->sendPause($game, $game->version, 'perhaps')->assertUnprocessable()->assertJsonValidationErrors('wait');
+
+    expect(MatchState::of($game->refresh()))->waits->toBe([])->passes->toBe([]);
 });

@@ -1,7 +1,9 @@
 import { TactileButton } from '@/components/table/tactile-button';
 import { t } from '@/lib/i18n';
 import { create } from '@/routes/four-fevers/play';
+import { create as createRoom } from '@/routes/four-fevers/rooms';
 import { lossOf, tell } from '../lib/events';
+import { isRoom } from '../lib/room-match';
 import type { MatchEvent, Table } from '../types';
 
 /** The page moves the focus here when the person's own move ends the match. */
@@ -46,6 +48,13 @@ export function Result({
                 {isWon ? t('The team won') : t('The team lost')}
             </h2>
             {line && <p className="text-small/4.5">{line}</p>}
+            {isWon && match.seats[match.seat].heldByBot && (
+                <p className="text-small/4.5">
+                    {t(
+                        'A bot had your seat at the end, so the match does not count as a win for you.',
+                    )}
+                </p>
+            )}
             {/* The longest name gets its room first, so that each name has one line. */}
             <dl className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 @max-[21.25rem]/table:grid-cols-2">
                 <Fact
@@ -70,7 +79,10 @@ export function Result({
                 >
                     {t('See the board')}
                 </TactileButton>
-                <TactileButton href={create()} className="min-h-11 px-2 py-1.5">
+                <TactileButton
+                    href={isRoom(match) ? createRoom() : create()}
+                    className="min-h-11 px-2 py-1.5"
+                >
                     {t('Play again')}
                 </TactileButton>
             </div>

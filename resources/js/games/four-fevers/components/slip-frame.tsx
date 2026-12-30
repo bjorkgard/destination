@@ -5,6 +5,7 @@ import { TactileButton } from '@/components/table/tactile-button';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { Place } from '../lib/choices';
+import { SlipTime } from './time';
 
 /** The page moves the focus here when something is picked. */
 export const SLIP_TITLE_ID = 'slip-title';
@@ -26,12 +27,12 @@ const SLIP_COLOURS =
 /** The one paper on which a message, a slip or both lie, the message on top. As high as section 3 of table-design.md lets it be. */
 export function SlipPaper({
     ref,
-    isList,
+    isTall,
     children,
 }: {
     ref?: Ref<HTMLDivElement>;
-    /** The list of actions is higher than the others. */
-    isList: boolean;
+    /** The list of actions and the slip when the match begins are higher than the others. */
+    isTall: boolean;
     children: ReactNode;
 }) {
     return (
@@ -42,7 +43,7 @@ export function SlipPaper({
             className={cn(
                 'flex min-h-0 flex-col overflow-hidden rounded-sheet bg-card-stock text-small/4.5 shadow-above @max-[21.25rem]/table:max-h-none! forced-colors:border',
                 // On a high phone or tablet the rows need no scrolling under the actions that are taken.
-                isList ? 'max-h-[max(15rem,100dvh-27.5rem)]' : 'max-h-54',
+                isTall ? 'max-h-[max(15rem,100dvh-27.5rem)]' : 'max-h-54',
                 SLIP_COLOURS,
             )}
         >
@@ -85,13 +86,16 @@ export function SlipContent({
                 )}
             >
                 {/* A thin ring is enough on the paper. The table's own would lie over the price under the title. */}
-                <h2
-                    id={SLIP_TITLE_ID}
-                    tabIndex={-1}
-                    className="rounded-sheet text-label/5 font-semibold outline-offset-1 outline-key focus:outline-none focus-visible:outline-2 focus-visible:outline-solid"
-                >
-                    {title}
-                </h2>
+                <div className="flex items-start gap-2">
+                    <h2
+                        id={SLIP_TITLE_ID}
+                        tabIndex={-1}
+                        className="min-w-0 flex-1 rounded-sheet text-label/5 font-semibold outline-offset-1 outline-key focus:outline-none focus-visible:outline-2 focus-visible:outline-solid"
+                    >
+                        {title}
+                    </h2>
+                    <SlipTime />
+                </div>
                 {text !== undefined && <div>{text}</div>}
             </div>
             {children && (

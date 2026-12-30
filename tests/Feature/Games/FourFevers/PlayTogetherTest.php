@@ -3,20 +3,16 @@
 use App\Enums\BotLevel;
 use App\Enums\GameStatus;
 use App\Games\FourFevers\Actions\Answer;
-use App\Games\FourFevers\Actions\LeaveMatch;
 use App\Games\FourFevers\Actions\Move;
 use App\Games\FourFevers\Actions\OrderForecast;
-use App\Games\FourFevers\Actions\PlayAction;
 use App\Games\FourFevers\Actions\ShareKnowledge;
 use App\Games\FourFevers\Actions\TakeBack;
-use App\Games\FourFevers\Actions\TakeBackSeat;
 use App\Games\FourFevers\Event;
 use App\Games\FourFevers\MatchState;
 use App\Games\FourFevers\MoveKind;
 use App\Games\FourFevers\Role;
 use App\Games\FourFevers\WaitingKind;
 use App\Models\Game;
-use Illuminate\Validation\ValidationException;
 
 /** The hand of someone whom one more card puts over the limit. */
 const FULL_HAND = ['airlift', 'porto', 'dakar', 'tunis', 'hanoi', 'perth', 'havana'];
@@ -30,8 +26,11 @@ beforeEach(function () {
         [Role::Scientist, 'goteborg', $cardsOfBo],
     ], ...$changes);
     $this->positionOf = fn (Game $game) => MatchState::of($game->refresh())->position;
-    $this->leave = fn (Game $game, int $seat) => app(LeaveMatch::class)->handle($game->refresh(), $game->seats[$seat]);
-    $this->sitDown = fn (Game $game, int $seat) => app(TakeBackSeat::class)->handle($game->refresh(), $game->seats[$seat]);
+    $this->leave = fn (Game $game, int $seat) => $this->playAs($game, $seat)->delete(route('four-fevers.matches.seat.destroy', $game))
+        ->assertRedirectToRoute('four-fevers.rooms.create');
+    $this->sitDown = fn (Game $game, int $seat) => $this->playAs($game, $seat)->postJson(route('four-fevers.matches.seat.store', $game))
+        ->assertOk()
+        ->assertJsonPath('version', $game->refresh()->version);
 
     // Let the turn of each person run out, until it is the turn of the seat again with that many missed turns.
     $this->missTurns = function (Game $game, int $turns): void {
@@ -50,9 +49,56 @@ it('lets each person play in their own turn, and refuses an outdated move', func
     $this->act($game, 0, new Move(MoveKind::DriveOrFerry, 'helsinki'));
     expect($game->version)->toBe($seen + 1)
         ->and($this->act($game, 0, new Move(MoveKind::DriveOrFerry, 'goteborg'), version: $seen))->toBeNull()
-        ->and(fn () => app(PlayAction::class)->handle($game, $game->seats[1], $game->version, 0))->toThrow(ValidationException::class)
+        ->and($this->playAs($game, 1)->sendAction($game, $game->version, 0)->status())->toBe(422)
         ->and(($this->positionOf)($game)->seats[0]->cityId)->toBe('helsinki')
         ->and($game->version)->toBe($seen + 1);
+});
+
+it('gives each of two browsers its own seat in the same match, which both then see change', function () {
+    $game = ($this->pair)();
+
+    foreach ([0 => ['You', 'Bo'], 1 => ['Anna', 'You']] as $seat => $names) {
+        $page = $this->playAs($game, $seat)->get(route('four-fevers.matches.show', $game))->assertOk();
+        expect($page->inertiaProps('match.seat'))->toBe($seat)
+            ->and(array_column($page->inertiaProps('match.seats'), 'name'))->toBe($names)
+            ->and($page->inertiaProps('match.legalActions') === [])->toBe($seat === 1);
+    }
+
+    $this->act($game, 0, new Move(MoveKind::DriveOrFerry, 'helsinki'));
+
+    foreach ([0, 1] as $seat) {
+        expect($this->seenBy($game, $seat))->version->toBe($game->version)
+            ->seats->{0}->cityId->toBe('helsinki');
+    }
+});
+
+it('gives a browser that comes back the current position and what it missed', function () {
+    $game = ($this->pair)();
+    $seen = $game->version;
+
+    $this->act($game, 0, new ShareKnowledge('goteborg', 0, 1));
+    $this->act($game, 1, new Answer(false));
+    $this->act($game, 0, new Move(MoveKind::DriveOrFerry, 'helsinki'));
+    $back = $this->seenBy($game, 1, ['since' => $seen]);
+
+    expect($back['version'])->toBe($seen + 3)
+        ->and($back['seats'][0]['cityId'])->toBe('helsinki')
+        ->and(array_column($back['events'], 'type'))->toBe(['share_asked', 'share_refused', 'pawn_moved'])
+        ->and($this->seenBy($game, 1, ['since' => $game->version])['events'])->toBe([]);
+});
+
+it('answers a late yes with 409 and the match in which the time has led to a no', function () {
+    $game = ($this->pair)();
+    $this->act($game, 0, new ShareKnowledge('goteborg', 0, 1));
+    $version = $game->version;
+    $this->travelTo($game->deadline_at->addSeconds(2));
+
+    $this->playAs($game, 1)->sendAction($game, $version, 0)
+        ->assertConflict()
+        ->assertJsonPath('version', $version + 1)
+        ->assertJsonPath('question', null)
+        ->assertJsonPath('seats.0.cards', ['goteborg', 'riga'])
+        ->assertJsonPath('clock.kind', 'turn');
 });
 
 it('asks a teammate, and the person with the turn can take back what the teammate said yes to', function () {
@@ -137,6 +183,28 @@ it('lets an easy bot finish a missed turn, and gives it the seat after two in a 
     $this->letTimeRunOut($game);
     expect($game->seats[0])->missed_turns->toBe(2)->held_by_bot->toBeTrue()
         ->and(MatchState::of($game)->botLevels($game))->toBe([0 => BotLevel::Easy]);
+});
+
+it('tells everyone whose turn a bot finishes, also while someone has pressed "Wait"', function () {
+    $game = ($this->pair)(['airlift']);
+    expect($this->seenBy($game, 1)['botTurn'])->toBeNull();
+
+    $this->letTimeRunOut($game);
+    $this->playAs($game, 1)->sendPause($game, $game->version, true)
+        ->assertOk()
+        ->assertJsonPath('clock.kind', 'event')
+        ->assertJsonPath('botTurn', 0);
+    expect($this->seenBy($game, 0)['botTurn'])->toBe(0);
+});
+
+it('has no turn that a bot finishes when the match is over', function () {
+    $game = ($this->pair)([], playerDeck: []);
+    $this->letTimeRunOut($game);
+
+    $this->letBotsPlay($game);
+
+    expect($this->seenBy($game, 0))->status->toBe('finished')->botTurn->toBeNull()
+        ->and(MatchState::of($game->refresh())->botTurn)->toBe(0);
 });
 
 it('counts missed turns from the start again after a move', function () {

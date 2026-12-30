@@ -205,7 +205,7 @@ function MatchLink({
     const details =
         match.roomCode === null
             ? [
-                  match.withPeople ? t('With people') : t('Against bots'),
+                  match.withPeople ? t('With people') : t('Bots only'),
                   match.changed,
               ]
             : [];

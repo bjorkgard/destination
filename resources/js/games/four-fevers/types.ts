@@ -1,4 +1,5 @@
 import type { BotLevel } from '@/types/game';
+import type { RoomData } from '@/types/room';
 
 /** In the order that they always stand in. */
 export const FEVERS = ['ember', 'glass', 'moss', 'static'] as const;
@@ -34,6 +35,14 @@ export type MoveWay =
     | 'shuttle-flight'
     | 'to-pawn'
     | 'station-flight';
+
+export type Difficulty = 'introductory' | 'standard' | 'heroic';
+
+/** A level to choose, as the server lists them. */
+export type DifficultyOption = { value: Difficulty; epidemicCards: number };
+
+/** A room that has not started. */
+export type Room = RoomData & { difficulty: Difficulty };
 
 export type Phase =
     | 'actions'
@@ -209,6 +218,47 @@ export type Seat = {
     cards: string[];
     /** The event on the role card. It is not in `cards`. */
     storedEvent: EventCard | null;
+    /** Whether a bot keeps the seat of a person. Only in a room. */
+    heldByBot?: boolean;
+};
+
+/** Whom a room waits for, and until when. */
+export type Clock = {
+    /** Null when the match is over, and at a pause, which is for everyone in `holders`. */
+    seat: number | null;
+    /** `event` is someone who has pressed "Wait", and `pause` anyone who can press it in the turn of a bot. */
+    kind:
+        | 'answer'
+        | 'forecast'
+        | 'discard'
+        | 'event'
+        | 'turn'
+        | 'pause'
+        | 'bot'
+        | 'nobody';
+    /** By the clock of the server. Null while a bot is to act and when the match is over. */
+    endsAt: string | null;
+};
+
+/** What only a match in a room has. */
+export type RoomFields = {
+    channel: string;
+    serverTime: string;
+    clock: Clock | null;
+    /** The people who can play an event in the turn of another now, also those who said "Do not play". */
+    holders: number[];
+    /** Whether the person can press "Wait". */
+    canWait: boolean;
+    /** The order of a Forecast while it is laid. Null until the first card is moved. */
+    forecastDraft: string[] | null;
+    /** How many turns in a row the person has missed. */
+    missedTurns: number;
+    /** The version that the person made their own last move in. 0 before the first. */
+    actedVersion: number;
+    /** Whether the person has said "Do not play" since the position last changed. */
+    hasPassed: boolean;
+    /** The seat of a person whose turn a bot finishes. */
+    botTurn: number | null;
 };
 
 /** The match as the server sends it, with the page and after every move. */
@@ -216,7 +266,7 @@ export type Match = {
     id: string;
     version: number;
     status: 'playing' | 'finished';
-    difficulty: 'introductory' | 'standard' | 'heroic';
+    difficulty: Difficulty;
     /** The own place in `seats`. */
     seat: number;
     seats: Seat[];
@@ -256,7 +306,7 @@ export type Match = {
     /** The events of this turn that used an action, for whoever has the turn, without those that were taken back. */
     taken: MatchEvent[];
     events: MatchEvent[];
-};
+} & Partial<RoomFields>;
 
 /** The side of the city where its name stands, and how far it is pushed along that side. */
 export type Label = {

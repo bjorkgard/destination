@@ -186,7 +186,7 @@ describe("the clock in a bot's turn", () => {
         await wait(EVENT_PAUSE * 2);
 
         expect(server.requests).toEqual([]);
-        expect(slip().isHeld).toBe(true);
+        expect(slip().hasPressedWait).toBe(true);
     });
 
     it('stands still while a message shows, and goes on when that is gone', async () => {

@@ -215,7 +215,7 @@ it('shows a single game at once, without a menu, and what the game itself gives'
 
     expect(html).not.toContain('Games: ');
     expect(html).toMatch(/<h2[^>]*>Stub Game<\/h2>/);
-    expect(html).toContain('All games were against bots.');
+    expect(html).toContain('All games were with bots only.');
     expect(html).toContain('Stub actions');
     expect(html).toContain('Stub details, owner: true');
     expect(html).toContain('Play more games to see a curve.');

@@ -20,8 +20,6 @@ class MatchActionController extends Controller
         $seat = $game->seatOf(IdentifyGuest::hash($request), $request->user());
         $played = $playAction->handle($game, $seat, $request->integer('version'), $request->integer('action'), $request->validated('cards'));
 
-        return $played === null
-            ? MatchResource::make($game->refresh())->response()->setStatusCode(JsonResponse::HTTP_CONFLICT)
-            : MatchResource::make($played)->response();
+        return MatchResource::answer($game, $played);
     }
 }

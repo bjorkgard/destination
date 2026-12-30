@@ -569,6 +569,11 @@ that takes a level must accept only that list, with `Rule::enum(BotLevel::class)
 enum rule would also accept a level that the game has no bot for. The pages name a level with
 `resources/js/lib/bot-level.ts`.
 
+**A bot that takes over a seat** must play at a level that the game has. `Game::botLevels()` gives the seat of a person
+the level normal while a bot holds it, so a game without a normal bot cannot use it as it is. Such a game names the
+level in one place of its own, as `LevelBots::TAKEOVER` in `app/Games/FourFevers/Bots/LevelBots.php` does, and has a
+test that a bot takes over at that level. When the game gets a better bot, only that line changes.
+
 <a id="chat"></a>
 
 ## Chat

@@ -27,6 +27,8 @@ export const server = {
     replies: [] as Reply[],
     /** What was asked for, in order. */
     requests: [] as unknown[],
+    /** Where the moves were sent, in order. */
+    addresses: [] as string[],
     /** What the browser has kept of the page, for the back button. */
     remembered: undefined as unknown,
 };
@@ -112,6 +114,7 @@ export function leave() {
     react.slots.length = 0;
     server.replies.length = 0;
     server.requests.length = 0;
+    server.addresses.length = 0;
     server.remembered = undefined;
 }
 
@@ -168,8 +171,12 @@ export const inertia = {
             transform: (next: typeof data) => {
                 data = next;
             },
-            submit: (_route: unknown, options: Options) => {
+            submit: (
+                { method, url }: { method: string; url: string },
+                options: Options,
+            ) => {
                 server.requests.push(data());
+                server.addresses.push(`${method} ${url.split('/').at(-1)}`);
 
                 return answer(options);
             },

@@ -287,7 +287,7 @@ it('gives each open match a link of its own, named after what it says and the ga
     );
 
     expect(box).toContain(
-        'href="/games/harbour-lights/matches/1" aria-label="Continue, Harbour Lights, Against bots, 2 hours ago"',
+        'href="/games/harbour-lights/matches/1" aria-label="Continue, Harbour Lights, Bots only, 2 hours ago"',
     );
     expect(box).toContain(
         'href="/games/harbour-lights/matches/2" aria-label="Continue, Harbour Lights, With people, 2 hours ago"',
@@ -422,13 +422,13 @@ it('offers the split only when both have games, and never adds them', () => {
     const both = markup({ statistics: bothSplits });
 
     expect(both).toContain('With people\u00a0·\u00a018');
-    expect(both).toContain('Against bots\u00a0·\u00a04');
+    expect(both).toContain('Bots only\u00a0·\u00a04');
     expect(both).toContain('39%');
     expect(both).not.toContain('>22<');
 
     const one = markup({ statistics: oneSplit });
 
-    expect(one).toContain('All games were against bots.');
+    expect(one).toContain('All games were with bots only.');
     expect(one).not.toContain('Show statistics for');
 });
 

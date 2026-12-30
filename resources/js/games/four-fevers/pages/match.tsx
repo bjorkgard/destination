@@ -4,7 +4,9 @@ import type { MouseEvent } from 'react';
 import { useAnnouncements } from '@/hooks/use-announcements';
 import { useArrival } from '@/hooks/use-arrival';
 import { openSheetHeading, useFocusFallback } from '@/hooks/use-focus-fallback';
+import { useSecondsLeft } from '@/hooks/use-seconds-left';
 import { tc } from '@/lib/i18n';
+import { LAST_SECONDS } from '@/lib/lamp';
 import { Actions } from '../components/actions';
 import { Announcements } from '../components/announcements';
 import { Hand } from '../components/hand';
@@ -24,6 +26,7 @@ import { useCoveredHeight, useMapView } from '../components/use-map-view';
 import { WorldMap } from '../components/world-map';
 import type { PickedCity } from '../components/world-map';
 import {
+    answers,
     cityMarks,
     cures,
     discards,
@@ -37,24 +40,21 @@ import { protectedCities } from '../lib/facts';
 import { tableMoment } from '../lib/moment';
 import type { Picked } from '../lib/moment';
 import { isEventCard } from '../lib/names';
+import { NOTHING, cardsLeft, choicesInRoom, forecastOrder } from '../lib/picks';
+import type { Choices } from '../lib/picks';
+import { hasOwnTime, hasPressedWait, isRoom } from '../lib/room-match';
 import type { Match, Table as TableProps } from '../types';
-import { useClock, useIsTabHidden, useMatch } from '../use-match';
+import {
+    TAKE_SEAT,
+    useClock,
+    useIsTabHidden,
+    useMatch,
+    useTimeNews,
+} from '../use-match';
+import type { Message } from '../use-match';
 
 /** Everything that lies on the table. A press beside it lets go of what is picked. */
 const OBJECTS = 'button, a, label, select, [data-board], [data-part]';
-
-/** Everything that is chosen and not yet played. */
-type Choices = {
-    picked: Picked | null;
-    /** The cards that are chosen to discard or to pay for a cure. */
-    cards: string[];
-    /** What else is chosen on the slip: a card, a station, a fever or a trade. */
-    choice: string | null;
-    /** The cards of the Forecast as the person has laid them. */
-    order: string[];
-};
-
-const NOTHING = { picked: null, cards: [], choice: null };
 
 /** After the person's own move the focus goes to the first of these that shows: what can be done next. */
 const NEXT = [
@@ -84,7 +84,11 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
     const { announcements, announce } = useAnnouncements();
     const play = useMatch(
         { match: loaded, map, rules },
-        { announce, onShown: handleShown },
+        {
+            announce,
+            onShown: handleShown,
+            onShownInRoom: handleShownInRoom,
+        },
     );
     const { match, events, sending, message } = play;
     // From the position that shows, which after the back button is not the one that was loaded.
@@ -92,8 +96,14 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
     /** Set by `change`, and by a new position. */
     const [{ picked, cards, choice, order }, setChoices] = useState<Choices>({
         ...NOTHING,
-        order: match.forecast ?? [],
+        order: forecastOrder(match),
     });
+    /** Whether the slip about the match that begins is put away. */
+    const [hasBegun, setHasBegun] = useState(false);
+    const seconds = useSecondsLeft(play.deadline);
+    const isOwnTime = hasOwnTime(match);
+
+    useTimeNews(seconds, match.clock?.endsAt ?? null, isOwnTime, announce);
     /** Under an open sheet nobody can see, hear or press the message, so it lies in that. */
     const slipMessage = sheet === null ? message : null;
     const messageHandlers = {
@@ -103,6 +113,10 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
             play.dismiss();
             setFocusOn([...NEXT]);
         },
+        onAskNow: play.askNow,
+        isAsking: play.isAsking,
+        onTakeSeat: play.takeSeat,
+        isTakingSeat: sending === TAKE_SEAT,
     };
     const table = { match, map, rules };
     const own = match.seats[match.seat];
@@ -116,7 +130,11 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
         hasMessage: message !== null,
         isTabHidden,
         ending,
+        hasBegun,
+        isLastSeconds: isOwnTime && seconds !== null && seconds <= LAST_SECONDS,
     });
+    /** For the open slip or sheet: the person's own time, or that of whom the slip waits for. */
+    const time = isOwnTime || slip === 'waiting' ? seconds : null;
     const secondsLeft = useClock(goesOn, match.version, {
         onEnd: () => {
             const place = placeOf(match, 'go_on');
@@ -207,16 +225,28 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
         setIsShowingProtected(false);
         setChoices((earlier) => ({
             ...NOTHING,
-            // Those that are still to be discarded, one after another.
-            cards:
-                earlier.picked === null
-                    ? earlier.cards.filter((card) =>
-                          discards(next).some(({ id }) => id === card),
-                      )
-                    : [],
+            cards: cardsLeft(earlier, next),
             order: next.forecast ?? [],
         }));
         setSheet((earlier) => sheetAfter(next, earlier));
+
+        if (isOwnPress) {
+            setFocusOn([...NEXT]);
+        }
+    }
+
+    /** Others can change something at any time, so what the person is in the middle of stays when it still can. */
+    function handleShownInRoom(
+        next: Match,
+        before: Match,
+        { isMove, isOwnPress }: { isMove: boolean; isOwnPress: boolean },
+    ) {
+        setChoices((earlier) => choicesInRoom(earlier, before, next, isMove));
+        setSheet((earlier) => sheetInRoom(next, earlier, isMove));
+
+        if (isMove) {
+            setIsShowingProtected(false);
+        }
 
         if (isOwnPress) {
             setFocusOn([...NEXT]);
@@ -232,7 +262,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
     }, [focusOn]);
 
     useEffect(() => {
-        if (message !== null) {
+        if (isAboutPress(message)) {
             document.getElementById(MESSAGE_ACTION_ID)?.focus();
         }
     }, [message]);
@@ -425,7 +455,11 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
 
     /** The lit card opens the slip that was folded, where the event can be played. */
     function pressEvent(event: Extract<Picked, { kind: 'event' }>['event']) {
-        if (play.pause.foldedSeat !== null && match.activeSeat !== match.seat) {
+        if (
+            play.pause.foldedSeat !== null &&
+            match.activeSeat !== match.seat &&
+            !match.hasPassed
+        ) {
             play.openSlip();
             setFocusOn([`#${SLIP_TITLE_ID}`]);
         } else {
@@ -518,13 +552,20 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                     <StatusLine
                         match={match}
                         rules={rules}
+                        seconds={seconds}
                         onOpenSince={openSince}
+                        onLeave={
+                            canLeave(match)
+                                ? () => openSheet({ kind: 'leave' })
+                                : undefined
+                        }
                     />
                 }
                 seats={
                     <Seats
                         match={match}
                         map={map}
+                        seconds={seconds}
                         onOpen={(seat) => openSheet({ kind: 'player', seat })}
                     />
                 }
@@ -587,7 +628,12 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                             sending={sending}
                             message={slipMessage}
                             secondsLeft={secondsLeft}
-                            isHeld={play.pause.heldVersion === match.version}
+                            time={time}
+                            hasPressedWait={
+                                isRoom(match)
+                                    ? hasPressedWait(match)
+                                    : play.pause.heldVersion === match.version
+                            }
                             onSend={(place) => play.press(place)}
                             onDiscard={() => play.discard(cards)}
                             onStop={play.stopAndDraw}
@@ -595,7 +641,12 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                             onChoose={(next) => change({ choice: next })}
                             onPressCity={pickCity}
                             onClose={letGo}
-                            onWait={play.holdOn}
+                            onWait={isRoom(match) ? play.wait : play.holdOn}
+                            onPass={play.pass}
+                            onBegin={() => {
+                                setHasBegun(true);
+                                setFocusOn([...NEXT]);
+                            }}
                             onFold={() => {
                                 play.foldSlip();
                                 setFocusOn([`#${STATUS_TITLE_ID}`]);
@@ -651,6 +702,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                 choice={choice}
                 sending={sending}
                 message={message}
+                time={time}
                 {...messageHandlers}
                 onClose={closeSheet}
                 onCloseAutoFocus={leaveSheet}
@@ -658,7 +710,11 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                     setSheet(null);
                     pickCity(cityId);
                 }}
-                onOrder={(next) => change({ order: next })}
+                onOrder={(next) => {
+                    if (change({ order: next })) {
+                        play.showOrder(next);
+                    }
+                }}
                 onChoose={(next) => change({ choice: next })}
                 onSend={play.press}
                 onTakeBack={() => dropPickAndSend('take_back')}
@@ -680,6 +736,53 @@ function sheetAfter(next: Match, open: Sheet | null): Sheet | null {
         open?.kind === 'resilient-population'
         ? null
         : open;
+}
+
+/** The others in a room can be asked while this person reads something, so only what has ended or needs an answer closes a sheet. */
+function sheetInRoom(
+    next: Match,
+    open: Sheet | null,
+    isOwnMove: boolean,
+): Sheet | null {
+    if (placeOf(next, 'order_forecast') !== null) {
+        return { kind: 'forecast' };
+    }
+
+    if (answers(next) !== null) {
+        return null;
+    }
+
+    switch (open?.kind) {
+        case 'forecast':
+            return next.forecast === null ? null : open;
+        case 'resilient-population':
+            return !isOwnMove &&
+                playableEvents(next).includes('resilient-population')
+                ? open
+                : null;
+        case 'leave':
+            return canLeave(next) ? open : null;
+        default:
+            return open;
+    }
+}
+
+function canLeave(match: Match): boolean {
+    return (
+        isRoom(match) &&
+        match.status === 'playing' &&
+        !match.seats[match.seat].heldByBot
+    );
+}
+
+/** Whether the message answers a press. What others or the clock have done must not take the focus. */
+function isAboutPress(message: Message | null): boolean {
+    return (
+        message !== null &&
+        typeof message !== 'object' &&
+        message !== 'lost' &&
+        message !== 'seat_held'
+    );
 }
 
 function focusFirst(targets: (string | Element | null)[]) {

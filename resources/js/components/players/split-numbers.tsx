@@ -4,7 +4,7 @@ import { t } from '@/lib/i18n';
 import type { Split, SplitStatistics } from '@/types/profile';
 
 function splitName(split: Split): string {
-    return split === 'people' ? t('With people') : t('Against bots');
+    return split === 'people' ? t('With people') : t('Bots only');
 }
 
 /** Which split the numbers below are of. Only a sentence when all games are in one. */
@@ -26,7 +26,7 @@ export function SplitChoice({
         return (
             <p className="text-body">
                 {split === 'bots'
-                    ? t('All games were against bots.')
+                    ? t('All games were with bots only.')
                     : t('All games were with people.')}
             </p>
         );

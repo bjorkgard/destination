@@ -8,7 +8,6 @@ use App\Games\FourFevers\Actions\AddBot;
 use App\Games\FourFevers\Actions\CreateRoom;
 use App\Games\FourFevers\Actions\JoinRoom;
 use App\Games\FourFevers\Actions\OrderForecast;
-use App\Games\FourFevers\Actions\PlayAction;
 use App\Games\FourFevers\Actions\SaveMatch;
 use App\Games\FourFevers\Actions\StartRoom;
 use App\Games\FourFevers\Bots\Bot;
@@ -101,6 +100,26 @@ trait PlaysMatches
     }
 
     /**
+     * Press "Wait" or "Do not play".
+     *
+     * @return TestResponse<Response>
+     */
+    protected function sendPause(Game $game, int $version, mixed $wait): TestResponse
+    {
+        return $this->postJson(route('four-fevers.matches.pause.store', $game), ['version' => $version, 'wait' => $wait]);
+    }
+
+    /**
+     * Send the order that a Forecast has while it is being laid.
+     *
+     * @return TestResponse<Response>
+     */
+    protected function sendForecast(Game $game, int $version, mixed $cards): TestResponse
+    {
+        return $this->putJson(route('four-fevers.matches.forecast.update', $game), ['version' => $version, 'cards' => $cards]);
+    }
+
+    /**
      * Choose the first action with these values, from the list that the page gets now.
      *
      * @param  array<string, mixed>  $values
@@ -124,6 +143,10 @@ trait PlaysMatches
         $this->get(route('four-fevers.matches.show', $game))->assertNotFound();
         $this->getJson(route('four-fevers.matches.state.show', $game))->assertNotFound();
         $this->sendAction($game, 1, 0)->assertNotFound();
+        $this->sendPause($game, 1, true)->assertNotFound();
+        $this->sendForecast($game, 1, [])->assertNotFound();
+        $this->postJson(route('four-fevers.matches.seat.store', $game))->assertNotFound();
+        $this->delete(route('four-fevers.matches.seat.destroy', $game))->assertNotFound();
     }
 
     /**
@@ -201,11 +224,30 @@ trait PlaysMatches
     }
 
     /**
-     * Let a person make an action that is in their list now.
+     * Send the next requests from the browser of the person who has the seat in a room.
+     */
+    protected function playAs(Game $game, int $seat): static
+    {
+        return $this->playAsGuest($game->seats[$seat]->name);
+    }
+
+    /**
+     * Get the match as the person in the seat gets it now.
+     *
+     * @param  array<string, int>  $query
+     * @return array<string, mixed>
+     */
+    protected function seenBy(Game $game, int $seat, array $query = []): array
+    {
+        return $this->playAs($game, $seat)->getJson(route('four-fevers.matches.state.show', [$game, ...$query]))->assertOk()->json();
+    }
+
+    /**
+     * Let a person send an action that is in their list now, from their own browser.
      *
      * @param  list<string>|null  $cards
      * @param  int|null  $version  The version that they saw. Null is the current one.
-     * @return Game|null What PlayAction returns.
+     * @return Game|null Null when the answer is that the position is outdated.
      */
     protected function act(Game $game, int $seat, Action $action, ?array $cards = null, ?int $version = null): ?Game
     {
@@ -214,10 +256,16 @@ trait PlaysMatches
             : Engine::isSame($choice, $action));
         expect($place)->not->toBeNull('The person cannot choose '.$action::class.'.');
 
-        $played = app(PlayAction::class)->handle($game, $game->seats[$seat], $version ?? $game->version, $place, $cards);
-        $game->refresh();
+        $response = $this->playAs($game, $seat)->sendAction($game, $version ?? $game->version, $place, $cards === null ? [] : ['cards' => $cards]);
+        $isOutdated = $response->status() === Response::HTTP_CONFLICT;
 
-        return $played;
+        if (! $isOutdated) {
+            $response->assertOk();
+        }
+
+        $response->assertJsonPath('version', $game->refresh()->version);
+
+        return $isOutdated ? null : $game;
     }
 
     /**

@@ -1,6 +1,7 @@
 import type { LampAim } from '@/lib/lamp';
 import type { EventCard, Match, MatchEvent, MoveWay } from '../types';
 import { placeOf, playableEvents, waysTo } from './choices';
+import { isRoom, waitedSeat, waitsForOther } from './room-match';
 
 /** How long a step shows before the next one comes by itself, in milliseconds. */
 export const STEP_PAUSE = 1_000;
@@ -41,6 +42,7 @@ export type Picked =
 /**
  * `question`, `forecast` and `discard` must be done before anything else. `epidemic` and `spread` tell what is carried
  * out and let it go on. `pause` offers the events in the hand. `loss` says why, and `over` leads back to the result.
+ * Only a room has `waiting`, for whom the match waits, and `begin`, about the match that has just started.
  */
 export type Slip =
     | 'question'
@@ -49,6 +51,8 @@ export type Slip =
     | 'epidemic'
     | 'spread'
     | 'pause'
+    | 'waiting'
+    | 'begin'
     | 'loss'
     | 'over'
     | Picked['kind'];
@@ -108,6 +112,10 @@ type Knowledge = {
     isTabHidden: boolean;
     /** What the person looks at when the match is over. It begins as "new". */
     ending: 'new' | 'result' | 'board';
+    /** In a room: the person has put away the slip about the match that begins. */
+    hasBegun?: boolean;
+    /** In a room: the person's own time is almost up. */
+    isLastSeconds?: boolean;
 };
 
 /** What shows on the table now. Sections 7, 8 and 11 of the game's table-design.md. */
@@ -129,7 +137,9 @@ export function tableMoment(knowledge: Knowledge): TableMoment {
     };
 }
 
-function slipOf({ match, picked, pause, ending }: Knowledge): Slip | null {
+function slipOf(knowledge: Knowledge): Slip | null {
+    const { match, picked, pause, ending } = knowledge;
+
     if (match.status === 'finished') {
         return (
             picked?.kind ??
@@ -161,7 +171,22 @@ function slipOf({ match, picked, pause, ending }: Knowledge): Slip | null {
         return picked.kind;
     }
 
-    if (!kinds.has('go_on') || isFolded(match, pause)) {
+    if (isRoom(match)) {
+        const slip = slipInRoom(knowledge);
+
+        if (slip !== null) {
+            return slip;
+        }
+    }
+
+    // Others in a room go on by themselves, so an event is all that can be offered.
+    const isOffer = isRoom(match) && match.activeSeat !== match.seat;
+
+    if (
+        !kinds.has(isOffer ? 'play_event' : 'go_on') ||
+        (isOffer && match.hasPassed) ||
+        isFolded(match, pause)
+    ) {
         return null;
     }
 
@@ -175,6 +200,19 @@ function slipOf({ match, picked, pause, ending }: Knowledge): Slip | null {
 
     // The checklist has the button that draws.
     return match.phase === 'draw' ? null : 'spread';
+}
+
+/** What nobody has in a solo match. */
+function slipInRoom({ match, events, hasBegun }: Knowledge): Slip | null {
+    if (waitsForOther(match)) {
+        return 'waiting';
+    }
+
+    return !hasBegun &&
+        match.turns === 1 &&
+        events.some(({ type }) => type === 'game_started')
+        ? 'begin'
+        : null;
 }
 
 function goesOn({
@@ -206,12 +244,17 @@ function goesOn({
 }
 
 function pauseLength(match: Match, pause: Pause): number | null {
+    // Someone else can still press "Wait".
+    if (match.holders?.some((seat) => seat !== match.seat)) {
+        return null;
+    }
+
     if (match.legalActions.length === 1) {
         return match.phase === 'draw' ? null : STEP_PAUSE;
     }
 
-    // On the own turn an event has no hurry.
-    if (match.activeSeat === match.seat) {
+    // On the own turn an event has no hurry, and in a room the server counts.
+    if (match.activeSeat === match.seat || isRoom(match)) {
         return null;
     }
 
@@ -228,7 +271,7 @@ function isFolded({ activeSeat, seat }: Match, { foldedSeat }: Pause): boolean {
 
 function lampOf(
     slip: Slip | null,
-    { match, events, picked, pause, hasMessage }: Knowledge,
+    { match, events, picked, pause, hasMessage, isLastSeconds }: Knowledge,
 ): LampAim<LampName> | null {
     const on = (
         target: LampName,
@@ -242,7 +285,10 @@ function lampOf(
     switch (slip) {
         case 'question':
         case 'forecast':
+        case 'begin':
             return on('slip');
+        case 'waiting':
+            return on(`seat-${waitedSeat(match)}`);
         case 'loss':
             return on(lostAt(events));
         case 'over':
@@ -269,12 +315,15 @@ function lampOf(
         return null;
     }
 
-    // Whoever the match waits for: the bot that is asked, or the one whose turn it is.
+    const waited = waitedSeat(match);
+
+    // Whoever the match waits for: the bot that is asked, or the one whose turn it is. The time is on the seat.
     if (
         isFolded(match, pause) ||
-        (match.seatToAct !== match.seat && slip !== 'pause')
+        (waited !== match.seat && slip !== 'pause') ||
+        (isLastSeconds && slip === null)
     ) {
-        return on(`seat-${match.seatToAct}`);
+        return on(`seat-${waited}`);
     }
 
     return slip === 'pause' && isOnlyStored(match)

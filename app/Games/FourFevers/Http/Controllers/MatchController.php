@@ -27,12 +27,7 @@ class MatchController extends Controller
      */
     public function create(): Response
     {
-        return Inertia::render('four-fevers/pages/play', [
-            'difficulties' => array_map(
-                fn (Difficulty $difficulty) => ['value' => $difficulty->value, 'epidemicCards' => $difficulty->epidemicCards()],
-                Difficulty::cases(),
-            ),
-        ]);
+        return Inertia::render('four-fevers/pages/play', ['difficulties' => Difficulty::options()]);
     }
 
     /**
