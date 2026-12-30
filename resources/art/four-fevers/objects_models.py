@@ -1,5 +1,6 @@
-"""The models of the objects on the board of Four Fevers (T62): four fevers alive and cured, the ground under three pieces,
-four pawns and a research station. objects.py renders them. One unit is about the height of a piece.
+"""The models of the objects on the board of Four Fevers (T62, T80): four fevers alive and cured, the ground under three
+pieces, four pawns, a research station, two markers and four vials. objects.py renders them. One unit is about the height
+of a piece. A marker and a vial have a radius of one, and objects.py makes them as large as their places.
 
 A model is a function that gives its parts, and takes the materials, a number that chance starts from, and "" or " cured".
 Another order of the draws of chance gives another shape.
@@ -103,13 +104,18 @@ def facets(m, low, high):
     return m
 
 
-def inner_light(m, core, rim, strength, blend=0.45):
-    """Bright where one looks deep into the body, darker at its edge, as in thick glass."""
+def inner_light(m, core, rim, strength, blend=0.45, start=0):
+    """Bright where one looks deep into the body, darker at its edge, as in thick glass. The other way round in thin glass,
+    whose edge begins at `start`."""
     t, p, new = nodes(m)
     w = new('ShaderNodeLayerWeight', Blend=blend)
     r = new('ShaderNodeMix')
     r.data_type = 'RGBA'
     t.links.new(w.outputs['Facing'], r.inputs[0])
+    if start:
+        edge = new('ShaderNodeMapRange', **{'From Min': start})
+        t.links.new(w.outputs['Facing'], edge.inputs[0])
+        t.links.new(edge.outputs[0], r.inputs[0])
     r.inputs[6].default_value, r.inputs[7].default_value = core, rim
     t.links.new(r.outputs[2], p.inputs['Emission Color'])
     p.inputs['Emission Strength'].default_value = strength
@@ -141,6 +147,16 @@ def keep_light_in(m):
     k.inputs[1].default_value, k.inputs[2].default_value = -e.default_value, e.default_value
     t.links.new(l.outputs['Is Diffuse Ray'], k.inputs[0])
     t.links.new(k.outputs[0], e)
+
+
+def clear_shadow(m):
+    """Light falls through thin glass, so that its shadow is paler than that of a solid thing."""
+    t, p, new = nodes(m)
+    path, clear, either = new('ShaderNodeLightPath'), new('ShaderNodeBsdfTransparent', Color=(0.7, 0.7, 0.7, 1)), new('ShaderNodeMixShader')
+    t.links.new(path.outputs['Is Shadow Ray'], either.inputs[0])
+    t.links.new(p.outputs[0], either.inputs[1])
+    t.links.new(clear.outputs[0], either.inputs[2])
+    t.links.new(either.outputs[0], t.nodes['Material Output'].inputs['Surface'])
 
 
 def materials():
@@ -297,9 +313,30 @@ def materials():
     M['roof'] = bump(material('roof', lin('#b9dcf4'), 0.45, Emission_Color=lin('#a8d4f2'), Emission_Strength=0.16), 16, 0.25)
     M['lit'] = material('lit', lin('#ffd890'), 0.4, Emission_Color=lin('#ffc05a'), Emission_Strength=5)
     M['door'] = material('door', lin('#2b1a12'), 0.5)
+    # Markers and vials
+    M['outbreaks'] = bump(
+        lit_by_attribute(
+            material('outbreaks', lin('#ffb347'), 0.45, Coat_Weight=0.25, Coat_Roughness=0.3),
+            'crack',
+            None,
+            0,
+            [(0, lin('#ffb347')), (0.35, lin('#d8862a')), (0.6, lin('#5a2c10')), (1, lin('#1c0d06'))],
+        ),
+        7,
+        0.12,
+    )
+    M['rate'] = material('rate', lin('#63d98b'), 0.35, Coat_Weight=0.5, Coat_Roughness=0.2)
+    M['vial'] = inner_light(
+        material('vial', lin('#eaf6ff'), 0.03, Transmission_Weight=1, IOR=1.3, Specular_IOR_Level=0.8), BLACK, lin('#b9dcf5'), 0.9, 0.5, 0.45
+    )
+    M['glint'] = material('glint', lin('#ffffff'), 0.3, Emission_Color=lin('#eef8ff'), Emission_Strength=0.8)
+    for f in COLOUR:
+        M[f'{f} stopper'] = material(f'{f} stopper', lin(COLOUR[f]), 0.4, Coat_Weight=0.4)
+        M[f'{f} cure'] = material(f'{f} cure', lin(COLOUR[f]), 0.2, Emission_Color=lin(COLOUR[f]), Emission_Strength=0.5)
     for x in list(M.values()):
         if x.name != 'lit':
             keep_light_in(x)
+    clear_shadow(M['vial'])
     facets(M['crystal'], 0.1, 2.0)
     facets(M['ring'], 0.45, 1.5)
     facets(M['splinter'], 0.3, 1.6)
@@ -909,4 +946,92 @@ def station(M):
         )
     )
     parts.append(add('gable light', joined([box(w - 0.01, w + 0.006, -0.07, 0.07, 0.2, 0.36)]), [M['lit']], False))
+    return parts
+
+
+# --- Markers, vials --------------------------------------------------------------------
+
+
+def six_sided(angle):
+    """How far the side of a hexagon with corners at the top and the bottom lies from its middle."""
+    return math.cos(math.pi / 6) / math.cos((angle + math.pi / 6) % (math.pi / 3) - math.pi / 6)
+
+
+def marker_profile(high, rim, dip=0.0):
+    """The wall and the flat top of a marker, from the foot to the middle, fine enough to be worn. `dip` sinks the top inside
+    the rim."""
+    corner = 0.07
+    wall = [(1.0, z) for z in np.linspace(0, high - corner, 16)]
+    bend = [(1 - corner * (1 - math.cos(a)), high - corner * (1 - math.sin(a))) for a in np.linspace(0, math.pi / 2, 7)[1:]]
+    edge = [(r, high) for r in np.linspace(1 - corner, rim, 12)[1:]]
+    return wall + bend + edge + [(r, high - dip) for r in np.linspace(rim - 0.6 * dip, 0.02, 24)]
+
+
+def marker_outbreaks(M):
+    """A thick six-sided block, chipped and cracked at its rim. The middle of its top stays calm for the number."""
+    high, sides = 0.485, 360
+    mesh = lathe(marker_profile(high, 0.8), sides, six_sided)
+    points = np.array([tuple(vertex.co) for vertex in mesh.vertices])
+    rng = np.random.default_rng(5)
+    angle, away = np.arctan2(points[:, 1], points[:, 0]), np.hypot(points[:, 0], points[:, 1])
+    away = away / np.array([six_sided(a) for a in angle])
+    near_rim = smoothstep(0.80, 0.98, away) * smoothstep(0.1, high, points[:, 2])
+    rough = np.array([noise.noise(Vector(p) * 5) + 0.6 * noise.noise(Vector(p) * 12) for p in points])
+    chip = near_rim * smoothstep(0.12, 0.5, rough)
+    crack = np.zeros(len(points))
+    for at in np.arange(9) * math.tau / 9 + rng.uniform(-0.25, 0.25, 9):
+        reach, sway = rng.uniform(0.66, 0.84), rng.uniform(0, 9)
+        path = at + 0.07 * np.sin(away * 17 + sway) + 0.05 * np.sin(points[:, 2] * 14 + sway)
+        across = np.abs((angle - path + math.pi) % math.tau - math.pi) * away
+        crack = np.maximum(crack, (1 - smoothstep(0.012, 0.045, across)) * smoothstep(reach, reach + 0.12, away))
+    points[:, :2] *= (1 - 0.05 * chip - 0.04 * crack)[:, None]
+    points[:, 2] -= 0.09 * chip + 0.05 * crack * smoothstep(0.1, high, points[:, 2])
+    mesh.vertices.foreach_set('co', points.astype(np.float32).ravel())
+    mesh.attributes.new('crack', 'FLOAT', 'POINT').data.foreach_set('value', np.maximum(crack, 0.5 * chip).astype(np.float32))
+    mesh.update()
+    return [add('marker', mesh, [M['outbreaks']])]
+
+
+def marker_rate(M):
+    """A thick round token with a rim and grooves in its wall."""
+    high = 0.54
+    mesh = lathe(marker_profile(high, 0.84, 0.05), 360)
+    points = np.array([tuple(vertex.co) for vertex in mesh.vertices])
+    angle, away = np.arctan2(points[:, 1], points[:, 0]), np.hypot(points[:, 0], points[:, 1])
+    groove = smoothstep(0.55, 0.85, np.cos(angle * 20)) * smoothstep(0.93, 0.97, away)
+    points[:, :2] *= (1 - 0.06 * groove)[:, None]
+    mesh.vertices.foreach_set('co', points.astype(np.float32).ravel())
+    mesh.update()
+    return [add('marker', mesh, [M['rate']])]
+
+
+def glint():
+    """The light of a window on the left of the bottle, which the one lamp does not give to an upright wall."""
+    rows, columns, v = 24, 6, []
+    for i in range(rows + 1):
+        up = i / rows
+        wide = 0.09 * min(1, 5 * up, 5 * (1 - up)) ** 0.5
+        v += [(0.965 * math.cos(a), 0.965 * math.sin(a), 0.62 + 2.1 * up) for a in np.linspace(3.9 - wide, 3.9 + wide, columns)]
+    f = [(i * columns + j, i * columns + j + 1, (i + 1) * columns + j + 1, (i + 1) * columns + j) for i in range(rows) for j in range(columns - 1)]
+    return raw(v, f)
+
+
+def vial(M, fever, is_full):
+    """A glass bottle on its foot, with a stopper in the colour of its fever. Full, the cure stands nearly to its shoulder."""
+    # The shoulder is a quarter of an oval, since a bend that is not even looks like the surface of something in it.
+    quarter = np.linspace(0, math.pi / 2, 24)
+    outside = rounded([(0.93, 0), (1.0, 0.04), (1.0, 0.16), (0.95, 0.24), (0.95, 0.34)], 5)
+    outside += [(0.52 + 0.43 * math.cos(a), 2.7 + 0.95 * math.sin(a)) for a in quarter]
+    outside += rounded([(0.50, 3.85), (0.60, 3.9), (0.62, 4.0), (0.58, 4.08)], 5)
+    inside = [(0.44, 4.08)] + [(0.43 + 0.43 * math.cos(a), 2.7 + 0.86 * math.sin(a)) for a in quarter[::-1]]
+    inside += rounded([(0.86, 0.45), (0.80, 0.30), (0.03, 0.27)], 5)
+    stopper = [(0.42, 3.75), (0.43, 4.08), (0.56, 4.12), (0.60, 4.22), (0.60, 4.65), (0.52, 4.76), (0.02, 4.78)]
+    parts = [
+        add('bottle', lathe(outside + inside, 96), [M['vial']]),
+        add('stopper', lathe(rounded(stopper, 5), 64), [M[f'{fever} stopper']]),
+        add('glint', glint(), [M['glint']]),
+    ]
+    if is_full:
+        cure = [(0.03, 0.29), (0.78, 0.32), (0.845, 0.46), (0.845, 2.7), (0.80, 2.72), (0.02, 2.7)]
+        parts.append(add('cure', lathe(cure, 96), [M[f'{fever} cure']]))
     return parts

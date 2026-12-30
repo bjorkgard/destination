@@ -612,30 +612,38 @@ Plan, approved by the owner 2026-12-30: `docs/designs/t78-boards-like-the-printe
     - The seats move to the right column, so that the map gets larger. Windows under about 1143 x 710 px, and phones, keep the piles beside the map. Close view keeps the row of numbers in sight.
     - Step 1 is a picture of the whole board that the owner approves before any page code.
     - Done when: the map is at least at scale 0.79 at 1440 x 900 and 0.64 at 1366 x 768, every place, city and edge name can be pressed, contrast is checked, and the page was looked at from 375 to 1920 px, by day and in the evening.
-- [ ] **T80 Four Fevers: 3D markers and cure vials** [#167](https://github.com/bjorkgard/destination/issues/167)
+- [x] **T80 Four Fevers: 3D markers and cure vials** [#167](https://github.com/bjorkgard/destination/issues/167)
       Blocked by: T79.
     - Model the outbreak marker, the infection rate marker and four vials, empty and filled, in the style of T62.
     - Until they are here, flat shapes stand in for them.
     - Done when: nothing that lies on the board is flat, and a cured and an eradicated fever can be told apart from its place on the board in a greyscale picture.
-- [ ] **T81 Destination Göteborg: plan the new board** [#168](https://github.com/bjorkgard/destination/issues/168)
+- [x] **T81 Destination Göteborg: plan the new board** [#168](https://github.com/bjorkgard/destination/issues/168)
       Blocked by: T78, and a photo of the printed board from the owner.
     - Plan the board and the table from the printed board: layout, colours, places for cards, the score track and what is 3D.
     - Finds out if the shared cards fit on the board, and where the room for a larger board comes from. If they do not fit, the plan says why.
     - The photo is not added to the repository.
+    - Plan and pictures, approved by the owner 2026-12-30: `docs/designs/t81-destination-board-plan.md` and `docs/designs/t81-board/`. The cards fit, and lie on the board from 1358 x 814 px.
     - Done when: the owner has approved the plan and a picture of the whole table at 375, 768 and 1440 px.
 - [ ] **T82 Destination Göteborg: draw the new board** [#169](https://github.com/bjorkgard/destination/issues/169)
       Blocked by: T81.
     - Redraw the board after the plan with `resources/art/destination-goteborg/board.py`. Routes, lengths, trips and rules do not change.
+    - Sand-coloured land, pale blue sea and brown ink. Routes keep their colours on a dark bed. A frame of tram rail holds all 100 numbers of the score track, from 1435 px wide until T83 adds the wider board. The colours are in the plan.
+    - The few sepia drawings include a crane, which the trial picture does not have.
+    - The profile's map and the shared flight page look the same as before.
     - Done when: every route, station and name can be read at 375, 768 and 1440 px, contrast is checked, and the README picture of a match shows the new board.
 - [ ] **T83 Destination Göteborg: cards on the board, in 3D piles** [#170](https://github.com/bjorkgard/destination/issues/170)
       Blocked by: T79, T82.
     - Move the decks and the open cards onto the board where they fit, with `CardPile` from T79, and give the room to the board. Small windows keep the row of piles.
+    - From 1358 x 814 px the cards lie on the board, which is then 1331 x 856 units with 75 units of land added on the right. The decks lie on their side, one above the other, and show at least five edges when full. The places are in the plan.
+    - The seats move to a right column of 296 px, from 1024 x 720 px.
     - Drawing, the guide, the flying cards and the keyboard work as today.
-    - Done when: the board is larger than today at 1366 x 768 and 1440 x 900, and a player can see which pile is thick and which is thin.
+    - Done when: the map is at least at scale 0.81 at 1440 x 900 (0.757 today), at least 90% of its height shows at 1366 x 768 at scale 0.826 (78% today), and a player can see which pile is thick and which is thin.
 - [ ] **T84 Destination Göteborg: everything on the board in 3D** [#171](https://github.com/bjorkgard/destination/issues/171)
       Blocked by: T82.
     - Turn the placed pieces, the stations, the owner markers, the score markers and the trip pins into 3D objects with a side and a shadow.
     - Keeps the owner's decisions from 2026-12-26: free routes are the loudest, your own second, and those of others last.
+    - Placed trams are drawn by the page, so that the light stays top left at every angle. Stations, score markers and pins can be made in Blender.
+    - Five score markers on 0 do not hide the numbers beside it, and on a phone the pins and markers hide as few short routes as possible.
     - Done when: nothing that lies on the board is flat, every route and its owner can be named from a greyscale picture of a full game, and a full board runs smoothly with the processor slowed four times.
 - [ ] **T85 Destination Göteborg: new pictures of the board on the start page** [#172](https://github.com/bjorkgard/destination/issues/172)
       Blocked by: T82, T84.
