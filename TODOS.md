@@ -612,7 +612,7 @@ Plan, approved by the owner 2026-12-30: `docs/designs/t78-boards-like-the-printe
     - The seats move to the right column, so that the map gets larger. Windows under about 1143 x 710 px, and phones, keep the piles beside the map. Close view keeps the row of numbers in sight.
     - Step 1 is a picture of the whole board that the owner approves before any page code.
     - Done when: the map is at least at scale 0.79 at 1440 x 900 and 0.64 at 1366 x 768, every place, city and edge name can be pressed, contrast is checked, and the page was looked at from 375 to 1920 px, by day and in the evening.
-- [ ] **T80 Four Fevers: 3D markers and cure vials** [#167](https://github.com/bjorkgard/destination/issues/167)
+- [x] **T80 Four Fevers: 3D markers and cure vials** [#167](https://github.com/bjorkgard/destination/issues/167)
       Blocked by: T79.
     - Model the outbreak marker, the infection rate marker and four vials, empty and filled, in the style of T62.
     - Until they are here, flat shapes stand in for them.
