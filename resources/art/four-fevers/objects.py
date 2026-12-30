@@ -16,6 +16,9 @@ the game reads, in resources/games/four-fevers/:
 
 Lengths on the board are in the units of map.json, for a piece that is alone in its city.
 
+With --contrast instead of a folder it only measures how today's objects stand out, without Blender and in some seconds. Any
+other word that begins with a dash stops it.
+
 In the folder it writes objects.png, the sheet without loss, and large.png, every object on the board's colour. When a check
 fails it stops, the files of the game stay as they were, and only the folder has something new. SOURCES.md has the numbers.
 """
@@ -42,6 +45,7 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parents[3]
 GAME = ROOT / 'resources/games/four-fevers'
+PAGE = ROOT / 'resources/js/games/four-fevers'
 BLENDER = Path('/Applications/Blender.app/Contents/MacOS/Blender')
 LIMITS = {'avif': 150_000, 'webp': 250_000}
 
@@ -411,9 +415,42 @@ def file_problems(kind, content, size, objects, renders):
 
 # --- How the objects stand out ------------------------------------------------------------
 
-# How large a piece is beside its largest, where there are three of it and the ground is broken, at each width of the map.
-# On the narrow one a single piece stands for all three.
-MAPS = {800: 0.73, 375: 1.0}
+# How large a piece is beside its largest, where there are three of it and the ground is broken, at each scale of the board:
+# 1366 px wide, and on a phone. There a single piece stands for all three.
+MAPS = {0.65: 0.73, 0.3125: 1.0}
+
+
+def constant(file, pattern):
+    """A number from the code of the page, as in map.py."""
+    found = re.search(pattern, (PAGE / file).read_text())
+    if not found:
+        sys.exit(f'STOP: {pattern} is not in {file} any more. Read it here in the same way.')
+    return float(found[1])
+
+
+def side(name, index):
+    """The left, top, right or bottom of a place in a city, in units from its middle."""
+    return constant('lib/city-picture.ts', rf'{name}\[{r"[^,]+, " * index}(-?\d+)')
+
+
+# Where the picture of the board begins, in the units of map.json.
+LEFT = int(constant('lib/map-view.ts', r'BOARD: BoardPart = [^}]*left: (-?\d+)'))
+CLOSE_SCALE = constant('lib/map-view.ts', r'CLOSE_SCALE = ([\d.]+)')
+DISC = constant('lib/city-picture.ts', r'DISC = (\d+)')
+# The least radius of the disc in pixels, how wide its line is in the far and the close view, and how that grows with the scale.
+LEAST_RADIUS = constant('components/world-map.tsx', r'Math\.max\(DISC \* scale, ([\d.]+)\)')
+FAR_LINE = constant('components/world-map.tsx', r'edge = scale < CLOSE_SCALE \? ([\d.]+)')
+CLOSE_LINE = constant('components/world-map.tsx', r'edge = scale < CLOSE_SCALE \? [\d.]+ : ([\d.]+) \*')
+LINE_GROWTH = constant('components/world-map.tsx', r'edge = [^;]*Math\.max\(1, ([\d.]+) \* scale\)')
+# How many of these lines the light circle, the dark one and the colour reach past the radius.
+LIGHT_LINE = constant('components/world-map.tsx', r'r=\{radius \+ ([\d.]+) \* edge\}\s+className="fill-board-line')
+DARK_LINE = constant('components/world-map.tsx', r'r=\{radius \+ ([\d.]+) \* edge\}\s+className="fill-\(--color-print\)')
+COLOUR_INSIDE = constant('components/world-map.tsx', r'r=\{radius - ([\d.]+) \* edge\}\s+fill=')
+# Where a piece that is alone has its lower middle, and what stands beside the disc in the far and the close view.
+PIECE = r'SINGLES: Sides\[\]\[\] = \[\s*\['
+PIECE_FOOT = ((side(PIECE, 0) + side(PIECE, 2)) / 2, side(PIECE, 3))
+FAR_INNER = constant('lib/city-picture.ts', r'inner = scale < CLOSE_SCALE \? ([\d.]+)')
+CLOSE_INNER = constant('lib/city-picture.ts', r'inner = scale < CLOSE_SCALE \? [\d.]+ : ([\d.]+)')
 GOAL, GOAL_IN_THE_SHADE = 3.0, 2.62
 # Some cannot reach the goal without another look, as SOURCES.md tells. None may have less than this to the map.
 LEAST = 1.75
@@ -468,28 +505,53 @@ def shade():
 
 
 def map_colours():
-    """The darkest and the lightest pixel within 34 units of a city, over the sea and over each tint of the land."""
-    drawing = np.asarray(Image.open(GAME / 'map-2400.webp').convert('RGBA')) / 255
+    """The darkest, the middle and the lightest pixel of the board within 34 units of a city."""
+    drawing = np.asarray(Image.open(GAME / 'map-large.webp').convert('RGB')) / 255
     down, across = np.mgrid[: drawing.shape[0], : drawing.shape[1]] / 2
     is_near = np.zeros(down.shape, bool)
     for city in json.loads((GAME / 'map.json').read_text())['cities']:
-        is_near |= (across - city['x']) ** 2 + (down - city['y']) ** 2 < 34**2
+        is_near |= (across + LEFT - city['x']) ** 2 + (down - city['y']) ** 2 < 34**2
     pixels = drawing[is_near]
-    colours = []
-    for token in ('felt', *(f'land-{fever}' for fever in FEVERS)):
-        shown = pixels[:, :3] * pixels[:, 3:] + css_colour(token) * (1 - pixels[:, 3:])
-        light = luminance(shown)
-        colours += [shown[light.argmin()], shown[light.argmax()]]
-    return colours
+    light = luminance(pixels)
+    return [pixels[light.argmin()], np.median(pixels, axis=0), pixels[light.argmax()]]
+
+
+def player_foot(scale):
+    """The lower middle of what stands to the right of a disc."""
+    inner = FAR_INNER if scale < CLOSE_SCALE else CLOSE_INNER
+    return (inner + side('right: ', 2)) / 2, side('right: ', 3)
+
+
+def with_disc(colour, fever, foot, scale, reach):
+    """The board in this colour with the disc of a city, as Disc in world-map.tsx, round where an object stands."""
+    down, across = np.mgrid[: 2 * reach, : 2 * reach] + 0.5 - reach
+    away = np.hypot(across + foot[0] * scale, down + foot[1] * scale)
+    ground = np.ones((2 * reach, 2 * reach, 3)) * colour
+    radius = max(DISC * scale, LEAST_RADIUS)
+    edge = FAR_LINE if scale < CLOSE_SCALE else CLOSE_LINE * max(1, LINE_GROWTH * scale)
+    for reaches, token in (
+        (radius + LIGHT_LINE * edge, 'board-line'),
+        (radius + DARK_LINE * edge, 'print'),
+        (radius - COLOUR_INSIDE * edge, f'fever-{fever}'),
+    ):
+        ground[away < reaches] = css_colour(token)
+    return ground
+
+
+def with_edge(ground, cover):
+    """The ground with the dark edge that the page draws round an object: a pixel wide, as ObjectEdge in world-map.tsx."""
+    padded = np.pad(cover, 1)
+    near = np.max([np.roll(padded, (down, across), (0, 1))[1:-1, 1:-1] for down in (-1, 0, 1) for across in (-1, 0, 1)], axis=0)[..., None]
+    return css_colour('print') * near + ground * (1 - near)
 
 
 def outline_contrast(piece, ground, down):
-    """The mean light of the outline against that of the ground beside it, plain and with the lamp down, and how much of the
+    """The mean light of the outline against that of its edge and the ground beside it, plain and with the lamp down, and how much of the
     outline reaches the goal by itself. One side of a solid thing is lit and the other is not, so no single pixel counts."""
     edge, beside = outline(piece[..., 3])
     # A pixel on the outline is partly empty. What is measured is the object's own colour.
     own = piece[edge][:, :3] / piece[edge][:, 3:]
-    around = np.broadcast_to(ground, (*edge.shape, 3))[beside]
+    around = with_edge(ground, piece[..., 3])[beside]
     lights = luminance(own)
     low, high = luminance(around).mean(), lights.mean()
     share = np.mean([contrast(light, low) >= GOAL for light in lights])
@@ -502,30 +564,34 @@ def contrasts(sheet, objects):
     """For each object, the lowest on the map and on its own broken ground."""
     colours, down = map_colours(), shade()
     for name in NAMES:
-        for width, crowded in MAPS.items():
-            scale, reach = width / 1200, math.ceil(width / 1200 * 110)
+        for scale, crowded in MAPS.items():
+            reach = math.ceil(scale * 110)
             piece = drawn_at(sheet, objects[name], scale, reach)
-            found = [outline_contrast(piece, colour, down) for colour in colours]
-            yield name, width, 'map', *(min(values) for values in zip(*found))
+            across, low = PIECE_FOOT if name.split('-')[0] in FEVERS else player_foot(scale)
+            # From the middle of the city to the point where the object stands.
+            foot = (across, low - objects[name]['body'][3])
+            grounds = [ground for colour in colours for ground in (colour, *(with_disc(colour, fever, foot, scale, reach) for fever in FEVERS))]
+            found = [outline_contrast(piece, ground, down) for ground in grounds]
+            yield name, scale, 'map', *(min(values) for values in zip(*found))
             fever, _, body = name.rpartition('-')
             if f'{fever}-ground' in objects and body != 'ground':
                 under = objects[f'{fever}-ground']
-                ground = css_colour('felt') * np.ones((2 * reach, 2 * reach, 3))
+                ground = css_colour('land') * np.ones((2 * reach, 2 * reach, 3))
                 for entry in (under['shadow'], under):
                     layer = drawn_at(sheet, entry, scale, reach)
                     ground = layer[..., :3] + ground * (1 - layer[..., 3:])
-                yield name, width, 'ground', *outline_contrast(drawn_at(sheet, objects[name], scale * crowded, reach), ground, down)
+                yield name, scale, 'ground', *outline_contrast(drawn_at(sheet, objects[name], scale * crowded, reach), ground, down)
 
 
 def report_contrasts(sheet, objects):
     problems = []
-    print(f'Contrast of the outline, plain (goal {GOAL}) and with the lamp down (goal {GOAL_IN_THE_SHADE}), and how much reaches {GOAL}')
-    for name, width, place, plain, dim, share in contrasts(sheet, objects):
+    print(f'Contrast of the outline to its edge, plain (goal {GOAL}) and with the lamp down (goal {GOAL_IN_THE_SHADE}), and how much reaches {GOAL}')
+    for name, scale, place, plain, dim, share in contrasts(sheet, objects):
         missed = ' '.join(word for word, is_low in (('plain', plain < GOAL), ('down', dim < GOAL_IN_THE_SHADE)) if is_low)
-        print(f'  {name:16} {place:6} at {width}: {plain:5.2f} {dim:5.2f} {share:5.0%}  {missed and "below the goal: " + missed}')
+        print(f'  {name:16} {place:6} at {scale}: {plain:5.2f} {dim:5.2f} {share:5.0%}  {missed and "below the goal: " + missed}')
         # Broken ground is no sign of its own: the three pieces, or their number, say that there are three.
         if plain < LEAST and place == 'map' and not name.endswith('ground'):
-            problems.append(f'{name} has {plain:.2f}:1 to the map at {width} px, and may not have less than {LEAST}')
+            problems.append(f'{name} has {plain:.2f}:1 to the map at {scale}, and may not have less than {LEAST}')
     stop(problems)
 
 
@@ -544,11 +610,11 @@ def rounded(lengths):
     return [int(length) if length == int(length) else length for length in (round(length, 2) for length in lengths)]
 
 
-def on_felt(sheet, objects):
-    """Every object with its shadow, twice as large as with the map 1200 px wide."""
+def on_board(sheet, objects):
+    """Every object with its shadow, twice as large as at scale 1."""
     columns, reach = 8, 160
     rows = math.ceil(len(NAMES) / columns)
-    picture = np.ones((rows * 2 * reach, columns * 2 * reach, 3)) * css_colour('felt')
+    picture = np.ones((rows * 2 * reach, columns * 2 * reach, 3)) * css_colour('land')
     for index, name in enumerate(NAMES):
         tile = part_of(picture, [index % columns * 2 * reach, index // columns * 2 * reach, 2 * reach, 2 * reach])
         for entry in (objects[name]['shadow'], objects[name]):
@@ -559,7 +625,15 @@ def on_felt(sheet, objects):
 
 def main():
     if len(sys.argv) != 2:
-        sys.exit('STOP: give one folder for the pictures')
+        sys.exit('STOP: give one folder for the pictures, or --contrast')
+    if sys.argv[1].startswith('-') and sys.argv[1] != '--contrast':
+        sys.exit(f'STOP: {sys.argv[1]} is not known. Give one folder for the pictures, or --contrast')
+    if sys.argv[1] == '--contrast':
+        for kind in LIMITS:
+            print(f'objects.{kind}')
+            sheet = np.asarray(Image.open(GAME / f'objects.{kind}').convert('RGBA')) / 255
+            report_contrasts(sheet, json.loads((GAME / 'objects.json').read_text())['objects'])
+        return
     if not BLENDER.is_file():
         sys.exit(f'STOP: {BLENDER} is missing')
     folder = Path(sys.argv[1]).resolve()
@@ -597,7 +671,7 @@ def main():
         for name in NAMES
     }
     Image.fromarray(sheet).save(folder / 'objects.png')
-    on_felt(sheet / 255, objects).save(folder / 'large.png')
+    on_board(sheet / 255, objects).save(folder / 'large.png')
 
     files = {kind: encode(sheet, kind) for kind in LIMITS}
     stop([problem for kind, content in files.items() for problem in file_problems(kind, content, (WIDTH, height), objects, renders)])

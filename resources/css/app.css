@@ -48,11 +48,39 @@
     }
 }
 
-/* The table has room for its list of actions under the checklist. Otherwise a button opens it. */
-@custom-variant four-fevers-list {
-    @media ((width >= 1435px) and (height >= 782px)) or ((1024px <= width < 1435px) and (height >= 760px)) {
+/* The wide layout, parted by the size of the board, which has 783 x 522 px left from 1143 x 710 px. A card on it is then at least 64 px wide, and the cards, tracks and fevers lie there. On a smaller board they lie in panels beside it. The rest of the window grows with the text, so larger text needs a larger window. In the height 522 px are the board, and 11.75rem the margins (3), a gap (1) and the hand (7.75). In the width 783 px are the board, and 22.5rem the margins (3), a gap (1) and the right column (18.5). */
+@custom-variant four-fevers-panels {
+    @media (width >= 1024px) and (560px <= height < calc(522px + 11.75rem)) {
         @container table (width >= 60rem) {
             @slot;
+        }
+    }
+    @media (width >= 1024px) and (height >= calc(522px + 11.75rem)) {
+        @container table (60rem <= width < calc(783px + 22.5rem)) {
+            @slot;
+        }
+    }
+}
+@custom-variant four-fevers-board {
+    @media (width >= 1024px) and (height >= calc(522px + 11.75rem)) {
+        @container table (width >= 60rem) and (width >= calc(783px + 22.5rem)) {
+            @slot;
+        }
+    }
+}
+
+/* The table has room for its list of actions under the checklist. Otherwise a button opens it. With the cards on the board and one row of seats it needs less. 47.75rem (764 px) hold the right column with two rows of seats, or the panel layout, and 44.375rem (710 px) the column with one. */
+@custom-variant four-fevers-list {
+    @media (width >= 1024px) and (height >= 47.75rem) {
+        @container table (width >= 60rem) {
+            @slot;
+        }
+    }
+    @media (width >= 1024px) and (44.375rem <= height < 47.75rem) {
+        @container table (width >= calc(783px + 22.5rem)) {
+            &:is(.four-fevers:not(:has([data-lamp='seat-2'])) *) {
+                @slot;
+            }
         }
     }
 }
@@ -425,25 +453,72 @@
         --lamp-felt-shade: rgb(4 9 14 / 0.45);
     }
 
-    /* The board of Four Fevers, its fevers and the land of the region that has each. Section 9 of the game's table-design.md. */
+    /* The board of Four Fevers and its fevers. Section 9 of the game's table-design.md. */
     .four-fevers {
         --color-felt: #10212b;
+        /* The board without its picture. */
+        --color-sea: #0f2356;
+        --color-land: #2064a4;
         --color-on-board: #ffffff;
-        --color-board-line: #9db0cf;
-        --lamp-felt: rgb(var(--lamp-light) / 0.25);
-        --lamp-felt-shade: rgb(4 9 14 / 0.45);
+        --color-board-line: #d9edff;
+        --color-frame: #a9d3ee;
+        /* The dark print: symbols, and the edge of what is light. */
+        --color-print: #071026;
+        /* The print keeps its colours wherever the lamp stands: light on it would leave names under 4.5:1, and shade makes it grey. A choice shades the board by itself. */
+        --lamp-felt: rgb(var(--lamp-light) / 0);
+        --lamp-felt-shade: rgb(4 9 14 / 0);
 
         --color-fever-ember: #ff8c5e;
         --color-fever-glass: #6fd3ff;
         --color-fever-moss: #a6d93f;
         --color-fever-static: #d98cff;
-        --color-land-ember: #2b2f36;
-        --color-land-glass: #1d3440;
-        --color-land-moss: #243728;
-        --color-land-static: #2a2c43;
         --color-deck-player: #24407c;
         --color-deck-infection: #2a4b3a;
         --color-picked: #ffd36b;
+
+        /* The printed places. A place is dark, and lets some of the board through. */
+        --color-place: rgb(8 22 56 / 0.72);
+        --color-back-player: #2a50a6;
+        --color-back-infection: #26744a;
+        --color-print-player: #9cc4ff;
+        --color-print-infection: #7fe0a0;
+        --color-marker-outbreaks: #ffb347;
+        --color-marker-rate: #63d98b;
+        --color-loss: #c22a22;
+
+        /* The board is thick card: a light cut edge, and a shadow away from the lamp. */
+        --board-edge:
+            1px 1px 0 #6f86ad, 2px 2px 0 #4d6188, 3px 3px 0 #33456a,
+            4px 4px 0 #1d2b49, 5px 6px 5px rgb(0 0 0 / 0.5),
+            14px 20px 34px rgb(0 0 0 / 0.5);
+    }
+
+    /* The map keeps its colours, but its printed places follow the person: text and lines on a ground of their own. */
+    @media (forced-colors: active) {
+        .four-fevers [data-places] {
+            --color-on-board: CanvasText;
+            --color-board-line: CanvasText;
+            --color-key: var(--color-on-board);
+            --color-print-player: CanvasText;
+            --color-print-infection: CanvasText;
+            --color-marker-outbreaks: CanvasText;
+            --color-marker-rate: CanvasText;
+            --color-fever-ember: CanvasText;
+            --color-fever-glass: CanvasText;
+            --color-fever-moss: CanvasText;
+            --color-fever-static: CanvasText;
+
+            --color-print: Canvas;
+            --color-place: Canvas;
+            --color-sea: Canvas;
+            --color-land: Canvas;
+            --color-card-stock: Canvas;
+            --color-deck-player: Canvas;
+            --color-deck-infection: Canvas;
+            --color-back-player: Canvas;
+            --color-back-infection: Canvas;
+            --color-loss: Canvas;
+        }
     }
 
     .game {

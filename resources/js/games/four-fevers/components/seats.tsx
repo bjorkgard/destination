@@ -28,7 +28,7 @@ export function Seats({
         <section
             aria-label={t('Players')}
             {...keys}
-            className="grid auto-cols-fr grid-flow-col gap-[3px] @max-[21.25rem]/table:grid-flow-row @max-[21.25rem]/table:auto-rows-fr @max-[21.25rem]/table:grid-cols-2 four-fevers-tablet:gap-2.5 four-fevers-wide:gap-4"
+            className="grid auto-cols-fr grid-flow-col gap-[3px] @max-[21.25rem]/table:grid-flow-row @max-[21.25rem]/table:auto-rows-fr @max-[21.25rem]/table:grid-cols-2 four-fevers-tablet:gap-2.5 four-fevers-wide:gap-4 four-fevers-board:auto-cols-auto four-fevers-board:grid-flow-row four-fevers-board:grid-cols-2 four-fevers-board:gap-2.5"
         >
             {order.map((seat) => (
                 <SeatButton
@@ -77,6 +77,8 @@ function SeatButton({
             })}
             onClick={onOpen}
             className={cn(
+                // Two and two in the column, where the last of an odd number is as wide as both.
+                'four-fevers-board:last:odd:col-span-2',
                 'relative grid min-h-11 min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)] content-center rounded-piece bg-felt px-0.5 text-start text-on-felt shadow-rest outline-none hover:bg-[color-mix(in_srgb,var(--color-felt),white_10%)] focus-visible:z-1 focus-visible:focus-table forced-colors:border four-fevers-tablet:min-h-16 four-fevers-tablet:px-1.5 four-fevers-wide:min-h-16 four-fevers-wide:px-2',
                 // Its outer line reaches over the gap to the next seat on a phone.
                 isActing &&
@@ -92,7 +94,7 @@ function SeatButton({
                 <span className="truncate text-count/4 font-semibold four-fevers-tablet:hidden four-fevers-wide:hidden">
                     {shortRoleName(holder.role)}
                 </span>
-                <span className="hidden truncate text-label/5 font-semibold four-fevers-tablet:inline four-fevers-wide:inline four-fevers-wide:max-[1434px]:text-small/5">
+                <span className="hidden truncate text-label/5 font-semibold four-fevers-tablet:inline four-fevers-wide:inline four-fevers-wide:text-small/5">
                     {name}
                 </span>
             </span>

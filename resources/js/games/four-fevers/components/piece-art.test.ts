@@ -2,6 +2,7 @@ import { isValidElement } from 'react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
 import { draw, leave } from '../fakes.test-helper';
+import { BOARD } from '../lib/map-view';
 import { saved } from '../lib/saved.test-helper';
 import { MapDrawing, WorldMap } from './world-map';
 
@@ -79,12 +80,14 @@ async function shownPicture(): Promise<string | null> {
                 scroller: () => {},
                 scale: 0.75,
                 space: { above: 0, below: 0 },
+                part: BOARD,
                 isScrollable: true,
             } as unknown as Parameters<typeof WorldMap>[0]['view'],
             marks: new Map(),
             picked: null,
             isShaded: false,
             onPress: () => {},
+            onOpen: () => {},
         }),
     );
 

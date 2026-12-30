@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { BOARD, MIDDLE } from '../lib/map-view';
 import { coveredHeight, pictureFor, spaceAround } from './use-map-view';
 
 const phone = { width: 375, height: 448 };
@@ -37,6 +38,16 @@ describe('the map over a slip', () => {
         });
         expect(spaceAround(phone, 0.75, 224)).toEqual({ above: 0, below: 224 });
     });
+
+    it('lies under what covers its upper edge', () => {
+        const board = { width: 870, height: 580 };
+
+        expect(spaceAround(board, 1, 0, 52)).toEqual({ above: 52, below: 0 });
+        expect(spaceAround(board, 0.5, 0, 52)).toEqual({
+            above: 52 + 39,
+            below: 39,
+        });
+    });
 });
 
 describe('a picked city', () => {
@@ -50,10 +61,30 @@ describe('a picked city', () => {
             pictureFor(
                 { x: 600, y: 300 },
                 null,
-                { size: phone, scale: whole, covered: 224 },
+                {
+                    size: phone,
+                    scale: whole,
+                    whole,
+                    covered: 224,
+                    part: MIDDLE,
+                },
                 at(0, 0),
             ),
         ).toBeNull();
+    });
+
+    it('is hidden in a close view when it lies past an edge of what shows', () => {
+        const auckland = { x: 1138, y: 838 };
+        const board = { size: phone, scale: 0.75, whole, covered: 0 };
+        // The middle ends at 1200, and 75 units further to the right with the whole board.
+        const right = at(1138 * 0.75 - 375 + 30, 400);
+
+        expect(
+            pictureFor(auckland, null, { ...board, part: MIDDLE }, right),
+        ).toBeNull();
+        expect(
+            pictureFor(auckland, null, { ...board, part: BOARD }, right),
+        ).toMatchObject({ centre: auckland });
     });
 
     it('comes closer when the slip lies over it, in the middle of what is free', () => {
@@ -61,7 +92,7 @@ describe('a picked city', () => {
         const picture = pictureFor(
             south,
             null,
-            { size: phone, scale: whole, covered: 224 },
+            { size: phone, scale: whole, whole, covered: 224, part: MIDDLE },
             at(0, 0),
         );
 
@@ -72,10 +103,49 @@ describe('a picked city', () => {
         const picture = pictureFor(
             { x: 600, y: 800 },
             { x: 500, y: 700 },
-            { size: phone, scale: whole, covered: 224 },
+            { size: phone, scale: whole, whole, covered: 224, part: MIDDLE },
             at(0, 0),
         );
 
         expect(picture!.centre).toEqual({ x: 550, y: 750 });
+    });
+
+    it('shows with the other one in what the row of numbers leaves free', () => {
+        const board = { width: 870, height: 580 };
+        const picture = pictureFor(
+            { x: 600, y: 800 },
+            { x: 600, y: 300 },
+            {
+                size: board,
+                scale: 1,
+                whole: 0.644,
+                covered: 0,
+                coveredAbove: 52,
+                part: BOARD,
+            },
+            at(0, 0),
+        );
+
+        expect(picture!.centre).toEqual({ x: 600, y: 550 });
+        expect(500 * picture!.scale).toBeLessThanOrEqual(580 - 52 - 2 * 24);
+    });
+
+    it('is hidden when what stands in it lies under the row of numbers', () => {
+        const board = {
+            size: { width: 870, height: 580 },
+            scale: 1,
+            whole: 0.644,
+            covered: 0,
+            part: BOARD,
+        };
+        const city = { x: 300, y: 300 };
+
+        // 40 px under the row, where a pawn can be 54 px high.
+        expect(
+            pictureFor(city, null, { ...board, coveredAbove: 52 }, at(0, 260)),
+        ).toMatchObject({ centre: city });
+        expect(
+            pictureFor(city, null, { ...board, coveredAbove: 52 }, at(0, 240)),
+        ).toBeNull();
     });
 });

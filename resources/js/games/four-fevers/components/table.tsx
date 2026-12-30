@@ -7,7 +7,7 @@ type TableProps = Omit<TableSurfaceProps, 'children' | 'material'> & {
     status: ReactNode;
     seats: ReactNode;
     board: ReactNode;
-    /** The state of the world. It takes its own places in the grid: from 1435 px the tracks lie on the board's edge. */
+    /** The numbers of the state of the world, where they do not lie on the board. In its close view they lie over its top edge. */
     world: ReactNode;
     turn: ReactNode;
     /** The list of what can be done. It lies here only in wide windows with room for it, and else opens as the slip. */
@@ -54,8 +54,8 @@ export function Table({
                     'four-fevers-tablet-low:min-h-dvh four-fevers-tablet-low:grid-rows-[minmax(44px,auto)_minmax(44px,auto)_minmax(32px,auto)_minmax(45dvh,1fr)_minmax(44px,auto)_minmax(44px,auto)_minmax(100px,auto)]',
                     'four-fevers-tablet:min-h-dvh four-fevers-tablet:grid-cols-[minmax(0,372fr)_minmax(0,332fr)] four-fevers-tablet:grid-rows-[minmax(44px,auto)_minmax(64px,auto)_minmax(48px,auto)_minmax(0,1fr)_minmax(48px,auto)_minmax(124px,auto)] four-fevers-tablet:gap-x-4 four-fevers-tablet:gap-y-3 four-fevers-tablet:p-6 four-fevers-tablet:[grid-template-areas:"status_status"_"seats_seats"_"world_world"_"board_board"_"turn_tools"_"hand_hand"]',
                     'four-fevers-wide:min-h-dvh four-fevers-wide:grid-cols-[minmax(0,1fr)_296px] four-fevers-wide:grid-rows-[minmax(64px,auto)_minmax(166px,auto)_minmax(104px,auto)_minmax(0,1fr)_minmax(70px,auto)_minmax(44px,auto)] four-fevers-wide:gap-x-4 four-fevers-wide:gap-y-2.5 four-fevers-wide:p-6 four-fevers-wide:[grid-template-areas:"seats_status"_"board_world"_"board_turn"_"board_actions"_"hand_actions"_"hand_tools"]',
-                    // The decks give way in the lowest windows, so that the page does not scroll.
-                    'four-fevers-wide:min-[1435px]:grid-cols-[minmax(0,1fr)_414px] four-fevers-wide:min-[1435px]:grid-rows-[minmax(64px,auto)_minmax(52px,auto)_minmax(min(104px,100dvh-464px),auto)_minmax(96px,auto)_minmax(0,1fr)_minmax(64px,auto)_minmax(44px,auto)] four-fevers-wide:min-[1435px]:gap-4 four-fevers-wide:min-[1435px]:[grid-template-areas:"seats_status"_"board_fevers"_"board_decks"_"board_turn"_"board_actions"_"hand_actions"_"hand_tools"]',
+                    // The seats give the board all the height over the hand. Where the window is wider than board and column, both stand in the middle.
+                    'four-fevers-board:grid-cols-[minmax(0,1fr)_18.5rem] four-fevers-board:grid-rows-[minmax(64px,auto)_auto_minmax(96px,auto)_minmax(0,1fr)_minmax(64px,auto)_minmax(44px,auto)] four-fevers-board:gap-4 four-fevers-board:[grid-template-areas:"board_status"_"board_seats"_"board_turn"_"board_actions"_"hand_actions"_"hand_tools"] four-fevers-board:min-[1700px]:px-[clamp(1.5rem,50vw-75dvh-21px,9vw)]',
                     className,
                 )}
                 {...props}
@@ -64,12 +64,14 @@ export function Table({
                 <div className="-mx-1 grid min-w-0 [grid-area:seats] four-fevers-side:mx-0 four-fevers-tablet:mx-0 four-fevers-wide:mx-0">
                     {seats}
                 </div>
-                {/* Its content never decides its size. */}
-                <div
-                    data-board=""
-                    className="relative -mx-2 contain-size [grid-area:board] four-fevers-side:mx-0 four-fevers-tablet-low:mx-0 four-fevers-tablet:mx-0 four-fevers-wide:mx-0 four-fevers-wide:my-1.5 four-fevers-wide:min-[1435px]:my-0"
-                >
-                    {board}
+                {/* Its content never decides its size. The printed board has the shape 3:2 and stands to the left. */}
+                <div className="@container-size -mx-2 [grid-area:board] four-fevers-side:mx-0 four-fevers-tablet-low:mx-0 four-fevers-tablet:mx-0 four-fevers-wide:mx-0 four-fevers-panels:my-1.5">
+                    <div
+                        data-board=""
+                        className="relative h-full four-fevers-board:aspect-3/2 four-fevers-board:h-auto four-fevers-board:w-[min(100cqw,150cqh)]"
+                    >
+                        {board}
+                    </div>
                 </div>
                 {world}
                 <div className="grid min-w-0 [grid-area:turn]">{turn}</div>

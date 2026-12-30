@@ -1,61 +1,49 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vite-plus/test';
+import { BOARD, MIDDLE } from '../lib/map-view';
 import { saved } from '../lib/saved.test-helper';
-import type { Match } from '../types';
 import { WorldGround } from './world-ground';
 
 const { map } = saved('start');
 
-function markup(fevers: Match['fevers'], scale = 0.6): string {
+function markup(scale = 0.6, part = BOARD): string {
     return renderToStaticMarkup(
-        createElement(WorldGround, { map, fevers, scale }),
+        createElement(WorldGround, { map, scale, part }),
     );
 }
 
-const FEVERS: Match['fevers'] = {
-    americas: 'moss',
-    europe: 'static',
-    'africa-and-the-gulf': 'glass',
-    'asia-and-the-pacific': 'ember',
-};
-
 describe('the ground of the map', () => {
-    it('gives each region the tint of its fever in this match', () => {
-        const tintsOf = (html: string) =>
-            Object.fromEntries(
-                [...html.matchAll(/<path d="([^"]+)" fill="([^"]+)"/g)].map(
-                    ([, path, fill]) => [path, fill],
-                ),
-            );
+    it('has all land in one blue under the picture, for when that is slow or missing', () => {
+        const lands = [...markup().matchAll(/<path d="([^"]+)"><\/path>/g)];
 
-        expect(tintsOf(markup(FEVERS))).toEqual({
-            [map.land.americas]: 'var(--color-land-moss)',
-            [map.land.europe]: 'var(--color-land-static)',
-            [map.land['africa-and-the-gulf']]: 'var(--color-land-glass)',
-            [map.land['asia-and-the-pacific']]: 'var(--color-land-ember)',
-        });
-        expect(
-            tintsOf(markup({ ...FEVERS, americas: 'static', europe: 'moss' })),
-        ).toMatchObject({
-            [map.land.americas]: 'var(--color-land-static)',
-            [map.land.europe]: 'var(--color-land-moss)',
-        });
+        expect(lands.map(([, path]) => path)).toEqual(Object.values(map.land));
+        expect(markup()).toContain('<g class="fill-(--color-land)');
     });
 
     it('lets the browser choose the picture by the width that it is shown with', () => {
-        const html = markup(FEVERS, 0.3125);
+        const html = markup(0.4);
 
         expect(html).toContain(
-            `<source type="image/avif" srcSet="${map.pictures.avif.small} 1200w, ${map.pictures.avif.large} 2400w" sizes="375px"/>`,
+            `<source type="image/avif" srcSet="${map.pictures.avif.small} 1350w, ${map.pictures.avif.large} 2700w" sizes="540px"/>`,
         );
         expect(html).toContain(
-            `<img sizes="375px" srcSet="${map.pictures.webp.small} 1200w, ${map.pictures.webp.large} 2400w" src="${map.pictures.webp.small}"`,
+            `<img sizes="540px" srcSet="${map.pictures.webp.small} 1350w, ${map.pictures.webp.large} 2700w" src="${map.pictures.webp.small}"`,
         );
     });
 
+    it('lies under the middle as it does under the whole board, moved to its left edge', () => {
+        expect(markup(0.4)).toContain('style="left:0;width:540px"');
+        expect(markup(0.4, MIDDLE)).toContain('style="left:-30px;width:540px"');
+    });
+
+    it('has the frame and the title only round the whole board', () => {
+        expect(markup()).toContain('Four Fevers</text>');
+        expect(markup(0.6, MIDDLE)).not.toContain('<text');
+    });
+
     it('says nothing to a screen reader and takes no presses', () => {
-        const html = markup(FEVERS);
+        const html = markup();
 
         expect(html).toContain('alt=""');
         expect(html).toMatch(
@@ -63,10 +51,9 @@ describe('the ground of the map', () => {
         );
     });
 
-    it('goes away for more contrast, and the drawing for forced colours', () => {
-        const html = markup(FEVERS);
-
-        expect(html).toMatch(/^<div [^>]*class="[^"]*contrast-more:hidden/);
-        expect(html).toContain('<picture class="forced-colors:hidden">');
+    it('has no picture for more contrast and for forced colours', () => {
+        expect(markup()).toContain(
+            '<picture class="contrast-more:hidden forced-colors:hidden">',
+        );
     });
 });

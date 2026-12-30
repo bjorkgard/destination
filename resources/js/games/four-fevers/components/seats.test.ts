@@ -54,6 +54,17 @@ describe('the seats', () => {
         );
     });
 
+    it('lie two by two beside the printed board, where an odd last one fills its row', () => {
+        const html = markup('start');
+
+        expect(html).toMatch(/<section[^>]*four-fevers-board:grid-cols-2/);
+        expect([
+            ...html.matchAll(
+                /<button[^>]*four-fevers-board:last:odd:col-span-2/g,
+            ),
+        ]).toHaveLength(3);
+    });
+
     it('are places for the lamp', () => {
         expect(
             [...markup('start').matchAll(/data-lamp="([^"]+)"/g)].map(

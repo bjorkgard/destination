@@ -150,14 +150,9 @@ export function Turn({
                     >
                         <StepText isNow={now === 'draw'}>
                             <Word isDone={isDone('draw')}>
-                                <Text
-                                    short={t('Draw :count', {
-                                        count: rules.cardsPerDraw,
-                                    })}
-                                    long={t('Draw :count cards', {
-                                        count: rules.cardsPerDraw,
-                                    })}
-                                />
+                                {t('Draw :count', {
+                                    count: rules.cardsPerDraw,
+                                })}
                             </Word>
                         </StepText>
                     </li>
@@ -166,33 +161,26 @@ export function Turn({
                         className="text-center [grid-area:spread]"
                     >
                         <StepText isNow={now === 'spread'}>
-                            {isQuiet ? (
-                                t('No spread')
-                            ) : (
-                                <Text
-                                    short={t('Spread :count', {
-                                        count: match.infectionRate,
-                                    })}
-                                    long={t('Spread to :count cities', {
-                                        count: match.infectionRate,
-                                    })}
-                                />
-                            )}
+                            {isQuiet
+                                ? t('No spread')
+                                : t('Spread :count', {
+                                      count: match.infectionRate,
+                                  })}
                         </StepText>
                     </li>
                 </ol>
                 {canAct && (
                     <>
-                        {takeBack === null && (
-                            <p className="hidden text-small text-ink-soft [grid-area:note] four-fevers-wide:min-[1435px]:four-fevers-list:block">
-                                {t('Stop early and go on to the draw')}
-                            </p>
-                        )}
                         <TactileButton
                             variant="white"
                             onClick={() => onPick({ kind: 'stop' })}
                             aria-pressed={picked?.kind === 'stop'}
-                            className={cn(BUTTON, '[grid-area:end]')}
+                            className={cn(
+                                BUTTON,
+                                '[grid-area:end]',
+                                takeBack === null &&
+                                    'four-fevers-list:[grid-column:note/end]',
+                            )}
                         >
                             {t('End actions')}
                         </TactileButton>
@@ -286,20 +274,6 @@ function Word({ isDone, children }: { isDone: boolean; children: ReactNode }) {
             {children}
             {isDone && <span className="sr-only"> ({t('done')})</span>}
         </span>
-    );
-}
-
-/** The long words only where the column is wide. */
-function Text({ short, long }: { short: string; long: string }) {
-    return (
-        <>
-            <span className="four-fevers-wide:min-[1435px]:hidden">
-                {short}
-            </span>
-            <span className="hidden four-fevers-wide:min-[1435px]:inline">
-                {long}
-            </span>
-        </>
     );
 }
 

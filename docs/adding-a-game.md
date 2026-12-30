@@ -15,13 +15,16 @@ how to change and release a game. The rules behind it are in `.ai/rules/game-mod
 6. Add the Swedish description to `lang/sv/games.php`, by game key, and the Swedish label of each [avatar](#avatars) to
    `lang/sv/avatars.php`.
 7. Register the manifest in `config/games.php`.
-8. Write the routes file, the controller and the [front page](#front-page), `<slug>.show` at `/games/<slug>`. The
+8. Before you design the board, get a photo of the printed one from the owner. Never commit it. A game without a printed
+   edition starts from a sketch of its own. Rules 9 to 11 in `.ai/rules/design-quality.md` say what the board follows,
+   what is 3D and where cards lie.
+9. Write the routes file, the controller and the [front page](#front-page), `<slug>.show` at `/games/<slug>`. The
    quickstart's page is enough to route and sync.
-9. Write the tests: a guest and a user without beta access get 404, and a user with beta access gets the front page.
-10. Commit everything, then run `games:sync`, `games:sync --check`, `games:check-versions` and the tests.
-11. Run `npm run dev` and open the front page, `/games/<slug>`.
-12. [See it in the lobby](#see-it-in-the-lobby).
-13. When you release it, go through the list [Before release](#before-release) and add the
+10. Write the tests: a guest and a user without beta access get 404, and a user with beta access gets the front page.
+11. Commit everything, then run `games:sync`, `games:sync --check`, `games:check-versions` and the tests.
+12. Run `npm run dev` and open the front page, `/games/<slug>`.
+13. [See it in the lobby](#see-it-in-the-lobby).
+14. When you release it, go through the list [Before release](#before-release) and add the
     [lid picture](#lid-picture), the pictures of its [avatars](#avatars) and the [landing page](#landing-page).
 
 For the table, cards, pieces and buttons on that page, see "Building with the table primitives" in `.ai/rules/design-quality.md` and the preview at `/dev/table`.

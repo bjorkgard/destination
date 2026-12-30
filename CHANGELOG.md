@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.7.11.0] - 2026-12-30
+
+### Changed
+
+- **The board of the game in closed beta now looks like a printed board.** The land is blue and every city is a coloured disc. The card piles lie on the board and show how thick they are, together with the tracks and the cures, and the map is larger on computers. Beta testers see it. Nothing changes for other players yet.
+
 ## [0.7.10.0] - 2026-12-30
 
 ### Added

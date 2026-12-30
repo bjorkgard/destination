@@ -59,9 +59,10 @@ function layersOf(
         }));
 }
 
-/** All that a city shows, without its name. */
+/** All that a city shows, without its disc and its name. */
 const cityOf = (html: string, id: string) =>
     layersOf(html)
+        .filter(({ name }) => !name.endsWith('discs'))
         .flatMap(({ cities }) => cities)
         .filter(([city]) => city === id)
         .map(([, inside]) => inside)
@@ -184,6 +185,13 @@ describe('the map', () => {
         });
     });
 });
+
+/** The disc of a city. */
+const discOf = (id: string, scale = 0.75) =>
+    layersOf(markup({ scale }))
+        .filter(({ name }) => name.endsWith('discs'))
+        .flatMap(({ cities }) => cities)
+        .find(([city]) => city === id)![1];
 
 describe('a city', () => {
     const PICTURE = '/objects.avif';
@@ -328,12 +336,90 @@ describe('a city', () => {
         expect(cityOf(html, 'riga')).not.toMatch(/data-pawn|data-station/);
     });
 
-    it('is a dot when nothing is in it, and only then', () => {
-        const dots = (html: string) => count(html, /<circle/g);
+    it('is a disc with the colour and the symbol of the fever that its region has in this match', () => {
+        const { fevers } = saved('start').match;
+        const discs = (changes: Partial<Match> = {}) =>
+            Object.fromEntries(
+                layersOf(markup({}, changes))
+                    .filter(({ name }) => name.endsWith('discs'))
+                    .flatMap(({ cities }) => cities)
+                    .map(([id, inside]) => [
+                        id,
+                        [
+                            /fill="url\(#disc-(\w+)\)"/.exec(inside)![1],
+                            /data-fever="(\w+)"/.exec(inside)![1],
+                        ],
+                    ]),
+            );
+        const expected = (drawn: Match['fevers']) =>
+            Object.fromEntries(
+                saved('start').map.cities.map(({ id, region }) => [
+                    id,
+                    [drawn[region], drawn[region]],
+                ]),
+            );
+        const other = {
+            ...fevers,
+            americas: fevers.europe,
+            europe: fevers.americas,
+        };
 
-        expect(dots(tunis({}))).toBe(1);
-        expect(dots(tunis({ moss: 1 }))).toBe(0);
-        expect(dots(cityOf(markup({}, { pieces: {} }), 'goteborg'))).toBe(0);
+        expect(discs()).toEqual(expected(fevers));
+        expect(discs({ fevers: other })).toEqual(expected(other));
+        expect(discs({ pieces: { tunis: { moss: 3 } } })).toEqual(
+            expected(fevers),
+        );
+    });
+
+    it('has a disc in system colours for more contrast and forced colours, with its symbol', () => {
+        const disc = discOf('tunis');
+
+        expect(count(disc, /contrast-more:fill-\[Canvas(Text)?\]/g)).toBe(3);
+        expect(count(disc, /forced-colors:fill-\[Canvas(Text)?\]/g)).toBe(3);
+        expect(disc).toMatch(
+            /data-fever="\w+" class="[^"]*forced-colors:text-\[CanvasText\]/,
+        );
+    });
+
+    it('has a disc of 26 units that is never smaller than 12 px', () => {
+        const widthAt = (scale: number) =>
+            2 *
+            Number(
+                /<circle r="([^"]+)" fill="url\(#disc/.exec(
+                    discOf('tunis', scale),
+                )![1],
+            );
+
+        // The dark edge lies over the outermost part.
+        expect(widthAt(1)).toBeCloseTo(26, -1);
+        expect(widthAt(0.2)).toBeGreaterThan(11);
+        expect(widthAt(0.2)).toBeLessThan(12.1);
+    });
+
+    it('has a dark edge round its objects, and flat symbols have their own', () => {
+        const edged = (picture: string | null) =>
+            /<g data-layer="objects"><g data-city="[^"]+"[^>]*>/.exec(
+                markup({ picture }),
+            )![0];
+
+        expect(edged(PICTURE)).toContain('filter="url(#object-edge)"');
+        expect(edged(null)).not.toContain('filter');
+        expect(count(markup(), /<filter id="object-edge"/g)).toBe(1);
+    });
+
+    it('has its disc over every shadow, but under its own fever pieces', () => {
+        const html = markup({}, { pieces: { tunis: { ember: 1 } } });
+        const layerOf = (id: string) =>
+            layersOf(html)
+                .filter(
+                    ({ name, cities }) =>
+                        name.endsWith('discs') &&
+                        cities.some(([city]) => city === id),
+                )
+                .map(({ name }) => name);
+
+        expect(layerOf('tunis')).toEqual(['discs']);
+        expect(layerOf('goteborg')).toEqual(['clear-discs']);
     });
 
     it('is as large for the lamp whatever is in it', () => {
@@ -434,10 +520,12 @@ describe('a city', () => {
 
 describe('the order', () => {
     const ORDER = [
+        'discs',
         'ground-shadows',
         'grounds',
         'rings',
         'shadows',
+        'clear-discs',
         'objects',
         'numbers',
     ];
@@ -446,7 +534,7 @@ describe('the order', () => {
         const html = markup({ scale: 0.3, picture: '/objects.avif' });
         const layers = layersOf(html);
         const { cities } = saved('start').map;
-        const heights = layers[4].cities.map(
+        const heights = layers[6].cities.map(
             ([id]) => cities.find((city) => city.id === id)!.y,
         );
 

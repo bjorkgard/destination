@@ -546,6 +546,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                         picked={isShowingProtected ? null : onMap}
                         isShaded={isDown}
                         onPress={pressMap}
+                        onOpen={(kind) => openSheet({ kind })}
                     />
                 }
                 world={
@@ -553,6 +554,8 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                         match={match}
                         rules={rules}
                         isShaded={isDown}
+                        isOnBoard={view.arePlacesInUse}
+                        isWhole={view.isWhole}
                         onOpen={(kind) => openSheet({ kind })}
                     />
                 }

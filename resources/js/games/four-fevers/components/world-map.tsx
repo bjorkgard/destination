@@ -1,10 +1,11 @@
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 import type { MouseEvent, ReactNode, SVGProps } from 'react';
 import { SHADE_FADE, shadeTime } from '@/components/table/marks';
 import { TableSurface } from '@/components/table/table-surface';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import {
+    DISC,
     NAME_LINE,
     RING,
     cityPictures,
@@ -16,10 +17,26 @@ import type {
     CountPlace,
     PlacedObject,
 } from '../lib/city-picture';
-import { MAP, linkPaths, namePlace, showsNames } from '../lib/map-view';
-import type { Box, Point } from '../lib/map-view';
+import {
+    BOARD,
+    CLOSE_SCALE,
+    linkPaths,
+    namePlace,
+    placeOnBoard,
+    showsNames,
+} from '../lib/map-view';
+import type { BoardPart, Box, Point } from '../lib/map-view';
 import { cityName } from '../lib/names';
-import type { City, Fever, Link, Table, WorldMap as CityMap } from '../types';
+import { FEVERS } from '../types';
+import type {
+    City,
+    Fever,
+    Link,
+    Match,
+    Region,
+    Table,
+    WorldMap as CityMap,
+} from '../types';
 import type { News } from '../use-match';
 import { FeverShape, feverColor } from './fever';
 import { Pawn } from './pawn';
@@ -28,6 +45,8 @@ import type { MapView } from './use-map-view';
 import { usePieceMoves } from './use-piece-moves';
 import type { Leaving } from './use-piece-moves';
 import { WorldGround } from './world-ground';
+import type { WorldSheet } from '../lib/world';
+import { BoardPlaces } from './board-places';
 
 /** Why a city is marked on the map. */
 type Mark = 'free' | 'card' | 'protected';
@@ -44,6 +63,9 @@ const LINES: Partial<Record<string, SVGProps<SVGEllipseElement>>> = {
     picked: { className: 'stroke-(--color-picked)' },
 };
 
+/** How strong the shadows are. They were made for a board that is nearly black. */
+const SHADOWS = { ground: 0.55, object: 0.85 };
+
 /** A city that is picked, and the one that the pawn would leave for it. Null when it cannot go there. */
 export type PickedCity = { cityId: string; from: string | null };
 
@@ -51,6 +73,8 @@ type DrawingProps = {
     table: Table;
     /** Pixels for each board unit. */
     scale: number;
+    /** What shows of the board. */
+    part?: BoardPart;
     /** Where the pawn can go: for free, or with the card of the city. Or what the Quarantine Specialist protects. */
     marks: Map<string, Mark>;
     picked: PickedCity | null;
@@ -64,23 +88,36 @@ type DrawingProps = {
 
 /** The board: the map in a window that scrolls. One stop for Tab, and the arrow keys move the picture. */
 export function WorldMap({
-    view: { scroller, scale, space, isScrollable },
+    view: { scroller, part, scale, space, isScrollable, arePlacesInUse },
     news,
     onPress,
+    onOpen,
     ...drawing
-}: Omit<DrawingProps, 'scale' | 'picture' | 'leaving'> & {
+}: Omit<DrawingProps, 'scale' | 'part' | 'picture' | 'leaving'> & {
     view: MapView;
     /** What led to this position. Null when nothing is to move. */
     news: News | null;
     /** The cities that the press may mean. None is a press beside them all. */
     onPress: (cityIds: string[]) => void;
+    /** A press on a deck, a track or a fever that lies on the board. */
+    onOpen: (sheet: WorldSheet) => void;
 }) {
     const { map, match } = drawing.table;
     const picture = useSheetPicture(map.sheet);
     const board = useRef<SVGSVGElement>(null);
     const leaving = usePieceMoves(board, news, match, scale);
 
-    function handleClick({ currentTarget, clientX, clientY }: MouseEvent) {
+    function handleClick({
+        target,
+        currentTarget,
+        clientX,
+        clientY,
+    }: MouseEvent) {
+        // A place on the board has done what it does.
+        if ((target as Element).closest('button') !== null) {
+            return;
+        }
+
         const { x, y } = currentTarget
             .querySelector('svg[data-map]')!
             .getBoundingClientRect();
@@ -88,8 +125,9 @@ export function WorldMap({
         onPress(
             pressedCities(
                 drawing.table,
-                { x: (clientX - x) / scale, y: (clientY - y) / scale },
+                placeOnBoard({ x: clientX - x, y: clientY - y }, scale, part),
                 scale,
+                part,
             ),
         );
     }
@@ -98,7 +136,7 @@ export function WorldMap({
         <TableSurface
             material="felt"
             // A picture with its own colours, whose contrast is checked.
-            className="h-full rounded-none bg-none! forced-color-adjust-none four-fevers-side:rounded-piece four-fevers-tablet-low:rounded-piece four-fevers-tablet:rounded-piece four-fevers-wide:rounded-piece"
+            className="h-full rounded-none bg-(--color-sea) bg-none! forced-color-adjust-none four-fevers-side:rounded-piece four-fevers-tablet-low:rounded-piece four-fevers-tablet:rounded-piece four-fevers-wide:rounded-piece four-fevers-board:[box-shadow:var(--board-edge)]"
         >
             <div
                 ref={scroller}
@@ -107,8 +145,8 @@ export function WorldMap({
                 tabIndex={0}
                 onClick={handleClick}
                 className={cn(
-                    // The tracks lie on both sides of it in the widest layout.
-                    'absolute inset-0 flex touch-manipulation scheme-dark outline-none focus-visible:ring-[3px] focus-visible:ring-white focus-visible:ring-inset four-fevers-wide:min-[1435px]:inset-x-15',
+                    // useMapView reads which part of the board shows, and how high the row of numbers is over the close map: 8 px and 44 to press.
+                    'absolute inset-0 flex touch-manipulation scheme-dark outline-none focus-visible:ring-[3px] focus-visible:ring-white focus-visible:ring-inset four-fevers-board:scroll-pt-13 four-fevers-board:[--shows-board:1]',
                     isScrollable ? 'overflow-auto' : 'overflow-hidden',
                 )}
             >
@@ -118,27 +156,35 @@ export function WorldMap({
                         style={{
                             marginTop: space.above,
                             marginBottom: space.below,
-                            width: MAP.width * scale,
-                            height: MAP.height * scale,
+                            width: part.width * scale,
+                            height: part.height * scale,
                         }}
                     >
-                        <WorldGround
-                            map={map}
-                            fevers={match.fevers}
-                            scale={scale}
-                        />
+                        <WorldGround map={map} scale={scale} part={part} />
+                        {part === BOARD && (
+                            <BoardPlaces
+                                table={drawing.table}
+                                scale={scale}
+                                isInUse={arePlacesInUse}
+                                onOpen={onOpen}
+                            />
+                        )}
                         <svg
                             ref={board}
                             data-map=""
+                            // The board begins to the left of what a small window shows.
+                            viewBox={`${part.left * scale} 0 ${part.width * scale} ${part.height * scale}`}
                             role="img"
                             aria-label={t(
                                 'Map of the world. The button Cities has every city in a list.',
                             )}
-                            className="relative size-full overflow-visible select-none"
+                            // Pieces move over the places, and a press goes through to them.
+                            className="pointer-events-none relative size-full overflow-visible select-none"
                         >
                             <MapDrawing
                                 {...drawing}
                                 scale={scale}
+                                part={part}
                                 picture={picture}
                                 leaving={leaving}
                             />
@@ -157,13 +203,16 @@ export function WorldMap({
 export function MapDrawing({
     table,
     scale,
+    part = BOARD,
     marks,
     picked,
     isShaded,
     picture,
     leaving = null,
 }: DrawingProps) {
-    const { map } = table;
+    const { map, match } = table;
+    const isFar = scale < CLOSE_SCALE;
+    const width = isFar ? 1.2 : Math.max(1.6, 2.1 * scale);
     const pictures = cityPictures(table, scale);
     const clear = map.cities.filter(
         ({ id }) => id === picked?.cityId || id === picked?.from,
@@ -172,6 +221,7 @@ export function MapDrawing({
     const hasNames = showsNames(scale);
     const objectsOf = {
         map,
+        fevers: match.fevers,
         scale,
         pictures,
         picture,
@@ -181,9 +231,29 @@ export function MapDrawing({
 
     return (
         <>
+            <DiscColours />
+            <ObjectEdge />
+            {/* A dark line under each route, which keeps it apart from the coasts. */}
             <g
                 transform={`scale(${scale})`}
-                strokeWidth={scale < 0.5 ? 1.3 : 2}
+                strokeWidth={width + 2.6}
+                className="fill-none stroke-(--color-print) opacity-50"
+            >
+                {(['land', 'sea'] as const).map((kind) => (
+                    <path
+                        key={kind}
+                        d={map.links
+                            .filter((link) => link.kind === kind)
+                            .flatMap((link) => linkPaths(link, map))
+                            .join('')}
+                        vectorEffect="non-scaling-stroke"
+                        strokeDasharray={dashes(kind, isFar)}
+                    />
+                ))}
+            </g>
+            <g
+                transform={`scale(${scale})`}
+                strokeWidth={width}
                 className="fill-none stroke-board-line"
             >
                 {map.links.map((link) => (
@@ -192,13 +262,7 @@ export function MapDrawing({
                         data-link={`${link.from} ${link.to}`}
                         d={linkPaths(link, map).join('')}
                         vectorEffect="non-scaling-stroke"
-                        strokeDasharray={
-                            link.kind === 'sea'
-                                ? scale < 0.5
-                                    ? '3 3'
-                                    : '7 5'
-                                : undefined
-                        }
+                        strokeDasharray={dashes(link.kind, isFar)}
                     />
                 ))}
             </g>
@@ -243,9 +307,9 @@ export function MapDrawing({
                 data-layer="names"
                 fontSize={12}
                 fontWeight={600}
-                strokeWidth={3.5}
+                strokeWidth={4.4}
                 strokeLinejoin="round"
-                className="fill-on-board stroke-felt [paint-order:stroke]"
+                className="fill-on-board stroke-(--color-print) [paint-order:stroke]"
             >
                 {(hasNames ? map.cities : clear).map((city) => (
                     <CityName
@@ -255,11 +319,14 @@ export function MapDrawing({
                         picture={pictures.get(city.id)!}
                     />
                 ))}
-                {hasNames && <EdgeNames map={map} scale={scale} />}
+                {hasNames && <EdgeNames map={map} scale={scale} part={part} />}
             </g>
         </>
     );
 }
+
+const dashes = (kind: Link['kind'], isFar: boolean) =>
+    kind === 'sea' ? (isFar ? '3 2.6' : '7 4.5') : undefined;
 
 /** Along the link between two cities, or straight for a flight. Vehicles and arcs come with T64. */
 function wayPath(from: string, to: string, map: CityMap): string {
@@ -314,6 +381,7 @@ function whatLeft(
 function CityLayers({
     cities,
     map,
+    fevers,
     scale,
     pictures,
     picture,
@@ -322,6 +390,7 @@ function CityLayers({
 }: {
     cities: City[];
     map: CityMap;
+    fevers: Match['fevers'];
     scale: number;
     pictures: Map<string, CityPicture>;
     picture: string | null;
@@ -331,11 +400,13 @@ function CityLayers({
     const fromTheBack = cities.toSorted((a, b) => a.y - b.y);
     const layer = (
         name: string,
-        draw: (city: CityPicture, id: string) => ReactNode[],
+        draw: (city: CityPicture, id: string, region: Region) => ReactNode[],
+        opacity?: number,
+        filter?: string,
     ) => (
-        <g data-layer={name}>
-            {fromTheBack.map(({ id, x, y }) => {
-                const inside = draw(pictures.get(id)!, id);
+        <g data-layer={name} opacity={opacity}>
+            {fromTheBack.map(({ id, x, y, region }) => {
+                const inside = draw(pictures.get(id)!, id, region);
 
                 return (
                     inside.some(Boolean) && (
@@ -343,6 +414,7 @@ function CityLayers({
                             key={id}
                             data-city={id}
                             transform={`translate(${x * scale} ${y * scale})`}
+                            filter={filter}
                         >
                             {inside}
                         </g>
@@ -374,6 +446,15 @@ function CityLayers({
         ) : (
             <ObjectArt picture={picture} sheet={map.sheet} object={object} />
         );
+    /** Fever pieces and their ground lie on the disc. What stands beside it throws no shadow on the symbol. */
+    const disc = (name: string, isUnderPieces: boolean) =>
+        layer(name, ({ objects }, _, region) => [
+            objects.some(
+                ({ kind }) => kind !== 'pawn' && kind !== 'station',
+            ) === isUnderPieces && (
+                <Disc key="disc" fever={fevers[region]} scale={scale} />
+            ),
+        ]);
     /** Broken ground that goes clear, or its shadow. */
     const fading = (
         grounds: PlacedObject[] = [],
@@ -393,10 +474,15 @@ function CityLayers({
 
     return (
         <>
-            {layer('ground-shadows', ({ grounds }, id) => [
-                ...fading(shadowsLeft?.get(id)?.grounds, shadow),
-                ...grounds.map(shadow),
-            ])}
+            {disc('discs', true)}
+            {layer(
+                'ground-shadows',
+                ({ grounds }, id) => [
+                    ...fading(shadowsLeft?.get(id)?.grounds, shadow),
+                    ...grounds.map(shadow),
+                ],
+                SHADOWS.ground,
+            )}
             {layer('grounds', ({ grounds }, id) => [
                 ...fading(left?.get(id)?.grounds, ground),
                 ...grounds.map((object) => (
@@ -405,56 +491,58 @@ function CityLayers({
                     </g>
                 )),
             ])}
-            {layer('rings', ({ objects }, id) => [
+            {layer('rings', (_, id) => [
                 marks.has(id) && (
                     <Ring key="ring" mark={marks.get(id)!} scale={scale} />
                 ),
-                objects.length === 0 && (
-                    <circle
-                        key="dot"
-                        r={4}
-                        strokeWidth={2}
-                        className="fill-white stroke-felt"
-                    />
-                ),
             ])}
-            {layer('shadows', ({ objects }, id) => [
-                // The groups are there without the picture too, so that a shadow grows on when that comes.
-                ...objects.map((object, index) => (
-                    <g
-                        key={index}
-                        transform={`translate(${object.x} ${object.y})`}
-                    >
-                        <g data-shadow={object.kind}>
-                            {shadow({ ...object, x: 0, y: 0 })}
+            {layer(
+                'shadows',
+                ({ objects }, id) => [
+                    // The groups are there without the picture too, so that a shadow grows on when that comes.
+                    ...objects.map((object, index) => (
+                        <g
+                            key={index}
+                            transform={`translate(${object.x} ${object.y})`}
+                        >
+                            <g data-shadow={object.kind}>
+                                {shadow({ ...object, x: 0, y: 0 })}
+                            </g>
                         </g>
-                    </g>
-                )),
-                ...(shadowsLeft?.get(id)?.objects ?? []).map(
-                    (object, index) => (
-                        <Shrinking key={`left ${index}`} around={object}>
-                            {shadow(object)}
-                        </Shrinking>
+                    )),
+                    ...(shadowsLeft?.get(id)?.objects ?? []).map(
+                        (object, index) => (
+                            <Shrinking key={`left ${index}`} around={object}>
+                                {shadow(object)}
+                            </Shrinking>
+                        ),
                     ),
-                ),
-            ])}
-            {layer('objects', ({ objects }, id) => [
-                ...objects.map((object, index) => (
-                    // Each thing that can drop has a group of its own.
-                    <g key={index} {...markOf(object)}>
-                        {thing(object)}
-                    </g>
-                )),
-                ...(left?.get(id)?.objects ?? []).map((object, index) => (
-                    <Shrinking
-                        key={`left ${index}`}
-                        around={middleOf(object.body)}
-                    >
-                        {thing(object)}
-                        {object.number && <Count number={object.number} />}
-                    </Shrinking>
-                )),
-            ])}
+                ],
+                SHADOWS.object,
+            )}
+            {disc('clear-discs', false)}
+            {layer(
+                'objects',
+                ({ objects }, id) => [
+                    ...objects.map((object, index) => (
+                        // Each thing that can drop has a group of its own.
+                        <g key={index} {...markOf(object)}>
+                            {thing(object)}
+                        </g>
+                    )),
+                    ...(left?.get(id)?.objects ?? []).map((object, index) => (
+                        <Shrinking
+                            key={`left ${index}`}
+                            around={middleOf(object.body)}
+                        >
+                            {thing(object)}
+                            {object.number && <Count number={object.number} />}
+                        </Shrinking>
+                    )),
+                ],
+                undefined,
+                picture === null ? undefined : 'url(#object-edge)',
+            )}
             {layer('numbers', ({ objects }) =>
                 objects.map(
                     ({ name, kind, number }) =>
@@ -463,6 +551,124 @@ function CityLayers({
                         ),
                 ),
             )}
+        </>
+    );
+}
+
+/**
+ * A dark pixel round what stands in a city, since the bright land and the discs are as light as some of the objects. The
+ * contrast check in objects.py measures with the same edge.
+ */
+function ObjectEdge() {
+    return (
+        <defs>
+            {/* A size of its own: an object is cut out of the whole sheet, which would count too. Room for one that drops. */}
+            <filter
+                id="object-edge"
+                filterUnits="userSpaceOnUse"
+                x={-160}
+                y={-180}
+                width={320}
+                height={320}
+                colorInterpolationFilters="sRGB"
+            >
+                <feMorphology
+                    in="SourceAlpha"
+                    operator="dilate"
+                    radius={1}
+                    result="wider"
+                />
+                <feFlood floodColor="var(--color-print)" />
+                <feComposite in2="wider" operator="in" />
+                <feMerge>
+                    <feMergeNode />
+                    <feMergeNode in="SourceGraphic" />
+                </feMerge>
+            </filter>
+        </defs>
+    );
+}
+
+/** Each fever as the light on its disc and as the glow round it. */
+function DiscColours() {
+    return (
+        <defs>
+            {FEVERS.map((fever) => {
+                const colour = feverColor(fever);
+
+                return (
+                    <Fragment key={fever}>
+                        <radialGradient
+                            id={`disc-${fever}`}
+                            cx={0.35}
+                            cy={0.3}
+                            r={0.9}
+                        >
+                            <stop
+                                stopColor={`color-mix(in srgb, ${colour}, white 34%)`}
+                            />
+                            <stop offset={0.55} stopColor={colour} />
+                            <stop
+                                offset={1}
+                                stopColor={`color-mix(in srgb, ${colour}, black 16%)`}
+                            />
+                        </radialGradient>
+                        <radialGradient id={`glow-${fever}`}>
+                            <stop
+                                offset={0.5}
+                                stopColor={colour}
+                                stopOpacity={0.75}
+                            />
+                            <stop
+                                offset={1}
+                                stopColor={colour}
+                                stopOpacity={0}
+                            />
+                        </radialGradient>
+                    </Fragment>
+                );
+            })}
+        </defs>
+    );
+}
+
+/**
+ * The city itself, printed on the board: the colour and the symbol of the fever of its region in this match. The light line
+ * keeps the dark edge apart from the sea.
+ */
+function Disc({ fever, scale }: { fever: Fever; scale: number }) {
+    const radius = Math.max(DISC * scale, 6);
+    const edge = scale < CLOSE_SCALE ? 1.2 : 1.5 * Math.max(1, 1.1 * scale);
+    const size = 1.24 * radius;
+
+    return (
+        <>
+            <circle
+                r={1.95 * radius}
+                fill={`url(#glow-${fever})`}
+                className="contrast-more:hidden forced-colors:hidden"
+            />
+            <circle
+                r={radius + 1.7 * edge}
+                className="fill-board-line contrast-more:fill-[CanvasText] forced-colors:fill-[CanvasText]"
+            />
+            <circle
+                r={radius + 0.8 * edge}
+                className="fill-(--color-print) contrast-more:fill-[Canvas] forced-colors:fill-[Canvas]"
+            />
+            <circle
+                r={radius - 0.35 * edge}
+                fill={`url(#disc-${fever})`}
+                className="contrast-more:fill-[Canvas] forced-colors:fill-[Canvas]"
+            />
+            <FeverShape
+                fever={fever}
+                x={-size / 2}
+                y={-size / 2}
+                width={size}
+                height={size}
+                className="size-auto text-(--color-print) contrast-more:text-[CanvasText] forced-colors:text-[CanvasText]"
+            />
         </>
     );
 }
@@ -491,7 +697,7 @@ function Ring({ mark, scale }: { mark: string; scale: number }) {
             <ellipse
                 {...ellipse}
                 strokeWidth={width + 2}
-                className="stroke-felt"
+                className="stroke-(--color-print)"
             />
             <ellipse
                 {...ellipse}
@@ -559,7 +765,7 @@ function FlatThing({
                     fever={kind}
                     {...place}
                     strokeWidth={2.5}
-                    className="size-auto overflow-visible stroke-felt [paint-order:stroke]"
+                    className="size-auto overflow-visible stroke-(--color-print) [paint-order:stroke]"
                     style={{ color: feverColor(kind) }}
                 />
             );
@@ -583,7 +789,7 @@ function FlatGround({
             ry={(bottom - top) / 2}
             strokeWidth={1.5}
             stroke={feverColor(kind as Fever)}
-            className="fill-felt"
+            className="fill-(--color-print)"
         />
     );
 }
@@ -607,7 +813,7 @@ function Count({
             fontWeight={700}
             strokeWidth={Math.max(2.4, 0.16 * size)}
             strokeLinejoin="round"
-            className="fill-on-board stroke-felt [paint-order:stroke]"
+            className="fill-on-board stroke-(--color-print) [paint-order:stroke]"
         >
             {count}
         </text>
@@ -670,8 +876,17 @@ function CityName({
 }
 
 /** The city at the other end, where a link leaves the map. */
-function EdgeNames({ map, scale }: { map: CityMap; scale: number }) {
-    return edgeNamePlaces(map, scale).map(({ cityId, side, middle }) => {
+function EdgeNames({
+    map,
+    scale,
+    part,
+}: {
+    map: CityMap;
+    scale: number;
+    part: BoardPart;
+}) {
+    return edgeNamePlaces(map, scale, part).map((place) => {
+        const { cityId, side, x, middle } = place;
         const name = cityName(map.cities.find(({ id }) => id === cityId)!);
         const isLeft = side === 'left';
 
@@ -679,7 +894,7 @@ function EdgeNames({ map, scale }: { map: CityMap; scale: number }) {
             <text
                 key={`${side} ${middle}`}
                 data-edge={cityId}
-                x={isLeft ? 2 : MAP.width * scale - 2}
+                x={x}
                 y={middle}
                 dy="0.33em"
                 textAnchor={isLeft ? 'start' : 'end'}

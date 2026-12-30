@@ -1,5 +1,8 @@
 <?php
 
+use Illuminate\Filesystem\Filesystem;
+use Symfony\Component\Process\Process;
+
 /*
  * The sheet that the 3D objects of the board are cut out of, and the file that says what lies where on it.
  * resources/art/four-fevers/objects.py makes and measures them. This PHP cannot decode an AVIF, so of that file only the
@@ -380,3 +383,21 @@ it('shows four fevers that can be told apart without colour, living and cured', 
 
     expect(array_values(array_filter($alike)))->toBe([]);
 });
+
+it('is not made again by a word that the script does not know', function (string $word) {
+    $folder = sys_get_temp_dir().'/objects-'.bin2hex(random_bytes(4));
+    mkdir($folder);
+    // Nothing can start here, so that a script that takes the word does not write over the files of the game.
+    $script = 'import runpy, subprocess, sys; subprocess.run = None; sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name="__main__")';
+    $process = new Process(['python3', '-I', '-c', $script, dirname(__DIR__, 4).'/resources/art/four-fevers/objects.py', $word], $folder);
+    $process->run();
+    $written = array_diff(scandir($folder), ['.', '..']);
+    (new Filesystem)->deleteDirectory($folder);
+
+    expect($process->getErrorOutput())->toStartWith("STOP: {$word} is not known")
+        ->and($process->getExitCode())->toBe(1)
+        ->and($written)->toBe([]);
+})->with(['--help', '--contrasts'])->skip(
+    fn (): bool => (new Process(['python3', '-I', '-c', 'import numpy, PIL']))->run() !== 0,
+    'Needs python3 with numpy and Pillow.',
+);
