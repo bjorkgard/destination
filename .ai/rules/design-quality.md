@@ -15,6 +15,12 @@ Players only come back to a game that looks and feels good. Visual quality is a 
 7. **Original art only.** No copied art, logos or brand liveries (for example Västtrafik's). Art evokes its setting without imitating a real brand.
 8. **Check it in the browser.** A visual change is not done until it was looked at on desktop and phone widths, in light and dark where both exist.
 
+9. **The printed board is the reference.** The board of a game follows its printed edition in layout, colours and feel, not a mood of our own. Effects may bring it to life. Rule 7 still holds: arrange and colour it like the printed one, but never trace or copy its drawing, lettering, symbols or logo. A photo of a printed board is never committed, and no issue, document or page names the game it shows. A game without a printed edition starts from a sketch of its own.
+10. **Everything that lies on a board is 3D.** Pieces, pawns, buildings, markers and cards have a body, a side, light from the top left and a shadow. What is printed on the board, such as routes, names, tracks and places for cards, is flat. A flat shape may stand in while a picture loads, when it fails, and for a player who asks for more contrast.
+11. **Shared cards lie on the board.** Decks, used cards and open cards lie in printed places on the board when a card is at least 64 px wide there. A pile shows how thick it is, so that players see cards on top of each other. In smaller windows the piles stay beside the board. A player's own hand always stays outside it. The room that this frees goes to the board.
+
+Rules 9 to 11 were decided by the owner on 2026-12-30. The boards that do not follow them yet are changed by T79 to T85 in `TODOS.md`.
+
 ## Where the design language lives
 
 In [`docs/design/design-language.md`](../../docs/design/design-language.md): the idea, materials, light, colour, type, shape, layout, motion, primitives, mood per page and the tokens. Read it before you design or build anything a player sees. Section 16 says which sections each task needs, and section 12 what a game may change.

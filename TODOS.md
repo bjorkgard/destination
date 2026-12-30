@@ -305,7 +305,7 @@ Design record: `docs/designs/game-room-platform.md`. For Four Fevers: `docs/desi
     - Measured at 59.8 frames a second with the processor slowed four times, in a production build with software graphics. Never tried on a real phone.
     - Left out: sound, playback, sliding score markers, "Anna is here" and the personal record.
 - [ ] **T35 Release Destination Göteborg 2.0.0** [#36](https://github.com/bjorkgard/destination/issues/36)
-      Blocked by: T10, T34.
+      Blocked by: T10, T34, T83, T84, T85.
     - Bump the manifest to `2.0.0`, write the changelog entry, run `games:sync`.
     - Preview, decided in T27: the game is in closed beta while the redesign is built, so only beta users see it.
     - At release: turn beta off, remove the test binding (`tests/TestCase.php`, `PublicDestinationGoteborg` and `BetaTest.php`) and the README note.
@@ -484,15 +484,16 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Decided 2026-12-29: the pawns and stations on the map moved here from T63.
     - Left for the owner before the release: a real phone. The speed was measured on a computer with its processor slowed four times. From grey pictures of the page the counts in 40 of 40 full cities were named right, but not which disease is cured. The words outside the map say that.
 - [ ] **T63 Cards, pawns and one table** [#124](https://github.com/bjorkgard/destination/issues/124)
-      Blocked by: T56, T61, T62.
+      Blocked by: T56, T61, T62, T79.
     - Draw the cards and role cards, and lay everything on one table. The pawns and stations on the map are done in T62.
     - Original art for the city cards, the event and epidemic cards, both backs, and one portrait and one symbol for each of the seven roles. The symbol also marks the role's pawn.
     - The pawns and stations outside the map: in seats, hands, lists and sheets.
-    - The whole match is one scene under the lamp, without dashboard panels, as `table-design.md` says.
+    - The whole match is one scene under the lamp, without dashboard panels, as `table-design.md` says. T79 gives the board, the card places and the layout.
     - Done when: the owner has approved it at 375, 768 and 1440 px, by day and in the evening.
 - [ ] **T64 Plane, boat and helicopter** [#125](https://github.com/bjorkgard/destination/issues/125)
       Blocked by: T63.
     - Show how a pawn travels: a plane for the direct, charter and shuttle flight and the Operations Expert's own, a boat on a sea link, and a helicopter for Airlift and when the Dispatcher moves a pawn to another pawn.
+    - The vehicles are 3D objects, made as the objects of T62.
     - The vehicle follows from the event of the engine, never from a guess in the page. A land move is a plain step.
     - Short enough never to hold up play, can be skipped, and with reduced motion the pawn is simply there.
     - Done when: each kind of move shows the right vehicle for every player in the match, also after a lost connection.
@@ -501,6 +502,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Make outbreaks, epidemics, cures, eradication, the win and the loss felt on the board.
     - An outbreak spreads from its city along the links, step by step in a chain, so everyone sees why the board changed.
     - Every effect has a version for reduced motion and a text for screen readers. No fast flashes.
+    - Optional: slow light on the sea and along the routes, so that the board feels alive. It needs its own check of speed.
     - Done when: a tester can explain a chain of three outbreaks after seeing it once.
 
 ## Phase 11: Sound and chat
@@ -574,6 +576,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Update the guide so the next game can be built from it without repeating these requirements.
     - `docs/adding-a-game.md` gets what is missing: a list of what every game needs (start page table, front page, how to play, easy, normal and hard bots, guests, rooms, results and profile, chat, sound, reduced motion, its document), and a section for each of bots, how to play, chat, sound and co-op results.
     - A list of tasks in order that can be copied into `TODOS.md` for a new game, with their blockers.
+    - Covers the rules for boards from T78: the printed board as the reference, everything on it in 3D, and shared cards on it.
     - Uses the notes from T46. Update `.ai/rules/game-modules.md` where a rule changed.
     - Note from T46: the lobby says "Play" for a game that has a front page but cannot be played.
     - Done when: someone who has not seen this game can list every step for a third one from the guide alone, and `AddingAGameGuideTest` passes.
@@ -586,9 +589,56 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Every game document starts with "Go back" to the README, and has what the game is, how to play, the bots, pictures and its changelog.
     - Done when: every link works on GitHub, and `.ai/rules/documentation.md` says where a game's document lives.
 - [ ] **T77 Release Four Fevers** [#138](https://github.com/bjorkgard/destination/issues/138)
-      Blocked by: T67, T69, T72, T73, T74, T75, T76.
+      Blocked by: T67, T69, T72, T73, T74, T75, T76, T80.
     - Turn off beta and publish the game with everything that had to wait for it.
     - In one pull request: `isBeta()` false, the version and changelog, the landing files, lid pictures, avatars, `public/robots.txt`, the game's document, and the README with one real picture of a match.
     - Checked first: a whole match with four people, a guest, bots at each level, keyboard only, a screen reader, reduced motion, and 375, 768 and 1440 px. The full test suite passes.
     - Done when: a visitor who is not signed in can find it on `/`, start it and finish a match, and it is on the profile of a player who finished one.
     - Open question: Release before or after Destination Göteborg leaves closed beta (T35)? The first published game gives `/` its link preview.
+
+## Phase 13: Boards like the printed games
+
+Plan, approved by the owner 2026-12-30: `docs/designs/t78-boards-like-the-printed-games.md`. T79 and T80 come before the rest of Phase 10, and T81 to T85 before the release of Destination Göteborg (T35).
+
+- [x] **T78 Boards follow the printed game** [#165](https://github.com/bjorkgard/destination/issues/165)
+    - Write the rules for every board, current and coming, in `.ai/rules/design-quality.md` and the design manual.
+    - The printed board of a game is the reference for its layout, colours and feel, in our own drawing. Everything that lies on it is 3D. Shared cards lie on it when a card is at least 64 px wide there.
+    - Done when: the rules, the design manual and the guide for new games agree, and every task that follows from them has an issue.
+- [ ] **T79 Four Fevers: a board like the printed one, with cards on it** [#166](https://github.com/bjorkgard/destination/issues/166)
+      Blocked by: T78.
+    - Redraw the board: blue land on a deep blue sea with a fine grid, and a disc for each city in the colour and with the symbol of its fever. Our own coasts, cities, routes and lettering stay.
+    - Printed places on the board for both decks, their used cards, the outbreaks, the infection rate and the four fevers. The board is 1350 x 900 units.
+    - `CardPile` in `resources/js/components/table/`: a pile that shows how thick it is, for every game. The number of cards stays as text.
+    - The seats move to the right column, so that the map gets larger. Windows under about 1143 x 710 px, and phones, keep the piles beside the map. Close view keeps the row of numbers in sight.
+    - Step 1 is a picture of the whole board that the owner approves before any page code.
+    - Done when: the map is at least at scale 0.79 at 1440 x 900 and 0.64 at 1366 x 768, every place, city and edge name can be pressed, contrast is checked, and the page was looked at from 375 to 1920 px, by day and in the evening.
+- [ ] **T80 Four Fevers: 3D markers and cure vials** [#167](https://github.com/bjorkgard/destination/issues/167)
+      Blocked by: T79.
+    - Model the outbreak marker, the infection rate marker and four vials, empty and filled, in the style of T62.
+    - Until they are here, flat shapes stand in for them.
+    - Done when: nothing that lies on the board is flat, and a cured and an eradicated fever can be told apart from its place on the board in a greyscale picture.
+- [ ] **T81 Destination Göteborg: plan the new board** [#168](https://github.com/bjorkgard/destination/issues/168)
+      Blocked by: T78, and a photo of the printed board from the owner.
+    - Plan the board and the table from the printed board: layout, colours, places for cards, the score track and what is 3D.
+    - Finds out if the shared cards fit on the board, and where the room for a larger board comes from. If they do not fit, the plan says why.
+    - The photo is not added to the repository.
+    - Done when: the owner has approved the plan and a picture of the whole table at 375, 768 and 1440 px.
+- [ ] **T82 Destination Göteborg: draw the new board** [#169](https://github.com/bjorkgard/destination/issues/169)
+      Blocked by: T81.
+    - Redraw the board after the plan with `resources/art/destination-goteborg/board.py`. Routes, lengths, trips and rules do not change.
+    - Done when: every route, station and name can be read at 375, 768 and 1440 px, contrast is checked, and the README picture of a match shows the new board.
+- [ ] **T83 Destination Göteborg: cards on the board, in 3D piles** [#170](https://github.com/bjorkgard/destination/issues/170)
+      Blocked by: T79, T82.
+    - Move the decks and the open cards onto the board where they fit, with `CardPile` from T79, and give the room to the board. Small windows keep the row of piles.
+    - Drawing, the guide, the flying cards and the keyboard work as today.
+    - Done when: the board is larger than today at 1366 x 768 and 1440 x 900, and a player can see which pile is thick and which is thin.
+- [ ] **T84 Destination Göteborg: everything on the board in 3D** [#171](https://github.com/bjorkgard/destination/issues/171)
+      Blocked by: T82.
+    - Turn the placed pieces, the stations, the owner markers, the score markers and the trip pins into 3D objects with a side and a shadow.
+    - Keeps the owner's decisions from 2026-12-26: free routes are the loudest, your own second, and those of others last.
+    - Done when: nothing that lies on the board is flat, every route and its owner can be named from a greyscale picture of a full game, and a full board runs smoothly with the processor slowed four times.
+- [ ] **T85 Destination Göteborg: new pictures of the board on the start page** [#172](https://github.com/bjorkgard/destination/issues/172)
+      Blocked by: T82, T84.
+    - The start page shows a piece of the old board. Make the still pictures and the moving layer again with the new board and pieces.
+    - The files and limits are under "Landing page" in `docs/adding-a-game.md`, and the method is in `resources/art/landing/`.
+    - Done when: the owner has approved the wide and the tall picture, and `LandingArtTest` passes.
