@@ -225,17 +225,19 @@ it('is one sheet in two formats, whole, as large as objects.json says, within it
         ->and(partsOf($content))->not->toBeNull('the file is cut off')
         ->and(metadataOf($content))->toBe([]);
 })->with([
-    'AVIF' => ['objects.avif', IMAGETYPE_AVIF, 150_000],
-    'WebP' => ['objects.webp', IMAGETYPE_WEBP, 250_000],
+    'AVIF' => ['objects.avif', IMAGETYPE_AVIF, 164_500],
+    'WebP' => ['objects.webp', IMAGETYPE_WEBP, 273_500],
 ]);
 
-it('has four fevers in three bodies, living and cured, the ground of each, four pawns and a station', function () {
-    $names = ['station', ...array_map(fn (int $seat): string => "pawn-{$seat}", range(0, 3))];
+it('has four fevers in three bodies, living and cured, the ground of each, four pawns, a station, two markers and the vials', function () {
+    $names = ['station', 'marker-outbreaks', 'marker-rate', ...array_map(fn (int $seat): string => "pawn-{$seat}", range(0, 3))];
 
     foreach (OBJECT_FEVERS as $fever) {
         foreach (['', '-cured'] as $state) {
             array_push($names, ...array_map(fn (int|string $which): string => "{$fever}{$state}-{$which}", [0, 1, 2, 'ground']));
         }
+
+        array_push($names, "vial-{$fever}", "vial-{$fever}-full");
     }
 
     expect(array_keys(objectSheet()['objects']))->toEqualCanonicalizing($names);
@@ -330,6 +332,51 @@ it('has the colour of its own seat in each pawn', function () {
 
     foreach ([1, 2, 3] as $seat) {
         expect((int) leansTo($casts[$seat], $colours))->toBe($seat);
+    }
+});
+
+it('has the colour of its track in each marker, and of its fever in each vial', function () {
+    $picture = objectPicture();
+    $tokens = tokenBlocks(TOKEN_FILE)['.four-fevers'];
+    $markers = ['outbreaks' => $tokens['--color-marker-outbreaks'], 'rate' => $tokens['--color-marker-rate']];
+    $fevers = array_combine(OBJECT_FEVERS, array_map(fn (string $name): string => $tokens["--color-fever-{$name}"], OBJECT_FEVERS));
+
+    foreach (array_keys($markers) as $track) {
+        expect(leansTo(objectCast($picture, "marker-{$track}"), $markers))->toBe($track);
+    }
+
+    foreach (OBJECT_FEVERS as $fever) {
+        expect(leansTo(objectCast($picture, "vial-{$fever}-full"), $fevers))->toBe($fever);
+    }
+});
+
+it('has a calm top in each marker, on which the number has at least 4.5:1', function (string $name) {
+    $picture = objectPicture();
+    ['cell' => [$x, $y, $width], 'covers' => [$left, $top, $right]] = objectSheet()['objects'][$name];
+    $number = luminance(colourOf(tokenBlocks(TOKEN_FILE)['.four-fevers']['--color-print']));
+    $unit = $width / ($right - $left);
+    $lights = [];
+
+    // The largest number covers 12 x 16 units round a point 6 units over the place, RISE in board-places.tsx.
+    foreach (range((int) ((-14 - $top) * $unit), (int) ((2 - $top) * $unit)) as $down) {
+        foreach (range((int) ((-6 - $left) * $unit), (int) ((6 - $left) * $unit)) as $across) {
+            $colour = imagecolorat($picture, $x + $across, $y + $down);
+            $lights[] = luminance([$colour >> 16 & 255, $colour >> 8 & 255, $colour & 255, 1.0]);
+        }
+    }
+
+    expect((min($lights) + 0.05) / ($number + 0.05))->toBeGreaterThanOrEqual(4.5)
+        ->and((max($lights) + 0.05) / (min($lights) + 0.05))->toBeLessThan(1.5);
+})->with(['marker-outbreaks', 'marker-rate']);
+
+it('shows an empty and a full vial that can be told apart without colour', function () {
+    $picture = objectPicture();
+
+    foreach (OBJECT_FEVERS as $fever) {
+        $empty = pieceOnBoard($picture, "vial-{$fever}")['light'] + 0.05;
+        $full = pieceOnBoard($picture, "vial-{$fever}-full")['light'] + 0.05;
+
+        expect($full / $empty)->toBeGreaterThan(1.5, $fever);
     }
 });
 

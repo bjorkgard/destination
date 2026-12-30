@@ -24,11 +24,16 @@ const POSITION: Partial<Match> = {
     pieces: { riga: { moss: 3 } },
 };
 
-function markup(changes: Partial<Match> = {}, isInUse = true): string {
+function markup(
+    changes: Partial<Match> = {},
+    isInUse = true,
+    picture: string | null = null,
+): string {
     return renderToStaticMarkup(
         createElement(BoardPlaces, {
             table: saved('start', { ...POSITION, ...changes }),
             scale: 0.8,
+            picture,
             isInUse,
             onOpen: () => {},
         }),
@@ -68,6 +73,7 @@ describe('the places on the board', () => {
         const page = createElement(BoardPlaces, {
             table: saved('start', POSITION),
             scale: 0.8,
+            picture: null,
             isInUse: true,
             onOpen: (sheet) => opened.push(sheet),
         });
@@ -139,7 +145,7 @@ describe('the places on the board', () => {
         expect(names(html)).toContain('Moss: 21 left of 24, cured');
         expect(textIn(html, 'Moss')).toBe('21');
         expect(textIn(html, 'Glass: eradicated')).toBe('✕');
-        expect(html.match(/data-cured/g)).toHaveLength(2);
+        expect(html.match(/data-cured/g)).toHaveLength(1);
     });
 
     it('ring a fever with one piece left', () => {
@@ -157,6 +163,105 @@ describe('the places on the board', () => {
             ),
         ).toHaveLength(1);
     });
+});
+
+describe('the markers and vials', () => {
+    const withPicture = (changes: Partial<Match> = {}) =>
+        markup(changes, true, '/objects.avif');
+    /** Each object without its shadow, which comes before it. */
+    const objects = (html: string) => [
+        ...new Set(
+            [...html.matchAll(/data-art="([^"]+)"/g)].map(([, name]) => name),
+        ),
+    ];
+
+    it('are objects of the sheet when its picture is there', () => {
+        const html = withPicture();
+
+        expect(objects(html)).toEqual([
+            'marker-outbreaks',
+            'marker-rate',
+            'vial-ember',
+            'vial-glass',
+            'vial-moss',
+            'vial-static',
+        ]);
+        // Each has its shadow.
+        expect(html.match(/data-art=/g)).toHaveLength(12);
+        expect(html.match(/url\(#object-edge\)/g)).toHaveLength(6);
+    });
+
+    it('show a full vial for a fever that is cured or eradicated', () => {
+        expect(objects(withPicture({ cured: ['glass', 'moss'] }))).toEqual([
+            'marker-outbreaks',
+            'marker-rate',
+            'vial-ember',
+            'vial-glass-full',
+            'vial-moss-full',
+            'vial-static',
+        ]);
+    });
+
+    it('are drawings without the picture, and in forced colours', () => {
+        const drawn = (html: string) => html.match(/data-stand-in/g);
+
+        expect(objects(markup())).toEqual([]);
+        expect(drawn(markup())).toHaveLength(6);
+        expect(markup()).not.toMatch(/class="[^"]*hidden[^"]*" data-stand-in/);
+
+        const html = withPicture();
+
+        expect(drawn(html)).toHaveLength(6);
+        expect(
+            html.match(/class="hidden forced-colors:inline" data-stand-in/g),
+        ).toHaveLength(6);
+        expect(html.match(/ class="forced-colors:hidden"/g)).toHaveLength(6);
+    });
+
+    it('have the same names and numbers, as text, with and without the picture', () => {
+        const [flat, solid] = [markup(), withPicture()];
+
+        expect(names(solid)).toEqual(names(flat));
+
+        for (const name of ['Outbreaks', 'Infection rate', 'Moss', 'Ember']) {
+            expect(textIn(solid, name)).toBe(textIn(flat, name));
+        }
+
+        expect(textIn(solid, 'Outbreaks')).toMatch(/ Lost 3$/);
+    });
+
+    it('dim the vial of an eradicated fever only, and not its symbol', () => {
+        const html = withPicture({ cured: ['glass', 'moss'] });
+        const dimmed = [...html.matchAll(/<button.*?<\/button>/g)]
+            .map(([button]) => button)
+            .filter((button) => button.includes('data-gone'));
+
+        expect(dimmed).toHaveLength(1);
+        expect(names(dimmed[0])).toEqual(['Glass: eradicated']);
+
+        const alone = (html: string) =>
+            html.match(/<g opacity="0.4" data-gone="">.*<\/g>/)?.[0];
+
+        expect(alone(dimmed[0])).toContain('data-art="vial-glass-full"');
+        expect(alone(dimmed[0])).not.toContain('style="color:');
+        expect(dimmed[0]).toContain('style="color:');
+    });
+
+    it.each([0, 1, 2, 3, 4, 5, 6, 7, 8])(
+        'have the marker on the place of %i outbreaks',
+        (outbreaks) => {
+            const html = withPicture({ outbreaks });
+            const [, x, y] = html.match(
+                new RegExp(
+                    `<text x="([^"]+)" y="([^"]+)"[^>]*>${outbreaks}</text>`,
+                ),
+            )!;
+
+            expect(html.split('data-marker=""')[1]).toMatch(
+                `translate(${x} ${y})`,
+            );
+        },
+    );
 });
 
 /** What each button would do, in the order of the page. Runs the components with React itself, which keeps the hooks. */

@@ -2,6 +2,17 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.13.0] - 2026-12-30
+
+### Added
+
+- 3D markers and vials on the board. The outbreak marker is a cracked amber block with six sides, and the marker of the infection rate is a green token with a grooved edge. Each fever has a glass bottle that is empty until the fever is cured.
+
+### Changed
+
+- An eradicated fever has a dimmed vial and ✕ in place of its number. The check mark now means cured only, so the two can be told apart without colour.
+- Drawn markers and vials stand in the same places while the picture of the objects loads or when it fails, and for a player who asks for more contrast. The rules are the same.
+
 ## [1.12.0] - 2026-12-30
 
 ### Changed
