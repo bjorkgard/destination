@@ -2,6 +2,17 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.14.0] - 2026-12-30
+
+### Added
+
+- What a room needs, on the server. Two to four seats with any mix of people and easy bots, a difficulty that the host chooses, and one clock: 3 minutes for a turn, 60 seconds to answer, discard or order a Forecast, 30 seconds after "Wait" and 20 seconds to press it on a bot's turn. The clock of the turn stands still while the match waits for someone else. Nobody can reach a room yet: the pages come in the next version.
+- A bot that takes over. It finishes a turn whose time ran out, and keeps the seat after two in a row or when its player leaves. The seat keeps its role, cards, pawn and stored event, and its player can take it back until the match ends.
+
+### Changed
+
+- "Take back" now also works after another player's yes, and after a card that they discarded because of it. A solo match plays as before, and matches in play load as they are.
+
 ## [1.13.0] - 2026-12-30
 
 ### Added

@@ -459,7 +459,7 @@ At each pause the player whose turn it is goes on. A person who holds an event t
 | Before each infection card         | "Turn card 1 of 3"                                               |                                                       |
 
 - **The holder's slip:** "You can play an event now", what the event does, "Wait" and "Play Airlift". With several events the button is "Choose an event".
-- **On a bot's turn** the slip has a time, and the turn goes on when it is out. T57 sets the time. On a person's turn it goes on when that person does.
+- **On a bot's turn** the slip has a time, and the turn goes on when it is out. In a room the server sets it: 20 seconds on a bot's turn, and 30 after "Wait". On a person's turn it goes on when that person does.
 - **"Wait"** stops the turn. The holder's slip says "The match waits for you.", and the button that goes on says "Do not play". The epidemic's slip in a bot's turn does the same. On your own turn there is no "Wait", and "Go on" stays. The holder gets a time of their own. The others see "Waiting for Alexandra". The turn's time stands still meanwhile. No answer: the match goes on (R13.5). If two press "Wait", they are taken one at a time, in turn order from the player whose turn it is.
 - **The cross** folds the slip for the rest of that bot's turn. A question shows over it, and the slip is folded again afterwards. The card keeps its line, and a press on it opens the slip again. Without this the slip would cover a phone's map through every turn of the others.
 - An event that was just drawn can be played from the next pause (R13.2).

@@ -29,7 +29,7 @@ use Illuminate\Support\Str;
  * @property GameStatus $status
  * @property int $map_version
  * @property string|null $seed Null until the game starts.
- * @property array<string, mixed>|null $state Null until the game starts. Only the game of the match reads and writes it.
+ * @property array<string, mixed>|null $state Null until the game starts, unless the game keeps what was chosen in the room there. Only the game of the match reads and writes it.
  * @property int $version
  * @property CarbonImmutable|null $deadline_at When the time of the people who are to act is up. Null when a bot is to act, and always without a code.
  * @property Carbon|null $created_at
