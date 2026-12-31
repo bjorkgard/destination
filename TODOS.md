@@ -627,7 +627,7 @@ Plan, approved by the owner 2026-12-30: `docs/designs/t78-boards-like-the-printe
     - The photo is not added to the repository.
     - Plan and pictures, approved by the owner 2026-12-30: `docs/designs/t81-destination-board-plan.md` and `docs/designs/t81-board/`. The cards fit, and lie on the board from 1358 x 814 px.
     - Done when: the owner has approved the plan and a picture of the whole table at 375, 768 and 1440 px.
-- [ ] **T82 Destination Göteborg: draw the new board** [#169](https://github.com/bjorkgard/destination/issues/169)
+- [x] **T82 Destination Göteborg: draw the new board** [#169](https://github.com/bjorkgard/destination/issues/169)
       Blocked by: T81.
     - Redraw the board after the plan with `resources/art/destination-goteborg/board.py`. Routes, lengths, trips and rules do not change.
     - Sand-coloured land, pale blue sea and brown ink. Routes keep their colours on a dark bed. A frame of tram rail holds all 100 numbers of the score track, from 1435 px wide until T83 adds the wider board. The colours are in the plan.

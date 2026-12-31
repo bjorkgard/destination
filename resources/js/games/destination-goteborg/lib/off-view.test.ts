@@ -282,7 +282,9 @@ describe('the marker beside the buttons of the board', () => {
     it('counts the printed frame that the buttons stand inside', () => {
         const wide = { width: 962, height: 537 };
 
-        expect(besideButtons({ x: 190, y: 20 }, wide, 3, 21)).toEqual({
+        expect(
+            besideButtons({ x: 190, y: 20 }, wide, 3, { x: 21, y: 21 }),
+        ).toEqual({
             x: 190,
             y: 93,
         });

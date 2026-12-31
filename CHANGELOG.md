@@ -12,6 +12,12 @@ All notable changes to Game Room are listed here. Versions use four parts: `MAJO
 
 - **In the game in closed beta, a bot that gets a no asks that player nothing more until its next turn.** A bot that takes over for someone who is away now plays at the normal level.
 
+## [0.7.15.0] - 2026-12-31
+
+### Changed
+
+- **Destination Göteborg has a new board.** It is a bright, printed map with sand-coloured land, a pale blue sea and copper stations, in a frame of tram rail. On large screens the score track shows all 100 numbers, and the map buttons do not cover them while the whole width of the board shows. The rules do not change, and a match that is being played goes on.
+
 ## [0.7.14.0] - 2026-12-30
 
 ### Added

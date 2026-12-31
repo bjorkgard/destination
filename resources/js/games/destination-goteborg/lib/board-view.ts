@@ -26,6 +26,13 @@ const SMALL_MARKER = 16;
 /** Under this scale all markers are small. */
 const SMALL_MARKER_SCALE = 0.5;
 
+/** The top left corner of the printed sign, in board units. The picture leaves this place free: "the sign" in resources/art/destination-goteborg/board.py. */
+export const SIGN: Point = { x: 14, y: 78 };
+
+/** The board buttons in the top left corner lie this far from the edge and from each other, and are this large, in pixels. */
+export const BUTTON_GAP = 8;
+export const BUTTON = 44;
+
 /** Two zoom steps that are closer than this count as one. */
 export const SCALE_STEP = 0.05;
 
@@ -66,6 +73,44 @@ export function fittingScales(
         wide: isWholeWide ? whole : inner.width / shown.width,
         isWholeWide,
     };
+}
+
+/** The whole board and its full width by name, so that they follow the window. */
+export type Zoom = 'whole' | 'wide' | number;
+
+/** A number that fits the width without a scrollbar also fits beside one: the scrollbar alone makes no board too wide. */
+export function scaleOf(
+    zoom: Zoom,
+    { whole, wide }: { whole: number; wide: number },
+    outerWidth: number,
+    frame: number,
+): number {
+    if (typeof zoom === 'string') {
+        return zoom === 'whole' ? whole : wide;
+    }
+
+    return shownSize(frame).width * zoom <= outerWidth
+        ? Math.min(zoom, wide)
+        : zoom;
+}
+
+/** What the zoom buttons step through, from the smallest scale. */
+export function zoomSteps({
+    whole,
+    wide,
+}: {
+    whole: number;
+    wide: number;
+}): { zoom: Zoom; scale: number }[] {
+    const steps: { zoom: Zoom; scale: number }[] = [
+        { zoom: 'whole', scale: whole },
+        // One view when they are the same, and the whole board is its name.
+        ...(wide === whole ? [] : [{ zoom: 'wide' as const, scale: wide }]),
+        { zoom: 1, scale: 1 },
+        { zoom: 1.5, scale: 1.5 },
+    ];
+
+    return steps.sort((a, b) => a.scale - b.scale);
 }
 
 /** How far the board is scrolled, and the size of the window on it without the scrollbars. */
@@ -110,6 +155,50 @@ export function pixelOf(
             scroll.y +
             Math.max(0, view.height - shown.height * scale) / 2,
     };
+}
+
+/**
+ * How far the board buttons stand from the edge of the window beside their usual gap, in pixels. The printed frame has
+ * the score track, so while the full width shows they stand on the map, wherever the board stands in its window and
+ * however far it is scrolled down.
+ */
+export function buttonInset(view: Size, scale: number, frame: number): Point {
+    // Half a pixel, because the scale that fits is rounded.
+    const isFullWidth = shownSize(frame).width * scale <= view.width + 0.5;
+
+    // The corner of the map in the window.
+    return isFullWidth && frame > 0
+        ? pixelOf(
+              { x: 0, y: 0 },
+              { scroll: { x: 0, y: 0 }, view, scale, frame },
+          )
+        : { x: 0, y: 0 };
+}
+
+/**
+ * Whether the board buttons leave the sign free while the board is scrolled to its top. It counts every button of the
+ * layout, also those that are away for a slip, so that the sign does not come and go with them.
+ */
+export function isSignClear(
+    /** The part of the window on the map that no slip lies over. */
+    view: Size,
+    scale: number,
+    frame: number,
+    buttonCount: number,
+    /** How far the buttons stand from the edge beside their usual gap, in pixels. */
+    inset: Point,
+): boolean {
+    const { x, y } = pixelOf(SIGN, {
+        scroll: { x: 0, y: 0 },
+        view,
+        scale,
+        frame,
+    });
+
+    return (
+        x >= inset.x + buttonCount * (BUTTON + BUTTON_GAP) ||
+        y >= inset.y + BUTTON_GAP + BUTTON
+    );
 }
 
 /** Whether all of these stations show whole. */

@@ -21,7 +21,7 @@ Then you take turns. On yours, you do one thing: draw cards, claim a route with 
 
 Finish a trip and you score its points. Miss it and you lose just as many. Everyone starts with 45 cars to lay on the board. When somebody has fewer than three left, each player gets one last turn. The longest unbroken line earns ten extra points.
 
-<img src="docs/images/match.webp" alt="A match on a wooden table, by day. In the middle left lies an illustrated night map of Göteborg with a score frame round it, and player plates above it. To the right are a status paper, the two decks and the open cards. Below lie three trip tickets and the player's fan of cards." width="100%">
+<img src="docs/images/match.webp" alt="A match on a wooden table, by day. On the left lies a bright printed map of Göteborg with sand-coloured land, a pale blue sea and coloured routes on dark beds. Round it runs a frame of tram rail with the numbers 0 to 99, and above it are four player plates. To the right are a status paper, the two decks and the open cards. Below lie three trip tickets and the player's fan of cards." width="100%">
 
 _Your turn. The white pieces are yours. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)._
 
@@ -47,7 +47,7 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 - With beta access, open the game's own front page from the lobby, over Göteborg in 3D. There you can also go straight to a friend's room with its code.
 - Learn by playing: a short guided match against two bots.
 - Play one to four bots, easy or normal.
-- Play on an illustrated night map of Göteborg, with the harbour, the islands and Älvsborgsbron.
+- Play on a bright printed map of Göteborg, with the harbour, the islands and Älvsborgsbron.
 - Open a room, share the link, and play with up to five in all. The host can give free seats to bots, and a bot plays your turn if your time runs out.
 - See your games and your statistics in the lobby, and go back to a match you have not finished.
 - Play on one table, with the board, your cards, your trips and the other players in view, and a lamp that shows whose turn it is.

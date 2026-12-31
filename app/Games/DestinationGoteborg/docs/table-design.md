@@ -10,6 +10,7 @@ Where each part of this game lies, how big it is and what it says. How things lo
 - Sizes were laid out with real map data, five seats and nine card types at 1440 x 900, 1440 x 789, 1366 x 768, 1280 x 800, 1280 x 720, 768 x 1024, 360 x 640 and 640 x 360, by day.
 - _Calculated_ means not laid out. A task that finds a number wrong changes it here too.
 - T33 laid out all places again with flat shapes, also at 1024 x 768, 1024 x 600, 960 x 600 and 375 x 812 and on both sides of every limit. `TableGrid` has them.
+- T82 gave the board its pale print. Sections 3, 6, 7 and 8 describe that board.
 
 ## 2. Where every part of the old screen went
 
@@ -22,7 +23,7 @@ Files in `resources/js/games/destination-goteborg/components/game/`, and the pag
 | (`players`) `status-line`, `seats`              | Status line, and a check mark on each seat that is ready                                                                                                            |
 | (`players`) `log-sheet`                         | Sheet "Since your last move", from the menu. Its line "This game stays at its current address." moves to the menu, under "New game", in games against bots          |
 | (`players`) `new-game-link`                     | Menu and result sheet                                                                                                                                               |
-| `board`                                         | Board, with a printed edge from 1435 px                                                                                                                             |
+| `board`                                         | Board, with a printed frame from 1435 px                                                                                                                            |
 | (`draw-panel`) `piles`, `slip`                  | Piles: two decks, five open cards. The question before drawing trips, and "Pass", become slips                                                                      |
 | `hand`                                          | Fan at the bottom edge                                                                                                                                              |
 | `card-art`                                      | Pictures on hand and open cards, nine drawings since T31. They stay, and T32 uses `CardArt` as the face of a card                                                   |
@@ -43,11 +44,11 @@ Files in `resources/js/games/destination-goteborg/components/game/`, and the pag
 ```
 +---------------------------------------------------------------+
 | [you   ][seat  ][seat  ][seat  ][seat  ]   [status    0:42  =]|
-| +0----5----10---15---20---25--+            [c ][t ][  ][  ]   |
+| +0-1-2-3-4-5- ... -26-27-28-29+            [c ][t ][  ][  ]   |
 | | [-][+][whole]               |            [  ][  ][  ][Routes]|
-| |   board, printed edge with  |                               |
-| |   the score track           |                               |
-| +-75---70---65---60---55---50-+            [slip       Claim] |
+| | (sign)    board, in a frame |                               |
+| | (points)  with the score    |                               |
+| +79-78-77-76- ... -53-52-51-50+            [slip       Claim] |
 | [tickets]       / your hand, fanned \                         |
 +---------------------------------------------------------------+
 ```
@@ -58,12 +59,12 @@ Files in `resources/js/games/destination-goteborg/components/game/`, and the pag
 | Seats        | Over the board, 64 px high. Five share 962 px, about 180 px each. Fewer keep that width and start from the left                            |
 | Status line  | Top of the right column, 414 x 64 px                                                                                                       |
 | Right column | Four cards of 96 px, 10 px between. Row one: cards, trips, two open cards. Row two: three open cards, then "Routes", 96 x 48 px            |
-| Board        | 962 x 648 px; its height is what is left. With the edge it is 1256 x 856 units, so it fits whole at 0.757                                  |
+| Board        | 962 x 648 px; its height is what is left. With the frame it is 1256 x 856 units, so it fits whole at 0.757                                 |
 | Slip         | In the right column, 414 px wide, bottom level with the board's. On a low window it may cover piles                                        |
 | Hand         | Cards 120 x 168 px, at most 110 px from one to the next, turned at most 9 degrees. 132 px of the middle card shows, 98 px of the end cards |
 | Tickets      | Left of the hand, 228 x 90 px, 34 px of each visible                                                                                       |
 
-**From 1024 to 1434 px wide** the right column is 296 px and the board has no printed edge. The rest is as above.
+**From 1024 to 1434 px wide** the right column is 296 px and the board has no frame. The rest is as above.
 
 ```
 1280 x 720
@@ -71,7 +72,7 @@ Files in `resources/js/games/destination-goteborg/components/game/`, and the pag
 | [you  ][seat ][seat ][seat ][seat ] [status 0:42  =]|
 | +---------------------------------+ [c ][t ][  ]    |
 | | [-][+][whole]                   | [  ][  ][  ]    |
-| |        board, no edge           | [  ][ Routes ]  |
+| |        board, no frame          | [  ][ Routes ]  |
 | +---------------------------------+ [slip lies here]|
 | [tickets]     / your hand, fanned \                 |
 +-----------------------------------------------------+
@@ -92,13 +93,22 @@ Files in `resources/js/games/destination-goteborg/components/game/`, and the pag
 
 In the last case a press on the map opens the detail view there, and so does picking a route in the list. Before T33 the board filled the width at every size: 0.77 at 1280 px, with names, and names from about 1259 px. So only windows from 1259 to 1274 px lost names in the first view.
 
-**Score track.** 100 spaces, 0 to 99, on the printed edge. It moves with the board. The seats always show the score too.
+**The frame** is 28 units wide on each side: tram rail on sleepers, with a copper plate in each corner. It is drawn by the page and not part of the picture. Round the board lies the wooden table, also where the board is smaller than its window.
+
+**Score track.** 100 spaces, 0 to 99, on the frame. It moves with the board. The seats always show the score too.
 
 - A space is 40 x 28 units. Clockwise from the top left: 0 to 29 along the top, 30 to 49 down, 50 to 79 along the bottom, 80 to 99 up. Corners are empty.
-- Lines `board-line`, every fifth number `on-board` in `count`. Hidden from screen readers.
+- Every space has a blue disc, 24 units wide, with its number in white: 16 units, weight 600, so 12 px at 0.75. Hidden from screen readers.
 - A 20 px seat marker stands on the score modulo 100, so it goes round again after 99. A final score under 0 stands on 0. Markers that share a space, or nearly do, stand 14 px apart along the track, and never round a corner.
-- In the overview the edge is a plain frame. Its spaces are too small for numbers and markers.
+- In the overview the frame has its rail but no discs, numbers or markers. The spaces are too small for them.
 - `ScoreTrack` stops at its last space and prints on felt or a sheet. `ScoreEdge` draws this one with the board.
+
+**The sign and the points table** are printed on the map at every window size, drawn by the page and hidden from screen readers. The picture leaves their places free.
+
+| Print                               | Place, in units        | Shows                                                                                                                                 |
+| ----------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign with the name of the game      | 202 x 96, from 14, 78  | From scale 0.5. Not where the board buttons would lie over it with the board scrolled to its top, such as the whole map at 1280 x 720 |
+| Points for each length, 1 to 6 cars | 146 x 152, from 6, 248 | In the detail view. The numbers come from the match's rules, in letters of 16 units                                                   |
 
 ## 4. 640 to 1023 px, and low windows
 
@@ -110,7 +120,7 @@ In the last case a press on the map opens the detail view there, and so does pic
 | [you  ][seat ][seat ][seat ][seat ]|  64
 | +--------------------------------+ |
 | | [whole][routes]                | |  720 x 566
-| |            board               | |  no edge
+| |            board               | |  no frame
 | |      [slip        Claim]       | |
 | +--------------------------------+ |
 | [c ][t ][  ][  ][  ][  ][  ]       |  130
@@ -139,7 +149,7 @@ In the last case a press on the map opens the detail view there, and so does pic
 
 - Margin 8 px. Top row 44 px: status line, five seats of 65 px with 6 px between, menu button.
 - The status line has title and time only. Its second line comes first in the sheet "Since your last move".
-- Board 372 x 292 px, no edge. Right column 244 px: places of 44 px, 6 px between. In a larger window the board and the status line take the extra room.
+- Board 372 x 292 px, no frame. Right column 244 px: places of 44 px, 6 px between. In a larger window the board and the status line take the extra room.
 - The slip lies over the piles from the column's top, at most 181 px high, never over the hand.
 - The hand is two rows of five places, not fanned. The first place is the tickets.
 
@@ -159,7 +169,7 @@ In the last case a press on the map opens the detail view there, and so does pic
 +--------------------------+ five gaps of 8
 ```
 
-- Status line 344 px wide. Seats 64 px wide, 6 px between. The board runs edge to edge, without a printed edge.
+- Status line 344 px wide. Seats 64 px wide, 6 px between. The board runs edge to edge, without a frame.
 - Piles: seven of 44 px, 6 px between, 8 px at the edges.
 - Hand: 90 px shows, and 10 px above is room for the lift. Cards 64 px wide, 48 px from one to the next, turned at most 4 degrees. It scrolls sideways. The tickets, 44 x 90 px, stay still at the left.
 - The board opens in the overview at 0.30. There 41 of the 86 routes have steps shorter than 10 px, so routes are claimed in the detail view: a tap opens it at that point at scale 1.
@@ -171,18 +181,19 @@ In the last case a press on the map opens the detail view there, and so does pic
 
 ## 6. What the board shows
 
-| Information                                              | Overview                         | Detail              | Picked              |
-| -------------------------------------------------------- | -------------------------------- | ------------------- | ------------------- |
-| Colour of the route                                      | Yes                              | Yes                 | Yes                 |
-| Line number or vehicle sign                              | No; the list has it              | No; the list has it | On the slip         |
-| Length, as steps                                         | On every free route              | Yes                 | Also as a number    |
-| Owner                                                    | Colour, and marker where it fits | Colour, marker      | Name                |
-| Routes you can claim now: white line                     | One round the whole route        | Round each step     |                     |
-| Closed for everyone: thin dashed line, as today          | Yes                              | Yes                 | Why, on the slip    |
-| Claimed by others since your last move: "last move" mark | Yes                              | Yes                 |                     |
-| End stations of your trips                               | Pins                             | Pins and names      | Names on the ticket |
-| Station names                                            | No                               | All 34              | Yes                 |
-| Points, parallel route and its rule, what to pay with    | No                               | No                  | On the slip         |
+| Information                                              | Overview                                               | Detail              | Picked              |
+| -------------------------------------------------------- | ------------------------------------------------------ | ------------------- | ------------------- |
+| Colour of the route                                      | Yes                                                    | Yes                 | Yes                 |
+| Line number or vehicle sign                              | No; the list has it                                    | No; the list has it | On the slip         |
+| Length, as steps                                         | On every free route                                    | Yes                 | Also as a number    |
+| Owner                                                    | Colour, and marker where it fits                       | Colour, marker      | Name                |
+| Routes you can claim now: white line                     | One round the whole route, with a dark line outside it | Round each step     |                     |
+| Closed for everyone: thin dashed line in ink             | Yes                                                    | Yes                 | Why, on the slip    |
+| Claimed by others since your last move: "last move" mark | Yes                                                    | Yes                 |                     |
+| End stations of your trips                               | Pins                                                   | Pins and names      | Names on the ticket |
+| Station names                                            | No                                                     | All 34              | Yes                 |
+| Points for each length                                   | No                                                     | A table on the sea  | The same table      |
+| Points, parallel route and its rule, what to pay with    | No                                                     | No                  | On the slip         |
 
 With a mouse, a small text on each route has its name, type, cars and points, and who claimed it or why it is closed.
 
@@ -196,25 +207,28 @@ With a mouse, a small text on each route has its name, type, cars and points, an
 
 Units, unless it says px.
 
-| Part                                   | Detail                                                                    | Overview                                                                                                                            |
-| -------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Step of a free route                   | 11 wide                                                                   | 12 wide                                                                                                                             |
-| Casing: one bed for the whole route    | 2 px on each side                                                         | The same                                                                                                                            |
-| Between parallel routes                | 20, so 10 to each side                                                    | The same                                                                                                                            |
-| Between steps; free space at a station | 4; 19, so 5.5 show outside the ring                                       | The same                                                                                                                            |
-| Pieces                                 | Yours 12 wide, those of others 9 and at 60%: 9 and 6.75 px at 0.75. Plain | One unbroken bar for the whole route. Yours 12 wide, those of others 8 and at 60%                                                   |
-| Owner's marker                         | 20 (15 px at 0.75)                                                        | 24 px, or 16 px where that touches something. Under scale 0.5 always 16 px. None where 16 px touches a station or an earlier marker |
-| Number or sign                         | None                                                                      | None                                                                                                                                |
-| Station name                           | 16, weight 500, outline 5 (12 px at 0.75)                                 | None                                                                                                                                |
-| Area name                              | 14, and 16 for Hisingen and water                                         | None                                                                                                                                |
-| Trip pin                               | 24 px, centre 20 px from the station                                      | The same, always above                                                                                                              |
+| Part                                                | Detail                                                                                       | Overview                                                                                                                            |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Step of a free route                                | 11 wide                                                                                      | 12 wide                                                                                                                             |
+| Casing: one dark bed for the whole route, `#2a2320` | 2 px on each side                                                                            | The same                                                                                                                            |
+| Between parallel routes                             | 20, so 10 to each side                                                                       | The same                                                                                                                            |
+| Between steps; free space at a station              | 4; 19, so 5.5 show outside the ring                                                          | The same                                                                                                                            |
+| Pieces                                              | Yours 12 wide, those of others 9 and at 60%: 9 and 6.75 px at 0.75. Plain                    | One unbroken bar for the whole route. Yours 12 wide, those of others 8 and at 60%                                                   |
+| Owner's marker                                      | 20 (15 px at 0.75)                                                                           | 24 px, or 16 px where that touches something. Under scale 0.5 always 16 px. None where 16 px touches a station or an earlier marker |
+| Number or sign                                      | None                                                                                         | None                                                                                                                                |
+| Station name                                        | 16, weight 500, outline 5 (12 px at 0.75)                                                    | None                                                                                                                                |
+| Area name                                           | 16, weight 600, outline 5                                                                    | None                                                                                                                                |
+| Station                                             | 27 across: copper with a dark ring of 2.5. Picked: a sky blue ring round it with a dark edge | The same                                                                                                                            |
+| Line between the ends of a trip                     | Sky blue dashes, 3 px, on a dark line of 6 px                                                | The same                                                                                                                            |
+| Trip pin                                            | 24 px, centre 20 px from the station                                                         | The same, always above                                                                                                              |
 
 - **The shortest step** is 15.2 (Komettorget – Angered): 11 px at 0.75.
 - **How loud a line is follows how useful it is:** free routes first, your own second, those of others last. Placed pieces have no pattern, so the marker is the only thing besides the colour that names the owner. Only the pieces are dimmed, never the bed or the marker.
-- **The drawn map is 30% darker** than its files, with a layer of the sea's colour over the picture. The frame, and the flat map that stands in for the picture with more contrast, are not.
+- **The map is a pale print,** the same by day and in the evening: sand-coloured land, pale blue sea, brown ink and a few faint sepia drawings. No layer lies over the picture. The coast, the borders and the drawings fade beside routes and names, so that the bed of every route has at least 3 against each pixel beside it. While the picture loads, when it fails and with more contrast or forced colours, a flat map in the same colours stands in for it. The frame, the sign and the points table stay then.
+- **Nothing white or sky blue lies on the map by itself.** White has 1.48 against the land and 1.61 against the sea, so every such line lies on the bed of a route or has a dark line outside or under it. Names are in ink, `#33241a`, with a pale edge, `#f3e6c8`.
 - **Every line is straight** between its stations, and parallel ones stand 10 to each side. No two drawn lines cross, and none comes closer than 40 to a station it does not serve. If a new line does, move a station in `resources/maps/goteborg.json`, not the line.
 - **One bed for each route,** not one for each step: at small scales the bed of a step would cover the step before it. A claimed route has one piece per step on its bed in the detail view and one bar in the overview, where it could otherwise be taken for a free grey route. The bed, the "last move" mark and the shadows are as wide as the pieces. A route that is closed for everyone has no bed.
-- **The white line of a route you can claim** is 1.5 px wide. In the detail view it goes round each step. In the overview it would fill the gaps between the steps, so there it goes once round the bed, outside the dark casing. It lies under all routes: two parallel ones share the space between them, and no line covers a step. The picked route's line is wider and further out, and the "last move" line is dashed and also lies under all routes.
+- **The white line of a route you can claim** is 1.5 px wide. In the detail view it goes round each step. In the overview it would fill the gaps between the steps, so there it goes once round the bed, outside the dark casing, with a dark line of 1.5 px outside it. It lies under all routes: two parallel ones share the space between them, and no line covers a step. The picked route's line is wider and further out, and the "last move" line is dashed and also lies under all routes. Both have the same dark line outside, which is whole also where the white one is dashed. All dark lines lie under all white ones, so that none covers the white line of a parallel route.
 - **The closest stations** are 85 apart. No letter of a name comes closer than 8 to a line, not even one from its own station, and none meets another name, a station or a marker. Every name ends at least 3 nearer its own station than any other one, and Brunnsparken's at least 6, since three stations stand close to it. That is measured to the box of the text line. Stenpiren stands so tight that its drawn letters are about as near Lindholmen as their own station. Between the names of two stations there is at least an empty line (16) where one stands over the other, so that they do not read as one name on two lines.
 - **What limits the layout,** besides that: the compass order of the real places, and that both ends of the longest routes fit a phone at 0.75. The longest spans are 453 across (Frölunda Torg – Mölndal) and 230 down (Korsvägen – Mölndal).
 - **The smallest angle** between two lines at a station is 14.4 degrees, between Sahlgrenska and Mölndal at Axel Dahlströms torg, and 11 pairs are under 30. Before 1.15.0 it was 19.3 degrees and 13 pairs. A wider angle there takes from what shows of the steps: a layout with 18.0 was found, but in it as little as 40% of a step showed.
@@ -268,7 +282,8 @@ A pin that would lie on another pin takes the nearest free place, in both views.
 - `lastEvent` is always null here: someone acts until the game is over. What concerns everyone is given as `moment` instead.
 - When the last round has just begun, `moment` is `board` for one `moment` time, and the lamp takes in the whole page. A problem, a picked route and the clock in the last ten seconds win over it. With reduced motion it is not given.
 - A notice, such as "The game had moved on", is no problem and does not take the lamp. While you look at the board after the end there is no lamp.
-- With the lamp down these stay clear: the route with its two stations, the paying cards, the slip, seats, status line and all names. Board buttons and "Routes" are shaded too.
+- **The lamp adds no light and no shade to the board,** so that the print keeps its colours. It shows on the wooden table and the objects round it. A choice shades the board by itself, by 25% and not by 50% as elsewhere. Then the weakest route colour has 3.15 on its bed, the names at least 5.37 on the flat map, and the numbers on the score track 6.34 on their discs.
+- With the lamp down these stay clear: the route with its two stations, the paying cards, the slip, seats, status line and all names. Board buttons, "Routes" and the score track with its markers are shaded too.
 - A route you cannot claim now gets the "selected" mark and a slip that says why. There is nothing to confirm, so the lamp stays where it was.
 
 ## 9. Slip, status line, "Show move" and "Routes"
@@ -348,7 +363,7 @@ A `SheetDialog` at every size, with today's headings, rows, order and "Show all 
 
 **While you choose trips** nothing can be picked. A press on one route on the board, or on a claimed route in "Since your last move", opens "Routes" with only that route's facts: no pick, no white mark, and the slip stays under the sheet. A station still lists its routes. The rows are then plain text, not buttons.
 
-**Board buttons.** From 1024 px wide and 560 px high: "Zoom out", "Zoom in", "Show whole map", 44 px, 8 px between, 8 px from the map's corner, so inside the printed edge. Under 662 px high "Routes" is the fourth. Elsewhere one button for the view, then "Routes". It says "Show whole map" in the detail view. In the overview it says "Zoom in" and returns to the last place. Under a slip that hides the buttons, "Show whole map" stays while trips are chosen and the board is zoomed in (section 10). The map's text ends "Use the Routes button to choose a route." / "Välj en sträcka med knappen Sträckor." **new**.
+**Board buttons.** From 1024 px wide and 560 px high: "Zoom out", "Zoom in", "Show whole map", 44 px, 8 px between, 8 px from the corner of the board's window. While the board has its frame and its whole width shows, they stand 8 px inside the map's corner instead, so they cover no number, also when the board is scrolled down. Zoomed in past its width, the board slides under them. Under 662 px high "Routes" is the fourth. Elsewhere one button for the view, then "Routes". It says "Show whole map" in the detail view. In the overview it says "Zoom in" and returns to the last place. Under a slip that hides the buttons, "Show whole map" stays while trips are chosen and the board is zoomed in (section 10). The map's text ends "Use the Routes button to choose a route." / "Välj en sträcka med knappen Sträckor." **new**.
 
 ## 10. States
 

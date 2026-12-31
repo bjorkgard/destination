@@ -9,6 +9,7 @@ import type { TableLayout } from '../../lib/table-layout';
 import type { Slip } from '../../lib/table-moment';
 import { Board, BoardButtons, BoardDrawing, shownButtons } from './board';
 import { FRAME } from '../../lib/board-view';
+import { CardBack } from './card-back';
 
 beforeAll(() =>
     setLocaleFrom({ locale: 'en', translations: { locale: 'en', texts: {} } }),
@@ -157,7 +158,28 @@ describe('the board on the table', () => {
         const html = board('wide');
 
         expect(html.match(/data-lamp-ground/g)).toHaveLength(2);
-        expect(html).toMatch(/<div class="[^"]*\bdark-board\b/);
+    });
+
+    it('has colours of its own, and the card backs keep the dark ones', () => {
+        const back = renderToStaticMarkup(
+            createElement(CardBack, { kind: 'cards', count: 47 }),
+        );
+
+        expect(board('wide')).toMatch(/<div class="[^"]*\bgoteborg-board\b/);
+        expect(board('wide')).not.toContain('dark-board');
+        expect(back).toMatch(/^<span class="[^"]*\bdark-board\b/);
+        expect(back).not.toContain('goteborg-board');
+    });
+
+    it('has no ground of its own, so that the table shows round the map without a seam', () => {
+        const [, classes] = board('wide').match(
+            /<div class="([^"]*\bgoteborg-board\b[^"]*)"/,
+        )!;
+
+        expect(classes.split(' ')).toContain('bg-transparent');
+        expect(classes.split(' ')).toContain('bg-none!');
+        expect(classes).not.toMatch(/(^| )bg-(felt|game-navy)/);
+        expect(classes).not.toContain('game-navy');
     });
 
     it('comes to the keyboard before its buttons', () => {
@@ -191,5 +213,55 @@ describe('the board on the table', () => {
         expect(draw(0.757, FRAME)).toContain('>95</text>');
         expect(draw(0.6, FRAME)).not.toContain('>95</text>');
         expect(draw(0.757, 0)).not.toContain('>95</text>');
+    });
+
+    it('has the score track under the shade of the board, numbers and markers', () => {
+        const html = renderToStaticMarkup(
+            createElement(
+                'svg',
+                null,
+                createElement(BoardDrawing, {
+                    map,
+                    game,
+                    rules,
+                    scale: 1,
+                    frame: FRAME,
+                    claimable: new Set<string>(),
+                    selectedRouteId: null,
+                    selectedStationId: null,
+                    trips: [],
+                    isShaded: true,
+                }),
+            ),
+        );
+        const { index: shade } = html.match(
+            /<rect x="-28" y="-28" width="1256" height="856" class="[^"]*fill-shade-down/,
+        )!;
+
+        expect(html.indexOf('>95</text>')).toBeLessThan(shade!);
+        // The markers of the two seats. No route is claimed, so no other lies on the board.
+        expect(html.match(/<svg viewBox="0 0 24 24"/g)).toHaveLength(2);
+        expect(html.lastIndexOf('<svg viewBox="0 0 24 24"')).toBeLessThan(
+            shade!,
+        );
+    });
+
+    it('has pale scrollbars, and a focus line that is both dark and white', () => {
+        const [, classes] = board('wide').match(
+            /<div role="region"[^>]* class="([^"]*)"/,
+        )!;
+
+        expect(classes.split(' ')).toContain('scheme-light');
+        expect(classes.split(' ')).toContain('focus-visible:focus-table-inset');
+        expect(classes).not.toContain('ring-white');
+    });
+
+    it('has a dark band under the white dashes of the guide', () => {
+        const html = board('phone');
+
+        expect(html).toContain('[--guide-pointer:white]');
+        expect(html).toMatch(
+            /<div class="[^"]*has-data-guide-pointer:shadow-\[0_0_0_8px_var\(--color-strip\)\][^"]*"><button/,
+        );
     });
 });

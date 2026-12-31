@@ -1,4 +1,4 @@
-"""Draws the illustrated night map under the routes of Destination Göteborg (T28), encodes it and measures it.
+"""Draws the printed map under the routes of Destination Göteborg (T82), encodes it and measures it.
 
 Run from anywhere, on macOS with Google Chrome in /Applications, with avifenc, avifdec, cwebp and dwebp installed,
 and numpy and Pillow for Python:
@@ -6,9 +6,12 @@ and numpy and Pillow for Python:
     python3 -I resources/art/destination-goteborg/board.py [folder for map.png and map-with-routes.png]
 
 It writes resources/js/games/destination-goteborg/board-<1200|2400>.<avif|webp>, each at the highest quality that
-fits its limit. Every file is decoded again and measured along all routes. Nothing is moved there unless all four
-pass. They are then moved one by one, so a run broken off at that point leaves old and new files mixed, and a new
-run repairs it. The picture shows exactly the 1200 x 800 units of the board, without routes, stations and names.
+fits its limit. Every file is decoded again and measured along all routes and under the names of the areas, as it is
+and in the shade of a choice. Nothing is moved there unless all four pass. They are then moved one by one, so a run
+broken off at that point leaves old and new files mixed, and a new run repairs it.
+
+The picture shows exactly the 1200 x 800 units of the board, without routes, stations and names. The page draws the
+sign, the table of points and the frame, and the picture leaves their places free.
 
 Shores, stations, names, colours and the places of the routes are read from the game's own files, so run it again
 when one of them changes.
@@ -39,19 +42,44 @@ INPUTS = (ROOT / 'resources/maps/goteborg.json', ROOT / 'resources/js/lib/land.t
 sys.dont_write_bytecode = True
 sys.path[:0] = [str(HERE.parent / 'landing'), str(HERE.parent / 'materials')]
 import board as landing
-from encode import contrast, encode_within, has_metadata, luminance
+from encode import contrast, encode_within, has_metadata
 from make import decode
 
 # Width, height and the most bytes of the AVIF. A WebP may have 25% more.
 FILES = ((1200, 800, 150_000), (2400, 1600, 350_000))
 WIDTH, HEIGHT = 1200, 800
-MIN_CONTRAST = 3
+# Of a route and its strip, and of the names.
+MIN_CONTRAST, MIN_TEXT_CONTRAST = 3, 4.5
 # Another decoder, such as the one of the test, rounds a little differently.
 MARGIN = 0.04
-# The pixels that a route is compared with, in units from its line.
-MEASURED = 16
-# How much stronger the grain of the paper is here than in the tile, which was made for pale sheets.
-GRAIN = 1.5
+# The pixels that a strip is compared with, in units from the line of its route: from its edge in the detail view.
+STRIP_EDGE, MEASURED = 7.5, 16
+VIEWS = ((False, 'as it is'), (True, 'shaded'))
+
+
+def board_colours():
+    """The colours of the board without its picture, and what lies over it while a player chooses: its colour and how
+    much of it. From .goteborg-board in app.css."""
+    block = re.search(r'^    \.goteborg-board \{\n(.*?)^    \}$', landing.CSS, re.M | re.S)
+
+    def value(name, form):
+        found = re.search(rf'^ +--color-{name}: {form};$', block[1], re.M) if block else None
+        if not found:
+            sys.exit(f'STOP: --color-{name} under .goteborg-board in app.css is missing or has a new form. Read it here in the same way.')
+
+        return found.groups()
+
+    colours = [value(name, '(#[0-9a-f]{6})')[0] for name in ('land', 'sea', 'strip', 'on-board', 'name-edge', 'copper')]
+    *shade, strength = value('shade-down', r'rgb\((\d+) (\d+) (\d+) / (0?\.\d+)\)')
+
+    return *colours, tuple(map(int, shade)), float(strength)
+
+
+LAND, SEA, STRIP, INK, PALE, COPPER, SHADE, SHADED = board_colours()
+# The pens and the thin wash of the drawings.
+SEPIA, DARK_SEPIA, WASH = '#6b4a30', '#4a3323', '#a9825a'
+# The greys of the masks along the routes: how much is left there of lines and drawings, and of the shadows of the coast.
+LINES_LEFT, SHADOWS_LEFT = '#303030', '#808080'
 
 STATIONS, ROUTES = landing.STATIONS, landing.GAME_MAP['routes']
 # As STATION_GAP in resources/js/lib/game.ts.
@@ -156,6 +184,18 @@ def area_names():
     ]
 
 
+def area_boxes():
+    """The box of every area name, as wide as the widest letters of Instrument Sans in these names, on average, and 3
+    units free around them."""
+    boxes = []
+
+    for lines, x, y, size, spacing, _ in area_names():
+        half_width = max(len(line) * size * ((0.72 if line.isupper() else 0.59) + spacing) for line in lines) / 2 + 3
+        half_height = 9 * (len(lines) - 1) + 0.65 * size + 3
+        boxes.append((lines[-1], x - half_width, y - half_height, x + half_width, y + half_height))
+
+    return boxes
+
 
 class Ground:
     """What may still be drawn on, one point for each square unit of the board."""
@@ -177,11 +217,8 @@ class Ground:
         for _, x, y, width in name_lines():
             self.take(x - 4, y - 15, x + width + 4, y + 7)
 
-        for lines, x, y, size, spacing, _ in area_names():
-            # As wide as the widest letters of Instrument Sans in these names, on average, and 3 units free around them.
-            half_width = max(len(line) * size * ((0.72 if line.isupper() else 0.59) + spacing) for line in lines) / 2 + 3
-            half_height = 9 * (len(lines) - 1) + 0.65 * size + 3
-            self.take(x - half_width, y - half_height, x + half_width, y + half_height)
+        for _, *box in area_boxes():
+            self.take(*box)
 
     def round(self, x, y, radius):
         down, across = np.ogrid[0:HEIGHT, 0:WIDTH]
@@ -212,7 +249,7 @@ BASIN = [(446, 334), (432, 318), (410, 312), (390, 322), (380, 344)]
 
 # Bare rocks between the islands with stations: the middle, half the width and half the height.
 ISLETS = ((172, 742, 17, 10), (200, 700, 9, 6), (24, 688, 13, 9), (122, 750, 6, 4), (22, 628, 8, 6), (208, 778, 8, 5), (112, 792, 9, 5))
-LAKE = [(978, 506), (1000, 488), (1040, 484), (1078, 498), (1092, 522), (1070, 544), (1034, 548), (1012, 562), (986, 552), (972, 528)]
+LAKE = [(978, 491.6), (1000, 480.5), (1040, 478), (1078, 486.7), (1092, 501.6), (1070, 515.2), (1034, 517.7), (1012, 526.4), (986, 520.2), (972, 505.3)]
 
 
 def shores(rng):
@@ -284,48 +321,59 @@ def check_shores(land, parks):
 # --- Things on the map --------------------------------------------------------
 
 
-SEA, LAND, INK = '#0d1a33', '#182b48', '#a3b6d6'
-CREAM, LAMP, SHADE = '#f1e4c6', '#ffcb74', '#060d1d'
-WALLS = ['#5b688f', '#75697f', '#6a6690', '#7d6f78']
-ROOFS = ['#94534c', '#84485a', '#a0664c', '#4c6189']
-LEAVES = ['#2f6657', '#28584f', '#3d7560', '#2b6062']
-LIT = f' style="stroke:{LAMP};stroke-width:1.9"'
-DARK = ' style="stroke:#26345a"'
-
-COMPASS = (72, 410)
-# The middle of the foot, half the width and the height.
-HILLS = (
-    (150, 215, 44, 30), (160, 272, 34, 22), (150, 52, 40, 26), (240, 70, 46, 30), (420, 100, 32, 20), (470, 54, 40, 25),
-    (1156, 310, 34, 26), (1120, 374, 32, 20), (1156, 440, 38, 27), (964, 612, 36, 22), (1140, 636, 48, 32), (1092, 660, 34, 20),
-    (644, 682, 30, 16), (1158, 66, 28, 20), (590, 72, 40, 21), (790, 742, 40, 24), (826, 767, 28, 16),
-)
+COMPASS = (72, 470)
+# The middle of the foot, half the width and the height. None stands at the right, where cards will lie on the board.
+HILLS = ((150, 52, 40, 26), (254, 62, 38, 26), (187, 294, 34, 22), (420, 100, 32, 20), (470, 54, 40, 25), (804, 742, 40, 24), (838, 767, 28, 16))
 # Broad rises under everything, also under the routes, so they are only light and shade: the middle, and half the width and height.
 RISES = (
     (190, 90, 90, 50), (470, 130, 100, 50), (690, 90, 70, 60), (300, 340, 80, 40), (560, 250, 70, 34), (960, 100, 80, 46), (1120, 120, 60, 60),
     (940, 250, 60, 40), (1120, 400, 70, 60), (780, 420, 70, 40), (500, 480, 80, 34), (640, 560, 90, 40), (330, 670, 60, 50), (560, 700, 100, 50),
     (780, 610, 80, 44), (960, 620, 70, 50), (740, 760, 110, 34), (430, 780, 70, 26), (1130, 620, 60, 50),
 )
-# Where people live: the middle of a town, and how far out its last houses stand.
-TOWNS = ((680, 420, 330), (400, 250, 150), (640, 150, 170), (400, 690, 210), (960, 180, 190), (620, 700, 190), (980, 390, 130), (780, 590, 130))
+# Thin broken borders between the districts.
+BORDERS = (
+    'M722 60C760 120 720 180 770 215S900 190 940 200 1090 190 1275 170M640 390C700 400 720 370 800 372S980 330 1275 350'
+    'M600 800C610 720 560 700 600 640S720 640 830 690 940 720 960 800M330 0C350 60 300 80 330 160S240 190 100 170'
+)
 
 
-def hill(x, y, half_width, height, rng):
-    """A rise seen from the side, light where the lamp of the table falls on it and with short strokes on the far side."""
-    top = x - half_width * rng.uniform(0.05, 0.2)
-    outline = (
-        f'M{x - half_width} {y}C{x - half_width * 0.6:.1f} {y - height * 0.3:.1f} {top - half_width * 0.35:.1f} {y - height:.1f} {top:.1f} {y - height}'
-        f'S{x + half_width * 0.55:.1f} {y - height * 0.35:.1f} {x + half_width} {y}'
+def hill(x, y, half_width, height):
+    """A rise seen from the side, with three strokes on the far side."""
+    strokes = ''.join(
+        f'M{x + half_width * across:.1f} {y - height * up:.1f}l{half_width * wide:.1f} {height * down:.1f}'
+        for across, up, wide, down in ((0, 0.9, 0.2, 0.5), (0.18, 0.7, 0.18, 0.4), (0.36, 0.5, 0.16, 0.3))
     )
-    strokes = []
-
-    for step in range(7):
-        t = step / 7
-        sx, sy = top + half_width * (0.16 + 0.72 * t), y - height * (0.86 - 0.8 * t)
-        strokes.append(f'M{sx:.1f} {sy:.1f}q{2.5 + 2 * t:.1f} {height * 0.12:.1f} {3 + 3 * t:.1f} {height * (0.3 - 0.22 * t):.1f}')
 
     return (
-        f'<path d="{outline}Q{x} {y + 5} {x - half_width} {y}Z" fill="url(#rise)" stroke="none"/>'
-        f'<path d="{outline}" fill="none"/><path d="{"".join(strokes)}" fill="none" stroke-width="0.8" opacity="0.7"/>'
+        f'<path d="M{x - half_width} {y}C{x - half_width * 0.6:.1f} {y - height * 0.3:.1f} {x - half_width * 0.4:.1f} {y - height} {x - half_width * 0.1:.1f} {y - height}'
+        f'S{x + half_width * 0.55:.1f} {y - height * 0.35:.1f} {x + half_width} {y}" fill="none"/><path d="{strokes}" stroke-width="0.8"/>'
+    )
+
+
+def tram(x, y, size, facing=1):
+    return (
+        f'<g transform="translate({x} {y}) scale({size * facing} {size})"><path d="M-30 0V-17q0-5 5-5H25q5 0 5 5V0Z" fill="{WASH}" fill-opacity="0.35"/>'
+        f'<path d="M-26-18h9v8h-9zM-14-18h9v8h-9zM-2-18h9v8h-9zM10-18h9v8h-9z" fill="{PALE}" fill-opacity="0.6"/>'
+        '<path d="M-30-6H30M-14 0a5 5 0 1 0-10 0M24 0a5 5 0 1 0-10 0M-8-22L0-31 9-24M-8-31H9M-38 5H38" fill="none"/></g>'
+    )
+
+
+def crane(x, y, size):
+    """A gantry crane of a shipyard: two legs, a lattice beam, the cab of the driver and a crate on the hook."""
+    return (
+        f'<g transform="translate({x} {y}) scale({size})"><path d="M-23 0L-15-46H-11L-3 0H-7L-13-38-19 0ZM15 0L19-46H23L31 0H27L21-38 19 0Z" fill="{WASH}" fill-opacity="0.45"/>'
+        f'<path d="M-36-54H46V-46H-36Z" fill="{WASH}" fill-opacity="0.35"/><path d="M-2-46h9v8h-9Z" fill="{PALE}" fill-opacity="0.7"/>'
+        '<path d="M-36-46l8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8" fill="none" stroke-width="0.7"/>'
+        f'<path d="M-4-54v-6h10v6Z" fill="{WASH}" fill-opacity="0.5"/><path d="M12-46V-24M12-24l-6 5M12-24l6 5M-17-14H-9M20-14H28M-30 0H38" fill="none"/>'
+        f'<path d="M5-19H19V-10H5Z" fill="{WASH}" fill-opacity="0.6"/></g>'
+    )
+
+
+def lighthouse(x, y, size):
+    return (
+        f'<g transform="translate({x} {y}) scale({size})"><path d="M-18 4q6-9 18-8t20 8Z" fill="{WASH}" fill-opacity="0.4"/><path d="M-7-3L-4-38H4L7-3Z" fill="{PALE}" fill-opacity="0.7"/>'
+        f'<path d="M-6-14H6L5-24H-5Z" fill="{WASH}" fill-opacity="0.6"/>'
+        '<path d="M-6-38H6M-4-38v-8H4v8M-5-46L0-52 5-46Z M8-43l16-5M8-41l16 3M-8-43l-16-5M-8-41l-16 3" fill="none"/></g>'
     )
 
 
@@ -345,93 +393,31 @@ def compass(x, y, radius):
     for first, reach, waist in ((45, 0.74, 0.2), (0, 1.12, 0.2)):
         for turn in range(first, 360, 90):
             tip, side = radius * reach, radius * waist * math.sqrt(0.5)
-            light, dark = ('#d98a5a', '#8a4a3c') if turn == 0 else (CREAM, '#5f719b')
+            light, dark = (COPPER, '#7d3a14') if turn == 0 else ('#8a6a48', DARK_SEPIA)
             parts.append(
-                f'<g transform="rotate({turn})" stroke="{SHADE}" stroke-width="0.6"><path d="M0 0L{-side} {-side}L0 {-tip}Z" fill="{light}"/>'
+                f'<g transform="rotate({turn})" stroke="{INK}" stroke-width="0.6"><path d="M0 0L{-side} {-side}L0 {-tip}Z" fill="{light}"/>'
                 f'<path d="M0 0L{side} {-side}L0 {-tip}Z" fill="{dark}"/></g>'
             )
 
     return (
         f'<g transform="translate({x} {y})">{"".join(parts)}<circle r="3" fill="{SEA}"/>'
-        f'<text y="{-radius * 1.12 - 5}" text-anchor="middle" font-size="19" fill="{CREAM}" stroke="none">N</text></g>'
+        f'<text y="{-radius * 1.12 - 3}" text-anchor="middle" font-size="16" fill="{INK}" stroke="none">N</text></g>'
     )
 
 
-def sign(x, y, width, height):
-    """The name of the game on a printed plate, with a piece of tram line under it."""
-    notch = 10
-    middle = width / 2
-
-    def plate(inset):
-        w, h, n = width - inset, height - inset, notch
-        return (
-            f'M{inset + n} {inset}H{w - n}a{n} {n} 0 0 0 {n} {n}V{h - n}a{n} {n} 0 0 0 {-n} {n}'
-            f'H{inset + n}a{n} {n} 0 0 0 {-n} {-n}V{inset + n}a{n} {n} 0 0 0 {n} {-n}Z'
-        )
-
-    sleepers = ''.join(f'M{middle - 88 + step * 8} {height - 17.5}v7' for step in range(23))
-
-    return (
-        f'<g transform="translate({x} {y})"><path d="{plate(0)}" fill="{SHADE}" stroke="none" opacity="0.55" transform="translate(3 6)"/>'
-        f'<path d="{plate(0)}" fill="#22365f" stroke="{CREAM}" stroke-width="2"/><path d="{plate(5)}" fill="none" stroke="{INK}" stroke-width="0.9"/>'
-        f'<text x="{middle}" y="29" text-anchor="middle" font-size="19" letter-spacing="3" fill="{INK}" stroke="none">Destination</text>'
-        f'<text x="{middle}" y="67" text-anchor="middle" font-size="44" fill="{CREAM}" stroke="none">Göteborg</text>'
-        f'<path d="M20 23H{middle - 74}M{middle + 74} 23H{width - 20}" stroke-width="1.2"/>'
-        f'<path d="M{middle - 94} {height - 16}h188M{middle - 94} {height - 12}h188{sleepers}" fill="none" stroke-width="1.1"/></g>'
-    )
-
-
-def spruce(x, y, rng):
-    height = rng.uniform(13, 18)
-    half = height * 0.3
-    tiers = ''.join(
-        f'<path d="M{x - half * wide:.1f} {y - height * low:.1f}L{x:.1f} {y - height * high:.1f}L{x + half * wide:.1f} {y - height * low:.1f}'
-        f'Q{x:.1f} {y - height * low + 2:.1f} {x - half * wide:.1f} {y - height * low:.1f}Z" fill="{colour}"/>'
-        for wide, low, high, colour in ((1, 0.12, 0.62, '#1f4a4b'), (0.75, 0.42, 1, '#28605a'))
-    )
-
-    return f'<path d="M{x:.1f} {y:.1f}v{-height * 0.2:.1f}" stroke-width="1.2"/>{tiers}'
-
-
-def strew(ground, land, parks, rng):
-    """Houses, trees and waves wherever nothing else is. Houses come first, so that the towns fill up."""
-    things, waves, lamps = [], [], []
-
-    def is_on(x, y, shapes):
-        return any(landing.is_inside((x, y), shape) for shape in shapes)
-
-    def is_inland(x, y, left, right):
-        corners = ((-left, 2), (right, 2), (0, -9), (0, 5))
-        return all(is_on(x + dx, y + dy, land) for dx, dy in corners) and not landing.is_inside((x, y), LAKE)
+def strewn_waves(ground, land, rng):
+    """Waves on the water wherever nothing else is."""
+    waves = []
 
     for _ in range(9000):
-        x, y = rng.uniform(9, WIDTH - 15), rng.uniform(17, HEIGHT - 3)
-        crowd = max(1.05 - math.dist((x, y), town[:2]) / town[2] for town in TOWNS)
+        x, y = rng.uniform(10, WIDTH - 10), rng.uniform(8, HEIGHT - 6)
+        near = ((-14, 0), (14, 0), (0, -10), (0, 10), (0, 0))
 
-        if rng.random() < crowd and ground.is_free(x - 9, y - 16, x + 15, y + 2) and is_inland(x, y, 9, 15) and not is_on(x, y, parks):
-            ground.take(x - 9, y - 11, x + 14, y + 1)
-            is_lit = rng.random() < 0.7
-            things.append((y, landing.house(x, y, rng, WALLS, '#3a4470', ROOFS, LIT if is_lit else DARK)))
-            lamps += [(x, y - 3)] * is_lit
+        if ground.is_free(x - 9, y - 6, x + 9, y + 5) and not any(landing.is_inside((x + dx, y + dy), shape) for dx, dy in near for shape in land):
+            ground.take(x - 24, y - 15, x + 24, y + 15)
+            waves.append(f'M{x - 8:.1f} {y:.1f}q4-3 8 0t8 0')
 
-    for _ in range(26000):
-        x, y = rng.uniform(4, WIDTH - 4), rng.uniform(4, HEIGHT - 2)
-
-        if not is_on(x, y, land):
-            near = ((-16, 0), (16, 0), (0, -12), (0, 12))
-            if ground.is_free(x - 9, y - 6, x + 9, y + 5) and not any(is_on(x + dx, y + dy, land) for dx, dy in near):
-                waves.append((x, y))
-                ground.take(x - 17, y - 10, x + 17, y + 10)
-            continue
-
-        # Woods and glades, in soft bands.
-        wood = math.sin(x / 41 + 1) + math.sin(y / 33 + x / 57)
-
-        if rng.random() < 1 + 0.5 * wood and ground.is_free(x - 8, y - 19, x + 8, y + 2) and is_inland(x, y, 8, 8):
-            ground.take(x - 4, y - 5, x + 4, y + 1)
-            things.append((y, spruce(x, y, rng) if wood + rng.uniform(-0.8, 0.8) > 0.6 else landing.tree(x, y, rng, LEAVES)))
-
-    return things, waves, lamps
+    return ''.join(waves)
 
 
 # --- The picture --------------------------------------------------------------
@@ -445,37 +431,41 @@ def board():
     rng = random.Random(27)
     land, parks = shores(rng)
     check_shores(land, parks)
+    lake = landing.path(landing.hand_drawn(LAKE, rng, 1.6))
     ground = Ground()
 
-    ground.claim('the compass rose', (22, 338, 122, 460))
-    ground.claim('the sign', (926, 686, 1182, 790))
-    boats = []
+    # Both are drawn by the page: SIGN in board-view.ts and PointsTable in board-ground.tsx. Move them together.
+    ground.claim('the sign', (10, 68, 222, 200))
+    ground.claim('the table of points', (6, 248, 152, 400))
+    ground.claim('the compass rose', (22, 410, 122, 530))
+    boats, sights = [], []
 
-    for name, x, y, size, sail in (('a', 40, 300, 1, '#c9805c'), ('b', 206, 548, 0.8, '#d8cba9'), ('c', 40, 520, 0.7, '#d8a95c'),
-                                   ('d', 34, 180, 0.7, '#d8cba9'), ('e', 744, 44, 0.55, '#c9805c')):
-        ground.claim(f'sailing boat {name}', (x - 21 * size, y - 35 * size, x + 21 * size, y + 11 * size))
-        boats.append(landing.sailing_boat(x, y, size, sail, '#7a4a45', '#b9c4d8'))
+    for name, x, y, size in (('off Eriksberg', 212, 548, 0.8), ('in the river', 745, 46, 0.55), ('at sea', 36, 232, 0.6), ('by the islands', 34, 604, 0.6)):
+        ground.claim(f'the sailing boat {name}', (x - 21 * size, y - 34 * size, x + 21 * size, y + 11 * size))
+        boats.append(landing.sailing_boat(x, y, size, '#d9c9a4', '#9a7a58', '#efe6d0'))
 
-    for name, x, y, size in (('in the harbour', 422, 414, 0.8), ('at sea', 40, 78, 0.8)):
-        ground.claim(f'the steamer {name}', (x - 25 * size, y - 27 * size, x + 26 * size, y + 6 * size))
-        steamer = landing.steamer(0, 0, '#2f6d75', '#b9c4d8', '#8fa0bf', '#b9523c', LIT)
-        boats.append(f'<g transform="translate({x} {y}) scale({size})">{steamer}</g>')
+    ground.claim('the steamer', (401, 387, 450, 419))
+    boats.append(landing.steamer(425, 413, '#7f9aa6', '#e8dcc0', '#cdbb95', '#9a6a44'))
 
     # The bridge. This box and the matrix of its drawing below both place it, so move them together.
     # Its road crosses the ferry to Klippan, so it cannot be claimed. The mask below dims it there.
-    ground.take(162, 372, 332, 560)
-    ground.claim('a hill', *((x - half_width, y - height - 1, x + half_width, y + 3) for x, y, half_width, height in HILLS))
-    rises = [(y, hill(x, y, half_width, height, rng)) for x, y, half_width, height in HILLS]
+    ground.take(162, 380, 332, 560)
 
-    # A cottage on the two largest islets.
-    for x, y in ((170, 747), (200, 704)):
-        cottage = landing.house(0, 0, rng, ['#8a4a45'], '#5c3340', ['#4c6189'], LIT)
-        rises.append((y, f'<g transform="translate({x} {y}) scale({0.6 if x == 170 else 0.45})">{cottage}</g>'))
+    for name, x, y, size, facing in (('on Hisingen', 610, 62, 0.8, 1), ('at Angered', 1160, 60, 0.75, -1), ('in Frölunda', 736, 734, 0.66, 1)):
+        ground.claim(f'the tram {name}', (x - 39 * size, y - 32 * size, x + 39 * size, y + 6 * size))
+        sights.append(tram(x, y, size, facing))
 
-    things, waves, lamps = strew(ground, land, parks, rng)
-    scenery = ''.join(drawing for _, drawing in sorted(rises + things))
+    ground.claim('the crane', (195, 314, 266, 369))
+    sights.append(crane(226, 368, 0.85))
+    ground.claim('the lighthouse', (162, 715, 194, 752))
+    sights.append(lighthouse(178, 749, 0.65))
+    ground.claim('a hill', *((x - half_width, y - height - 1, x + half_width, y + 1) for x, y, half_width, height in HILLS))
+    sights += [hill(*place) for place in HILLS]
+
+    waves = strewn_waves(ground, land, rng)
     coast = ''.join(landing.path(shape) for shape in land)
-    green = ''.join(landing.path(shape) for shape in parks)
+    # Only Slottsskogen. The other one lies round the lake, where cards will lie on the board.
+    green = landing.path(parks[0])
     lit_side = far_side = ''
 
     for x, y, rx, ry in RISES:
@@ -484,7 +474,6 @@ def board():
         lit_side += landing.path([(x - 6 + a * 0.8, y - 9 + b * 0.8) for a, b in rough])
         far_side += landing.path([(x + 7 + a, y + 13 + b) for a, b in rough])
 
-    lake = landing.path(landing.hand_drawn(LAKE, rng, 1.6))
     whole = f'width="{WIDTH}" height="{HEIGHT}"'
     lines = [route_line(route) for route in ROUTES]
     corridors = ''.join(f'M{x1:.1f} {y1:.1f}L{x2:.1f} {y2:.1f}' for (x1, y1), (x2, y2) in lines)
@@ -492,56 +481,51 @@ def board():
     names = ''.join(
         f'<rect x="{x - 3:.1f}" y="{y - 14}" width="{width + 6:.1f}" height="20" rx="6"/>' for _, x, y, width in name_lines()
     )
-    ripples = ''.join(f'M{x - 7:.1f} {y:.1f}q3.5-3.5 7 0t7 0' for x, y in waves)
-    glow = ''.join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="8"/>' for x, y in lamps)
-    turns = [math.tau * step / 32 for step in range(32)]
-    winds = ''.join(f'M{COMPASS[0]} {COMPASS[1]}l{1500 * math.cos(turn):.1f} {1500 * math.sin(turn):.1f}' for turn in turns)
-    # Lines of water along the coast, each paler than the one inside it. Every mask keeps the outer edge of a wide stroke.
-    depths = ((9, 0.6), (18, 0.4), (29, 0.25))
-    edges = ''.join(
-        f'<mask id="edge{far}"><rect {whole} fill="#fff"/>'
-        f'<path d="{coast}" fill="#000" stroke="#000" stroke-width="{2 * far - 1.6}" stroke-linejoin="round"/></mask>'
-        for far, _ in depths
+    # 5 units larger than the measured boxes, because their edges are soft.
+    areas = ''.join(
+        f'<rect x="{left - 5:.1f}" y="{top - 5:.1f}" width="{right - left + 10:.1f}" height="{bottom - top + 10:.1f}" rx="6"/>' for _, left, top, right, bottom in area_boxes()
     )
+    turns = [math.tau * step / 32 for step in range(32)]
+    winds = ''.join(f'M{COMPASS[0]} {COMPASS[1]}l{900 * math.cos(turn):.1f} {900 * math.sin(turn):.1f}' for turn in turns)
     shallows = ''.join(
-        f'<path d="{coast}" fill="none" stroke="#5f8fae" stroke-width="{2 * far}" stroke-linejoin="round" mask="url(#edge{far})" opacity="{opacity}"/>'
-        for far, opacity in depths
+        f'<path d="{coast}" fill="none" stroke="#7f9fb0" stroke-width="{width}" stroke-linejoin="round" opacity="{opacity}"/>'
+        for width, opacity in ((44, 0.1), (28, 0.14), (14, 0.2))
     )
 
-    def quiet(name, left):
-        """A mask that leaves this much of what is drawn along the routes."""
+    def quiet(name, left, wider, softness):
+        """A mask that leaves this much of what is drawn along the routes, and nothing under the names."""
         return (
-            f'<mask id="{name}"><rect {whole} fill="#fff"/><g filter="url(#soft)" fill="{left}" stroke="{left}" stroke-linecap="round">'
-            f'<path d="{corridors}" stroke-width="44"/><path d="{dots}" stroke-width="52"/><g stroke="none">{names}</g></g></mask>'
+            f'<mask id="{name}"><rect {whole} fill="#fff"/><g filter="url(#{softness})" stroke="{left}" stroke-linecap="round">'
+            f'<path d="{corridors}" stroke-width="{44 + wider}"/><path d="{dots}" stroke-width="{52 + wider}"/><g stroke="none">{names}{areas}</g></g></mask>'
         )
 
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1600" viewBox="0 0 {WIDTH} {HEIGHT}">
 <defs><style>@font-face{{font-family:Sign;src:url({data_address(FONT, 'font/woff2')})}}text{{font-family:Sign}}</style>{landing.DEFS}
-{landing.stain('teal', 31, 0.007, '#1d5a6b', 2.4, 0.46)}{landing.stain('night', 12, 0.006, '#050b1a', 2.6, 0.48)}
-{landing.stain('moss', 41, 0.008, '#2a5c55', 2.6, 0.48)}{landing.stain('dusk', 52, 0.007, '#45386a', 2.4, 0.5)}{landing.stain('pale', 63, 0.011, '#4a6696', 2.2, 0.5)}
-<filter id="soft"><feGaussianBlur stdDeviation="2.5"/></filter><filter id="broad"><feGaussianBlur stdDeviation="13"/></filter><filter id="wide"><feGaussianBlur stdDeviation="16"/></filter>
-<filter id="cast" x="-0.02" y="-0.02" width="1.04" height="1.04"><feDropShadow dx="1.2" dy="2.4" stdDeviation="1.1" flood-color="{SHADE}" flood-opacity="0.75"/></filter>
-<linearGradient id="rise" x1="0.25" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#6b9c98"/><stop offset="0.4" stop-color="#33616c"/><stop offset="1" stop-color="#1c3352" stop-opacity="0"/></linearGradient>
+{landing.stain('brown', 31, 0.007, '#a5713a', 2.3, 0.5)}{landing.stain('pale', 12, 0.006, '#fff3d2', 2.4, 0.5)}{landing.stain('rust', 52, 0.011, '#8a5a30', 2.2, 0.55)}
+{landing.stain('cold', 8, 0.009, '#8fb0c2', 2.3, 0.5)}{landing.stain('mist', 63, 0.006, '#e6eef0', 2.3, 0.5)}
+<filter id="soft"><feGaussianBlur stdDeviation="2.5"/></filter><filter id="inner"><feGaussianBlur stdDeviation="9"/></filter><filter id="broad"><feGaussianBlur stdDeviation="12"/></filter>
 <clipPath id="land"><path d="{coast}"/></clipPath><mask id="water"><rect {whole} fill="#fff"/><path d="{coast}" fill="#000"/></mask>
-{edges}{quiet('calm', '#161616')}{quiet('span', '#404040')}{quiet('clear', '#000')}</defs>
-<rect {whole} fill="{SEA}"/><rect {whole} filter="url(#teal)" opacity="0.55"/><rect {whole} filter="url(#night)" opacity="0.6"/>
-<path d="{coast}" fill="none" stroke="#2c6680" stroke-width="30" filter="url(#wide)" opacity="0.4"/>
-<g mask="url(#clear)"><g mask="url(#water)"><path d="{winds}" stroke="{INK}" stroke-width="0.7" opacity="0.22"/></g>{shallows}</g>
-<path d="{ripples}" fill="none" stroke="#7fa3c4" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
-<path d="{coast}" fill="{SHADE}" transform="translate(3 6)" filter="url(#soft)" opacity="0.7"/>
-<path d="{coast}" fill="{LAND}"/><path d="{coast}" fill="#22406a" filter="url(#wash)" opacity="0.3"/>
-<g clip-path="url(#land)"><rect {whole} filter="url(#moss)" opacity="0.5"/><rect {whole} filter="url(#dusk)" opacity="0.28"/><rect {whole} filter="url(#pale)" opacity="0.18"/>
-<g filter="url(#broad)"><path d="{far_side}" fill="{SHADE}" opacity="0.42"/><path d="{lit_side}" fill="#4d7d90" opacity="0.19"/></g>
-<path d="{green}" fill="#1d4d44" filter="url(#wash)" opacity="0.8"/></g>
-<path d="{corridors}" fill="none" stroke="{SEA}" stroke-width="46" stroke-linecap="round" filter="url(#blur)" opacity="0.18"/>
-<path d="{lake}" fill="#0f2442"/><path d="{lake}" fill="#1f5570" filter="url(#wash)" opacity="0.6"/><path d="{lake}" fill="none" stroke="{INK}" stroke-width="1.3" filter="url(#pen)"/>
-<path d="{coast}" fill="none" stroke="{SHADE}" stroke-width="3.4" stroke-linejoin="round" opacity="0.75"/>
-<g mask="url(#calm)"><path d="{coast}" fill="none" stroke="{INK}" stroke-width="2" stroke-linejoin="round" filter="url(#pen)"/></g>
-<g fill="{LAMP}" filter="url(#blur)" opacity="0.42">{glow}</g>
-<g stroke="{INK}" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" filter="url(#cast)"><g filter="url(#pen)">{scenery}</g></g>
-<g mask="url(#span)"><g stroke="{INK}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" transform="matrix(0.686 0.187 0 0.68 78.6 143.2)" filter="url(#cast)">
-{landing.bridge('#5a6890', '#8a9abb', '#46557f', '#41507a', '#8a4a45', '#6a7aa0', '#34436c', (0.27, 0.63))}</g></g>
-<g stroke="{INK}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"><g filter="url(#cast)">{''.join(boats)}</g>{compass(*COMPASS, 44)}{sign(928, 688, 250, 96)}</g>
+{quiet('quiet', LINES_LEFT, 0, 'soft')}{quiet('calm', SHADOWS_LEFT, 20, 'inner')}</defs>
+<rect {whole} fill="{SEA}"/><rect {whole} filter="url(#cold)" opacity="0.5"/><rect {whole} filter="url(#mist)" opacity="0.5"/>
+<g mask="url(#calm)"><g mask="url(#water)"><path d="{winds}" stroke="#5d7c8c" stroke-width="0.6" opacity="0.35"/></g>{shallows}
+<path d="{coast}" fill="{DARK_SEPIA}" transform="translate(2 4)" filter="url(#inner)" opacity="0.4"/></g>
+<path d="{waves}" fill="none" stroke="#5d7c8c" opacity="0.55"/>
+<path d="{coast}" fill="{LAND}"/>
+<g clip-path="url(#land)"><rect {whole} filter="url(#brown)" opacity="0.34"/><rect {whole} filter="url(#pale)" opacity="0.5"/><rect {whole} filter="url(#rust)" opacity="0.2"/>
+<g filter="url(#broad)"><path d="{far_side}" fill="#7d5128" opacity="0.2"/><path d="{lit_side}" fill="#fff4d6" opacity="0.35"/></g>
+<path d="{green}" fill="#a9a466" filter="url(#wash)" opacity="0.5"/>
+<g mask="url(#calm)"><path d="{coast}" fill="none" stroke="#8a5a30" stroke-width="16" filter="url(#inner)" opacity="0.6"/></g>
+<g fill="{PALE}" filter="url(#inner)" opacity="0.65">{areas}</g></g>
+<path d="{lake}" fill="{SEA}"/>
+<g mask="url(#quiet)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="{BORDERS}" clip-path="url(#land)" stroke="#8a6238" stroke-width="1.3" stroke-dasharray="1 4 7 4" filter="url(#pen)" opacity="0.7"/>
+<path d="{lake}" stroke="{SEPIA}" stroke-width="1.6" filter="url(#pen)"/>
+<path d="{coast}" stroke="{DARK_SEPIA}" stroke-width="2" filter="url(#pen)"/>
+<g stroke="{SEPIA}" stroke-width="1.1" filter="url(#fine-pen)" opacity="0.62">{''.join(sights)}</g>
+<g stroke="{DARK_SEPIA}" stroke-width="1.2" opacity="0.75">{''.join(boats)}</g>
+<g stroke="{DARK_SEPIA}" stroke-width="1.5" transform="matrix(0.686 0.187 0 0.68 78.6 143.2)" opacity="0.5">
+{landing.bridge('#c9b48c', '#e3d3ae', '#b39a70', '#d8c49a', '#a5713a', '#c4ad80', '#b8a078', (0.27, 0.63))}</g></g>
+<g stroke="{DARK_SEPIA}" stroke-width="1.2" stroke-linejoin="round" opacity="0.85">{compass(*COMPASS, 40)}</g>
 </svg>'''
 
 
@@ -550,12 +534,12 @@ def with_grain(picture):
     tile = np.asarray(Image.open(PAPER_TILE).convert('L'), float)
     grain = np.tile(tile / np.median(tile), (2, 3))[: picture.height, : picture.width, None]
 
-    return Image.fromarray(np.clip(np.rint(np.asarray(picture, float) * (1 + GRAIN * (grain - 1))), 0, 255).astype(np.uint8))
+    return Image.fromarray(np.clip(np.rint(np.asarray(picture, float) * grain), 0, 255).astype(np.uint8))
 
 
 
 def routes_and_names():
-    """Today's routes, stations, names and area names, as in board-shapes.tsx, to look at together with the picture."""
+    """The routes, stations, names and area names in the look of T82, to look at together with the picture."""
     parts = []
 
     for route in ROUTES:
@@ -564,17 +548,18 @@ def routes_and_names():
         car = (length - 4 * (route['length'] - 1)) / route['length']
         angle = math.degrees(math.atan2(end[1] - start[1], end[0] - start[0]))
         slots = ''.join(f'<rect x="{index * (car + 4):.2f}" y="-5.5" width="{car:.2f}" height="11" rx="2"/>' for index in range(route['length']))
+        strip = f'<rect y="-5.5" width="{length:.2f}" height="11" rx="2" fill="{STRIP}" stroke="{STRIP}" stroke-width="4"/>'
         parts.append(
-            f'<g transform="translate({start[0]:.2f} {start[1]:.2f}) rotate({angle:.2f}) translate({STATION_GAP} 0)" fill="{colour_of(route)}">{slots}</g>'
+            f'<g transform="translate({start[0]:.2f} {start[1]:.2f}) rotate({angle:.2f}) translate({STATION_GAP} 0)" fill="{colour_of(route)}">{strip}{slots}</g>'
         )
 
     parts += [
-        f'<g transform="translate({x} {y})"><circle r="13.5" fill="#fff"/><circle r="12" fill="{SEA}"/><circle r="9" fill="#fff"/></g>'
+        f'<circle cx="{x}" cy="{y}" r="13.5" fill="{STRIP}"/><circle cx="{x}" cy="{y}" r="11" fill="{COPPER}"/>'
         for x, y in STATIONS.values()
     ]
     parts += [f'<text x="{x:.1f}" y="{y}">{text}</text>' for text, x, y, _ in name_lines()]
     parts += [
-        f'<text x="{x}" y="{y + 6 - 9 * (len(lines) - 1) + 18 * index}" text-anchor="middle" class="area" '
+        f'<text x="{x}" y="{y + 6 - 9 * (len(lines) - 1) + 18 * index}" text-anchor="middle" '
         f'style="font-size:{size}px;letter-spacing:{spacing}em;font-style:{"italic" if leans else "normal"}">{line}</text>'
         for lines, x, y, size, spacing, leans in area_names()
         for index, line in enumerate(lines)
@@ -582,8 +567,8 @@ def routes_and_names():
 
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1600" viewBox="0 0 {WIDTH} {HEIGHT}">'
-        f'<style>@font-face{{font-family:Sign;src:url({data_address(FONT, "font/woff2")})}}text{{font:{NAME_SIZE}px Sign;fill:#fff;'
-        f'stroke:{SEA};stroke-width:5px;stroke-linejoin:round;paint-order:stroke}}.area{{fill:#ccd9e6;stroke:none}}</style>{"".join(parts)}</svg>'
+        f'<style>@font-face{{font-family:Sign;src:url({data_address(FONT, "font/woff2")})}}text{{font:{NAME_SIZE}px Sign;fill:{INK};'
+        f'stroke:{PALE};stroke-width:5px;stroke-linejoin:round;paint-order:stroke}}</style>{"".join(parts)}</svg>'
     )
 
 
@@ -594,20 +579,47 @@ def colour_of(route):
     return landing.COLOURS[route['type'] or 'any']
 
 
-def along_routes(scale):
-    """The pixels within reach of every route."""
-    return [(route, np.flatnonzero(distances(route_line(route), scale) <= MEASURED)) for route in ROUTES]
+def hex_light(colour, is_shaded):
+    """The luminance of a colour on the board."""
+    return light(np.array([[int(colour[start : start + 2], 16) for start in (1, 3, 5)]]), is_shaded)[0]
 
 
-def least_contrast(pixels, places):
-    """The lowest contrast of a route with the lightest pixel along it, and which route that is."""
-    levels = np.arange(256) / 255
-    light = np.where(levels <= 0.04045, levels / 12.92, ((levels + 0.055) / 1.055) ** 2.4)[pixels] @ (0.2126, 0.7152, 0.0722)
-    light = light.ravel()
+def light(pixels, is_shaded):
+    """The luminance of every pixel, as it is or in the shade of a choice."""
+    # Every level of red, green and blue.
+    levels = np.arange(256)[:, None].repeat(3, axis=1) / 255
+    if is_shaded:
+        levels = levels * (1 - SHADED) + np.multiply(SHADE, SHADED / 255)
 
-    return min(
-        (contrast(luminance(bytes.fromhex(colour_of(route)[1:])), light[place].max()), route['id']) for route, place in places
-    )
+    return np.where(levels <= 0.04045, levels / 12.92, ((levels + 0.055) / 1.055) ** 2.4)[pixels, range(3)] @ (0.2126, 0.7152, 0.0722)
+
+
+def beside_strips(scale):
+    """The pixels beside the strip of every route."""
+    return [
+        (route['id'], np.flatnonzero((away >= STRIP_EDGE) & (away <= MEASURED)))
+        for route in ROUTES
+        for away in [distances(route_line(route), scale)]
+    ]
+
+
+def under_areas(scale):
+    """The pixels under every area name."""
+    places = []
+
+    for name, left, top, right, bottom in area_boxes():
+        box = np.zeros((HEIGHT * scale, WIDTH * scale), bool)
+        box[math.floor(top * scale) : math.ceil(bottom * scale), math.floor(left * scale) : math.ceil(right * scale)] = True
+        places.append((name, np.flatnonzero(box)))
+
+    return places
+
+
+def least_contrast(colour, pixels, places, is_shaded):
+    """The lowest contrast of a dark colour with the darkest pixel of each place, and where that is."""
+    ground = light(pixels, is_shaded).ravel()
+
+    return min((contrast(hex_light(colour, is_shaded), ground[place].min()), name) for name, place in places)
 
 
 def main():
@@ -617,7 +629,19 @@ def main():
         sys.exit(f'STOP: {FONT} is missing or another version. Source: resources/art/landing/SOURCES.md')
 
     size = FILES[-1][:2]
-    rows, problems = [], []
+    targets, rows, problems = [], [], []
+
+    def check(what, measured, least):
+        if measured < least + MARGIN:
+            problems.append(f'{what} has {measured:.2f}:1, at least {least + MARGIN:.2f}')
+
+    for is_shaded, view in VIEWS:
+        strip = hex_light(STRIP, is_shaded)
+        colour, name = min((contrast(hex_light(colour_of(route), is_shaded), strip), route['type'] or 'any') for route in ROUTES)
+        edge = contrast(hex_light(INK, is_shaded), hex_light(PALE, is_shaded))
+        print(f'{view}: routes on their strip {colour:.2f} ({name}), names on their pale edge {edge:.2f}')
+        check(f'{view}: the route colour {name} on its strip', colour, MIN_CONTRAST)
+        check(f'{view}: a name on its pale edge', edge, MIN_TEXT_CONTRAST)
 
     with tempfile.TemporaryDirectory() as temporary:
         folder = Path(sys.argv[1]).resolve() if len(sys.argv) == 2 else Path(temporary)
@@ -634,7 +658,7 @@ def main():
         for width, height, most in FILES:
             source = Path(temporary) / f'{width}.png'
             picture.resize((width, height), Image.LANCZOS).save(source)
-            places = along_routes(width // WIDTH)
+            strips, areas = beside_strips(width // WIDTH), under_areas(width // WIDTH)
 
             for suffix, limit in (('.avif', most), ('.webp', most * 5 // 4)):
                 target = Path(temporary) / f'board-{width}{suffix}'
@@ -644,24 +668,25 @@ def main():
                 if pixels.shape != (height, width, 3):
                     sys.exit(f'STOP: {target.name} does not decode to {width} x {height}. Nothing was written.')
 
-                lowest, where = least_contrast(pixels, places)
-                rows.append((target, f'{size:>9,}{limit:>9,}{quality:>9}{lowest:>10.2f}  {where}'))
+                for is_shaded, view in VIEWS:
+                    route, area = (least_contrast(colour, pixels, places, is_shaded) for colour, places in ((STRIP, strips), (INK, areas)))
+                    rows.append(f'{target.name:<17}{size:>9,}{limit:>9,}{quality:>9}  {view:<9}{area[0]:>6.2f} {area[1]:<12}{route[0]:>6.2f} {route[1]}')
+                    check(f'{target.name}, {view}: the strip of {route[1]} against the map', route[0], MIN_CONTRAST)
+                    check(f'{target.name}, {view}: {area[1]} against the map', area[0], MIN_TEXT_CONTRAST)
 
-                if lowest < MIN_CONTRAST + MARGIN:
-                    problems.append(f'{target.name}: {where} has {lowest:.2f}:1 against the map, at least {MIN_CONTRAST + MARGIN:.2f}')
+                targets.append(target)
+
                 if has_metadata(target):
                     problems.append(f'{target.name}: has metadata')
 
-        print(f'{"file":<16}{"bytes":>9}{"limit":>9}{"quality":>9}{"contrast":>10}  lowest for')
+        print(f'{"file":<17}{"bytes":>9}{"limit":>9}{"quality":>9}  {"light":<9}{"names of areas":<19}{"strips of routes"}', *rows, sep='\n')
 
-        for target, row in rows:
-            print(f'{target.name:<16}{row}')
         for path in INPUTS:
             print(f'{path.name}: {hashlib.sha256(path.read_bytes()).hexdigest()}')
         if problems:
             sys.exit('STOP: nothing was written.\n  ' + '\n  '.join(problems))
         # One by one: a run broken off here leaves a mix, which a new run repairs.
-        for target, _ in rows:
+        for target in targets:
             move(target, OUTPUT / target.name)
 
 

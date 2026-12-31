@@ -1,16 +1,18 @@
 import { badgePlace, claimedRoutes, findRoute, newRouteIds } from '@/lib/game';
 import type { Point, Size } from '@/lib/game';
 import type { GameData, GameMap } from '@/types/game';
-import { DETAIL_SCALE, PARALLEL_SHIFT, pixelOf } from './board-view';
+import {
+    BUTTON,
+    BUTTON_GAP,
+    DETAIL_SCALE,
+    PARALLEL_SHIFT,
+    pixelOf,
+} from './board-view';
 import type { Picture } from './board-view';
 import type { TableMoment } from './table-moment';
 
 /** From the edge of the picture to the middle of the marker: 8 px and half of its 24 px. */
 const EDGE = 20;
-
-/** The buttons in the top left corner lie this far from the edge, are this large, and stand this far apart, in pixels. */
-const BUTTON_GAP = 8;
-const BUTTON = 44;
 
 /** Half of the place that "Show move" may take at the bottom, also with larger text, in pixels. */
 const SHOW_MOVE = 110;
@@ -115,18 +117,18 @@ export function besideButtons(
     { x, y }: Point,
     { width, height }: Size,
     buttonCount: number,
-    inset = 0,
+    inset: Point = { x: 0, y: 0 },
 ): Point {
     const isUnderCorner =
-        x < inset + buttonCount * (BUTTON + BUTTON_GAP) + EDGE &&
-        y < inset + PAST_BUTTONS;
+        x < inset.x + buttonCount * (BUTTON + BUTTON_GAP) + EDGE &&
+        y < inset.y + PAST_BUTTONS;
     const isUnderShowMove =
         Math.abs(x - width / 2) < SHOW_MOVE && y > height - PAST_BUTTONS;
 
     return {
         x,
         y: isUnderCorner
-            ? inset + PAST_BUTTONS
+            ? inset.y + PAST_BUTTONS
             : isUnderShowMove
               ? height - PAST_BUTTONS
               : y,

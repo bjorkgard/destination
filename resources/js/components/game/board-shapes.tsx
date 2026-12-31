@@ -41,14 +41,14 @@ export function Land({ map }: { map: GameMap }) {
                 <path
                     key={index}
                     d={shapePath(shape, map)}
-                    className="fill-board-land stroke-board-land"
+                    className="fill-(--color-land) stroke-(--color-land)"
                 />
             ))}
             {PARKS.map((shape, index) => (
                 <path
                     key={index}
                     d={shapePath(shape, map)}
-                    className="fill-board-park stroke-board-park"
+                    className="fill-(--color-park) stroke-(--color-park)"
                 />
             ))}
         </g>
@@ -58,7 +58,7 @@ export function Land({ map }: { map: GameMap }) {
 /** Lettering as on a printed board: capitals on land, the largest for the island, and leaning letters on water. */
 const AREA_LETTERS = {
     island: { fontSize: 16, letterSpacing: '0.15em' },
-    district: { fontSize: 14, letterSpacing: '0.07em' },
+    district: { fontSize: 16, letterSpacing: '0.07em' },
     water: { fontSize: 16, letterSpacing: '0.05em', fontStyle: 'italic' },
 };
 
@@ -75,17 +75,20 @@ const AREA_NAMES: [
     [['VÄSTRA', 'FRÖLUNDA'], 700, 768, 'district'],
     [['SÖDRA', 'SKÄRGÅRDEN'], 88, 556, 'district'],
     [['Göta älv'], 200, 484, 'water'],
-    [['Delsjön'], 1030, 523, 'water'],
+    [['Delsjön'], 1032, 500, 'water'],
 ];
 
-/** Proper names, the same in every language. */
+/** Proper names, the same in every language. The pale edge is for the line of a trip, which can pass right under them. */
 export function AreaLabels() {
     return (
         <g
             aria-hidden
             fontWeight={600}
             textAnchor="middle"
-            className="fill-game-on-navy-muted"
+            strokeWidth={5}
+            strokeLinejoin="round"
+            paintOrder="stroke"
+            className="fill-on-board stroke-(--color-name-edge)"
         >
             {AREA_NAMES.map(([lines, x, y, kind]) => (
                 // Capitals are about 12 units high, so the baseline is 6 under their middle.
@@ -146,6 +149,48 @@ const freeWidth = (isOverview: boolean) => (isOverview ? 12 : 11);
 const pieceWidth = (isOwn: boolean, isOverview: boolean) =>
     isOwn ? 12 : isOverview ? 8 : 9;
 
+const pieceOrFreeWidth = (
+    isClaimed: boolean,
+    isOwn: boolean,
+    isOverview: boolean,
+) => (isClaimed ? pieceWidth(isOwn, isOverview) : freeWidth(isOverview));
+
+/** The white lines round a bed, in pixels. Half of each lies outside. */
+const CLAIM_LINE = 7;
+const MARK_LINE = 12;
+
+/**
+ * What makes the white line of a mark show on the pale map: 1.5 px of dark outside it. All of these go under all white
+ * lines and all routes, or one would cover those of a parallel route.
+ */
+export function DarkLine({
+    route,
+    map,
+    parallelShift,
+    isOverview,
+    isClaimed,
+    isOwn,
+    isClaimLine,
+}: RouteProps & {
+    isOverview: boolean;
+    isClaimed: boolean;
+    isOwn: boolean;
+    /** Round a ClaimLine, which is thinner than the other marks. */
+    isClaimLine: boolean;
+}) {
+    const line = routeLine(route, map, parallelShift);
+
+    return (
+        <g data-dark-line={route.id} transform={routeTransform(line)}>
+            <rect
+                {...bedOf(line, pieceOrFreeWidth(isClaimed, isOwn, isOverview))}
+                strokeWidth={(isClaimLine ? CLAIM_LINE : MARK_LINE) + 3}
+                className="fill-none stroke-(--color-strip)"
+            />
+        </g>
+    );
+}
+
 /** The mark round a bed: a whole white line for a picked route, a dashed one for the last move. */
 function BedMark({
     bed,
@@ -158,7 +203,7 @@ function BedMark({
         <>
             <rect
                 {...bed}
-                strokeWidth={12}
+                strokeWidth={MARK_LINE}
                 strokeDasharray={isDashed ? '8 4' : undefined}
                 className="fill-none stroke-white"
             />
@@ -195,7 +240,7 @@ export function ClaimLine({ route, map, parallelShift }: RouteProps) {
         <g data-claim-line={route.id} transform={routeTransform(line)}>
             <rect
                 {...bedOf(line, freeWidth(true))}
-                strokeWidth={7}
+                strokeWidth={CLAIM_LINE}
                 className="fill-none stroke-white"
             />
         </g>
@@ -231,9 +276,7 @@ export function RouteShape({
 }) {
     const line = routeLine(route, map, parallelShift);
     const isClaimed = owner !== undefined;
-    const height = isClaimed
-        ? pieceWidth(isOwn, isOverview)
-        : freeWidth(isOverview);
+    const height = pieceOrFreeWidth(isClaimed, isOwn, isOverview);
     const bed = bedOf(line, height);
     const length = bed.width;
     const stepCount = isClaimed && isOverview ? 1 : route.length;
@@ -257,9 +300,9 @@ export function RouteShape({
                 <>
                     <line
                         x2={length}
-                        stroke={typeColor(null)}
                         strokeWidth={2}
                         strokeDasharray="6 6"
+                        className="stroke-on-board"
                     />
                     {/* Without a bed the pointer would only find the dashes. */}
                     <line
@@ -272,7 +315,7 @@ export function RouteShape({
                 <rect
                     {...bed}
                     strokeWidth={4}
-                    className="fill-game-navy stroke-game-navy"
+                    className="fill-(--color-strip) stroke-(--color-strip)"
                 />
             )}
             {/* Round the pieces and not on them, since each one falls to its own full strength. */}
@@ -404,10 +447,15 @@ export function StationMark({
 }) {
     return (
         <g data-station-mark={id} transform={`translate(${x} ${y})`}>
-            {isSelected && <circle r={17.5} className="fill-game-sky" />}
-            <circle r={STATION_RADIUS} fill="white" />
-            <circle r={12} className="fill-game-navy" />
-            <circle r={9} fill="white" />
+            {isSelected && (
+                <circle
+                    r={18}
+                    strokeWidth={2}
+                    className="fill-game-sky stroke-(--color-strip)"
+                />
+            )}
+            <circle r={STATION_RADIUS} className="fill-(--color-strip)" />
+            <circle r={11} className="fill-(--color-copper)" />
             <Shade
                 isShaded={isShaded}
                 x={-STATION_RADIUS}
@@ -468,7 +516,14 @@ const TWO_LINE_NAMES = [
     'kortedala-torg',
 ];
 
-export function StationName({ station }: { station: Station }) {
+/** White on navy, as the profile's map has it. A pale map gives its own colours. */
+export function StationName({
+    station,
+    className = 'fill-white stroke-game-navy',
+}: {
+    station: Station;
+    className?: string;
+}) {
     const [anchor, dx, dy] = NAME_PLACES[station.id] ?? ['start', 14, 6];
     const lines = TWO_LINE_NAMES.includes(station.id)
         ? station.name.split(/ (?=\S+$)/)
@@ -484,7 +539,7 @@ export function StationName({ station }: { station: Station }) {
             strokeLinejoin="round"
             paintOrder="stroke"
             data-station={station.id}
-            className="fill-white stroke-game-navy"
+            className={className}
         >
             {lines.map((line, index) => (
                 <tspan key={line} x={station.x + dx} dy={index === 0 ? 0 : 18}>
@@ -500,17 +555,28 @@ export function TripLine({ trip, map }: { trip: Trip; map: GameMap }) {
     const from = findStation(map, trip.from);
     const to = findStation(map, trip.to);
 
+    const ends = {
+        x1: from.x,
+        y1: from.y,
+        x2: to.x,
+        y2: to.y,
+        vectorEffect: 'non-scaling-stroke',
+    };
+
     return (
-        <line
-            x1={from.x}
-            y1={from.y}
-            x2={to.x}
-            y2={to.y}
-            strokeWidth={3}
-            strokeDasharray="8 6"
-            vectorEffect="non-scaling-stroke"
-            className="stroke-game-sky"
-        />
+        <>
+            <line
+                {...ends}
+                strokeWidth={6}
+                className="stroke-(--color-strip)"
+            />
+            <line
+                {...ends}
+                strokeWidth={3}
+                strokeDasharray="8 6"
+                className="stroke-game-sky"
+            />
+        </>
     );
 }
 
@@ -657,12 +723,20 @@ export function TripPins({
                 >
                     {/* So far away, it must show which station it belongs to. */}
                     {Math.hypot(back.x, back.y) > PIN_SIZE && (
-                        <line
-                            x2={back.x}
-                            y2={back.y}
-                            strokeWidth={2}
-                            className="stroke-game-sky"
-                        />
+                        <>
+                            <line
+                                x2={back.x}
+                                y2={back.y}
+                                strokeWidth={5}
+                                className="stroke-(--color-strip)"
+                            />
+                            <line
+                                x2={back.x}
+                                y2={back.y}
+                                strokeWidth={2}
+                                className="stroke-game-sky"
+                            />
+                        </>
                     )}
                     <circle
                         r={PIN_SIZE / 2 - 1}

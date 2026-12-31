@@ -152,8 +152,6 @@
     --color-game-danger-tint: #ffe6e6;
     --color-game-success: #006640;
     --color-game-warning-tint: #ffe699;
-    --color-board-land: #1a2b4d;
-    --color-board-park: #1b3a36;
 
     --color-type-1: #e6bf26;
     --color-type-2: #f28026;
@@ -444,13 +442,41 @@
 
 /* The game has one look in both appearances. Override the --color-* names, because Tailwind resolves the short ones at :root. */
 @layer components {
-    /* The board of Destination Göteborg, with its lamp on felt, until its colours move into its own CSS file. */
+    /* The dark print of Destination Göteborg: the backs of its cards and the map of a flight, with its lamp on felt. */
     .game,
     .dark-board {
         --color-on-board: #ffffff;
         --color-board-line: #9db0cf;
         --lamp-felt: rgb(var(--lamp-light) / 0.25);
         --lamp-felt-shade: rgb(4 9 14 / 0.45);
+    }
+
+    /* The board of Destination Göteborg: a pale print, the same by day and in the evening. */
+    .goteborg-board {
+        /* The board without its picture. */
+        --color-land: #e6d2a8;
+        --color-sea: #bccfda;
+        --color-park: #e3d4a4;
+        /* The dark ground under a route, which carries the type colours. */
+        --color-strip: #2a2320;
+        --color-on-board: #33241a;
+        --color-board-line: #33241a;
+        --color-name-edge: #f3e6c8;
+        --color-copper: #b5541c;
+        --color-disc: #1f4f6b;
+        /* The printed plates of the sign and the points table, and the tram rail of the frame. */
+        --color-plate: #efdfb8;
+        --color-plate-edge: #4a3323;
+        --color-plate-line: #8a6238;
+        --color-track-bed: #5d5348;
+        --color-track-edge: #c9b48c;
+        --color-sleeper: #40372f;
+        --color-rail: #a39684;
+        /* Lighter than elsewhere, so that routes and names can be read while a player chooses. */
+        --color-shade-down: rgb(4 9 14 / 0.25);
+        /* The print keeps its colours wherever the lamp stands. */
+        --lamp-felt: rgb(var(--lamp-light) / 0);
+        --lamp-felt-shade: rgb(4 9 14 / 0);
     }
 
     /* The board of Four Fevers and its fevers. Section 9 of the game's table-design.md. */
