@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.7.17.0] - 2026-12-31
+
+### Added
+
+- **Beta testers can now play the game in closed beta with hard bots.** A hard bot plans its whole turn and says why it makes each move. Pick it where a solo match starts, or add it to a room. Nothing changes for other players yet.
+
 ## [0.7.16.0] - 2026-12-31
 
 ### Changed
