@@ -3,6 +3,7 @@
 namespace Tests\Feature\Games\FourFevers;
 
 use App\Enums\BotLevel;
+use App\Enums\GameStatus;
 use App\Games\FourFevers\Actions\Action;
 use App\Games\FourFevers\Actions\AddBot;
 use App\Games\FourFevers\Actions\CreateRoom;
@@ -86,7 +87,10 @@ trait PlaysMatches
     protected function putPosition(Game $game, GameState $position): void
     {
         new MatchState($position)->put($game);
+        // The bots may have lost the match that chance dealt before the person could move.
+        $game->status = GameStatus::Playing;
         $game->save();
+        $game->seats()->update(['placement' => null, 'left_early' => false, 'finished_at' => null]);
     }
 
     /**
