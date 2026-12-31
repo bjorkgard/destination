@@ -1,6 +1,6 @@
 # Table design for Four Fevers
 
-Status: written 2026-12-27 for T45 (#106). Approved by the owner 2026-12-27. T47, T55 to T57 and T61 to T69 build from it. T79 (2026-12-30) built the printed board. T57 (2026-12-30) built the rooms.
+Status: written 2026-12-27 for T45 (#106). Approved by the owner 2026-12-27. T47, T55 to T57 and T61 to T69 build from it. T79 (2026-12-30) built the printed board. T57 (2026-12-30) built the rooms. T58 (2026-12-31) added the normal bot.
 
 ## 1. What this document decides
 
@@ -395,7 +395,7 @@ Everywhere a player must agree (R13.4): sharing, Airlift and the Dispatcher.
 1. The asker presses "Ask Alexandra". The slip says "Waiting for Alexandra" with her time. The asker's time stands still (R13.5). Nothing is spent.
 2. Alexandra gets a slip with "No" to the left and "Yes" to the right, and her own time. The text says who, what and where, and "No answer is a no."
    The text also says what a yes does: "Your pawn leaves Athens.", "You give away the Athens card and have 3 cards left." or "You get the Athens card and have 8 cards. You then discard 1.", and then "If you say no, nothing is used."
-3. **Yes:** it happens at once. **No**, or no answer: the asker's slip says "Alexandra said no. Nothing was used." and the choice is open again.
+3. **Yes:** it happens at once. **No**, or no answer: the asker's slip says "Alexandra said no. Nothing was used." and the choice is open again. A bot that got the no asks that player nothing more until its next turn: no card, no pawn, no city.
 4. A bot always says yes, so step 2 is skipped. An answer that comes too late is refused (R13.6): "The answer came too late."
 5. A player who gets an eighth card discards at once (R6.3), also on another player's turn. The turn's time then stands still, and the one who discards has their own (R13.5).
 6. A question wins over any other slip or open sheet. What was chosen in the slip comes back when the question has been answered and the same can be done again. A sheet does not.
@@ -478,6 +478,12 @@ At each pause the player whose turn it is goes on. A person who holds an event t
 - Without a connection "Connection lost. Trying again…" lies there with "Try now". When it is back only the end position shows, and "Connected again." is said with whose turn it is.
 
 Laid out: the epidemic before the reshuffle, the offer to play Airlift on another player's turn, and Resilient Population from the role card on a bot's turn.
+
+### Bots
+
+- **The level** is easy or normal. Where a solo match starts, "Bot level" is a choice between the two, apart from the match difficulty, with normal chosen from the start. In a room the host has two buttons side by side, "Add easy bot" and "Add normal bot", over each other below 20 rem. A bot that takes over a seat plays at normal.
+- **The reason.** A normal bot says why in a few words: "To help Kraków.", "To slow the fevers down.", "To cure Ember.", "The team needs that card least.", "To save the event for later." or "Nothing else would help now." It follows what the bot did, in every list of what happened. Some moves have none, and an easy bot gives none.
+- **In a slip** the news of a pause has up to three lines, with the reason of the whole move at the end. In a question to you the reason stands first in the text, under the title.
 
 ## 8. States
 

@@ -10,6 +10,7 @@ use App\Games\FourFevers\Actions\OrderForecast;
 use App\Games\FourFevers\Actions\PlayEvent;
 use App\Games\FourFevers\Actions\TakeBack;
 use App\Games\FourFevers\Bots\LevelBots;
+use App\Games\FourFevers\Bots\Reason;
 use App\Games\FourFevers\State\GameState;
 use App\Games\FourFevers\State\Question;
 use App\Models\Game;
@@ -25,7 +26,7 @@ use LogicException;
 final readonly class MatchState
 {
     /**
-     * @param  list<Question>  $declined  What got a no since the position last changed. A bot remembers nothing, so it would ask again forever.
+     * @param  list<Question>  $declined  What got a no in this turn. A bot remembers nothing, so it would ask again and again.
      * @param  list<GameEvent>  $events  What has happened since the match was read, for SaveMatch to store.
      * @param  list<GameState>  $earlier  The position before each action of the turn that can be taken back, the last one last (R13.7).
      * @param  list<int>  $waits  The seats that have pressed "Wait" (R13.1). This and what follows is for rooms only.
@@ -183,12 +184,23 @@ final readonly class MatchState
      * Carry out an action, and remember what can be taken back.
      *
      * @param  array<int, BotLevel>  $bots  The seats that a bot plays.
+     * @param  Reason|null  $reason  Why a bot chose the action. The first event of the action tells it.
      *
      * @throws IllegalAction
      */
-    public function play(Engine $engine, int $seat, Action $action, array $bots): self
+    public function play(Engine $engine, int $seat, Action $action, array $bots, ?Reason $reason = null): self
     {
-        $next = $this->after($action, $engine->apply($this->position, $seat, $action));
+        $transition = $engine->apply($this->position, $seat, $action);
+
+        if ($reason !== null) {
+            $first = $transition->events[0];
+            $transition = new Transition($transition->state, [
+                new GameEvent($first->type, [...$first->data, 'why' => $reason->toArray()]),
+                ...array_slice($transition->events, 1),
+            ]);
+        }
+
+        $next = $this->after($action, $transition);
 
         return $next->with(
             earlier: $this->earlierFor($next, $bots),
@@ -211,9 +223,9 @@ final readonly class MatchState
         return $this->with(
             position: $transition->state,
             declined: match (true) {
-                $transition->state->question !== null => $this->declined,
+                $isNewTurn => [],
                 $question !== null && $isNo => [...$this->declined, $question],
-                default => [],
+                default => $this->declined,
             },
             events: [...$this->events, ...$transition->events],
             earlier: [],
@@ -248,17 +260,21 @@ final readonly class MatchState
     }
 
     /**
-     * Leave out what the seat has asked for and got a no to.
+     * Leave out every question to a seat that has said no to this seat.
      *
      * @param  list<Action>  $actions
      * @return list<Action>
      */
     public function withoutDeclined(int $seat, array $actions): array
     {
-        return array_values(array_filter($actions, fn (Action $action) => ! array_any(
-            $this->declined,
-            fn (Question $question) => $question->seat === $seat && Engine::isSame($question->action, $action),
-        )));
+        return array_values(array_filter($actions, function (Action $action) use ($seat) {
+            $asked = Engine::questionFor($seat, $action);
+
+            return $asked === null || ! array_any(
+                $this->declined,
+                fn (Question $question) => $question->seat === $seat && $question->askedSeat === $asked->askedSeat,
+            );
+        }));
     }
 
     /**

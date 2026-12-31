@@ -1,5 +1,5 @@
 import { t, tc } from '@/lib/i18n';
-import type { EventData, EventType, MatchEvent, Table } from '../types';
+import type { EventData, EventType, MatchEvent, Table, Why } from '../types';
 import { cardName, feverName, listed } from './names';
 
 type Teller<Type extends EventType> = (
@@ -224,23 +224,78 @@ const TELLERS: { [Type in EventType]: Teller<Type> } = {
 };
 
 /**
- * What happened, one text for each event, in order. The names are those of the match now. An event that this page does
- * not know, as after a deploy, is left out.
+ * What happened, one text for each event, in order, with the reason of a bot. The names are those of the match now. An
+ * event that this page does not know, as after a deploy, is left out.
  */
 export function tell(
     events: MatchEvent[],
     table: Table,
 ): { sequence: number; text: string }[] {
     return events.flatMap((event, index) =>
-        Object.hasOwn(TELLERS, event.type)
+        isKnown(event)
             ? [
                   {
                       sequence: event.sequence,
-                      text: textOf(event, table, events[index + 1]),
+                      text: sentencesOf(
+                          textOf(event, table, events[index + 1]),
+                          reasonText(event.data.why, table),
+                      ),
                   },
               ]
             : [],
     );
+}
+
+/** The last event alone, with the reason of what it belongs to: a bot's move can make several events. */
+export function tellLast(
+    events: MatchEvent[],
+    table: Table,
+): string | undefined {
+    const last = events.findLastIndex(isKnown);
+
+    if (last === -1) {
+        return undefined;
+    }
+
+    let first = last;
+
+    while (first > 0 && isFollowUp(events[first], events[first - 1])) {
+        first--;
+    }
+
+    return sentencesOf(
+        textOf(events[last], table, events[last + 1]),
+        reasonText(events[first].data.why, table),
+    );
+}
+
+/** The last question to a teammate. A page that was loaded after it does not know what was asked. */
+export function lastAsked(events: MatchEvent[]): MatchEvent | undefined {
+    return events.findLast(
+        ({ type }) => type === 'share_asked' || type === 'move_asked',
+    );
+}
+
+/** Why a bot did it. False without a reason, or with one of a kind that this page does not know, as after a deploy. */
+export function reasonText(why: Why | undefined, table: Table): string | false {
+    switch (why?.kind) {
+        case 'danger':
+            return why.cityId === undefined
+                ? t('To slow the fevers down.')
+                : t('To help :city.', {
+                      city: cardName(why.cityId, table.map),
+                  });
+        case 'cure':
+            return t('To cure :fever.', { fever: feverName(why.fever) });
+        case 'spare':
+            return t('The team needs that card least.');
+        case 'event':
+            return t('To save the event for later.');
+        case 'nothing-better':
+            return t('Nothing else would help now.');
+        default:
+            return false;
+    }
 }
 
 /** All of it as whole sentences, for one message to screen readers. */
@@ -294,6 +349,36 @@ export function lossOf(
     const loss = events.findLast((event) => event.type === 'match_lost');
 
     return loss?.type === 'match_lost' ? lossText(loss.data, table) : null;
+}
+
+function isKnown({ type }: MatchEvent): boolean {
+    return Object.hasOwn(TELLERS, type);
+}
+
+/** Whether an event is a part of what the one before it began, a yes and the order of a Forecast included. */
+function isFollowUp(event: MatchEvent, before: MatchEvent): boolean {
+    switch (event.type) {
+        case 'medic_cleared':
+        case 'fever_eradicated':
+        case 'card_shared':
+        // The pawn of another only moves after a yes.
+        case 'pawn_moved_by_other':
+        case 'infection_card_removed':
+        case 'forecast_shown':
+        case 'forecast_ordered':
+            return true;
+        case 'pawn_moved':
+            return event.data.kind === 'airlift';
+        case 'event_played':
+            return before.type === 'move_asked';
+        case 'station_built':
+            return (
+                before.type === 'event_played' &&
+                before.data.event === 'government-grant'
+            );
+        default:
+            return false;
+    }
 }
 
 function textOf<Type extends EventType>(

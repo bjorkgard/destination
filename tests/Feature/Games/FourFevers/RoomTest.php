@@ -183,6 +183,16 @@ it('has four seats', function () {
         ->and($room->seats->pluck('bot_level')->all())->toBe([null, null, BotLevel::Easy, BotLevel::Easy]);
 });
 
+it('gives a seat to a bot of each level that the game has', function () {
+    $room = $this->createRoom(['Anna']);
+
+    foreach (['easy', 'normal'] as $level) {
+        $this->playAsGuest('Anna')->post(route('four-fevers.rooms.seats.store', $room), ['bot' => $level])->assertSessionHasNoErrors();
+    }
+
+    expect($room->refresh()->seats->pluck('bot_level')->all())->toBe([null, BotLevel::Easy, BotLevel::Normal]);
+});
+
 it('refuses a level that the game has no bot for', function (BotLevel $level) {
     $room = $this->createRoom(['Anna']);
 
@@ -191,7 +201,7 @@ it('refuses a level that the game has no bot for', function (BotLevel $level) {
     expect(fn () => app(AddBot::class)->handle($room, $level))->toThrow(ValidationException::class);
 
     expect($room->refresh()->seats)->toHaveCount(1);
-})->with([BotLevel::Normal, BotLevel::Hard]);
+})->with([BotLevel::Hard]);
 
 it('lets everyone see a new difficulty at once, and starts the match with it', function () {
     $room = $this->createRoom(['Anna', 'Bo'], 1);

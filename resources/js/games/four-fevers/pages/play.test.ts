@@ -44,6 +44,8 @@ it('still has the choices of a solo match, with the epidemic cards', () => {
         '1',
         '2',
         '3',
+        'Easy',
+        'Normal',
         'Introductory 4',
         'Standard 5',
         'Heroic 6',

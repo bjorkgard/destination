@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
-import type { EventType, MatchEvent } from '../types';
-import { tell } from './events';
+import type { EventType, MatchEvent, Why } from '../types';
+import { tell, tellAsOne, tellLast } from './events';
 import { cityName } from './names';
 import { SAVED, event, saved } from './saved.test-helper';
 
@@ -185,6 +185,166 @@ describe('a sentence', () => {
             'Utbrott 1 av 8 i Kraków. Kraków spred till Riga och Tasjkent. Skyddade: Bukarest.',
             'Utbrott 2 av 8 i Prag. Prag spred till Rotterdam. Skyddade: Bukarest och Marseille.',
         ]);
+    });
+});
+
+describe('the reason of a bot', () => {
+    const trip = {
+        seat: 1,
+        from: 'goteborg',
+        to: 'riga',
+        kind: 'drive-or-ferry',
+        link: null,
+        card: null,
+    } as const;
+    const moved = (why?: Why) =>
+        event('pawn_moved', why === undefined ? trip : { ...trip, why });
+
+    it.each<[Why, string, string]>([
+        [
+            { kind: 'danger', cityId: 'prague' },
+            'To help Prague.',
+            'För att hjälpa Prag.',
+        ],
+        [
+            { kind: 'danger' },
+            'To slow the fevers down.',
+            'För att bromsa febrarna.',
+        ],
+        [
+            { kind: 'cure', fever: 'ember' },
+            'To cure Ember.',
+            'För att bota Glöd.',
+        ],
+        [
+            { kind: 'spare' },
+            'The team needs that card least.',
+            'Det kortet behöver laget minst.',
+        ],
+        [
+            { kind: 'event' },
+            'To save the event for later.',
+            'För att spara händelsen till senare.',
+        ],
+        [
+            { kind: 'nothing-better' },
+            'Nothing else would help now.',
+            'Inget annat skulle hjälpa nu.',
+        ],
+    ])('%j comes after the move, in both languages', (why, english, other) => {
+        expect(sentences(moved(why))).toEqual([
+            `Ingrid moved to Riga. ${english}`,
+        ]);
+        expect(inSwedish(() => sentences(moved(why)))).toEqual([
+            `Ingrid flyttade till Riga. ${other}`,
+        ]);
+    });
+
+    it('comes after what the move cost, and is read out with it', () => {
+        const paid = event('pawn_moved', {
+            ...trip,
+            card: 'riga',
+            why: { kind: 'cure', fever: 'ember' },
+        });
+
+        expect(tellAsOne([paid, moved()], saved('start'))).toBe(
+            'Ingrid moved to Riga. It cost the Riga card. To cure Ember. Ingrid moved to Riga.',
+        );
+    });
+
+    it('is not there for an event without one, or of a kind that the page does not know', () => {
+        const unknown = { kind: 'toString' } as unknown as Why;
+
+        expect(sentences(moved(), moved(unknown))).toEqual([
+            'Ingrid moved to Riga',
+            'Ingrid moved to Riga',
+        ]);
+        expect(tellLast([moved(unknown)], saved('start'))).toBe(
+            'Ingrid moved to Riga',
+        );
+    });
+
+    const why: Why = { kind: 'cure', fever: 'ember' };
+    const cleared = event('medic_cleared', {
+        seat: 1,
+        cityId: 'riga',
+        fever: 'glass',
+        pieces: 1,
+    });
+    const eradicated = event('fever_eradicated', { fever: 'glass' });
+    const airlift = { ...trip, kind: 'airlift' } as const;
+    const station = event('station_built', {
+        seat: 1,
+        cityId: 'riga',
+        movedFrom: null,
+        card: null,
+    });
+    const played = (name: 'airlift' | 'government-grant' | 'one-quiet-night') =>
+        event('event_played', { seat: 1, event: name, leftMatch: false, why });
+    const askedToMove = event('move_asked', {
+        seat: 1,
+        askedSeat: 2,
+        kind: 'airlift',
+        cityId: 'riga',
+        card: null,
+        why,
+    });
+
+    it.each<[string, MatchEvent[]]>([
+        ['a move that the Medic makes', [moved(why), cleared, eradicated]],
+        [
+            'a card after a yes',
+            [
+                event('share_asked', {
+                    seat: 1,
+                    askedSeat: 2,
+                    card: 'riga',
+                    giver: 2,
+                    receiver: 1,
+                    why,
+                }),
+                event('card_shared', { card: 'riga', giver: 2, receiver: 1 }),
+            ],
+        ],
+        ['an Airlift', [played('airlift'), event('pawn_moved', airlift)]],
+        [
+            'an Airlift of another after a yes',
+            [
+                askedToMove,
+                event('event_played', {
+                    seat: 1,
+                    event: 'airlift',
+                    leftMatch: false,
+                }),
+                event('pawn_moved_by_other', {
+                    ...airlift,
+                    seat: 2,
+                    movedBy: 1,
+                }),
+            ],
+        ],
+        ['a Government Grant', [played('government-grant'), station]],
+    ])('is told with the last event of %s', (_, events) => {
+        expect(tellLast(events, saved('start'))).toMatch(/\. To cure Ember\.$/);
+    });
+
+    it.each<[string, MatchEvent[]]>([
+        ['a move of its own', [moved(why), moved()]],
+        ['a no', [askedToMove, event('move_refused', { seat: 2 })]],
+        ['a station that took an action', [played('one-quiet-night'), station]],
+        [
+            'what the game does',
+            [
+                event('passed', { seat: 1, actionsLeft: 1, why }),
+                event('cards_drawn', { seat: 1, cards: ['riga', 'prague'] }),
+            ],
+        ],
+        [
+            'an action that is taken back',
+            [moved(why), event('action_taken_back', { seat: 1 })],
+        ],
+    ])('does not stay for %s', (_, events) => {
+        expect(tellLast(events, saved('start'))).not.toContain('Ember');
     });
 });
 

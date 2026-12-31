@@ -288,7 +288,7 @@ test('R13.6 the turn goes on once where it stopped, with the time that was left'
         ->and(clockOf(($this->planned)($answered, 100)))->toBe([WaitingKind::Turn, 0, 220, 130]);
 });
 
-test('R12.8 a bot plays a seat that is held, or whose turn it finishes, at the easy level, and the seat keeps what it has', function () {
+test('R12.8 a bot plays a seat that is held, or whose turn it finishes, at the normal level, and the seat keeps what it has', function () {
     $seats = [
         new GameSeat(['seat' => 0]),
         new GameSeat(['seat' => 1, 'held_by_bot' => true]),
@@ -298,8 +298,8 @@ test('R12.8 a bot plays a seat that is held, or whose turn it finishes, at the e
     $game = new Game()->setRelation('seats', collect($seats));
     $match = new MatchState(threeHands([['cebu'], ['airlift'], []])->withSeat(2, storedEvent: Event::Forecast), botTurn: 2);
 
-    expect($match->botLevels($game))->toBe([1 => BotLevel::Easy, 2 => BotLevel::Easy, 3 => BotLevel::Easy])
-        ->and(new MatchState($match->position)->botLevels($game))->toBe([1 => BotLevel::Easy, 3 => BotLevel::Easy]);
+    expect($match->botLevels($game))->toBe([1 => BotLevel::Normal, 2 => BotLevel::Normal, 3 => BotLevel::Easy])
+        ->and(new MatchState($match->position)->botLevels($game))->toBe([1 => BotLevel::Normal, 3 => BotLevel::Easy]);
 
     $moved = ($this->play)($match, 0, new Move(MoveKind::DriveOrFerry, 'helsinki'), 5, $match->botLevels($game));
     expect([$moved->position->seats[1], $moved->position->seats[2]])->toEqual([$match->position->seats[1], $match->position->seats[2]]);

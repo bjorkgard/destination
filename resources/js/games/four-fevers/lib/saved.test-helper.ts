@@ -1,5 +1,12 @@
 import { readFileSync, readdirSync } from 'node:fs';
-import type { EventData, EventType, Match, MatchEvent, Table } from '../types';
+import type {
+    EventData,
+    EventType,
+    Match,
+    MatchEvent,
+    Table,
+    Why,
+} from '../types';
 
 const FOLDER = 'tests/Fixtures/Games/FourFevers/answers';
 
@@ -22,7 +29,7 @@ export function saved(name: string, changes: Partial<Match> = {}): Table {
 
 export function event<Type extends EventType>(
     type: Type,
-    data: EventData[Type],
+    data: EventData[Type] & { why?: Why },
 ): MatchEvent {
     return { sequence: 1, type, data } as MatchEvent;
 }

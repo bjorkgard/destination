@@ -2,6 +2,16 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.7.15.1] - 2026-12-31
+
+### Added
+
+- **Beta testers can now play the game in closed beta with normal bots.** They plan with the team, win clearly more often than the easy ones and say in a few words why they make a move. Beta testers choose the level when they start a match or fill a seat in a room. Nothing changes for other players yet.
+
+### Changed
+
+- **In the game in closed beta, a bot that gets a no asks that player nothing more until its next turn.** A bot that takes over for someone who is away now plays at the normal level.
+
 ## [0.7.15.0] - 2026-12-31
 
 ### Changed

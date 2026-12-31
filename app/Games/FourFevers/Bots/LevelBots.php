@@ -11,10 +11,11 @@ use LogicException;
 final class LevelBots
 {
     /** Plays the seat of a person who is away. */
-    public const BotLevel TAKEOVER = BotLevel::Easy;
+    public const BotLevel TAKEOVER = BotLevel::Normal;
 
     private const array BOTS = [
         BotLevel::Easy->value => EasyBot::class,
+        BotLevel::Normal->value => NormalBot::class,
     ];
 
     /**

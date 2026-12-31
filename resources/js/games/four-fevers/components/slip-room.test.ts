@@ -144,6 +144,28 @@ describe('a question', () => {
     });
 });
 
+it('a question to someone else says why a bot asks', () => {
+    const table = inRoom('asked-for-card', {
+        clock: { kind: 'answer', seat: 0 },
+    });
+    const events = table.match.events.map((one) =>
+        one.type === 'share_asked'
+            ? event('share_asked', {
+                  ...one.data,
+                  why: { kind: 'cure', fever: 'ember' },
+              })
+            : one,
+    );
+    const text = (options?: Options) => textOf(slip(seenBy(table, 1), options));
+
+    expect(text({ events })).toContain(
+        'You asked Anna about the Riga card. To cure Ember. No answer is a no.',
+    );
+    expect(text()).toContain(
+        'You asked Anna about the Riga card. No answer is a no.',
+    );
+});
+
 describe('a Forecast', () => {
     const own = inRoom('forecast-of-three', {
         clock: { kind: 'forecast', seat: 0 },

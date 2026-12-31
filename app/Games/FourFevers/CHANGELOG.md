@@ -2,6 +2,22 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.16.0] - 2026-12-31
+
+### Added
+
+- A normal bot. It plays with its team: before each action it tries what it may do and takes what helps the team most.
+- The reason for a normal bot's move, in a few words after what it did and in the question it asks you.
+- A choice of level in a solo match, with normal chosen from the start.
+- Two buttons in a room, "Add easy bot" and "Add normal bot".
+- `--level` in `four-fevers:simulate`, and the longest turn in what it prints.
+
+### Changed
+
+- A bot that takes over a seat plays at normal.
+- A no, or no answer in time, lasts the whole turn: the bot asks that player nothing more until its next turn. This holds for easy bots too.
+- The slip gives the news three lines.
+
 ## [1.15.0] - 2026-12-30
 
 ### Added
