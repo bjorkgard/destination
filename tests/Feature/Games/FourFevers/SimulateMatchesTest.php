@@ -9,6 +9,7 @@ use App\Games\FourFevers\Actions\PlayEvent;
 use App\Games\FourFevers\Bots\Bot;
 use App\Games\FourFevers\Bots\EasyBot;
 use App\Games\FourFevers\Bots\GivesReasons;
+use App\Games\FourFevers\Bots\HardBot;
 use App\Games\FourFevers\Bots\NormalBot;
 use App\Games\FourFevers\Bots\Reason;
 use App\Games\FourFevers\Difficulty;
@@ -59,11 +60,11 @@ function cheatingFeverBot(?int $seats = null): Bot
     {
         public function __construct(private ?int $seats) {}
 
-        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random): Action
+        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random, array $refusingSeats = []): Action
         {
             return $this->seats === null || $this->seats === count($seen->seats)
                 ? new Answer(true)
-                : new EasyBot(fourFeversMap())->choose($seen, $seat, $legalActions, $random);
+                : new EasyBot(fourFeversMap())->choose($seen, $seat, $legalActions, $random, $refusingSeats);
         }
     };
 }
@@ -78,7 +79,7 @@ function wildFeverBot(): Bot
         /** @var array<string, true> */
         public array $kinds = [];
 
-        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random): Action
+        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random, array $refusingSeats = []): Action
         {
             $byKind = [];
 
@@ -184,6 +185,26 @@ test('normal teams win more often than easy ones on the same shuffles', function
         ->and($normal->curesPerMatch())->toBeGreaterThan($easy->curesPerMatch());
 });
 
+test('hard bots finish matches at each difficulty without a failure', function (Difficulty $difficulty) {
+    $report = new Simulator(fourFeversMap())->run(3, $difficulty, new HardBot(fourFeversMap()), 'hard');
+
+    expect($report->failures)->toBe([])
+        ->and($report->matches)->toHaveCount(3);
+})->with(Difficulty::cases());
+
+// The seed was chosen for a clear gap in few matches. The proof that hard is stronger is the full run in docs/simulation.md.
+test('hard teams win more often than normal ones on the same shuffles', function () {
+    $run = fn (Bot $bot): SimulationReport => new Simulator(fourFeversMap())->run(9, Difficulty::Introductory, $bot, '5');
+    $rolesOf = fn (SimulationReport $report): array => array_column($report->matches, 'roles');
+
+    $hard = $run(new HardBot(fourFeversMap()));
+    $normal = $run(new NormalBot(fourFeversMap()));
+
+    expect($hard->failures)->toBe([])
+        ->and($rolesOf($hard))->toBe($rolesOf($normal))
+        ->and($hard->winRate())->toBeGreaterThan($normal->winRate());
+});
+
 test('every turn of a match is timed, the last one too, with its choices and reasons together', function () {
     // Each choice and each reason takes a moment, so that a turn with a missing part would be too short.
     $bot = new class implements Bot, GivesReasons
@@ -193,7 +214,7 @@ test('every turn of a match is timed, the last one too, with its choices and rea
 
         private ?int $activeSeat = null;
 
-        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random): Action
+        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random, array $refusingSeats = []): Action
         {
             if ($this->activeSeat !== $seen->activeSeat) {
                 $this->calls[] = 0;
@@ -229,6 +250,40 @@ test('every turn of a match is timed, the last one too, with its choices and rea
     }
 });
 
+test('a turn is also timed in processor time, which counts what the bot works and not what it waits', function () {
+    $bot = new class implements Bot
+    {
+        /** @var array{float, float} Seconds of processor time and of waiting. */
+        public array $spent = [0.0, 0.0];
+
+        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random, array $refusingSeats = []): Action
+        {
+            // It works until the processor has worked, so a busy computer changes nothing.
+            [$startedAt, $worked] = [getrusage(), 0.0];
+
+            while ($worked < 0.001) {
+                $now = getrusage();
+                $worked = $now['ru_utime.tv_sec'] - $startedAt['ru_utime.tv_sec'] + ($now['ru_utime.tv_usec'] - $startedAt['ru_utime.tv_usec']) / 1e6;
+            }
+
+            usleep(2000);
+            $this->spent = [$this->spent[0] + $worked, $this->spent[1] + 0.002];
+
+            return array_last($legalActions);
+        }
+    };
+    [$byTheClock, $ofProcessor] = [0.0, 0.0];
+
+    new Simulator(fourFeversMap(), onTurn: function (float $seconds, float $processorSeconds) use (&$byTheClock, &$ofProcessor): void {
+        $byTheClock += $seconds;
+        $ofProcessor += $processorSeconds;
+    })->run(1, Difficulty::Heroic, $bot, 'processor');
+
+    // The simulator adds system time to the user time that the bot reads, so it counts at least as much. Less the rounding of many small numbers.
+    expect($ofProcessor)->toBeGreaterThan($bot->spent[0] - 1e-6)
+        ->and($byTheClock - $ofProcessor)->toBeGreaterThan($bot->spent[1] * 0.9);
+});
+
 test('the same seed gives the same report, and another seed another one', function () {
     $run = fn (string $seed) => new Simulator(fourFeversMap())->run(3, Difficulty::Standard, new EasyBot(fourFeversMap()), $seed);
 
@@ -241,7 +296,7 @@ test('a bot never sees the seed of the match or the order of a deck', function (
     {
         public int $choices = 0;
 
-        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random): Action
+        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random, array $refusingSeats = []): Action
         {
             expect($seen)->toEqual($seen->withoutSecrets());
             $this->choices++;
@@ -262,7 +317,7 @@ test('the generator of a bot does not shuffle like the match', function () {
         /** @var list<int> */
         public array $order = [];
 
-        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random): Action
+        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random, array $refusingSeats = []): Action
         {
             $this->order = $this->order ?: $random->shuffleArray(range(1, 50));
 
@@ -285,7 +340,7 @@ test('the turns of a match are those of the whole team', function () {
     {
         public int $turns = 0;
 
-        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random): Action
+        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random, array $refusingSeats = []): Action
         {
             $this->turns += $seen->phase === Phase::Actions ? 1 : 0;
 
@@ -357,6 +412,8 @@ test('the position check refuses a broken position', function (Closure $break, s
     'an event in the hand and on a role card' => [fn (GameState $state) => withoutCard($state, 'forecast')->with(playerDiscard: ['forecast'])->withSeat(0, storedEvent: Event::Forecast), 'R2.2: player cards too many: forecast'],
     'an infection card that vanishes' => [fn (GameState $state) => $state->with(infectionDiscard: array_slice($state->infectionDiscard, 1)), 'R2.3: infection cards lost:'],
     'an infection card in two places' => [fn (GameState $state) => $state->with(infectionDiscard: [...$state->infectionDiscard, $state->infectionDeck[0]]), 'R2.3: infection cards too many:'],
+    'more cards in the known layers than in the deck' => [fn (GameState $state) => $state->with(knownLayers: [40]), 'R7.3: 40 cards in the known layers of a deck of 39'],
+    'a known layer that nothing put there' => [fn (GameState $state) => $state->with(knownLayers: [3]), 'R7.3: the known layers'],
     'an Epidemic card that vanishes' => [fn (GameState $state) => $state->with(playerDeck: array_values(array_diff($state->playerDeck, ['epidemic']))), 'R3.7'],
     'an Epidemic card that is not carried out' => [fn (GameState $state) => $state->with(epidemicsLeft: 1), 'R3.7'],
     'an epidemic without its card' => [fn (GameState $state) => $state->with(infectionStep: 2), 'R3.7'],
@@ -372,6 +429,30 @@ test('the position check refuses a broken position', function (Closure $break, s
     'a win without all four cures' => [fn (GameState $state) => $state->with(cured: [Fever::Moss, Fever::Glass, Fever::Ember, Fever::Moss]), 'R1.2: the match counts as won'],
     'all four cures in a match that is not won' => [fn (GameState $state) => $state->with(cured: [...Fever::cases(), Fever::Moss]), 'R1.2: the match counts as not won'],
     'a win that is also a loss' => [fn (GameState $state) => $state->with(cured: Fever::cases(), loss: Loss::Pieces), 'R1.2'],
+]);
+
+test('the position check refuses known layers that do not hold the cards that were put there', function (Closure $break) {
+    $engine = new Engine(fourFeversMap());
+    $state = $engine->start(2, Difficulty::Standard, 'alpha')->state->with(phase: Phase::Intensify);
+    $check = new PositionCheck(fourFeversMap());
+    $check->follow(new Transition($state));
+
+    $reshuffled = $engine->apply($state, $state->activeSeat, new GoOn);
+    $turned = $engine->apply($reshuffled->state->with(phase: Phase::InfectionCard, infectionCardsLeft: 2), $state->activeSeat, new GoOn);
+
+    // The layer has nine cards, and then eight.
+    expect($turned->state->knownLayers)->toBe([8]);
+    expect(fn () => (clone $check)->follow(new Transition($break($reshuffled->state), $reshuffled->events)))->toThrow(RuntimeException::class, 'R7.3: the known layers');
+
+    $check->follow($reshuffled);
+    expect(fn () => (clone $check)->follow(new Transition($break($turned->state), $turned->events)))->toThrow(RuntimeException::class, 'R7.3: the known layers');
+
+    $check->follow($turned);
+})->with([
+    'forgotten' => [fn (GameState $state) => $state->with(knownLayers: [])],
+    'one card too few' => [fn (GameState $state) => $state->with(knownLayers: [$state->knownLayers[0] - 1])],
+    'split in two' => [fn (GameState $state) => $state->with(knownLayers: [1, $state->knownLayers[0] - 1])],
+    'the deck upside down' => [fn (GameState $state) => $state->with(infectionDeck: array_reverse($state->infectionDeck))],
 ]);
 
 test('the position check accepts a position at the limits', function (Closure $change) {
@@ -521,18 +602,19 @@ test('the command prints the measures of the matches that the same seed plays at
 test('the command plays the level that is asked for, and prints it with the longest turn', function (array $options, string $level) {
     $this->artisan('four-fevers:simulate', ['--matches' => 1, '--seed' => 1, ...$options])
         ->expectsOutputToContain("1 matches with {$level} bots at each difficulty.")
-        ->expectsOutputToContain('The longest turn took')
+        ->expectsOutputToContain('s of processor time.')
         ->assertExitCode(Command::SUCCESS);
 })->with([
     'easy when none is given' => [[], 'easy'],
     'normal' => [['--level' => 'normal'], 'normal'],
+    'hard' => [['--level' => 'hard'], 'hard'],
 ]);
 
 test('the command exits 2 for a level that the game has no bot for', function (?string $level) {
     $this->artisan('four-fevers:simulate', ['--matches' => 1, '--level' => $level])
-        ->expectsOutputToContain('The level must be one of: easy, normal.')
+        ->expectsOutputToContain('The level must be one of: easy, normal, hard.')
         ->assertExitCode(Command::INVALID);
-})->with(['hard', 'nightmare', null]);
+})->with(['nightmare', null]);
 
 test('the command refuses a seed without a value', function () {
     $this->artisan('four-fevers:simulate', ['--matches' => 1, '--seed' => null])

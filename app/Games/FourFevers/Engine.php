@@ -189,13 +189,16 @@ final readonly class Engine
 
         $question = self::questionFor($seat, $action);
 
-        $transition = match (true) {
-            $action instanceof Answer => $this->answer($state, $seat, $action),
-            $question !== null => $this->ask($state, $question),
-            default => $this->carryOut($state, $seat, $action),
-        };
+        return $this->withClearing($question === null ? $this->carryOut($state, $seat, $action) : $this->ask($state, $question));
+    }
 
-        return $transition->state->isOver() ? $transition : $this->roles->clearCured($transition);
+    /**
+     * Get the position after an action that legalActions() has listed, with a yes to any question. It does not look the
+     * action up again as apply() does, so it is for a bot that tries many.
+     */
+    public function outcomeOf(GameState $state, int $seat, Action $action): GameState
+    {
+        return $this->withClearing($this->carryOut($state, $seat, $action))->state;
     }
 
     /**
@@ -216,6 +219,11 @@ final readonly class Engine
             ($action instanceof Move || $action instanceof PlayEvent) && $action->pawn !== null => new Question($seat, $action->pawn, $action),
             default => null,
         };
+    }
+
+    private function withClearing(Transition $transition): Transition
+    {
+        return $transition->state->isOver() ? $transition : $this->roles->clearCured($transition);
     }
 
     private function ask(GameState $state, Question $question): Transition
@@ -266,6 +274,7 @@ final readonly class Engine
             $action instanceof PlayEvent => $this->eventCards->play($state, $seat, $action),
             $action instanceof OrderForecast => $this->eventCards->order($state, $seat, $action),
             $action instanceof Discard => $this->discard($state, $seat, $action),
+            $action instanceof Answer => $this->answer($state, $seat, $action),
             $action instanceof GoOn => $this->goOn($state),
             default => throw new LogicException('Unhandled action '.$action::class.'.'),
         };
@@ -337,6 +346,8 @@ final readonly class Engine
                 shuffleCount: $state->shuffleCount + 1,
                 infectionDeck: [...Shuffler::shuffle($state->infectionDiscard, $state->seed, $state->shuffleCount), ...$state->infectionDeck],
                 infectionDiscard: [],
+                // Resilient Population may have taken the only card.
+                knownLayers: array_values(array_filter([count($state->infectionDiscard), ...$state->knownLayers])),
                 phase: $state->epidemicsLeft > 0 ? Phase::SecondEpidemic : Phase::Spread,
             ),
             [new GameEvent('infection_shuffled', ['cards' => count($state->infectionDiscard)])],

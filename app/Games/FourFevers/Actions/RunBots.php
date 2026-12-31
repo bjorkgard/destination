@@ -102,7 +102,7 @@ final readonly class RunBots
 
         // The generator never comes from the seed of the match, because the bots could then predict the decks.
         $seen = $match->position->withoutSecrets();
-        $action = $bot->choose($seen, $seat, $actions, new Randomizer);
+        $action = $bot->choose($seen, $seat, $actions, new Randomizer, $match->refusingSeats($seat));
         $reason = $bot instanceof GivesReasons ? $bot->reasonFor($seen, $seat, $action) : null;
 
         return $match->play($this->engine, $seat, $action, $levels, $reason);

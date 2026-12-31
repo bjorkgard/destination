@@ -813,6 +813,6 @@ Naming: `game:*` commands act on matches, `chat:*` on their messages, `games:*` 
 | `map:terrain`          | platform             | the terrain tiles of Göteborg                                                        | `php artisan map:terrain --force`                     |
 | `map:vector`           | platform             | the vector tiles of Göteborg                                                         | `php artisan map:vector --build=20261216`             |
 | `game:simulate`        | Destination Göteborg | bot-only games and the balance table                                                 | `php artisan game:simulate --games=1000 --seed=1`     |
-| `four-fevers:simulate` | Four Fevers          | matches with bots only, checked after every move, and their results                  | `php artisan four-fevers:simulate --level=normal`     |
+| `four-fevers:simulate` | Four Fevers          | matches with bots only, checked after every move, and their results                  | `php artisan four-fevers:simulate --level=hard`       |
 | `map:routes`           | Destination Göteborg | the route geometry of the Göteborg map                                               | `php artisan map:routes --fresh`                      |
 | `map:stills`           | Destination Göteborg | the stills of its front page, and the flight-preview base                            | `php artisan map:stills --preview`                    |

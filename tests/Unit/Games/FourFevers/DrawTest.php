@@ -293,3 +293,26 @@ test('R1.2 R1.3 R1.4 R1.5 a finished match has no legal action, and every action
     'won' => [Phase::Actions, ['cured' => Fever::cases()]],
     'won with the last action' => [Phase::Draw, ['cured' => Fever::cases()]],
 ]);
+
+test('R7.3 every epidemic puts a known layer on top of those before it, and turned cards leave the top one', function () {
+    $state = ($this->position)(['epidemic', 'epidemic', 'tunis'], infectionDiscard: ['havana', 'cebu']);
+    $layers = [];
+
+    do {
+        $state = ($this->goOn)($state)->state;
+        $layers[] = $state->knownLayers;
+    } while ($state->phase !== Phase::Actions);
+
+    // Perth joins the two in the discard pile, and Accra is alone in the second epidemic. Then the infection step turns two.
+    expect($layers)->toBe([[], [3], [3], [1, 3], [1, 3], [3], [2]]);
+});
+
+test('R7.2 the bottom card of an epidemic leaves the lowest known layer only when that layer is the bottom of the deck', function (array $before, array $after) {
+    $state = ($this->position)(['epidemic', 'riga'], knownLayers: $before);
+
+    expect(($this->goOn)($state)->state->knownLayers)->toBe($after);
+})->with([
+    'cards below the layers' => [[1, 2], [1, 2]],
+    'the last card of the lowest layer' => [[1, 3], [1, 2]],
+    'a layer of one card' => [[3, 1], [3]],
+]);

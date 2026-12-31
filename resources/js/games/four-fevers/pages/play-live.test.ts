@@ -66,3 +66,11 @@ it('sends the level that is chosen for every teammate', () => {
     expect(visits[0].options.data.bots).toEqual(['easy', 'easy', 'easy']);
     expect(choice('Bot level').isDisabled).toBe(true);
 });
+
+it('sends hard teammates when that level is chosen', () => {
+    choice('Bot level').onChange('hard');
+
+    start();
+
+    expect(visits[0].options.data.bots).toEqual(['hard', 'hard']);
+});

@@ -333,7 +333,7 @@ it('plays on a match that was saved by 1.7.0, and takes back its next action', f
     // Bots that only discard, stop and go on, so that chance does not decide if the team lives to the turn of the person.
     $this->app->bind(EasyBot::class, fn () => new class implements Bot
     {
-        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random): Action
+        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random, array $refusingSeats = []): Action
         {
             return array_last($legalActions);
         }
@@ -365,9 +365,9 @@ it('takes back and repeats every action of a whole match, with as many in the li
     {
         public function __construct(private EasyBot $bot, private Randomizer $random) {}
 
-        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random): Action
+        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random, array $refusingSeats = []): Action
         {
-            return $this->bot->choose($seen, $seat, $legalActions, $this->random);
+            return $this->bot->choose($seen, $seat, $legalActions, $this->random, $refusingSeats);
         }
     });
     $this->putPosition($game, MatchFixture::engine()->start($number + 1, Difficulty::Introductory, "take back {$number}")->state->with(activeSeat: 0));
