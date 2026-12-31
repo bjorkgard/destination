@@ -123,7 +123,7 @@ function stationNames(): (Box & { text: string })[] {
 }
 
 describe('the names of the areas', () => {
-    const names = boxesOf(renderToStaticMarkup(createElement(AreaLabels)), 0);
+    const names = boxesOf(renderToStaticMarkup(createElement(AreaLabels)), 2.5);
 
     /** Every area name with something nearer than it may be. */
     function touching(isTouched: (box: Box) => boolean): string[] {
@@ -393,7 +393,7 @@ describe('the markers of the owners', () => {
         reach: (box.right - box.left) / 2,
     }));
 
-    // The white ring of a station has a radius of 13.5.
+    // The ring of a station has a radius of 13.5.
     it('lets no marker touch a station', () => {
         expect(
             all.flatMap((marker) =>

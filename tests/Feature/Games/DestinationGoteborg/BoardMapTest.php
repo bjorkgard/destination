@@ -15,37 +15,63 @@ function boardMap(): array
     return json_decode(projectFile('resources/maps/goteborg.json'), true, flags: JSON_THROW_ON_ERROR);
 }
 
+/** A colour or the shade of the board, which .goteborg-board in the CSS sets for the match only. */
+function boardToken(string $name): string
+{
+    return tokenBlocks(TOKEN_FILE)['.goteborg-board'][$name];
+}
+
 /**
- * The luminance of the lightest pixel in a box of board units, of those that count.
+ * The luminance of the darkest pixel in a box of board units, of those that count.
  *
+ * @param  list<string>  $covers  What lies over the picture.
  * @param  callable(float, float): bool  $counts  Gets the middle of a pixel in board units.
  */
-function lightestIn(GdImage $image, float $left, float $top, float $right, float $bottom, callable $counts): float
+function darkestIn(GdImage $image, array $covers, float $left, float $top, float $right, float $bottom, callable $counts): float
 {
     // What each level of a channel adds to the luminance. Every colour of the picture in a list would take too much memory.
-    static $red = array_map(fn (int $level): float => luminance([$level, 0, 0, 1.0]), range(0, 255));
-    static $green = array_map(fn (int $level): float => luminance([0, $level, 0, 1.0]), range(0, 255));
-    static $blue = array_map(fn (int $level): float => luminance([0, 0, $level, 1.0]), range(0, 255));
+    static $tables = [];
+    [$red, $green, $blue] = $tables[implode($covers)] ??= array_map(
+        fn (int $channel): array => array_map(function (int $level) use ($channel, $covers): float {
+            $colour = [0, 0, 0, 1.0];
+            $colour[$channel] = round(covered([$level, $level, $level, 1.0], $covers)[$channel]);
+
+            return luminance($colour);
+        }, range(0, 255)),
+        [0, 1, 2],
+    );
     $scale = imagesx($image) / 1200;
-    $lightest = 0.0;
+    $darkest = 1.0;
+    $counted = 0;
 
     for ($y = max(0, (int) ($top * $scale)); $y < min(imagesy($image), $bottom * $scale); $y++) {
         for ($x = max(0, (int) ($left * $scale)); $x < min(imagesx($image), $right * $scale); $x++) {
             if ($counts(($x + 0.5) / $scale, ($y + 0.5) / $scale)) {
                 $colour = imagecolorat($image, $x, $y);
-                $lightest = max($lightest, $red[$colour >> 16 & 255] + $green[$colour >> 8 & 255] + $blue[$colour & 255]);
+                $darkest = min($darkest, $red[$colour >> 16 & 255] + $green[$colour >> 8 & 255] + $blue[$colour & 255]);
+                $counted++;
             }
         }
     }
 
-    return $lightest;
+    return $counted > 0 ? $darkest : throw new RuntimeException('No pixel was measured.');
 }
 
-/** What is lighter than the ground must be this much lighter. A ground that is lighter than it gives less than 1. */
-function contrastOver(string $colour, float $ground): float
+/**
+ * How well a dark colour shows on the darkest pixel, under the same shade. Under 1 when that pixel is darker still.
+ *
+ * @param  list<string>  $covers
+ */
+function contrastOver(string $colour, array $covers, float $ground): float
 {
-    return (luminance(colourOf($colour)) + 0.05) / ($ground + 0.05);
+    return ($ground + 0.05) / (luminance(covered(colourOf($colour), $covers)) + 0.05);
 }
+
+/** The board as it is, and while a player chooses. */
+dataset('lights', [
+    'as it is' => [fn (): array => []],
+    'shaded' => [fn (): array => [boardToken('--color-shade-down')]],
+]);
 
 /**
  * What the board writes at this place in its source. It fails when the place is gone, so nothing is measured with old values.
@@ -62,41 +88,26 @@ function writtenOnBoard(string $pattern, string $file = BOARD_SHAPES): array
 }
 
 /**
- * The names written on the board: lines, what part of them stands at x, x, baseline of the first line, space between
- * lines, size of the letters and space after each in em. As StationName and AreaLabels draw them.
+ * The names of the areas as AreaLabels draws them: lines, their middle, baseline of the first line, space between lines,
+ * size of the letters and space after each in em.
  *
- * @return array<string, list<array{list<string>, string, int|float, int|float, int, int, float}>>
+ * @return list<array{list<string>, int, int, int, int, float}>
  */
-function boardNames(): array
+function areaNames(): array
 {
-    $source = projectFile(BOARD_SHAPES);
-    $stations = array_column(boardMap()['stations'], null, 'id');
-    preg_match_all("/^    '?([a-z-]+)'?: \['(start|middle|end)', (-?[\d.]+), (-?[\d.]+)\],$/m", $source, $places, PREG_SET_ORDER);
-    [$broken] = writtenOnBoard('/TWO_LINE_NAMES = \[(.*?)\]/s');
     // Up to the end of the component, so a value that is gone is not taken from the next one.
-    [$stationSize] = writtenOnBoard('/function StationName\((?:(?!\n}).)*?fontSize=\{(\d+)\}/s');
-    [$stationStep] = writtenOnBoard('/function StationName\((?:(?!\n}).)*?dy=\{index === 0 \? 0 : (\d+)\}/s');
-    [$drop, $lift, $areaStep] = writtenOnBoard(
+    [$drop, $lift, $step] = writtenOnBoard(
         '/function AreaLabels\((?:(?!\n}).)*?y=\{y \+ (\d+) - (\d+) \* \(lines\.length - 1\)\}(?:(?!\n}).)*?dy=\{index === 0 \? 0 : (\d+)\}/s',
     );
-    preg_match_all("/^    \[\[('.+')\], (\d+), (\d+), '(\w+)'\],$/m", $source, $areas, PREG_SET_ORDER);
+    preg_match_all("/^    \[\[('.+')\], (\d+), (\d+), '(\w+)'\],$/m", projectFile(BOARD_SHAPES), $areas, PREG_SET_ORDER);
 
-    return [
-        'stations' => array_map(function (array $place) use ($stations, $broken, $stationSize, $stationStep): array {
-            [, $id, $anchor, $x, $y] = $place;
-            $name = $stations[$id]['name'];
-            $lines = str_contains($broken, "'{$id}'") ? preg_split('/ (?=\S+$)/', $name) : [$name];
+    return array_map(function (array $area) use ($drop, $lift, $step): array {
+        preg_match_all("/'([^']+)'/", $area[1], $lines);
+        [$size, $spacing] = writtenOnBoard("/^    {$area[4]}: \{ fontSize: (\d+), letterSpacing: '([\d.]+)em'/m");
+        $baseline = (int) $area[3] + (int) $drop - (int) $lift * (count($lines[1]) - 1);
 
-            return [$lines, $anchor, $stations[$id]['x'] + (float) $x, $stations[$id]['y'] + (float) $y, (int) $stationStep, (int) $stationSize, 0.0];
-        }, $places),
-        'areas' => array_map(function (array $area) use ($drop, $lift, $areaStep): array {
-            preg_match_all("/'([^']+)'/", $area[1], $lines);
-            [$size, $spacing] = writtenOnBoard("/^    {$area[4]}: \{ fontSize: (\d+), letterSpacing: '([\d.]+)em'/m");
-            $baseline = (int) $area[3] + (int) $drop - (int) $lift * (count($lines[1]) - 1);
-
-            return [$lines[1], 'middle', (int) $area[2], $baseline, (int) $areaStep, (int) $size, (float) $spacing];
-        }, $areas),
-    ];
+        return [$lines[1], (int) $area[2], $baseline, (int) $step, (int) $size, (float) $spacing];
+    }, $areas);
 }
 
 /** How wide a line is in em. The widths were measured in Instrument Sans 500 and 600 and rounded up, so it is never less than drawn. */
@@ -137,12 +148,13 @@ it('is drawn from the stations and shores that the game has now', function (stri
         ->toBe($drawnFrom[1] ?? null, "{$name} has changed since the map was drawn. Run resources/art/destination-goteborg/board.py again.");
 })->with(['resources/maps/goteborg.json', 'resources/js/lib/land.ts']);
 
-it('lets every route stand out from the lightest pixel along it', function (string $file) {
+it('lets the strip of every route stand out from every pixel beside it', function (string $file, array $covers) {
     $image = imagecreatefromwebp(base_path(BOARD_FILES."/{$file}"));
-    $colours = tokenBlocks(TOKEN_FILE)['@theme static'];
     ['stations' => $stations, 'routes' => $routes] = boardMap();
     $stations = array_column($stations, null, 'id');
     [$parallelShift] = writtenOnBoard('/export const PARALLEL_SHIFT = (\d+);/', BOARD_VIEW);
+    [$stationGap] = writtenOnBoard('/export const STATION_GAP = (\d+);/', 'resources/js/lib/game.ts');
+    [$strip] = writtenOnBoard('/\{\.\.\.bed\}\s+strokeWidth=\{4\}\s+className="fill-\((--[\w-]+)\) stroke-\(\1\)"/');
     $failures = [];
 
     expect($routes)->toHaveCount(86);
@@ -161,16 +173,20 @@ it('lets every route stand out from the lightest pixel along it', function (stri
         $shift = $side * (int) $parallelShift;
         $x1 = $from['x'] - $dy * $shift / $length;
         $y1 = $from['y'] + $dx * $shift / $length;
-        $ground = lightestIn(
+        $end = (int) $stationGap / $length;
+        // From the edge of the strip, which is 7.5 units from its line in the detail view.
+        $ground = darkestIn(
             $image,
+            $covers,
             min($x1, $x1 + $dx) - 16, min($y1, $y1 + $dy) - 16, max($x1, $x1 + $dx) + 16, max($y1, $y1 + $dy) + 16,
-            function (float $x, float $y) use ($x1, $y1, $dx, $dy, $length): bool {
-                $along = max(0, min(1, (($x - $x1) * $dx + ($y - $y1) * $dy) / $length ** 2));
+            function (float $x, float $y) use ($x1, $y1, $dx, $dy, $length, $end): bool {
+                $along = max($end, min(1 - $end, (($x - $x1) * $dx + ($y - $y1) * $dy) / $length ** 2));
+                $away = hypot($x - $x1 - $along * $dx, $y - $y1 - $along * $dy);
 
-                return hypot($x - $x1 - $along * $dx, $y - $y1 - $along * $dy) <= 16;
+                return $away >= 7.5 && $away <= 16;
             },
         );
-        $measured = contrastOver($colours['--color-type-'.($route['type'] ?? 'any')], $ground);
+        $measured = contrastOver(boardToken($strip), $covers, $ground);
 
         if ($measured < 3) {
             $failures[] = sprintf('%s, %d to the side: %.2f, needs 3', $route['id'], $shift, $measured);
@@ -178,23 +194,38 @@ it('lets every route stand out from the lightest pixel along it', function (stri
     }
 
     expect($failures)->toBe([]);
-})->with(['board-1200.webp', 'board-2400.webp']);
+})->with(['board-1200.webp', 'board-2400.webp'])->with('lights');
 
-it('keeps the names readable on the lightest pixel under them', function (string $file, string $kind, string $token, int $count) {
+it('keeps the names readable on their pale edge', function (string $pattern, string $file, array $covers) {
+    [$ink, $edge] = writtenOnBoard($pattern, $file);
+
+    expect(contrastOver(
+        boardToken("--color-{$ink}"),
+        $covers,
+        luminance(covered(colourOf(boardToken($edge)), $covers)),
+    ))->toBeGreaterThanOrEqual(4.5);
+})->with([
+    'stations' => ['/<StationName\s[^>]*className="fill-([\w-]+) stroke-\((--[\w-]+)\)"/', BOARD_FILES.'/components/game/board.tsx'],
+    'areas' => ['/function AreaLabels\((?:(?!\n}).)*?className="fill-([\w-]+) stroke-\((--[\w-]+)\)"/s', BOARD_SHAPES],
+])->with('lights');
+
+it('keeps the names of the areas readable on every pixel under them', function (string $file, array $covers) {
     $image = imagecreatefromwebp(base_path(BOARD_FILES."/{$file}"));
-    $colour = tokenBlocks(TOKEN_FILE)['@theme static'][$token];
-    $names = boardNames()[$kind];
+    $areas = areaNames();
     $failures = [];
 
-    expect($names)->toHaveCount($count);
+    expect($areas)->toHaveCount(7);
 
-    foreach ($names as [$lines, $anchor, $x, $baseline, $step, $size, $spacing]) {
+    foreach ($areas as [$lines, $x, $baseline, $step, $size, $spacing]) {
         foreach ($lines as $index => $line) {
-            $width = $size * (widthOfName($line) + $spacing * mb_strlen($line));
-            $left = $x - $width * ['start' => 0, 'middle' => 0.5, 'end' => 1][$anchor];
+            $half = $size * (widthOfName($line) + $spacing * mb_strlen($line)) / 2;
             $y = $baseline + $step * $index;
             $height = preg_match('/[ÅÄÖ]/u', $line) ? 15 : 12;
-            $measured = contrastOver($colour, lightestIn($image, $left, $y - $height, $left + $width, $y + 4, fn (): bool => true));
+            $measured = contrastOver(
+                boardToken('--color-on-board'),
+                $covers,
+                darkestIn($image, $covers, $x - $half, $y - $height, $x + $half, $y + 4, fn (): bool => true),
+            );
 
             if ($measured < 4.5) {
                 $failures[] = sprintf('%s: %.2f, needs 4.5', $line, $measured);
@@ -203,7 +234,4 @@ it('keeps the names readable on the lightest pixel under them', function (string
     }
 
     expect($failures)->toBe([]);
-})->with(['board-1200.webp', 'board-2400.webp'])->with([
-    'stations' => ['stations', '--color-player-0', 34],
-    'areas' => ['areas', '--color-game-on-navy-muted', 7],
-]);
+})->with(['board-1200.webp', 'board-2400.webp'])->with('lights');

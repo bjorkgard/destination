@@ -12,12 +12,12 @@ function game(scores: number[], results: number[] | null = null): GameData {
     } as unknown as GameData;
 }
 
-function draw(position: GameData, scale = 0.75, isShaded = false): string {
+function draw(position: GameData, scale = 0.75): string {
     return renderToStaticMarkup(
         createElement(
             'svg',
             null,
-            createElement(ScoreEdge, { game: position, scale, isShaded }),
+            createElement(ScoreEdge, { game: position, scale }),
         ),
     );
 }
@@ -39,20 +39,35 @@ function markersIn(html: string) {
 }
 
 describe('the score track on the edge of the board', () => {
-    it('has 100 spaces, with every fifth number, and says nothing to a screen reader', () => {
+    it('has a disc with a white number of 16 units on each of the 100 spaces, and says nothing to a screen reader', () => {
         const html = draw(game([0, 0]));
+        const discs = [
+            ...html.matchAll(
+                /<circle cx="([^"]*)" cy="([^"]*)" r="([^"]*)"><\/circle>/g,
+            ),
+        ].map(([, x, y, r]) => ({ x: Number(x), y: Number(y), r: Number(r) }));
+        const numbers = [
+            ...html.matchAll(
+                /<text x="([^"]*)" y="([^"]*)"[^>]*>(\d+)<\/text>/g,
+            ),
+        ].map(([, x, y, number]) => ({
+            x: Number(x),
+            y: Number(y),
+            number: Number(number),
+        }));
 
         expect(html).toMatch(/^<svg><g aria-hidden="true"/);
-        expect(
-            [...html.matchAll(/<text[^>]*>(\d+)<\/text>/g)].map(([, number]) =>
-                Number(number),
-            ),
-        ).toEqual(Array.from({ length: 20 }, (_, index) => index * 5));
-        expect(
-            html
-                .match(/<path d="([^"]*)" class="[^"]*stroke-board-line/)![1]
-                .match(/M/g),
-        ).toHaveLength(100);
+        expect(numbers.map(({ number }) => number)).toEqual(
+            Array.from({ length: 100 }, (_, index) => index),
+        );
+        expect(discs).toHaveLength(100);
+        expect(discs.map(({ x, y }) => ({ x, y }))).toEqual(
+            numbers.map(({ x, y }) => ({ x, y })),
+        );
+        expect(html).toMatch(/<g class="fill-\(--color-disc\)[^"]*"><circle/);
+        expect(html).toMatch(/<g font-size="16"[^>]*fill-white[^>]*><text/);
+        // The frame is 28 units wide.
+        expect(Math.max(...discs.map(({ r }) => r))).toBeLessThan(14);
     });
 
     it('has a marker of 20 px for each seat, on its score', () => {
@@ -73,17 +88,12 @@ describe('the score track on the edge of the board', () => {
         ]);
     });
 
-    it('shades the markers with the lamp down, and never the numbers', () => {
-        const shades = (html: string) =>
-            [...html.matchAll(/<rect[^>]*fill-shade-down[^>]*>/g)].filter(
-                ([tag]) => !tag.includes('opacity-0'),
-            );
-        const html = draw(game([3, 40]), 1, true);
+    it('draws the markers over the discs, and leaves the shade to the board', () => {
+        const html = draw(game([3, 40]));
 
-        expect(shades(html)).toHaveLength(2);
-        expect(shades(draw(game([3, 40]), 1))).toHaveLength(0);
         expect(html.lastIndexOf('<text')).toBeLessThan(
-            html.indexOf('fill-shade-down'),
+            html.indexOf('<svg viewBox'),
         );
+        expect(html).not.toContain('fill-shade-down');
     });
 });

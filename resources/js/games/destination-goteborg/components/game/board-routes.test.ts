@@ -14,7 +14,7 @@ import type {
     Rules,
     Trip,
 } from '@/types/game';
-import { PARALLEL_SHIFT } from '../../lib/board-view';
+import { PARALLEL_SHIFT, SIGN } from '../../lib/board-view';
 import { BoardDrawing, reportTap } from './board';
 
 beforeAll(() =>
@@ -108,6 +108,7 @@ function draw({
     viewer,
     claimable = [],
     picked = null,
+    station = null,
     isShaded = false,
     boardRules = rules,
     trips = [],
@@ -118,6 +119,7 @@ function draw({
     viewer?: number;
     claimable?: string[];
     picked?: string | null;
+    station?: string | null;
     isShaded?: boolean;
     boardRules?: Rules;
     trips?: MarkedTrip[];
@@ -134,7 +136,7 @@ function draw({
                 frame: 0,
                 claimable: new Set(claimable),
                 selectedRouteId: picked,
-                selectedStationId: null,
+                selectedStationId: station,
                 isShaded,
                 trips,
             }),
@@ -220,6 +222,10 @@ function alongAndAcross({ start, angle }: Drawn, { x, y }: Point): Point {
 
 /** What shows of the bed outside the steps, in pixels, which is also units at scale 1. */
 const CASING = 2;
+
+/** The colour of the bed, and of every dark line. */
+const STRIP = 'stroke-(--color-strip)';
+const BED = /<rect[^>]*stroke-\(--color-strip\)[^>]*>/;
 
 /** The middle of the drawn line of a route. */
 function middleOfLine({ start, angle, steps }: Drawn): Point {
@@ -536,12 +542,14 @@ describe('the steps of the routes', () => {
             expect(routes).toHaveLength(86);
 
             for (const { route, markup, steps } of routes) {
-                expect(markup.match(/stroke-game-navy/g)).toHaveLength(1);
+                expect(
+                    markup.match(/<rect[^>]*stroke-\(--color-strip\)/g),
+                ).toHaveLength(1);
                 expect(steps).toHaveLength(route.length);
                 expect(steps.every((step) => step.height === height)).toBe(
                     true,
                 );
-                expect(markup.indexOf('stroke-game-navy')).toBeLessThan(
+                expect(markup.indexOf(STRIP)).toBeLessThan(
                     markup.indexOf('--color-type-'),
                 );
             }
@@ -557,7 +565,7 @@ describe('the steps of the routes', () => {
         expect(routes).toHaveLength(86);
 
         for (const { markup, steps } of routes) {
-            const [bed] = markup.match(/<rect[^>]*stroke-game-navy[^>]*>/)!;
+            const [bed] = markup.match(BED)!;
 
             // The line lies half inside the edge of the bed, which is also the edge of the steps.
             expect(numberIn(bed, 'height')).toBe(steps[0].height);
@@ -572,12 +580,14 @@ describe('the steps of the routes', () => {
         const closed = drawnRoute(html, BESIDE);
 
         expect(claimed.steps).toEqual([]);
-        expect(claimed.markup).toContain('stroke-game-navy');
+        expect(claimed.markup).toContain(STRIP);
         expect(claimed.markup).toContain('fill="var(--color-player-1)"');
         expect(closed.steps).toEqual([]);
-        expect(closed.markup).not.toContain('stroke-game-navy');
+        expect(closed.markup).not.toContain(STRIP);
         expect(closed.markup).not.toContain('data-piece');
-        expect(closed.markup).toContain('stroke-dasharray="6 6"');
+        expect(closed.markup).toMatch(
+            /<line[^>]*stroke-dasharray="6 6"[^>]*class="stroke-on-board"/,
+        );
     });
 });
 
@@ -588,8 +598,7 @@ describe('the pieces of a claimed route', () => {
     const full = (scale: number, owner?: number) =>
         draw({ scale, claimed: everyRoute, owner, boardRules: open });
 
-    const bedIn = (markup: string): string =>
-        markup.match(/<rect[^>]*stroke-game-navy[^>]*>/)![0];
+    const bedIn = (markup: string): string => markup.match(BED)![0];
 
     const shadowsIn = (markup: string): string[] =>
         markup.match(/<rect[^>]*var\(--shade\)[^>]*>/g) ?? [];
@@ -717,7 +726,7 @@ describe('the pieces of a claimed route', () => {
                 expect(dimmed.match(/data-piece/g)).toHaveLength(
                     markup.match(/data-piece/g)!.length,
                 );
-                expect(dimmed).not.toContain('stroke-game-navy');
+                expect(dimmed).not.toContain(STRIP);
                 // The fall ends at the strength of the piece itself, so that must be full.
                 expect(dimmed).not.toMatch(/data-piece=""[^>]*opacity/);
             }
@@ -981,7 +990,7 @@ describe('the marks of a route', () => {
         }
 
         expect(pickedMarkup.indexOf('stroke-key')).toBeLessThan(
-            pickedMarkup.indexOf('stroke-game-navy'),
+            pickedMarkup.indexOf(STRIP),
         );
         expect(html.indexOf(newMarkup)).toBeLessThan(
             html.indexOf('data-route'),
@@ -1000,9 +1009,7 @@ describe('the marks of a route', () => {
     ])('has the mark of the last move as wide as its bed in %s', (_, scale) => {
         const html = draw({ scale, claimed: [PICKED] });
         const [mark] = html.match(/<rect[^>]*stroke-white[^>]*>/)!;
-        const [bed] = drawnRoute(html, PICKED).markup.match(
-            /<rect[^>]*stroke-game-navy[^>]*>/,
-        )!;
+        const [bed] = drawnRoute(html, PICKED).markup.match(BED)!;
 
         expect(numberIn(mark, 'height')).toBe(numberIn(bed, 'height'));
     });
@@ -1055,6 +1062,225 @@ describe('the marks of a route', () => {
     });
 });
 
+describe('the dark lines outside the white ones', () => {
+    const LAST = 'jarntorget-brunnsparken-a';
+    const BESIDE_LAST = 'jarntorget-brunnsparken-b';
+
+    /** Each dark line: its route, where its bed starts, and the line. */
+    const darkLines = (html: string) =>
+        [
+            ...html.matchAll(
+                /<g data-dark-line="([^"]*)" (transform="[^"]*")>(<rect[^>]*>)<\/rect><\/g>/g,
+            ),
+        ].map(([, id, place, line]) => ({ id, place, line }));
+
+    const widestWhite = (markup: string) =>
+        markup.match(/<rect[^>]*stroke-white[^>]*>/)![0];
+
+    it.each([
+        ['a picked route', 1, { picked: PICKED }],
+        ['a picked route on the whole map', 0.27, { picked: PICKED }],
+        ['a picked route of yours', 1, { picked: PICKED, owner: 0 }],
+        [
+            'a picked route of another player',
+            0.27,
+            { picked: PICKED, owner: 1 },
+        ],
+        ['the last move', 1, { owner: 1 }],
+        ['the last move on the whole map', 0.27, { owner: 1 }],
+        [
+            'a route you can claim on the whole map',
+            0.27,
+            { claimable: [PICKED] },
+        ],
+    ])('show 1.5 px, whole, round %s at scale %d', (_, scale, marks) => {
+        const html = draw({
+            ...marks,
+            scale,
+            claimed: 'owner' in marks ? [PICKED] : [],
+        });
+        const [dark, ...others] = darkLines(html);
+        const white = widestWhite(html);
+
+        expect(others).toEqual([]);
+        expect(dark.id).toBe(PICKED);
+        expect(drawnRoute(html, PICKED).markup).toContain(dark.place);
+        expect(dark.line).toContain(`fill-none ${STRIP}`);
+        expect(dark.line).toContain('vector-effect="non-scaling-stroke"');
+        expect(dark.line).not.toContain('stroke-dasharray');
+        expect(
+            (numberIn(dark.line, 'stroke-width') -
+                numberIn(white, 'stroke-width')) /
+                2,
+        ).toBe(1.5);
+
+        for (const side of ['y', 'width', 'height']) {
+            expect(numberIn(dark.line, side)).toBe(numberIn(white, side));
+        }
+    });
+
+    it.each([0.27, 0.5, 1])(
+        'lie under every white line and every step at scale %d, so that none covers a parallel route',
+        (scale) => {
+            const html = draw({
+                scale,
+                claimed: [LAST],
+                claimable: [BESIDE_LAST, PICKED, BESIDE],
+                picked: PICKED,
+                boardRules: { ...rules, closedParallelSeats: 1 },
+            });
+
+            expect(
+                darkLines(html)
+                    .map(({ id }) => id)
+                    .toSorted(),
+            ).toEqual(
+                scale < 0.75
+                    ? [LAST, BESIDE_LAST, PICKED, BESIDE]
+                    : [LAST, PICKED],
+            );
+            expect(html.lastIndexOf('data-dark-line')).toBeLessThan(
+                html.search(/stroke-white|stroke="white"|data-route/),
+            );
+        },
+    );
+
+    it('are not there without a white one', () => {
+        // In the detail view the white lines lie on the bed, round each step.
+        expect(darkLines(draw({ claimable: [PICKED] }))).toEqual([]);
+        expect(darkLines(draw({ scale: 0.27 }))).toEqual([]);
+    });
+});
+
+describe('the lines of the trips', () => {
+    const tripLines = (html: string) =>
+        [...html.matchAll(/<line[^>]*>/g)].map(([line]) => line);
+    const marked = (ids: string[], hasLine: boolean) =>
+        map.trips
+            .filter(({ id }) => ids.includes(id))
+            .map((trip) => ({ trip, letter: 'A', hasLine }));
+
+    /** Every line in sky lies right on a wider dark one between the same places. */
+    function expectOnDark(lines: string[]) {
+        const places = (line: string) =>
+            [...line.matchAll(/ ([xy][12])="([^"]*)"/g)].map(
+                ([, name, value]) => [name, value],
+            );
+        const sky = lines.filter((line) => line.includes('stroke-game-sky'));
+
+        expect(sky.length).toBeGreaterThan(0);
+
+        for (const line of sky) {
+            const under = lines[lines.indexOf(line) - 1];
+
+            expect(under).toContain(STRIP);
+            expect(under).not.toContain('stroke-dasharray');
+            expect(places(under)).toEqual(places(line));
+            expect(
+                numberIn(under, 'stroke-width') -
+                    numberIn(line, 'stroke-width'),
+            ).toBeGreaterThanOrEqual(2);
+        }
+    }
+
+    it('are sky on a dark line', () => {
+        expectOnDark(tripLines(draw({ trips: marked(['t22'], true) })));
+    });
+
+    it('go under the names of the areas, which keep their pale edge there', () => {
+        const html = draw({ trips: marked(['t22'], true) });
+
+        expect(html.indexOf('LUNDBY')).toBeGreaterThan(
+            html.lastIndexOf('stroke-game-sky'),
+        );
+    });
+
+    it('are the same from a pin that had to move, as at Lindholmen with three trips', () => {
+        const lines = tripLines(
+            draw({ scale: 0.75, trips: marked(['t09', 't14', 't18'], false) }),
+        );
+
+        expectOnDark(lines);
+    });
+
+    // The plate is 202 units wide and 96 high.
+    it.each([0.5, 0.6])(
+        'have pins at Vårväderstorget that leave the sign free at scale %d',
+        (scale) => {
+            const html = draw({ scale, trips: marked(['t20', 't22'], true) });
+            const pins = [
+                ...html.matchAll(/scale\(\S+\) translate\((\S+) (\S+)\)/g),
+            ].map(([, x, y]) => ({ x: Number(x), y: Number(y) }));
+
+            expect(pins).toHaveLength(4);
+            expect(
+                pins.filter(({ x, y }) => {
+                    const beside = Math.max(
+                        SIGN.x * scale - x,
+                        0,
+                        x - (SIGN.x + 202) * scale,
+                    );
+                    const below = Math.max(
+                        SIGN.y * scale - y,
+                        0,
+                        y - (SIGN.y + 96) * scale,
+                    );
+
+                    return Math.hypot(beside, below) < 12;
+                }),
+            ).toEqual([]);
+        },
+    );
+});
+
+describe('the stations', () => {
+    const stationMark = (html: string, id: string) =>
+        groupAt(html, html.indexOf(`<g data-station-mark="${id}"`));
+    const circles = (markup: string) => markup.match(/<circle[^>]*>/g)!;
+
+    it('are copper with a dark ring, as large as they were', () => {
+        const [ring, copper, ...others] = circles(
+            stationMark(draw(), 'korsvagen'),
+        );
+
+        expect(numberIn(ring, 'r')).toBe(13.5);
+        expect(ring).toContain('fill-(--color-strip)');
+        expect(numberIn(copper, 'r')).toBeLessThan(12);
+        expect(copper).toContain('fill-(--color-copper)');
+        expect(others).toEqual([]);
+    });
+
+    it('have a sky ring with a dark edge when picked, which stays off the routes', () => {
+        const [picked] = circles(
+            stationMark(draw({ station: 'korsvagen' }), 'korsvagen'),
+        );
+
+        expect(picked).toContain('fill-game-sky');
+        expect(picked).toContain(STRIP);
+        expect(
+            numberIn(picked, 'r') + numberIn(picked, 'stroke-width') / 2,
+        ).toBeLessThanOrEqual(19);
+    });
+});
+
+describe('the names on the map', () => {
+    it('are ink with a pale edge, of stations and of areas', () => {
+        const html = draw();
+        const texts = [
+            ...html.matchAll(/<text[^>]*data-station=[^>]*>/g),
+            ...html.matchAll(/<g[^>]*>(?=<text[^>]*><tspan[^>]*>HISINGEN)/g),
+        ].map(([tag]) => tag);
+
+        expect(texts).toHaveLength(35);
+
+        for (const tag of texts) {
+            expect(tag).toContain('fill-on-board stroke-(--color-name-edge)');
+            expect(tag).toContain('paint-order="stroke"');
+            expect(numberIn(tag, 'stroke-width')).toBe(5);
+        }
+    });
+});
+
 describe('the routes you can claim', () => {
     const claimable = [PICKED, BESIDE];
     /** The smallest board, on a phone. */
@@ -1092,7 +1318,7 @@ describe('the routes you can claim', () => {
 
         for (const [id, place, line] of lines) {
             const { markup } = drawnRoute(html, id);
-            const [bed] = markup.match(/<rect[^>]*stroke-game-navy[^>]*>/)!;
+            const [bed] = markup.match(BED)!;
 
             expect(whiteSteps(html, id)).toEqual([]);
             expect(markup).toContain(place);

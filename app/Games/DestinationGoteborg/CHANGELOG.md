@@ -2,6 +2,22 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.18.0] - 2026-12-31
+
+### Added
+
+- On large screens the score track shows all 100 numbers, on a frame of tram rail round the board.
+- A sign with the name of the game is printed on the map. It goes away where the buttons of the board would cover it.
+- Close up, a small table on the map shows what a route of each length is worth.
+
+### Changed
+
+- The board is a bright, printed map: sand-coloured land, a pale blue sea and brown ink, with a few faint drawings such as a crane, a lighthouse and the bridge. It looks the same by day and in the evening.
+- Every route lies on a dark bed and keeps its colour. Stations are copper, and names are dark with a pale edge.
+- The white lines round routes, and the line between the ends of a trip, have a dark line with them so that they show on the bright map.
+- While you choose, the board is shaded half as much as before, so that you can still read routes and names.
+- The wooden table shows round the board. Rules, routes, lengths and trips do not change, and a match that is being played goes on.
+
 ## [1.17.2] - 2026-12-27
 
 ### Changed

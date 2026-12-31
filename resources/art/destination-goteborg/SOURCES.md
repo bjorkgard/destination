@@ -2,20 +2,20 @@
 
 ## The board map
 
-Every input of the night map in `resources/js/games/destination-goteborg/board-*`, the ground under the routes of Destination Göteborg. `board.py` draws it. The credits page of the site carries the credits.
+Every input of the pale map in `resources/js/games/destination-goteborg/board-*`, the ground under the routes of Destination Göteborg. `board.py` draws it. The page draws the frame, the sign and the points table, and the picture leaves their places free. The credits page of the site carries the credits.
 
 "To a generator" says whether we may give the input to an image generator. It is our own rule. Nothing in this list was given to one, and no part of the map comes from one.
 
 ### Our own picture
 
-The map is our own drawing. **All rights reserved.** Hills, houses, woods, islets, the lake, the harbour basin, the bridge, the boats, the compass rose and the sign are invented or simplified, and are no map data. Houses, trees, boats and the bridge are drawn by `resources/art/landing/board.py`, in night colours.
+The map is our own drawing. **All rights reserved.** Hills, islets, the lake, the harbour basin, the bridge, the boats, the trams, the crane, the lighthouse, the borders between districts and the compass rose are invented or simplified, and are no map data. The boats and the bridge are drawn by `resources/art/landing/board.py`, in the sepia colours of this map.
 
 - **May be published:** yes, by us, with the credit to OpenStreetMap.
 - **To a generator:** no, it shows map data.
 
 ### Map data
 
-- **What:** the stations and routes in `resources/maps/goteborg.json` and the coast and parks in `resources/js/lib/land.ts`, simplified for the game. The places of the station names and the area names in `resources/js/components/game/board-shapes.tsx` and the route colours in `resources/css/app.css` are our own, and are read too. So is the distance between parallel routes, from `resources/js/games/destination-goteborg/lib/board-view.ts`.
+- **What:** the stations and routes in `resources/maps/goteborg.json` and the coast and parks in `resources/js/lib/land.ts`, simplified for the game. The places of the station names and the area names in `resources/js/components/game/board-shapes.tsx` and the colours of the routes and of the board in `resources/css/app.css` are our own, and are read too. So is the distance between parallel routes, from `resources/js/games/destination-goteborg/lib/board-view.ts`.
 - **Creator:** OpenStreetMap contributors.
 - **Licence:** [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
 - **Address:** <https://www.openstreetmap.org/copyright>
@@ -31,9 +31,9 @@ The map is our own drawing. **All rights reserved.** Hills, houses, woods, islet
 - **May be published:** yes.
 - **To a generator:** yes.
 
-### Letters on the sign and the compass rose
+### The letter on the compass rose
 
-- **What:** Familjen Grotesk Bold, `resources/art/landing/work/familjen-grotesk-700.woff2`, which is not in git. It is the file that `npm run build` writes to `public/build/assets/`. `board.py` stops when its SHA-256 differs.
+- **What:** Familjen Grotesk Bold, `resources/art/landing/work/familjen-grotesk-700.woff2`, which is not in git. It is the file that `npm run build` writes to `public/build/assets/`. `board.py` stops when its SHA-256 differs. The script also measures the station names with it.
 - **Creator:** The Familjen Grotesk Project Authors.
 - **Licence:** SIL Open Font License 1.1.
 - **Address:** <https://github.com/Familjen-Sthlm/Familjen-Grotesk>, downloaded by the build from <https://fonts.bunny.net/family/familjen-grotesk>
@@ -49,18 +49,32 @@ On macOS with Google Chrome in `/Applications`, with `avifenc`, `avifdec`, `cweb
 python3 -I resources/art/destination-goteborg/board.py
 ```
 
-Add a folder to also get `map.png` and `map-with-routes.png`, a print with today's routes, stations, station names and area names on it.
+Add a folder to also get `map.png` and `map-with-routes.png`, a print with the routes, stations, station names and area names on it.
 
-The script stops, and writes nothing, when the names in `board-shapes.tsx` or the places of the routes have a new form, when the drawn shore covers a ferry or leaves a route on land in the water, when a park lies under a route, when a drawn thing stands in the way of a route, a station, a pin or a name, when a file is over its limit, or when the lightest pixel within 16 units of a route gives less than 3.04:1 to its colour. Run it again when one of the inputs changes, and update the SHA-256 and the table.
+The script stops, and writes nothing, when the names in `board-shapes.tsx`, the places of the routes or the colours of the board in `app.css` have a new form, when the drawn shore covers a ferry or leaves a route on land in the water, when a park lies under a route, when a drawn thing stands in the way of a route, a station, a pin or a name, when a file is over its limit, or when a contrast is too low. It measures each contrast twice, as it is and in the 25% shade of a choice:
 
-| File              | Quality | Bytes   | Limit   | Lowest contrast |
-| ----------------- | ------- | ------- | ------- | --------------- |
-| `board-1200.avif` | 83      | 142,703 | 150,000 | 3.21            |
-| `board-1200.webp` | 94      | 183,270 | 187,500 | 3.24            |
-| `board-2400.avif` | 83      | 346,368 | 350,000 | 3.22            |
-| `board-2400.webp` | 92      | 414,116 | 437,500 | 3.14            |
+- Every route colour on the dark bed: at least 3.04:1. The lowest is line 5, with 4.67 and 3.15 in the shade.
+- The bed against every pixel from its edge to 16 units from the line of its route: at least 3.04:1.
+- Names on their pale edge: at least 4.54:1. They have 12.05, and 7.51 in the shade.
+- The names of the areas against every pixel under them: at least 4.54:1.
 
-A new Chrome or another version of an encoder can give other bytes.
+Run it again when one of the inputs changes, and update the SHA-256 and the table. The table has the lowest contrast in each file, as it is and in the shade.
+
+| File              | Quality | Bytes   | Limit   | Beds against the map | Area names against the map |
+| ----------------- | ------- | ------- | ------- | -------------------- | -------------------------- |
+| `board-1200.avif` | 86      | 139,798 | 150,000 | 4.89 / 3.33          | 8.02 / 5.18                |
+| `board-1200.webp` | 96      | 178,992 | 187,500 | 4.76 / 3.25          | 8.03 / 5.19                |
+| `board-2400.avif` | 85      | 343,612 | 350,000 | 4.80 / 3.28          | 7.68 / 4.99                |
+| `board-2400.webp` | 95      | 428,694 | 437,500 | 4.57 / 3.14          | 7.82 / 5.07                |
+
+SHA-256:
+
+- `board-1200.avif`: `d07637fd164f43cf8b155f85c7f60d9db6809601c4f39aa6eb2c8c07ba32fdd8`
+- `board-1200.webp`: `9424ce1da20c47c7e4f92b1ba1f84054e97b97bc35b4f85f10492e060e477620`
+- `board-2400.avif`: `4cfeb1572229406af167a1181ca0e0c9254513a81165966400bd5e7e3fbf465d`
+- `board-2400.webp`: `63086d71c49b2b64ad1a7fd37bdcf0087e767d44df68d28201c00cf1f0aa5423`
+
+A new Chrome, another build of Python or another version of an encoder can give other bytes.
 
 ## The card drawings
 
