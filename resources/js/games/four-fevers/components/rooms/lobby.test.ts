@@ -41,7 +41,7 @@ function lobby(room: Room): string {
 
 const you = { isYou: true };
 
-it('gives the host the difficulty, one kind of bot, and everyone to remove', () => {
+it('gives the host the difficulty, a bot of each level, and everyone to remove', () => {
     const html = lobby(roomOf([{ ...anna, ...you }, bo, bengt]));
 
     expect(buttonsOf(html)).toEqual([
@@ -51,7 +51,8 @@ it('gives the host the difficulty, one kind of bot, and everyone to remove', () 
         'Heroic 6',
         'Remove Bo',
         'Remove Bengt',
-        'Add an easy bot',
+        'Add easy bot',
+        'Add normal bot',
         'Start game',
         'Leave room',
     ]);
@@ -81,7 +82,7 @@ it('has the difficulty and the players in groups of their own, one after the oth
     expect(groups[0]).toMatch(/<h2[^>]*>Match difficulty<\/h2>/);
     expect(groups[0]).not.toMatch(/bot/i);
     expect(groups[1]).toMatch(/<h2[^>]*>Players \(1 of 4\)<\/h2>/);
-    expect(buttonsOf(groups[1])).toEqual(['Add an easy bot']);
+    expect(buttonsOf(groups[1])).toEqual(['Add easy bot', 'Add normal bot']);
 });
 
 it('tells a host alone what is missing, and does not start', () => {
@@ -105,9 +106,14 @@ it('says why no bot can be added to a full room', () => {
         ]),
     );
 
-    expect(html).toMatch(
-        /<button[^>]*aria-disabled="true"[^>]*aria-describedby="room-full"[^>]*>(?:<[^>]*>)*Add an easy bot/,
-    );
+    for (const label of ['Add easy bot', 'Add normal bot']) {
+        expect(html).toMatch(
+            new RegExp(
+                `<button[^>]*aria-disabled="true"[^>]*aria-describedby="room-full"[^>]*>(?:<[^>]*>)*${label}`,
+            ),
+        );
+    }
+
     expect(html).toMatch(
         /id="room-full"[^>]*>The room is full\. Remove someone to add a bot\./,
     );

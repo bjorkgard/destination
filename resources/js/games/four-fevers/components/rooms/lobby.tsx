@@ -21,7 +21,9 @@ import { isLeaveUnknown } from '@/lib/live';
 import { cn } from '@/lib/utils';
 import { show, start, update } from '@/routes/four-fevers/rooms';
 import { destroy, store } from '@/routes/four-fevers/rooms/seats';
+import type { BotLevel } from '@/types/game';
 import type { RoomSeat, SeatLimits } from '@/types/room';
+import { BOT_LEVELS } from '../../lib/bot-levels';
 import { difficultyName } from '../../lib/names';
 import { reloadRoom } from '../../lib/reload-room';
 import { roomNews, unansweredError } from '../../lib/room';
@@ -120,7 +122,7 @@ export function Lobby({
     function press(
         name: string,
         route: Parameters<typeof visit>[1],
-        data?: { bot: 'easy' } | { difficulty: Difficulty },
+        data?: { bot: BotLevel } | { difficulty: Difficulty },
     ) {
         if (isStray()) {
             return;
@@ -154,6 +156,18 @@ export function Lobby({
     const chosen =
         difficulties.find(({ value }) => value === pending)?.value ??
         room.difficulty;
+    const addBot = (level: BotLevel, label: string) => (
+        <TactileButton
+            key={level}
+            variant="white"
+            aria-describedby={isFull ? FULL_ID : undefined}
+            isBusy={pending === level}
+            isDisabled={isBusy || isFull}
+            onClick={() => press(level, store(code), { bot: level })}
+        >
+            {label}
+        </TactileButton>
+    );
 
     return (
         <CardPage
@@ -229,17 +243,16 @@ export function Lobby({
                 </ul>
                 {isHost && (
                     <div className="mt-2 flex flex-col gap-2">
-                        <TactileButton
-                            variant="white"
-                            aria-describedby={isFull ? FULL_ID : undefined}
-                            isBusy={pending === 'bot'}
-                            isDisabled={isBusy || isFull}
-                            onClick={() =>
-                                press('bot', store(code), { bot: 'easy' })
-                            }
-                        >
-                            {t('Add an easy bot')}
-                        </TactileButton>
+                        <div className="grid grid-cols-2 gap-2 max-[20rem]:grid-cols-1">
+                            {BOT_LEVELS.map((level) =>
+                                addBot(
+                                    level,
+                                    level === 'normal'
+                                        ? t('Add normal bot')
+                                        : t('Add easy bot'),
+                                ),
+                            )}
+                        </div>
                         {isFull && (
                             <p id={FULL_ID} className="text-sm text-game-muted">
                                 {t(

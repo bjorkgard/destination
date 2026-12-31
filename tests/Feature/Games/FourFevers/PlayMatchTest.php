@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\BotLevel;
 use App\Games\FourFevers\Actions\Action;
 use App\Games\FourFevers\Bots\Bot;
 use App\Games\FourFevers\Bots\EasyBot;
@@ -153,7 +154,7 @@ it('lets the person play Resilient Population between Infect and Intensify in th
         ->and(array_slice($position->infectionDeck, 2))->toBe(['havana', 'denver', 'salvador']);
 });
 
-it('does something else after a no to a trade, and may ask again when the position has changed', function () {
+it('does something else after a no to a trade, and does not ask again in that turn', function () {
     $game = ($this->matchWithAskingBot)();
 
     $asked = $this->choose($game, ['kind' => 'go_on'])->assertOk()
@@ -163,11 +164,8 @@ it('does something else after a no to a trade, and may ask again when the positi
     $declined = $this->choose($game, ['kind' => 'answer', 'isYes' => false])->assertOk();
 
     expect(array_last($asked->json('events'))['type'])->toBe('share_asked')
-        ->and(array_column($declined->json('events'), 'type'))->toBe(['share_refused', 'fever_treated', 'share_asked']);
-
-    $again = $this->choose($game, ['kind' => 'answer', 'isYes' => false])->assertOk();
-
-    expect(array_slice(array_column($again->json('events'), 'type'), 0, 2))->toBe(['share_refused', 'pawn_moved']);
+        ->and(array_slice(array_column($declined->json('events'), 'type'), 0, 3))->toBe(['share_refused', 'fever_treated', 'pawn_moved'])
+        ->and(array_column($declined->json('events'), 'type'))->not->toContain('share_asked');
 });
 
 it('remembers a no to a trade when the match stops before the next step of the bot', function () {
@@ -179,8 +177,8 @@ it('remembers a no to a trade when the match stops before the next step of the b
         ->and($types(['kind' => 'answer', 'isYes' => false]))->toBe(['share_refused'])
         ->and(MatchState::of($game->refresh())->declined)->toHaveCount(1)
         ->and($types(['kind' => 'go_on']))->toBe(['fever_treated'])
-        ->and(MatchState::of($game->refresh())->declined)->toBe([])
-        ->and($types(['kind' => 'go_on']))->toBe(['share_asked']);
+        ->and(MatchState::of($game->refresh())->declined)->toHaveCount(1)
+        ->and($types(['kind' => 'go_on']))->toBe(['pawn_moved']);
 });
 
 it('lays the cards of a Forecast in the order that was sent', function (array $deck, int $shown) {
@@ -268,6 +266,36 @@ it('keeps the match as it was when a bot fails in the middle of its turn', funct
 
     Exceptions::assertReported(fn (RuntimeException $exception) => $exception->getMessage() === 'The bot failed.');
     expect(storedFeverMatch($game))->toBe($before);
+});
+
+it('sends why a normal bot asks the person, also after a reload', function (Role $role, array $cardsOfPerson, string $type) {
+    $game = $this->playAsGuest()->matchAt([
+        [Role::Scientist, 'helsinki', $cardsOfPerson],
+        [$role, 'helsinki', ['athens', 'dublin', 'porto', 'prague']],
+    ], ...[...quietDecks(), 'phase' => Phase::InfectionCard, 'infectionCardsLeft' => 1]);
+    $game->seats[1]->update(['bot_level' => BotLevel::Normal]);
+
+    $answer = $this->choose($game, ['kind' => 'go_on'])->assertOk();
+
+    $asked = array_last($answer->json('events'));
+    expect($asked['type'])->toBe($type)
+        ->and($asked['data']['askedSeat'])->toBe(0)
+        ->and($asked['data']['why'])->toEqualCanonicalizing(['kind' => 'cure', 'fever' => $type === 'share_asked' ? 'glass' : 'static'])
+        ->and(array_last($this->getJson(route('four-fevers.matches.state.show', $game))->json('events')))->toBe($asked);
+})->with([
+    'for a card' => [Role::Medic, ['helsinki'], 'share_asked'],
+    'to move the pawn' => [Role::Dispatcher, ['busan', 'cebu', 'hanoi', 'perth'], 'move_asked'],
+]);
+
+it('sends no reason for what an easy bot does', function () {
+    $game = $this->playAsGuest()->matchAt([
+        [Role::Scientist, 'riga', ['riga']],
+        [Role::Medic, 'riga', ['athens', 'dublin', 'porto', 'prague']],
+    ], ...[...quietDecks(), 'phase' => Phase::InfectionCard, 'infectionCardsLeft' => 1]);
+
+    $answer = $this->choose($game, ['kind' => 'go_on'])->assertOk();
+
+    expect(array_last($answer->json('events')))->type->toBe('share_asked')->data->not->toHaveKey('why');
 });
 
 it('shows a bot neither the seed nor the order of the decks', function () {

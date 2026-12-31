@@ -10,6 +10,8 @@ use App\Games\FourFevers\Actions\PlayEvent;
 use App\Games\FourFevers\Actions\ShareKnowledge;
 use App\Games\FourFevers\Actions\TakeBack;
 use App\Games\FourFevers\Actions\Treat;
+use App\Games\FourFevers\Bots\Reason;
+use App\Games\FourFevers\Bots\ReasonKind;
 use App\Games\FourFevers\Difficulty;
 use App\Games\FourFevers\Event;
 use App\Games\FourFevers\Fever;
@@ -20,6 +22,7 @@ use App\Games\FourFevers\MatchState;
 use App\Games\FourFevers\MoveKind;
 use App\Games\FourFevers\Phase;
 use App\Games\FourFevers\Role;
+use App\Games\FourFevers\State\GameState;
 use App\Games\FourFevers\State\Question;
 use App\Games\FourFevers\WaitingKind;
 use App\Models\Game;
@@ -81,26 +84,79 @@ test('R13.7 nothing is taken back when the match waits for something else', func
     'the end of the match' => [['cured' => Fever::cases()], 1],
 ]);
 
-test('R13.4 a declined question is remembered, also while the next one is asked, until the position changes', function () {
-    $other = new ShareKnowledge('goteborg', 0, 1);
+test('R13.4 a no is remembered for the rest of the turn, also when the position changes', function () {
     $declined = ($this->act)(($this->act)(new MatchState($this->position), 1, $this->ask), 0, new Answer(false));
+    $treated = ($this->act)($declined, 1, new Treat(Fever::Moss));
+    $passed = ($this->act)($treated, 1, new Pass);
 
     expect($declined->declined)->toEqual([$this->question])
-        ->and(($this->act)($declined, 1, $other)->declined)->toEqual([$this->question])
-        ->and(($this->act)($declined, 1, new Treat(Fever::Moss))->declined)->toBe([])
-        ->and(($this->act)($declined, 1, new Pass)->declined)->toBe([]);
+        ->and($treated->declined)->toEqual([$this->question])
+        ->and($passed->declined)->toEqual([$this->question]);
+
+    $next = $passed;
+
+    while ($next->position->activeSeat === 1) {
+        $next = ($this->act)($next, $next->position->seatToAct(), new GoOn);
+    }
+
+    expect($next->declined)->toBe([]);
 });
 
 test('R13.4 a yes is not remembered', function () {
     expect(($this->act)(($this->act)(new MatchState($this->position), 1, $this->ask), 0, new Answer(true))->declined)->toBe([]);
 });
 
-test('R13.4 only the seat that asked is kept from asking for exactly the same again', function () {
-    $match = new MatchState($this->position, [new Question(1, 0, new Move(MoveKind::Airlift, 'riga', pawn: 0))]);
-    $actions = [new Move(MoveKind::Airlift, 'riga'), new Move(MoveKind::Airlift, 'riga', pawn: 0), new Move(MoveKind::Airlift, 'porto', pawn: 0), new Pass];
+test('R13.4 R11.5 after a no, the seat that asked asks that person for nothing more', function (ShareKnowledge|Move|PlayEvent $asked) {
+    $match = new MatchState($this->position, [new Question(1, 0, $asked)]);
+    $toTheSamePerson = [
+        new Move(MoveKind::DriveOrFerry, 'riga', pawn: 0),
+        new Move(MoveKind::DirectFlight, 'porto', pawn: 0),
+        new Move(MoveKind::ToPawn, 'riga', pawn: 0),
+        new PlayEvent(Event::Airlift, pawn: 0, cityId: 'porto'),
+        new ShareKnowledge('goteborg', 0, 1),
+        new ShareKnowledge('porto', 1, 0),
+    ];
+    $others = [
+        new Move(MoveKind::ToPawn, 'riga'),
+        new Move(MoveKind::ToPawn, 'riga', pawn: 2),
+        new ShareKnowledge('riga', 2, 1),
+        new PlayEvent(Event::Airlift, cityId: 'riga'),
+        new PlayEvent(Event::GovernmentGrant, cityId: 'riga'),
+        new Treat(Fever::Moss),
+        new Pass,
+    ];
 
-    expect($match->withoutDeclined(1, $actions))->toEqual([$actions[0], $actions[2], $actions[3]])
-        ->and($match->withoutDeclined(0, $actions))->toEqual($actions);
+    expect($match->withoutDeclined(1, [...$toTheSamePerson, ...$others]))->toEqual($others)
+        ->and($match->withoutDeclined(2, $toTheSamePerson))->toEqual($toTheSamePerson);
+})->with([
+    'a move' => [new Move(MoveKind::ToPawn, 'riga', pawn: 0)],
+    'Airlift' => [new PlayEvent(Event::Airlift, pawn: 0, cityId: 'riga')],
+    'a card' => [new ShareKnowledge('goteborg', 0, 1)],
+]);
+
+test('R13.4 the reason of a bot is in the first event of its action, and an action without one has no key for it', function (GameState $position, Action $action, array $types) {
+    $why = new Reason(ReasonKind::Danger, cityId: 'riga');
+
+    $told = new MatchState($position)->play($this->engine, 1, $action, [], $why);
+    $silent = new MatchState($position)->play($this->engine, 1, $action, []);
+
+    expect(array_column($told->events, 'type'))->toBe($types)
+        ->and($told->events[0]->data)->toBe([...$silent->events[0]->data, 'why' => ['kind' => 'danger', 'cityId' => 'riga']])
+        ->and(array_slice($told->events, 1))->toEqual(array_slice($silent->events, 1))
+        ->and($told->position)->toEqual($silent->position)
+        ->and(json_encode($silent->events))->not->toContain('why');
+})->with(function () {
+    $position = MatchFixture::position([
+        [Role::Scientist, 'goteborg', ['goteborg', 'riga']],
+        [Role::Dispatcher, 'goteborg', ['airlift']],
+    ], activeSeat: 1);
+
+    return [
+        'one event' => [$position, new Move(MoveKind::DriveOrFerry, 'helsinki'), ['pawn_moved']],
+        'several events' => [$position, new PlayEvent(Event::Airlift, cityId: 'riga'), ['event_played', 'pawn_moved']],
+        'a question about a card' => [$position, new ShareKnowledge('goteborg', 0, 1), ['share_asked']],
+        'a question about a pawn' => [$position, new Move(MoveKind::DriveOrFerry, 'helsinki', pawn: 0), ['move_asked']],
+    ];
 });
 
 test('R13.1 the events of every action are kept in order', function () {

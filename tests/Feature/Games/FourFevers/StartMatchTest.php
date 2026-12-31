@@ -52,17 +52,17 @@ it('sends the map with the page, with a place for each name, and never with a mo
         ->and($this->getJson(route('four-fevers.matches.state.show', $game))->json())->not->toHaveKeys(['map', 'rules']);
 });
 
-it('starts a match with its bots, their level and the difficulty, each in its own place', function (int $bots, string $difficulty) {
-    $response = $this->playAsGuest()->post(route('four-fevers.play.store'), ['bots' => array_fill(0, $bots, 'easy'), 'difficulty' => $difficulty]);
+it('starts a match with its bots, their level and the difficulty, each in its own place', function (int $bots, string $difficulty, BotLevel $level) {
+    $response = $this->playAsGuest()->post(route('four-fevers.play.store'), ['bots' => array_fill(0, $bots, $level->value), 'difficulty' => $difficulty]);
 
     $game = Game::query()->sole();
     $response->assertRedirect(route('four-fevers.matches.show', $game));
     expect(MatchState::of($game)->position->difficulty)->toBe(Difficulty::from($difficulty))
-        ->and($game->seats->pluck('bot_level')->all())->toBe([null, ...array_fill(0, $bots, BotLevel::Easy)]);
+        ->and($game->seats->pluck('bot_level')->all())->toBe([null, ...array_fill(0, $bots, $level)]);
 })->with([
-    'one bot' => [1, 'introductory'],
-    'two bots' => [2, 'standard'],
-    'three bots' => [3, 'heroic'],
+    'one bot' => [1, 'introductory', BotLevel::Easy],
+    'two bots' => [2, 'standard', BotLevel::Normal],
+    'three bots' => [3, 'heroic', BotLevel::Normal],
 ]);
 
 it('saves the match with its key, versions, seed and seats, and the deal in the open part of the first event', function () {
@@ -115,7 +115,7 @@ it('refuses a start that is not possible', function (array $input, string $field
 })->with([
     'no bots' => [['bots' => []], 'bots'],
     'four bots' => [['bots' => ['easy', 'easy', 'easy', 'easy']], 'bots'],
-    'a level without a bot' => [['bots' => ['easy', 'normal']], 'bots.1'],
+    'a level without a bot' => [['bots' => ['easy', 'hard']], 'bots.1'],
     'a difficulty as a level' => [['bots' => ['standard']], 'bots.0'],
     'no difficulty' => [['difficulty' => null], 'difficulty'],
     'an unknown difficulty' => [['difficulty' => 'easy'], 'difficulty'],

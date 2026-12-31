@@ -1,7 +1,14 @@
 import { Check, Circle } from 'lucide-react';
 import { t, tc } from '@/lib/i18n';
 import { answers, placeOf, playableEvents } from '../lib/choices';
-import { lossOf, tell } from '../lib/events';
+import {
+    lastAsked,
+    lossOf,
+    reasonText,
+    tell,
+    tellAsOne,
+    tellLast,
+} from '../lib/events';
 import type { Picked } from '../lib/moment';
 import { cardName, eventText, feverName, listed, roleName } from '../lib/names';
 import { abilitiesOf } from '../lib/roles';
@@ -36,7 +43,7 @@ export function PauseSlip(props: PauseProps) {
     const { table, events, onFold } = props;
     const { match, map } = table;
     const offered = playableEvents(match);
-    const news = tell(events, table).at(-1)?.text;
+    const news = tellLast(events, table);
 
     return (
         <SlipContent
@@ -55,7 +62,7 @@ export function PauseSlip(props: PauseProps) {
                         </p>
                     )}
                     {news !== undefined && (
-                        <p className="line-clamp-2 text-ink-soft">{news}</p>
+                        <p className="line-clamp-3 text-ink-soft">{news}</p>
                     )}
                     <TimeLeft {...props} />
                 </>
@@ -391,8 +398,9 @@ export function SpreadSlip(props: PauseProps) {
 
 export function QuestionSlip({
     table,
+    events,
     sender,
-}: Pick<PauseProps, 'table' | 'sender'>) {
+}: Pick<PauseProps, 'table' | 'events' | 'sender'>) {
     const { match, map } = table;
     const { question } = match;
     const places = answers(match);
@@ -403,6 +411,7 @@ export function QuestionSlip({
 
     const { name } = match.seats[question.seat];
     const isShare = question.type === 'share';
+    const reason = reasonText(lastAsked(events)?.data.why, table);
 
     return (
         <SlipContent
@@ -420,6 +429,7 @@ export function QuestionSlip({
             }
             text={
                 <>
+                    {reason && `${reason} `}
                     {yesText(question, table)}{' '}
                     {t('If you say no, nothing is used.')}{' '}
                     {isRoom(match) && t('No answer is a no.')}
@@ -569,15 +579,7 @@ export function WaitingSlip({
 }) {
     const { match, rules } = table;
     const kind = match.clock?.kind;
-    // A page that was loaded after it does not know what was asked.
-    const asked = tell(
-        events
-            .filter(
-                ({ type }) => type === 'share_asked' || type === 'move_asked',
-            )
-            .slice(-1),
-        table,
-    ).at(0)?.text;
+    const asked = lastAsked(events);
     const { cards } = match.seats[match.seatToAct];
 
     return (
@@ -586,7 +588,7 @@ export function WaitingSlip({
             text={
                 kind === 'answer' ? (
                     <>
-                        {asked !== undefined && `${asked}. `}
+                        {asked && `${tellAsOne([asked], table)} `}
                         {t('No answer is a no.')}
                     </>
                 ) : kind === 'discard' ? (

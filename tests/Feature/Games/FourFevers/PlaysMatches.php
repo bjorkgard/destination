@@ -12,6 +12,7 @@ use App\Games\FourFevers\Actions\SaveMatch;
 use App\Games\FourFevers\Actions\StartRoom;
 use App\Games\FourFevers\Bots\Bot;
 use App\Games\FourFevers\Bots\EasyBot;
+use App\Games\FourFevers\Bots\NormalBot;
 use App\Games\FourFevers\Engine;
 use App\Games\FourFevers\FourFevers;
 use App\Games\FourFevers\MatchState;
@@ -60,9 +61,9 @@ trait PlaysMatches
     /**
      * Start a match through the form, as the person who then sits in seat 0.
      */
-    protected function startMatch(int $bots = 1, string $difficulty = 'introductory'): Game
+    protected function startMatch(int $bots = 1, string $difficulty = 'introductory', BotLevel $level = BotLevel::Easy): Game
     {
-        $response = $this->post(route('four-fevers.play.store'), ['bots' => array_fill(0, $bots, 'easy'), 'difficulty' => $difficulty])
+        $response = $this->post(route('four-fevers.play.store'), ['bots' => array_fill(0, $bots, $level->value), 'difficulty' => $difficulty])
             ->assertSessionHasNoErrors();
 
         return Game::query()->findOrFail(basename($response->headers->get('Location')));
@@ -328,16 +329,18 @@ trait PlaysMatches
     }
 
     /**
-     * Have the easy bot only discard, stop and go on, so that chance does not decide what it does.
+     * Have the bots only discard, stop and go on, so that chance does not decide what they do. A normal bot takes over a seat.
      */
     protected function useCautiousBots(): void
     {
-        $this->app->bind(EasyBot::class, fn () => new class implements Bot
+        $bot = new class implements Bot
         {
             public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random): Action
             {
                 return array_last($legalActions);
             }
-        });
+        };
+        $this->app->bind(EasyBot::class, fn () => $bot);
+        $this->app->bind(NormalBot::class, fn () => $bot);
     }
 }

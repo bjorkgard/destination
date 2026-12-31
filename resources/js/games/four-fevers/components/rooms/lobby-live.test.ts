@@ -140,13 +140,26 @@ it('sends the difficulty that the host picks, and shows it meanwhile', () => {
     expect(all(VisitErrorBanner)[0].props.error).toEqual({ kind: 'offline' });
 });
 
-it('adds an easy bot', () => {
-    show(roomOf([host]));
+it.each([
+    ['Add easy bot', 'easy'],
+    ['Add normal bot', 'normal'],
+])('sends the level of the bot: %s', (label, bot) => {
+    const room = roomOf([host]);
+    show(room);
     wait();
-    button('Add an easy bot').props.onClick();
+    button(label).props.onClick();
+    show(room);
 
     expect(visits[0].route.url).toBe('/games/four-fevers/rooms/K7M2PX/seats');
-    expect(visits[0].options.data).toEqual({ bot: 'easy' });
+    expect(visits[0].options.data).toEqual({ bot });
+    // Only the one that was pressed shows that it works, and neither can be pressed again.
+    expect(
+        ['Add easy bot', 'Add normal bot'].filter(
+            (each) => button(each).props.isBusy,
+        ),
+    ).toEqual([label]);
+    expect(button('Add easy bot').props.isDisabled).toBe(true);
+    expect(button('Add normal bot').props.isDisabled).toBe(true);
 });
 
 it('ignores a press that comes just as the buttons move', () => {

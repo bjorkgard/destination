@@ -3,13 +3,16 @@
 use App\Enums\BotLevel;
 use App\Enums\GameStatus;
 use App\Games\FourFevers\Actions\Answer;
+use App\Games\FourFevers\Actions\GoOn;
 use App\Games\FourFevers\Actions\Move;
 use App\Games\FourFevers\Actions\OrderForecast;
 use App\Games\FourFevers\Actions\ShareKnowledge;
 use App\Games\FourFevers\Actions\TakeBack;
 use App\Games\FourFevers\Event;
+use App\Games\FourFevers\Fever;
 use App\Games\FourFevers\MatchState;
 use App\Games\FourFevers\MoveKind;
+use App\Games\FourFevers\Phase;
 use App\Games\FourFevers\Role;
 use App\Games\FourFevers\WaitingKind;
 use App\Models\Game;
@@ -118,8 +121,8 @@ it('asks a teammate, and the person with the turn can take back what the teammat
 });
 
 it('discards for the receiver of an eighth card who is gone, plays no event for them, and goes on where the turn stopped', function () {
-    // An easy bot in the turn would play this event before it discards.
-    $game = ($this->pair)(['resilient-population', ...array_slice(FULL_HAND, 1)], infectionDiscard: ['denver', 'busan']);
+    // A bot in the turn would play this event, since Denver is worse than what any card is worth.
+    $game = ($this->pair)(['resilient-population', ...array_slice(FULL_HAND, 1)], infectionDeck: ['riga', 'porto'], infectionDiscard: ['denver', 'busan'], pieces: ['denver' => ['ember' => 3, 'moss' => 3, 'glass' => 3]]);
     $this->travel(10)->seconds();
     $this->act($game, 0, new ShareKnowledge('goteborg', 0, 1));
     $this->act($game, 1, new Answer(true));
@@ -135,6 +138,46 @@ it('discards for the receiver of an eighth card who is gone, plays no event for 
         ->and($game->seats[1]->missed_turns)->toBe(0)
         ->and(array_last($this->choicesOf($game, 0)))->toEqual(new TakeBack);
 });
+
+it('discards what a normal bot would for the one who is gone, a card that nobody needs and not the event', function () {
+    $game = ($this->pair)(FULL_HAND, cured: [Fever::Ember]);
+    $this->act($game, 0, new ShareKnowledge('goteborg', 0, 1));
+    $this->act($game, 1, new Answer(true));
+
+    $this->letTimeRunOut($game);
+
+    $discarded = $game->events()->orderByDesc('sequence')->first();
+    expect($discarded->type)->toBe('card_discarded')
+        ->and($discarded->public)->toEqualCanonicalizing(['seat' => 1, 'card' => 'havana', 'why' => ['kind' => 'spare']]);
+});
+
+it('asks the person for nothing more in the turn after a no or no answer in time', function (bool $isAnswered) {
+    // The bot in seat 1 can drive the pawn to the station, or send it to the pawn that stands there.
+    $game = $this->roomAt(['Anna'], [
+        [Role::Scientist, 'helsinki', ['busan', 'cebu', 'hanoi', 'perth']],
+        [Role::Dispatcher, 'goteborg', []],
+    ], phase: Phase::InfectionCard, infectionCardsLeft: 1, infectionDeck: ['denver', 'halifax', 'havana', 'busan', 'salvador'], infectionDiscard: []);
+    $game->seats[1]->update(['bot_level' => BotLevel::Normal]);
+    $this->act($game, 0, new GoOn);
+    $this->letBotsPlay($game);
+    $version = $game->version;
+    expect($this->waitingOf($game)[0])->toBe(WaitingKind::Answer)
+        ->and($game->events()->orderByDesc('sequence')->first())->type->toBe('move_asked')->public->toMatchArray(['askedSeat' => 0, 'cityId' => 'goteborg']);
+
+    if ($isAnswered) {
+        $this->act($game, 0, new Answer(false));
+    } else {
+        $this->letTimeRunOut($game);
+    }
+
+    $this->letBotsPlay($game);
+
+    $next = $game->events()->where('version', '>', $version)->orderBy('sequence')->get();
+    expect($next->pluck('type')->first())->toBe('move_refused')
+        ->and($next->whereIn('type', ['move_asked', 'share_asked'])->all())->toBe([])
+        ->and($next->pluck('type'))->toContain('turn_started')
+        ->and(MatchState::of($game->refresh())->declined)->toBe([]);
+})->with(['a no' => true, 'no answer in time' => false]);
 
 it('takes no answer for a no', function () {
     $game = ($this->pair)();
@@ -167,11 +210,11 @@ it('lays the cards of a Forecast in the order that its player sends', function (
     expect(array_slice(($this->positionOf)($game)->infectionDeck, 0, 6))->toBe($cards);
 });
 
-it('lets an easy bot finish a missed turn, and gives it the seat after two in a row', function () {
+it('lets a normal bot finish a missed turn, and gives it the seat after two in a row', function () {
     $game = ($this->pair)();
     $this->letTimeRunOut($game);
     expect($game->seats[0])->missed_turns->toBe(1)->held_by_bot->toBeFalse()
-        ->and(MatchState::of($game)->botLevels($game))->toBe([0 => BotLevel::Easy])
+        ->and(MatchState::of($game)->botLevels($game))->toBe([0 => BotLevel::Normal])
         ->and($this->choicesOf($game, 0))->toBe([])
         ->and($this->waitingOf($game))->toBe([WaitingKind::Bot, 0, null]);
 
@@ -182,7 +225,7 @@ it('lets an easy bot finish a missed turn, and gives it the seat after two in a 
     ($this->missTurns)($game, 1);
     $this->letTimeRunOut($game);
     expect($game->seats[0])->missed_turns->toBe(2)->held_by_bot->toBeTrue()
-        ->and(MatchState::of($game)->botLevels($game))->toBe([0 => BotLevel::Easy]);
+        ->and(MatchState::of($game)->botLevels($game))->toBe([0 => BotLevel::Normal]);
 });
 
 it('tells everyone whose turn a bot finishes, also while someone has pressed "Wait"', function () {

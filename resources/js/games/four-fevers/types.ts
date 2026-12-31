@@ -185,11 +185,19 @@ type Trip = {
 
 export type EventType = keyof EventData;
 
+/** Why a bot did it. A newer server can send another kind. */
+export type Why =
+    /** Without a city it is about all of the map. */
+    | { kind: 'danger'; cityId?: string }
+    | { kind: 'cure'; fever: Fever }
+    | { kind: 'spare' | 'event' | 'nothing-better' };
+
 export type MatchEvent = {
     [Type in EventType]: {
         sequence: number;
         type: Type;
-        data: EventData[Type];
+        /** Only the first event of what a bot did can have `why`. */
+        data: EventData[Type] & { why?: Why };
     };
 }[EventType];
 

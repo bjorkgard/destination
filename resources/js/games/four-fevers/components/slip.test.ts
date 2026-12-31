@@ -5,7 +5,7 @@ import { setLocaleFrom } from '@/lib/i18n';
 import { NO_PAUSE, tableMoment } from '../lib/moment';
 import type { Picked } from '../lib/moment';
 import { SAVED, event, saved } from '../lib/saved.test-helper';
-import type { Match } from '../types';
+import type { Match, MatchEvent } from '../types';
 import type { Message } from '../use-match';
 import { Slip } from './slip';
 
@@ -377,6 +377,22 @@ describe('the pauses', () => {
         expect(plain(html)).toContain('17 seconds left');
     });
 
+    it('give the reason of a bot also when its move made several events', () => {
+        const [first, ...others] = saved('turn-of-bot').match.events;
+        const events = [
+            { ...first, data: { ...first.data, why: { kind: 'danger' } } },
+            ...others,
+        ] as MatchEvent[];
+        const told =
+            'Ingrid laid back the infection cards: Salvador, Havana and Denver';
+
+        expect(plain(slip('turn-of-bot', { changes: { events } }))).toContain(
+            `${told}. To slow the fevers down.`,
+        );
+        expect(plain(slip('turn-of-bot'))).toContain(told);
+        expect(plain(slip('turn-of-bot'))).not.toContain('To slow');
+    });
+
     it.each(['turn-of-bot', 'epidemic-in-turn-of-bot'])(
         'say that the match waits, and "Do not play" lets it go on: %s',
         (name) => {
@@ -472,6 +488,30 @@ describe('what must be done first', () => {
         expect(plain(slip('asked-to-move'))).toContain(
             'Your pawn leaves Riga. If you say no, nothing is used.',
         );
+    });
+
+    it.each([
+        ['asked-for-card', 'To cure Ember. You give away the Riga card'],
+        ['asked-to-move', 'To cure Ember. Your pawn leaves Riga.'],
+    ])('says why a bot asks, before what a yes does: %s', (name, text) => {
+        const { events } = saved(name).match;
+        const last = events.at(-1)!;
+        const withWhy = (why: object) =>
+            slip(name, {
+                changes: {
+                    events: [
+                        ...events.slice(0, -1),
+                        { ...last, data: { ...last.data, why } } as MatchEvent,
+                    ],
+                },
+            });
+        const html = withWhy({ kind: 'cure', fever: 'ember' });
+
+        expect(plain(html)).toContain(text);
+        expect(title(html)).toBe(title(slip(name)));
+        // An older match, and a kind that the page does not know.
+        expect(plain(slip(name))).not.toContain('Ember');
+        expect(withWhy({ kind: 'toString' })).toBe(slip(name));
     });
 
     it('says what a yes does to the hand', () => {

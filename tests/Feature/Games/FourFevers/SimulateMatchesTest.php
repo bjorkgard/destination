@@ -8,6 +8,9 @@ use App\Games\FourFevers\Actions\Move;
 use App\Games\FourFevers\Actions\PlayEvent;
 use App\Games\FourFevers\Bots\Bot;
 use App\Games\FourFevers\Bots\EasyBot;
+use App\Games\FourFevers\Bots\GivesReasons;
+use App\Games\FourFevers\Bots\NormalBot;
+use App\Games\FourFevers\Bots\Reason;
 use App\Games\FourFevers\Difficulty;
 use App\Games\FourFevers\Engine;
 use App\Games\FourFevers\Event;
@@ -159,6 +162,72 @@ test('30 matches at each difficulty finish without a failure, with 2, 3 and 4 se
             ->and($match->loss === null)->toBe($match->cures === 4);
     }
 })->with(Difficulty::cases());
+
+test('normal bots finish matches at each difficulty without a failure', function (Difficulty $difficulty) {
+    $report = new Simulator(fourFeversMap())->run(3, $difficulty, new NormalBot(fourFeversMap()), 'normal');
+
+    expect($report->failures)->toBe([])
+        ->and($report->matches)->toHaveCount(3);
+})->with(Difficulty::cases());
+
+// The seed was chosen for a clear gap in few matches. The proof that normal is stronger is the full run in docs/simulation.md.
+test('normal teams win more often than easy ones on the same shuffles', function () {
+    $run = fn (Bot $bot): SimulationReport => new Simulator(fourFeversMap())->run(9, Difficulty::Introductory, $bot, '2');
+    $rolesOf = fn (SimulationReport $report): array => array_column($report->matches, 'roles');
+
+    $normal = $run(new NormalBot(fourFeversMap()));
+    $easy = $run(new EasyBot(fourFeversMap()));
+
+    expect($normal->failures)->toBe([])
+        ->and($rolesOf($normal))->toBe($rolesOf($easy))
+        ->and($normal->winRate())->toBeGreaterThan($easy->winRate())
+        ->and($normal->curesPerMatch())->toBeGreaterThan($easy->curesPerMatch());
+});
+
+test('every turn of a match is timed, the last one too, with its choices and reasons together', function () {
+    // Each choice and each reason takes a moment, so that a turn with a missing part would be too short.
+    $bot = new class implements Bot, GivesReasons
+    {
+        /** @var list<int> The calls in each turn. */
+        public array $calls = [];
+
+        private ?int $activeSeat = null;
+
+        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random): Action
+        {
+            if ($this->activeSeat !== $seen->activeSeat) {
+                $this->calls[] = 0;
+                $this->activeSeat = $seen->activeSeat;
+            }
+
+            return $this->took(array_last($legalActions));
+        }
+
+        public function reasonFor(GameState $seen, int $seat, Action $action): ?Reason
+        {
+            return $this->took(null);
+        }
+
+        private function took(?Action $result): ?Action
+        {
+            usleep(20);
+            $this->calls[array_key_last($this->calls)]++;
+
+            return $result;
+        }
+    };
+    $seconds = [];
+
+    $report = new Simulator(fourFeversMap(), onTurn: function (float $turn) use (&$seconds): void {
+        $seconds[] = $turn;
+    })->run(1, Difficulty::Standard, $bot, 'timed');
+
+    expect($seconds)->toHaveCount($report->matches[0]->turns)->toHaveCount(count($bot->calls));
+
+    foreach ($bot->calls as $turn => $calls) {
+        expect($seconds[$turn])->toBeGreaterThanOrEqual($calls * 20 / 1e6);
+    }
+});
 
 test('the same seed gives the same report, and another seed another one', function () {
     $run = fn (string $seed) => new Simulator(fourFeversMap())->run(3, Difficulty::Standard, new EasyBot(fourFeversMap()), $seed);
@@ -448,6 +517,22 @@ test('the command prints the measures of the matches that the same seed plays at
     expect($exitCode)->toBe(Command::SUCCESS)
         ->and($printed)->toBe(array_map(fn (Closure $measure) => array_map($measure, $reports), $measures));
 });
+
+test('the command plays the level that is asked for, and prints it with the longest turn', function (array $options, string $level) {
+    $this->artisan('four-fevers:simulate', ['--matches' => 1, '--seed' => 1, ...$options])
+        ->expectsOutputToContain("1 matches with {$level} bots at each difficulty.")
+        ->expectsOutputToContain('The longest turn took')
+        ->assertExitCode(Command::SUCCESS);
+})->with([
+    'easy when none is given' => [[], 'easy'],
+    'normal' => [['--level' => 'normal'], 'normal'],
+]);
+
+test('the command exits 2 for a level that the game has no bot for', function (?string $level) {
+    $this->artisan('four-fevers:simulate', ['--matches' => 1, '--level' => $level])
+        ->expectsOutputToContain('The level must be one of: easy, normal.')
+        ->assertExitCode(Command::INVALID);
+})->with(['hard', 'nightmare', null]);
 
 test('the command refuses a seed without a value', function () {
     $this->artisan('four-fevers:simulate', ['--matches' => 1, '--seed' => null])

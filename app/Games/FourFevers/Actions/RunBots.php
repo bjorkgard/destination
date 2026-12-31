@@ -4,6 +4,7 @@ namespace App\Games\FourFevers\Actions;
 
 use App\Enums\BotLevel;
 use App\Games\FourFevers\Bots\Bot;
+use App\Games\FourFevers\Bots\GivesReasons;
 use App\Games\FourFevers\Bots\LevelBots;
 use App\Games\FourFevers\Engine;
 use App\Games\FourFevers\MatchState;
@@ -100,8 +101,10 @@ final readonly class RunBots
         }
 
         // The generator never comes from the seed of the match, because the bots could then predict the decks.
-        $action = $bot->choose($match->position->withoutSecrets(), $seat, $actions, new Randomizer);
+        $seen = $match->position->withoutSecrets();
+        $action = $bot->choose($seen, $seat, $actions, new Randomizer);
+        $reason = $bot instanceof GivesReasons ? $bot->reasonFor($seen, $seat, $action) : null;
 
-        return $match->play($this->engine, $seat, $action, $levels);
+        return $match->play($this->engine, $seat, $action, $levels, $reason);
     }
 }

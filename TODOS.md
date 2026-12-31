@@ -450,12 +450,13 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
 
 ## Phase 9: Four Fevers, better bots
 
-- [ ] **T58 Normal bot** [#119](https://github.com/bjorkgard/destination/issues/119)
+- [x] **T58 Normal bot** [#119](https://github.com/bjorkgard/destination/issues/119)
       Blocked by: T57.
     - Add a bot that plans with the team and is a good partner.
     - It weighs threats, cures and its role, and says in a few words why it did what it did.
     - Bots in one match share the result, so whole teams are compared: normal against easy, on the same shuffles, roles and difficulty.
     - Done when: over 1,000 simulated matches a normal team wins clearly more often than an easy one, and a turn takes under a second.
+    - Decided: after a no, or no answer in time, a bot asks that player nothing more until its next turn, easy bots too (decided while building, 2026-12-31).
 - [x] **T59 A hard bot level in the platform** [#120](https://github.com/bjorkgard/destination/issues/120)
     - Add hard next to easy and normal, for the games that offer it.
     - A third case in `App\Enums\BotLevel` with its texts. Each game says which levels it offers.

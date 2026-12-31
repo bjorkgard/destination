@@ -10,6 +10,8 @@ import { t } from '@/lib/i18n';
 import { store } from '@/routes/four-fevers/play';
 import { Choices, DifficultyChoice } from '../components/choices';
 import { GameTypeLinks } from '../components/rooms/game-type-links';
+import { BOT_LEVELS } from '../lib/bot-levels';
+import type { BotLevel } from '@/types/game';
 import type { Difficulty, DifficultyOption } from '../types';
 
 export default function Play({
@@ -18,6 +20,7 @@ export default function Play({
     difficulties: DifficultyOption[];
 }) {
     const [teammates, setTeammates] = useState('2');
+    const [level, setLevel] = useState<BotLevel>('normal');
     const [difficulty, setDifficulty] = useState<Difficulty>('introductory');
     const { visit, pending, error } = useVisit();
     const isStarting = pending !== null;
@@ -40,13 +43,17 @@ export default function Play({
                 isDisabled={isStarting}
                 onChange={setTeammates}
             />
-            <section className="flex flex-col gap-1">
-                <h2 className="font-semibold">{t('Bot level')}</h2>
-                <p className="text-sm text-game-muted">
-                    {t('How well your teammates play.')}
-                </p>
-                <p>{botLevelName('easy')}</p>
-            </section>
+            <Choices
+                heading={t('Bot level')}
+                hint={t('How well your teammates play.')}
+                options={BOT_LEVELS.map((each) => ({
+                    value: each,
+                    label: botLevelName(each),
+                }))}
+                value={level}
+                isDisabled={isStarting}
+                onChange={(next) => setLevel(next as BotLevel)}
+            />
             <DifficultyChoice
                 difficulties={difficulties}
                 value={difficulty}
@@ -62,7 +69,7 @@ export default function Play({
                         data: {
                             bots: Array.from(
                                 { length: Number(teammates) },
-                                () => 'easy',
+                                () => level,
                             ),
                             difficulty,
                         },

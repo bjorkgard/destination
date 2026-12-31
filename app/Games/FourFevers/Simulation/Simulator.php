@@ -3,11 +3,13 @@
 namespace App\Games\FourFevers\Simulation;
 
 use App\Games\FourFevers\Bots\Bot;
+use App\Games\FourFevers\Bots\GivesReasons;
 use App\Games\FourFevers\Difficulty;
 use App\Games\FourFevers\Engine;
 use App\Games\FourFevers\Map\CityMap;
 use App\Games\FourFevers\Rules;
 use App\Games\FourFevers\State\SeatState;
+use Closure;
 use LogicException;
 use Random\Engine\Xoshiro256StarStar;
 use Random\Randomizer;
@@ -20,9 +22,13 @@ final readonly class Simulator
 {
     private Engine $engine;
 
+    /**
+     * @param  (Closure(float): void)|null  $onTurn  Gets the seconds that the bot spent on each turn. They are not in the report, which is the same for the same seed.
+     */
     public function __construct(
         private CityMap $map,
         private int $actionLimit = 2000,
+        private ?Closure $onTurn = null,
     ) {
         $this->engine = new Engine($map);
     }
@@ -60,6 +66,7 @@ final readonly class Simulator
         $transition = $this->engine->start($seats, $difficulty, $seed);
         $check->follow($transition);
         $turns = 1;
+        $nanoseconds = 0;
 
         for ($actions = 0; ! $transition->state->isOver(); $actions++) {
             $state = $transition->state;
@@ -70,9 +77,25 @@ final readonly class Simulator
                 throw new RuntimeException("Stuck after {$actions} actions.");
             }
 
-            $transition = $this->engine->apply($state, $seat, $bot->choose($state->withoutSecrets(), $seat, $legalActions, $random));
+            $seen = $state->withoutSecrets();
+            $startedAt = hrtime(true);
+            $action = $bot->choose($seen, $seat, $legalActions, $random);
+
+            // The reason is part of the time for a turn.
+            if ($bot instanceof GivesReasons) {
+                $bot->reasonFor($seen, $seat, $action);
+            }
+
+            $nanoseconds += hrtime(true) - $startedAt;
+            $transition = $this->engine->apply($state, $seat, $action);
             $check->follow($transition);
-            $turns += count(array_keys(array_column($transition->events, 'type'), 'turn_started', true));
+            $isNewTurn = in_array('turn_started', array_column($transition->events, 'type'), true);
+            $turns += $isNewTurn ? 1 : 0;
+
+            if ($this->onTurn !== null && ($isNewTurn || $transition->state->isOver())) {
+                ($this->onTurn)($nanoseconds / 1e9);
+                $nanoseconds = 0;
+            }
         }
 
         return new SimulatedMatch(

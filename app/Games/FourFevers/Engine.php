@@ -187,7 +187,7 @@ final readonly class Engine
         $action = array_find($this->legalActions($state, $seat), fn (Action $legal) => self::isSame($legal, $action))
             ?? throw new IllegalAction("The action is not legal for seat {$seat}.");
 
-        $question = $this->questionFor($seat, $action);
+        $question = self::questionFor($seat, $action);
 
         $transition = match (true) {
             $action instanceof Answer => $this->answer($state, $seat, $action),
@@ -209,7 +209,7 @@ final readonly class Engine
     /**
      * Get what another player must agree to before the action is carried out (R13.4).
      */
-    private function questionFor(int $seat, Action $action): ?Question
+    public static function questionFor(int $seat, Action $action): ?Question
     {
         return match (true) {
             $action instanceof ShareKnowledge => new Question($seat, $action->giver === $seat ? $action->receiver : $action->giver, $action),

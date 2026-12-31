@@ -2,7 +2,8 @@
 
 namespace App\Games\FourFevers\Console;
 
-use App\Games\FourFevers\Bots\EasyBot;
+use App\Enums\BotLevel;
+use App\Games\FourFevers\Bots\LevelBots;
 use App\Games\FourFevers\Difficulty;
 use App\Games\FourFevers\Loss;
 use App\Games\FourFevers\Map\CityMap;
@@ -19,8 +20,9 @@ use Illuminate\Support\Str;
 
 #[Signature('four-fevers:simulate
     {--matches=1000 : Number of matches at each difficulty}
-    {--seed=1 : The same seed plays the same matches}')]
-#[Description('Play Four Fevers matches with easy bots only, check every position and print the results')]
+    {--seed=1 : The same seed plays the same matches}
+    {--level=easy : The level of the bots}')]
+#[Description('Play Four Fevers matches with bots only, check every position and print the results')]
 class SimulateMatches extends Command
 {
     public function handle(#[WorldMap] CityMap $map): int
@@ -41,13 +43,25 @@ class SimulateMatches extends Command
             return self::INVALID;
         }
 
-        $bot = $this->laravel->make(EasyBot::class);
-        $simulator = new Simulator($map);
+        $level = BotLevel::tryFrom((string) $this->option('level'));
+
+        if (! in_array($level, LevelBots::levels(), true)) {
+            $this->components->error('The level must be one of: '.implode(', ', array_column(LevelBots::levels(), 'value')).'.');
+
+            return self::INVALID;
+        }
+
+        $bot = LevelBots::for($level);
+        $longestTurn = 0.0;
+        $simulator = new Simulator($map, onTurn: function (float $seconds) use (&$longestTurn): void {
+            $longestTurn = max($longestTurn, $seconds);
+        });
         $reports = array_map(fn (Difficulty $difficulty) => $simulator->run($matches, $difficulty, $bot, $seed), Difficulty::cases());
         $columns = array_map(fn (Difficulty $difficulty) => "{$difficulty->epidemicCards()} Epidemic cards", Difficulty::cases());
 
-        $this->line("{$matches} matches with easy bots at each difficulty. Seed {$seed}. \"1.0% of 300\" is a share of 300 finished matches.");
+        $this->line("{$matches} matches with {$level->value} bots at each difficulty. Seed {$seed}. \"1.0% of 300\" is a share of 300 finished matches.");
         $this->table(['Measure', ...$columns], $this->rows($reports));
+        $this->line('The longest turn took '.number_format($longestTurn, 2).' s of thinking.');
 
         foreach ($reports as $index => $report) {
             foreach ($report->failures as $matchSeed => $reason) {

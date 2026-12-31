@@ -9,8 +9,8 @@ use Random\Randomizer;
 interface Bot
 {
     /**
-     * A bot remembers nothing. After a no the position is as it was, so the caller leaves out the action that was declined
-     * until the position changes. Otherwise the bot can ask for the same thing forever.
+     * A bot remembers nothing. After a no the caller leaves out every question to that seat for the rest of the turn.
+     * Otherwise the bot can ask again and again.
      *
      * @param  GameState  $seen  The position without its secrets, see GameState::withoutSecrets().
      * @param  int  $seat  The seat to act, which the bot plays.
