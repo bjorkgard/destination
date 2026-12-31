@@ -386,3 +386,13 @@ test('R5.10 R7.2 an epidemic of an eradicated fever places nothing, and its othe
         ->and($intensified->state->infectionDeck)->toBe(['denver', 'porto', 'accra'])
         ->and($intensified->state->infectionDiscard)->toBe([]);
 });
+
+test('R8.1 a turned infection card leaves the top known layer, and none when no card on top is known', function (array $before, array $after) {
+    $state = ($this->position)(['denver', 'porto', 'accra', 'perth'], knownLayers: $before);
+
+    expect(($this->goOn)($state)->state->knownLayers)->toBe($after);
+})->with([
+    'a layer with more cards' => [[2, 1], [1, 1]],
+    'the last card of a layer' => [[1, 2], [2]],
+    'no known layer' => [[], []],
+]);

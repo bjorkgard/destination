@@ -1,6 +1,6 @@
 # Table design for Four Fevers
 
-Status: written 2026-12-27 for T45 (#106). Approved by the owner 2026-12-27. T47, T55 to T57 and T61 to T69 build from it. T79 (2026-12-30) built the printed board. T57 (2026-12-30) built the rooms. T58 (2026-12-31) added the normal bot.
+Status: written 2026-12-27 for T45 (#106). Approved by the owner 2026-12-27. T47, T55 to T57 and T61 to T69 build from it. T79 (2026-12-30) built the printed board. T57 (2026-12-30) built the rooms. T58 (2026-12-31) added the normal bot, and T60 (2026-12-31) the hard one.
 
 ## 1. What this document decides
 
@@ -481,8 +481,8 @@ Laid out: the epidemic before the reshuffle, the offer to play Airlift on anothe
 
 ### Bots
 
-- **The level** is easy or normal. Where a solo match starts, "Bot level" is a choice between the two, apart from the match difficulty, with normal chosen from the start. In a room the host has two buttons side by side, "Add easy bot" and "Add normal bot", over each other below 20 rem. A bot that takes over a seat plays at normal.
-- **The reason.** A normal bot says why in a few words: "To help Kraków.", "To slow the fevers down.", "To cure Ember.", "The team needs that card least.", "To save the event for later." or "Nothing else would help now." It follows what the bot did, in every list of what happened. Some moves have none, and an easy bot gives none.
+- **The level** is easy, normal or hard. Where a solo match starts, "Bot level" is a choice between the three, apart from the match difficulty, with normal chosen from the start. In a room the host has three buttons, "Add easy bot", "Add normal bot" and "Add hard bot", in one row from 640 px and over each other below that. A bot that takes over a seat plays at normal.
+- **The reason.** A normal or a hard bot says why in a few words: "To help Kraków.", "To slow the fevers down.", "To cure Ember.", "The team needs that card least.", "To save the event for later." or "Nothing else would help now." It follows what the bot did, in every list of what happened. Some moves have none, and an easy bot gives none. A hard bot plans its whole turn: a move tells what the plan is for, and any other action what it helps itself.
 - **In a slip** the news of a pause has up to three lines, with the reason of the whole move at the end. In a question to you the reason stands first in the text, under the title.
 
 ## 8. States

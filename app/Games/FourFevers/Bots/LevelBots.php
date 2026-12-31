@@ -3,7 +3,6 @@
 namespace App\Games\FourFevers\Bots;
 
 use App\Enums\BotLevel;
-use LogicException;
 
 /**
  * The levels that the game offers, each with the bot that plays it.
@@ -16,6 +15,7 @@ final class LevelBots
     private const array BOTS = [
         BotLevel::Easy->value => EasyBot::class,
         BotLevel::Normal->value => NormalBot::class,
+        BotLevel::Hard->value => HardBot::class,
     ];
 
     /**
@@ -28,6 +28,6 @@ final class LevelBots
 
     public static function for(BotLevel $level): Bot
     {
-        return app(self::BOTS[$level->value] ?? throw new LogicException("The game has no bot for the level {$level->value}."));
+        return app(self::BOTS[$level->value]);
     }
 }

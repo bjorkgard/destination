@@ -23,7 +23,7 @@ final readonly class Simulator
     private Engine $engine;
 
     /**
-     * @param  (Closure(float): void)|null  $onTurn  Gets the seconds that the bot spent on each turn. They are not in the report, which is the same for the same seed.
+     * @param  (Closure(float, float): void)|null  $onTurn  Gets the seconds that the bot spent on each turn, by the clock and of processor time. They are not in the report, which is the same for the same seed.
      */
     public function __construct(
         private CityMap $map,
@@ -67,6 +67,7 @@ final readonly class Simulator
         $check->follow($transition);
         $turns = 1;
         $nanoseconds = 0;
+        $processorSeconds = 0.0;
 
         for ($actions = 0; ! $transition->state->isOver(); $actions++) {
             $state = $transition->state;
@@ -79,6 +80,7 @@ final readonly class Simulator
 
             $seen = $state->withoutSecrets();
             $startedAt = hrtime(true);
+            $processorStartedAt = self::processorTime();
             $action = $bot->choose($seen, $seat, $legalActions, $random);
 
             // The reason is part of the time for a turn.
@@ -86,6 +88,7 @@ final readonly class Simulator
                 $bot->reasonFor($seen, $seat, $action);
             }
 
+            $processorSeconds += self::processorTime() - $processorStartedAt;
             $nanoseconds += hrtime(true) - $startedAt;
             $transition = $this->engine->apply($state, $seat, $action);
             $check->follow($transition);
@@ -93,8 +96,9 @@ final readonly class Simulator
             $turns += $isNewTurn ? 1 : 0;
 
             if ($this->onTurn !== null && ($isNewTurn || $transition->state->isOver())) {
-                ($this->onTurn)($nanoseconds / 1e9);
+                ($this->onTurn)($nanoseconds / 1e9, $processorSeconds);
                 $nanoseconds = 0;
+                $processorSeconds = 0.0;
             }
         }
 
@@ -104,5 +108,16 @@ final readonly class Simulator
             turns: $turns,
             cures: count($transition->state->cured),
         );
+    }
+
+    /**
+     * Get the seconds that the processor has worked for this process. Unlike the clock, it does not count what others do on a
+     * busy computer.
+     */
+    private static function processorTime(): float
+    {
+        $usage = getrusage() ?: throw new RuntimeException('The processor time cannot be read.');
+
+        return $usage['ru_utime.tv_sec'] + $usage['ru_stime.tv_sec'] + ($usage['ru_utime.tv_usec'] + $usage['ru_stime.tv_usec']) / 1e6;
     }
 }

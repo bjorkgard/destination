@@ -5,14 +5,12 @@ use App\Enums\BotLevel;
 use App\Enums\GameStatus;
 use App\Events\GameChanged;
 use App\Games\DestinationGoteborg\Actions\CreateRoom as CreateOtherRoom;
-use App\Games\FourFevers\Actions\AddBot;
 use App\Games\FourFevers\Difficulty;
 use App\Games\FourFevers\MatchState;
 use App\Models\Game;
 use App\Models\User;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
-use Illuminate\Validation\ValidationException;
 
 /** Every address of a room, as what comes after its code. {seat} is a seat in it. */
 const ROOM_ADDRESSES = [
@@ -186,22 +184,20 @@ it('has four seats', function () {
 it('gives a seat to a bot of each level that the game has', function () {
     $room = $this->createRoom(['Anna']);
 
-    foreach (['easy', 'normal'] as $level) {
+    foreach (['easy', 'normal', 'hard'] as $level) {
         $this->playAsGuest('Anna')->post(route('four-fevers.rooms.seats.store', $room), ['bot' => $level])->assertSessionHasNoErrors();
     }
 
-    expect($room->refresh()->seats->pluck('bot_level')->all())->toBe([null, BotLevel::Easy, BotLevel::Normal]);
+    expect($room->refresh()->seats->pluck('bot_level')->all())->toBe([null, BotLevel::Easy, BotLevel::Normal, BotLevel::Hard]);
 });
 
-it('refuses a level that the game has no bot for', function (BotLevel $level) {
+it('refuses a level that the game has no bot for', function () {
     $room = $this->createRoom(['Anna']);
 
-    $this->playAsGuest('Anna')->post(route('four-fevers.rooms.seats.store', $room), ['bot' => $level->value])->assertSessionHasErrors(['bot' => 'The selected bot is invalid.']);
-    // The action refuses it too, whoever calls it.
-    expect(fn () => app(AddBot::class)->handle($room, $level))->toThrow(ValidationException::class);
+    $this->playAsGuest('Anna')->post(route('four-fevers.rooms.seats.store', $room), ['bot' => 'nightmare'])->assertSessionHasErrors(['bot' => 'The selected bot is invalid.']);
 
     expect($room->refresh()->seats)->toHaveCount(1);
-})->with([BotLevel::Hard]);
+});
 
 it('lets everyone see a new difficulty at once, and starts the match with it', function () {
     $room = $this->createRoom(['Anna', 'Bo'], 1);

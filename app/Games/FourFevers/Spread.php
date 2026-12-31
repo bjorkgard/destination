@@ -3,6 +3,7 @@
 namespace App\Games\FourFevers;
 
 use App\Games\FourFevers\Map\CityMap;
+use App\Games\FourFevers\State\GameState;
 use LogicException;
 
 /**
@@ -33,7 +34,7 @@ final readonly class Spread
         $placed = min($needed, $state->piecesLeft($fever));
 
         $transition = $transition->then(
-            $state->with(infectionDeck: $deck, infectionDiscard: [...$state->infectionDiscard, $cityId])
+            $state->with(infectionDeck: $deck, infectionDiscard: [...$state->infectionDiscard, $cityId], knownLayers: $epidemic ? $this->layersWithoutBottomCard($state, count($deck)) : $state->layersBelow(1))
                 ->withPieces($cityId, $fever, $placed),
             new GameEvent('city_infected', [
                 'cityId' => $cityId,
@@ -52,6 +53,23 @@ final readonly class Spread
         return ! $isProtected && $before >= ($epidemic ? 1 : Rules::PIECES_PER_CITY)
             ? $this->breakOut($transition, $cityId, $fever)
             : $transition;
+    }
+
+    /**
+     * Get the known layers when the bottom card is gone. Only when they were the whole deck was it in one of them.
+     *
+     * @param  int  $cards  How many cards are left in the deck.
+     * @return list<int>
+     */
+    private function layersWithoutBottomCard(GameState $state, int $cards): array
+    {
+        $layers = $state->knownLayers;
+
+        if (array_sum($layers) > $cards) {
+            $layers[] = array_pop($layers) - 1;
+        }
+
+        return array_values(array_filter($layers));
     }
 
     /**

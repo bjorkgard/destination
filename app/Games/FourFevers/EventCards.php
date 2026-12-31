@@ -86,7 +86,12 @@ final readonly class EventCards
     public function order(GameState $state, int $seat, OrderForecast $action): Transition
     {
         return new Transition(
-            $state->with(forecastSeat: null, infectionDeck: [...$action->cards, ...array_slice($state->infectionDeck, count($action->cards))]),
+            $state->with(
+                forecastSeat: null,
+                infectionDeck: [...$action->cards, ...array_slice($state->infectionDeck, count($action->cards))],
+                // Everyone has seen the order, so each card is a layer of its own.
+                knownLayers: [...array_fill(0, count($action->cards), 1), ...$state->layersBelow(count($action->cards))],
+            ),
             [new GameEvent('forecast_ordered', ['seat' => $seat, 'cards' => $action->cards])],
         );
     }

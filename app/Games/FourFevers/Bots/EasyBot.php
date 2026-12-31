@@ -43,7 +43,7 @@ final readonly class EasyBot implements Bot
         $this->roles = new Roles($map, new Movement($map));
     }
 
-    public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random): Action
+    public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random, array $refusingSeats = []): Action
     {
         $choices = match (true) {
             $seen->question !== null => array_values(array_filter($this->ofType($legalActions, Answer::class), fn (Answer $action) => $action->isYes)),

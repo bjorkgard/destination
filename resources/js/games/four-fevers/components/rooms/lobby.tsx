@@ -156,7 +156,12 @@ export function Lobby({
     const chosen =
         difficulties.find(({ value }) => value === pending)?.value ??
         room.difficulty;
-    const addBot = (level: BotLevel, label: string) => (
+    const addBotLabel: Record<BotLevel, string> = {
+        easy: t('Add easy bot'),
+        normal: t('Add normal bot'),
+        hard: t('Add hard bot'),
+    };
+    const addBot = (level: BotLevel) => (
         <TactileButton
             key={level}
             variant="white"
@@ -164,8 +169,10 @@ export function Lobby({
             isBusy={pending === level}
             isDisabled={isBusy || isFull}
             onClick={() => press(level, store(code), { bot: level })}
+            // The longest Swedish label takes three lines in a third of the card with the usual padding.
+            className="sm:px-5"
         >
-            {label}
+            {addBotLabel[level]}
         </TactileButton>
     );
 
@@ -243,15 +250,8 @@ export function Lobby({
                 </ul>
                 {isHost && (
                     <div className="mt-2 flex flex-col gap-2">
-                        <div className="grid grid-cols-2 gap-2 max-[20rem]:grid-cols-1">
-                            {BOT_LEVELS.map((level) =>
-                                addBot(
-                                    level,
-                                    level === 'normal'
-                                        ? t('Add normal bot')
-                                        : t('Add easy bot'),
-                                ),
-                            )}
+                        <div className="grid gap-2 sm:grid-cols-3">
+                            {BOT_LEVELS.map(addBot)}
                         </div>
                         {isFull && (
                             <p id={FULL_ID} className="text-sm text-game-muted">

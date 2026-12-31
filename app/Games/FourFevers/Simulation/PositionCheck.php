@@ -22,6 +22,12 @@ final class PositionCheck
     /** @var list<string> */
     private array $infectionCards;
 
+    /** @var list<string> The infection discard pile in the position before. */
+    private array $infectionDiscard = [];
+
+    /** @var list<list<string>> The cards of each known layer of the infection deck, in any order. The top layer is first. */
+    private array $knownLayers = [];
+
     public function __construct(CityMap $map)
     {
         $this->infectionCards = array_keys($map->cities);
@@ -42,7 +48,17 @@ final class PositionCheck
             if ($event->type === 'infection_card_removed') {
                 $this->infectionCards = array_values(array_diff($this->infectionCards, [$event->data['cityId']]));
             }
+
+            // Followed here card by card, since the engine only counts them.
+            $this->knownLayers = array_values(array_filter(match ($event->type) {
+                'city_infected' => $this->layersWithout([$event->data['cityId']]),
+                'infection_shuffled' => [$this->infectionDiscard, ...$this->knownLayers],
+                'forecast_ordered' => [...array_chunk($event->data['cards'], 1), ...$this->layersWithout($event->data['cards'])],
+                default => $this->knownLayers,
+            }));
         }
+
+        $this->infectionDiscard = $transition->state->infectionDiscard;
 
         $this->checkCards($transition->state);
         $this->checkBoard($transition->state);
@@ -61,9 +77,40 @@ final class PositionCheck
 
         $this->require($state->infectionDeck !== [], 'The infection deck has no card left.');
 
+        $this->checkLayers($state);
+
         // Each epidemic moves the infection rate one step (R7.1).
         $epidemics = count(array_keys($state->playerDeck, Rules::EPIDEMIC_CARD, true)) + $state->epidemicsLeft + $state->infectionStep - 1;
         $this->require($epidemics === $state->difficulty->epidemicCards(), "R3.7: {$epidemics} Epidemic cards in the deck, waiting or carried out, instead of {$state->difficulty->epidemicCards()}.");
+    }
+
+    /**
+     * @param  list<string>  $cards
+     * @return list<list<string>>
+     */
+    private function layersWithout(array $cards): array
+    {
+        return array_map(fn (array $layer) => array_values(array_diff($layer, $cards)), $this->knownLayers);
+    }
+
+    private function checkLayers(GameState $state): void
+    {
+        $cards = array_sum($state->knownLayers);
+        $deck = $state->infectionDeck;
+        $this->require($cards <= count($deck), "R7.3: {$cards} cards in the known layers of a deck of ".count($deck).'.');
+
+        $sorted = function (array $layer): array {
+            sort($layer);
+
+            return $layer;
+        };
+        $found = [];
+
+        foreach ($state->knownLayers as $layer) {
+            $found[] = $sorted(array_splice($deck, 0, $layer));
+        }
+
+        $this->require($found === array_map($sorted, $this->knownLayers), 'R7.3: the known layers do not hold the cards that were put there.');
     }
 
     /**

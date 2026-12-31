@@ -63,6 +63,7 @@ it('starts a match with its bots, their level and the difficulty, each in its ow
     'one bot' => [1, 'introductory', BotLevel::Easy],
     'two bots' => [2, 'standard', BotLevel::Normal],
     'three bots' => [3, 'heroic', BotLevel::Normal],
+    'hard bots' => [2, 'introductory', BotLevel::Hard],
 ]);
 
 it('saves the match with its key, versions, seed and seats, and the deal in the open part of the first event', function () {
@@ -115,7 +116,7 @@ it('refuses a start that is not possible', function (array $input, string $field
 })->with([
     'no bots' => [['bots' => []], 'bots'],
     'four bots' => [['bots' => ['easy', 'easy', 'easy', 'easy']], 'bots'],
-    'a level without a bot' => [['bots' => ['easy', 'hard']], 'bots.1'],
+    'a level without a bot' => [['bots' => ['easy', 'nightmare']], 'bots.1'],
     'a difficulty as a level' => [['bots' => ['standard']], 'bots.0'],
     'no difficulty' => [['difficulty' => null], 'difficulty'],
     'an unknown difficulty' => [['difficulty' => 'easy'], 'difficulty'],

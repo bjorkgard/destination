@@ -339,7 +339,7 @@ trait PlaysMatches
     {
         $bot = new class implements Bot
         {
-            public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random): Action
+            public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random, array $refusingSeats = []): Action
             {
                 return array_last($legalActions);
             }

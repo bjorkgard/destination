@@ -248,7 +248,7 @@ test('R10.5 R12.5 Forecast shows the top 6 infection cards to everyone, and the 
     $ordered = $this->engine->apply($shown->state, 1, new OrderForecast($order));
 
     expect($ordered->events)->toEqual([new GameEvent('forecast_ordered', ['seat' => 1, 'cards' => $order])]);
-    expect($ordered->state)->toEqual($shown->state->with(forecastSeat: null, infectionDeck: [...$order, 'busan', 'athens']));
+    expect($ordered->state)->toEqual($shown->state->with(forecastSeat: null, infectionDeck: [...$order, 'busan', 'athens'], knownLayers: [1, 1, 1, 1, 1, 1]));
 
     $infected = ($this->goOn)($ordered->state->with(phase: Phase::InfectionCard, infectionCardsLeft: 2));
 
@@ -445,3 +445,28 @@ test('R12.7 R10.8 between Infect and Intensify only Resilient Population is play
     expect(($this->playable)($state->withSeat(1, storedEvent: Event::ResilientPopulation), 1))->toHaveCount(2)
         ->and(($this->playable)($state->withSeat(1, storedEvent: Event::Airlift), 1))->toBe([]);
 });
+
+test('R10.5 R12.5 an ordered Forecast makes a known layer of each card, and takes the cards off the layers that they were in', function (array $deck, array $before, array $after) {
+    $state = ($this->position)([['forecast']], infectionDeck: $deck, knownLayers: $before);
+
+    $shown = $this->engine->apply($state, 0, new PlayEvent(Event::Forecast))->state;
+    $ordered = $this->engine->apply($shown, 0, new OrderForecast(array_reverse(array_slice($deck, 0, 6))))->state;
+
+    expect($shown->knownLayers)->toBe($before)
+        ->and($ordered->knownLayers)->toBe($after);
+})->with([
+    'that end in the middle of a layer' => [['denver', 'riga', 'tunis', 'cebu', 'havana', 'dakar', 'busan', 'athens'], [4, 3], [1, 1, 1, 1, 1, 1, 1]],
+    'that are more than the layers hold' => [['denver', 'riga', 'tunis', 'cebu', 'havana', 'dakar', 'busan', 'athens'], [2], [1, 1, 1, 1, 1, 1]],
+    'of a deck with fewer than six' => [['denver', 'riga', 'tunis'], [3], [1, 1, 1]],
+]);
+
+test('R10.8 R7.3 a card that Resilient Population takes before Intensify is in no known layer', function (array $discard, array $after) {
+    $state = ($this->position)([['resilient-population']], phase: Phase::Intensify, infectionDiscard: $discard, knownLayers: [2]);
+
+    $removed = $this->engine->apply($state, 0, new PlayEvent(Event::ResilientPopulation, cityId: 'hanoi'))->state;
+
+    expect(($this->goOn)($removed)->state->knownLayers)->toBe($after);
+})->with([
+    'of three' => [['hanoi', 'luanda', 'perth'], [2, 2]],
+    'the only one' => [['hanoi'], [2]],
+]);

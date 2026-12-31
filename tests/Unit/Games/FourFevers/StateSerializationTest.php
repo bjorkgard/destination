@@ -65,6 +65,7 @@ test('R13.4 R10.4 R10.5 R10.7 R11.1 R11.10 a position with a question, a Forecas
     'quiet nights' => [fn (GameState $state) => $state->with(quietNights: 2)],
     'a used flight' => [fn (GameState $state) => $state->with(isStationFlightUsed: true)],
     'a stored event' => [fn (GameState $state) => $state->withSeat(0, storedEvent: Event::OneQuietNight)],
+    'known layers' => [fn (GameState $state) => $state->with(knownLayers: [1, 9])],
 ]);
 
 test('R13.4 a question that was read back is answered once, by the player who was asked', function () {
@@ -165,3 +166,36 @@ test('R5.6 R13.1 every seat has the same list of actions when the keys of the sa
         }
     }
 })->with([1, 2, 3]);
+
+test('R7.3 a position that was saved without the known layers has none', function () {
+    $saved = ($this->asked)()->toArray();
+    unset($saved['knownLayers']);
+
+    expect(GameState::fromArray($saved)->knownLayers)->toBe([]);
+});
+
+test('R4.3 R7.3 R12.5 two decks that differ only in what nobody knows look the same, and the known layers stay in their places', function (?int $forecastSeat, array $knownLayers, array $one, array $other, array $expected) {
+    $see = fn (array $deck): GameState => ($this->asked)()->with(question: null, forecastSeat: $forecastSeat, knownLayers: $knownLayers, infectionDeck: $deck)->withoutSecrets();
+
+    expect($see($one))->toEqual($see($other))
+        ->and($see($one)->infectionDeck)->toBe($expected)
+        ->and($see($one)->knownLayers)->toBe($knownLayers)
+        // To look twice shows no more and no less.
+        ->and($see($one)->withoutSecrets())->toEqual($see($one));
+})->with([
+    'without a Forecast' => [
+        null,
+        [2, 6],
+        ['riga', 'denver', 'tunis', 'cebu', 'havana', 'dakar', 'porto', 'busan', 'perth', 'athens', 'accra'],
+        ['denver', 'riga', 'busan', 'porto', 'dakar', 'havana', 'cebu', 'tunis', 'accra', 'perth', 'athens'],
+        ['denver', 'riga', 'busan', 'cebu', 'dakar', 'havana', 'porto', 'tunis', 'accra', 'athens', 'perth'],
+    ],
+    'with a Forecast whose six cards end in the middle of a layer' => [
+        1,
+        // Three cards of the second layer are left below the six.
+        [4, 5],
+        ['riga', 'denver', 'tunis', 'cebu', 'havana', 'dakar', 'porto', 'busan', 'perth', 'athens', 'accra'],
+        ['riga', 'denver', 'tunis', 'cebu', 'havana', 'dakar', 'perth', 'porto', 'busan', 'accra', 'athens'],
+        ['riga', 'denver', 'tunis', 'cebu', 'havana', 'dakar', 'busan', 'perth', 'porto', 'accra', 'athens'],
+    ],
+]);

@@ -52,16 +52,17 @@ class SimulateMatches extends Command
         }
 
         $bot = LevelBots::for($level);
-        $longestTurn = 0.0;
-        $simulator = new Simulator($map, onTurn: function (float $seconds) use (&$longestTurn): void {
+        $longestTurn = $longestProcessorTime = 0.0;
+        $simulator = new Simulator($map, onTurn: function (float $seconds, float $processorSeconds) use (&$longestTurn, &$longestProcessorTime): void {
             $longestTurn = max($longestTurn, $seconds);
+            $longestProcessorTime = max($longestProcessorTime, $processorSeconds);
         });
         $reports = array_map(fn (Difficulty $difficulty) => $simulator->run($matches, $difficulty, $bot, $seed), Difficulty::cases());
         $columns = array_map(fn (Difficulty $difficulty) => "{$difficulty->epidemicCards()} Epidemic cards", Difficulty::cases());
 
         $this->line("{$matches} matches with {$level->value} bots at each difficulty. Seed {$seed}. \"1.0% of 300\" is a share of 300 finished matches.");
         $this->table(['Measure', ...$columns], $this->rows($reports));
-        $this->line('The longest turn took '.number_format($longestTurn, 2).' s of thinking.');
+        $this->line('The longest turn took '.number_format($longestTurn, 2).' s of thinking by the clock, and '.number_format($longestProcessorTime, 2).' s of processor time.');
 
         foreach ($reports as $index => $report) {
             foreach ($report->failures as $matchSeed => $reason) {
