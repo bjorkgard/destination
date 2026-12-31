@@ -2,6 +2,7 @@
 
 namespace Tests\Fixtures\Games\TicTacToe;
 
+use App\Enums\GameStage;
 use App\Games\Contracts\GameManifest;
 use App\Games\Contracts\MatchRules;
 
@@ -35,9 +36,9 @@ class TicTacToe implements GameManifest
         return '1.0.0';
     }
 
-    public function isBeta(): bool
+    public function stage(): GameStage
     {
-        return true;
+        return GameStage::Beta;
     }
 
     public function minPlayers(): int

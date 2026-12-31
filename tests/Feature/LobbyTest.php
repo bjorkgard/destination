@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\BotLevel;
+use App\Enums\GameStage;
 use App\Enums\GameStatus;
 use App\Games\Contracts\GameManifest;
 use App\Games\DestinationGoteborg\DestinationGoteborg;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Tests\Fixtures\Games\ConfigurableGame;
 use Tests\Fixtures\Games\CounterGame;
 use Tests\Fixtures\Games\PublicCounterGame;
 use Tests\Fixtures\Games\SharedResultGame;
@@ -39,7 +41,7 @@ function lobbyGames(string ...$classes): void
         $manifest = app($class);
         BoardGame::query()->updateOrCreate(['key' => $manifest->key()], [
             'slug' => $manifest->slug(), 'name' => $manifest->name(), 'description' => $manifest->description(),
-            'version' => $manifest->version(), 'is_beta' => $manifest->isBeta(),
+            'version' => $manifest->version(), 'is_beta' => $manifest->stage() !== GameStage::Released,
         ]);
     }
 }
@@ -100,7 +102,7 @@ it('shows a guest the games, and leaves the browser without a cookie', function 
                 'name' => 'Destination Göteborg',
                 'description' => app(DestinationGoteborg::class)->description(),
                 'version' => app(DestinationGoteborg::class)->version(),
-                'isBeta' => false,
+                'stage' => 'released',
                 'lastPlayed' => null,
                 'address' => url('games/destination-goteborg'),
                 'openMatches' => [],
@@ -147,11 +149,20 @@ it('says nothing about a hidden beta game to a visitor without access, also one 
         ->assertInertia(fn ($page) => $page->has('games', 1)->where('games.0.openMatches', [])->where('statistics', null));
 })->with(['a guest' => [null], 'a player' => ['Åsa']]);
 
-it('shows a beta game to a user with beta access', function () {
+it('shows a beta game to a user with beta access, and says so', function () {
     lobbyGames(DestinationGoteborg::class, CounterGame::class);
 
     $this->actingAs(User::factory()->betaTester()->create())->get(route('lobby'))->assertInertia(fn ($page) => $page
-        ->where('games', fn ($games) => $games->pluck('isBeta', 'slug')->all() === ['destination-goteborg' => false, 'counter-game' => true]));
+        ->where('games', fn ($games) => $games->pluck('stage', 'slug')->all() === ['destination-goteborg' => 'released', 'counter-game' => 'beta']));
+});
+
+it('tells an admin that a game is in closed beta, whatever its row says', function () {
+    app()->instance(ConfigurableGame::class, new ConfigurableGame(stage: GameStage::ClosedBeta));
+    lobbyGames(DestinationGoteborg::class, CounterGame::class, ConfigurableGame::class);
+    BoardGame::query()->update(['is_beta' => false]);
+
+    $this->actingAs(User::factory()->admin()->create())->get(route('lobby'))->assertInertia(fn ($page) => $page
+        ->where('games', fn ($games) => $games->pluck('stage', 'slug')->all() === ['destination-goteborg' => 'released', 'configurable-game' => 'closed-beta']));
 });
 
 it('leaves out a retired game and its results', function () {

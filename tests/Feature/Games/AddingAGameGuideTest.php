@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\GameStage;
 use App\Games\GameRegistry;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -42,7 +43,7 @@ it('renders the front page by its <slug>/pages/... name to a user with beta acce
 });
 
 it('is a beta game', function () {
-    expect(app(TicTacToe::class)->isBeta())->toBeTrue();
+    expect(app(TicTacToe::class)->stage())->toBe(GameStage::Beta);
 });
 
 it('answers a guest with 404', function () {

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\GameStage;
 use App\Models\BoardGame;
 use Illuminate\Cache\Lock;
 use Illuminate\Console\Command;
@@ -103,7 +104,8 @@ it('updates the row and updated_at when the manifest changed', function (array $
 })->with([
     'name' => [['name' => 'Renamed Game'], 'name', 'Renamed Game'],
     'description' => [['description' => 'A new sentence.'], 'description', 'A new sentence.'],
-    'beta' => [['isBeta' => true], 'is_beta', true],
+    'beta' => [['stage' => GameStage::Beta], 'is_beta', true],
+    'closed beta' => [['stage' => GameStage::ClosedBeta], 'is_beta', true],
     'version' => [['version' => '1.0.1'], 'version', '1.0.1'],
 ]);
 

@@ -5,11 +5,12 @@ how to change and release a game. The rules behind it are in `.ai/rules/game-mod
 
 ## Checklist
 
-1. Work on a branch. An unfinished game may be merged to main while it is beta (see
+1. Work on a branch. An unfinished game may be merged to main before it is released (see
    [What works today](#what-works-today)).
 2. Pick the key and the slug: lowercase kebab-case, permanent once synced. `general` is reserved. The Folder is the
    StudlyCase name, for example `tic-tac-toe` and `TicTacToe`.
-3. Write the manifest, `app/Games/<Folder>/<Folder>.php`, with `isBeta()` true and version `1.0.0`.
+3. Write the manifest, `app/Games/<Folder>/<Folder>.php`, with version `1.0.0` and a `stage()`: `GameStage::Beta`, or
+   `GameStage::ClosedBeta` when only admins may see it yet. See [Beta access](#beta-access).
 4. Write the match rules, `app/Games/<Folder>/<Folder>Rules.php`.
 5. Write `app/Games/<Folder>/CHANGELOG.md` with `## [1.0.0]` and notes.
 6. Add the Swedish description to `lang/sv/games.php`, by game key, and the Swedish label of each [avatar](#avatars) to
@@ -20,7 +21,8 @@ how to change and release a game. The rules behind it are in `.ai/rules/game-mod
    what is 3D and where cards lie.
 9. Write the routes file, the controller and the [front page](#front-page), `<slug>.show` at `/games/<slug>`. The
    quickstart's page is enough to route and sync.
-10. Write the tests: a guest and a user without beta access get 404, and a user with beta access gets the front page.
+10. Write the tests: a guest and a user without beta access get 404, and a user with beta access gets the front page. For a
+    game in closed beta, a user with beta access gets 404 too, and an admin gets the front page.
 11. Commit everything, then run `games:sync`, `games:sync --check`, `games:check-versions` and the tests.
 12. Run `npm run dev` and open the front page, `/games/<slug>`.
 13. [See it in the lobby](#see-it-in-the-lobby).
@@ -47,13 +49,14 @@ For the table, cards, pieces and buttons on that page, see "Building with the ta
 
 ## What works today and what does not
 
-- Beta is enforced on the server. A registered beta game answers 404 to everyone without beta access, so you may merge an
-  unfinished game to main. Everyone with beta access can play it as soon as it is deployed. See [Beta access](#beta-access).
+- The stage is enforced on the server. A registered beta game answers 404 to everyone without beta access, and a game in
+  closed beta to everyone but admins, so you may merge an unfinished game to main. Those it is open to can play it as soon
+  as it is deployed. See [Beta access](#beta-access).
 - An admin gives a user beta access, or takes it away, on `/admin/users`. The first admin is made on the server with
   `php artisan users:make-admin <email>`.
 - The player profile counts every game, and a game can add its own part. See [Player profile](#player-profile).
 - The lobby, `/lobby`, lists every game that the visitor may see. It takes the name, the description, the version and the
-  beta mark from your manifest, so there is no page to change. See [See it in the lobby](#see-it-in-the-lobby).
+  stage from your manifest, so there is no page to change. See [See it in the lobby](#see-it-in-the-lobby).
 - A module that is not registered fails `games:check-versions` with `[module.orphan]`, on purpose. So the registration
   line is part of the module from its first commit.
 
@@ -70,6 +73,7 @@ is a reference for the manifest only.
 
 namespace App\Games\TicTacToe;
 
+use App\Enums\GameStage;
 use App\Games\Contracts\GameManifest;
 use App\Games\Contracts\MatchRules;
 
@@ -103,9 +107,9 @@ class TicTacToe implements GameManifest
         return '1.0.0';
     }
 
-    public function isBeta(): bool
+    public function stage(): GameStage
     {
-        return true;
+        return GameStage::Beta;
     }
 
     public function minPlayers(): int
@@ -313,7 +317,7 @@ line like `[<field>.<rule>] <class>: ... Fix: ...` and `No changes written.`, an
 `php artisan games:sync --check` writes nothing. It exits 1 and names every difference between the manifests and the active
 rows, or prints what `games:sync` would reject. It also runs every hour and logs an error when it fails.
 
-Run `games:sync` after every pull too. The lobby shows the name, the version and the beta mark of the row, so without it
+Run `games:sync` after every pull too. The lobby shows the name and the version of the row, so without it
 your database keeps the old ones, and a new game is not there.
 
 <a id="see-it-in-the-lobby"></a>
@@ -322,7 +326,8 @@ your database keeps the old ones, and a new game is not there.
 
 1. Run `php artisan games:sync`.
 2. Register an account, and make it an admin: `php artisan users:make-admin <email>`.
-3. Open `/admin/users` and give your account beta access. A beta game is not in the lobby without it.
+3. Open `/admin/users` and give your account beta access. A beta game is not in the lobby without it. A game in
+   closed beta needs only step 2.
 4. Open `/lobby`. The game's box leads to its front page.
 
 **My game is not in the lobby**
@@ -331,6 +336,7 @@ your database keeps the old ones, and a new game is not there.
 | ---------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------ |
 | It is not synced                   | `php artisan games:sync --check` names it                        | Run `php artisan games:sync`                                       |
 | It is beta, and you have no access | Another user with beta access sees it                            | Log in, and turn on beta access for your account on `/admin/users` |
+| It is in closed beta               | An admin sees it                                                 | Make your account an admin: `php artisan users:make-admin <email>` |
 | Its manifest cannot be read        | The log has a warning with the class, such as `[manifest.error]` | Fix what the warning says                                          |
 
 A box that says "Cannot be opened right now" has no front page. The log says why, with `[routes.show]`.
@@ -345,7 +351,7 @@ The deploy script runs these commands in this order, and stops at the first one 
 2. `php artisan migrate --force`, before the new code serves traffic.
 3. `php artisan games:sync`
 4. `php artisan games:sync --check`
-5. `php artisan route:cache`. An old route cache serves routes without the beta check.
+5. `php artisan route:cache`. An old route cache serves routes without the check of the stage.
 6. `php artisan queue:restart`, once the new release is active. Old workers keep sending on the old channel.
 
 When a migration writes values that the old code cannot read, use maintenance mode for that deploy, as for v0.5.14.0: run
@@ -363,17 +369,25 @@ does start when a key is present but empty, so a successful start does not prove
 
 ## Beta access
 
-A beta game does not exist for anyone without beta access. The manifest's `isBeta()` decides, never the stored row. A
-manifest that cannot be read hides its game from everyone.
+The manifest's `stage()` decides who may see and play the game, never the stored row. For everyone else it does not exist.
+
+| `stage()`               | Who sees and plays it                                       |
+| ----------------------- | ----------------------------------------------------------- |
+| `GameStage::ClosedBeta` | Admins only. Beta access does not open it                   |
+| `GameStage::Beta`       | Users with beta access. An admin without it does not see it |
+| `GameStage::Released`   | Everyone                                                    |
+
+A manifest that cannot be read hides its game from everyone. What this guide says of a beta game's files, pictures and
+texts holds for a game in closed beta too.
 
 - **Routes.** `GameRegistry::registerRoutes()` puts the check on every route of the module, before anything else can answer.
   You add nothing.
 - **Live updates.** Send the page the channel of the match, `GameChanged::channel($game->id, $game->board_game_key)->name`,
-  and give it to `useUpdates()`. It is private while the game is beta. When the server refuses the channel, the page asks
+  and give it to `useUpdates()`. It is private until the game is released. When the server refuses the channel, the page asks
   for news every few seconds.
 - **Files.** Never write a public file, such as a preview picture, for a beta game: the web server gives it to anyone. Ask
   `GameRegistry::isVisibleTo($key, null)` first, as `DrawFlightPreview` does.
-- **Release.** Let `isBeta()` return false, with a version bump, add the [lid picture](#lid-picture) and the pictures of its [avatars](#avatars), and present the game in `README.md`. Before the release, the README does not mention it. A released game does not go back to beta. The one exception is the owner's, in rule 4 of [game-modules.md](../.ai/rules/game-modules.md).
+- **Release.** Let `stage()` return `GameStage::Released`, with a version bump, add the [lid picture](#lid-picture) and the pictures of its [avatars](#avatars), and present the game in `README.md`. Before the release, the README does not mention it. A released game does not go back to beta or closed beta. The one exception is the owner's, in rule 4 of [game-modules.md](../.ai/rules/game-modules.md).
 
 The goal is no access and no announcement, not a secret source. The built JavaScript and the `t()` texts of your pages are
 public, so someone who reads them can learn that the game exists.
@@ -383,14 +397,15 @@ public, so someone who reads them can learn that the game exists.
 - A wrong method on a hidden address answers 405, and OPTIONS answers 200.
 - A hidden 404 sets session cookies, and an unknown address does not. With the site password on, a hidden address leads to
   the password page.
-- When a public game turns beta, its routes close at once. Preview pictures already made stay public, and open pages keep
-  the old channel, which carries version numbers only. A guest seat from before can still be attached to an account.
-- When a beta game is released, pages open at that moment must be reloaded to get live updates again.
+- When a public game turns beta or closed beta, its routes close at once. Preview pictures already made stay
+  public, and open pages keep the old channel, which carries version numbers only. A guest seat from before can still be
+  attached to an account.
+- When a game in beta or closed beta is released, pages open at that moment must be reloaded to get live updates again.
 - A tester who is logged out gets 404 on an invitation link and must log in first.
-- A host who loses beta access leaves a lobby that nobody can start. It expires after 2 hours.
-- Beta access is one switch per user, for all beta games.
-- A tester who loses access or leaves a match gets version numbers on an open connection until it closes. Pages and
-  actions close at once.
+- A host who loses beta access, or the admin role for a game in closed beta, leaves a lobby that nobody can start. It expires after 2 hours.
+- Beta access is one switch per user, for all beta games. It never opens a game in closed beta.
+- A tester who loses access, also because the game moves to closed beta, or who leaves a match gets version
+  numbers on an open connection until it closes. Pages and actions close at once.
 - A manifest that cannot be read logs a warning when a game address, broadcast or channel asks for it, once in a request
   for the same problem.
 
@@ -637,7 +652,7 @@ public repository, and each source goes in the credits. To hear it, open `/dev/t
 The platform finds a game's parts in three ways:
 
 - **Manifests**, listed in `config/games.php`, for the catalog (`games:sync`) and the routes
-  (`GameRegistry::registerRoutes()`, called by `routes/web.php`, loads each manifest's `routesFile()` behind the beta check).
+  (`GameRegistry::registerRoutes()`, called by `routes/web.php`, loads each manifest's `routesFile()` behind the check of the stage).
 - **`app/Games/*/Console`**, for commands. `bootstrap/app.php` registers every command class in those folders.
 - **The page-name convention**, `<slug>/pages/...`, for the layout. `resources/js/app.tsx` and
   `resources/views/app.blade.php` use the same pattern.
@@ -655,7 +670,7 @@ game's folder or routes, and that no file of the start page names a game's slug.
 ## Player profile
 
 The profile (`/profile` and `/players/{handle}`) counts the finished games of every game that the viewer may see. A
-hidden beta game is left out as if it did not exist, and a retired game leaves the profile.
+hidden game is left out as if it did not exist, and a retired game leaves the profile.
 
 **Results.** The platform reads them from `game_seats`. A game writes them when a match finishes, and `recordResults()`
 fills in any that are missing:

@@ -20,7 +20,7 @@ export type LobbyGame = {
     /** In the visitor's language, or in English without a text there. */
     description: string;
     version: string;
-    isBeta: boolean;
+    stage: 'closed-beta' | 'beta' | 'released';
     /** A date to read, never to compare. Null when the visitor has finished no match of it. */
     lastPlayed: string | null;
     /** The game's front page, or null when it has none now. */

@@ -2,6 +2,7 @@
 
 namespace Tests\Fixtures\Games;
 
+use App\Enums\GameStage;
 use App\Games\Contracts\GameManifest;
 use App\Games\Contracts\MatchRules;
 
@@ -19,7 +20,7 @@ class ConfigurableGame implements GameManifest
         public string $name = 'Configurable Game',
         public string $description = 'A game whose values the test chooses.',
         public string $version = '1.0.0',
-        public bool $isBeta = false,
+        public GameStage $stage = GameStage::Released,
         public int $minPlayers = 2,
         public int $maxPlayers = 4,
         public ?string $routesFile = null,
@@ -51,9 +52,9 @@ class ConfigurableGame implements GameManifest
         return $this->version;
     }
 
-    public function isBeta(): bool
+    public function stage(): GameStage
     {
-        return $this->isBeta;
+        return $this->stage;
     }
 
     public function minPlayers(): int

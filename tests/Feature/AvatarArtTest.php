@@ -1,6 +1,7 @@
 <?php
 
 use App\Avatars\Avatars;
+use App\Enums\GameStage;
 use App\Games\GameRegistry;
 use Dom\XMLDocument;
 use Tests\Fixtures\Games\ConfigurableGame;
@@ -35,7 +36,7 @@ function avatarArtFaults(): array
     $public = Avatars::GENERAL;
 
     foreach (app(GameRegistry::class)->manifests() as $manifest) {
-        if (! $manifest->isBeta()) {
+        if ($manifest->stage() === GameStage::Released) {
             $public += $manifest->avatars();
         }
     }
@@ -50,11 +51,11 @@ it('has one file for each general avatar and each avatar of a public game, and n
     expect(avatarArtFaults())->toBe(['missing' => [], 'extra' => []]);
 });
 
-it('counts every avatar file of a beta game as one too many', function () {
+it('counts every avatar file of a game that is not released as one too many', function (GameStage $stage) {
     config(['games.manifests' => [ConfigurableGame::class]]);
     app()->instance(ConfigurableGame::class, new ConfigurableGame(
         slug: 'destination-goteborg',
-        isBeta: true,
+        stage: $stage,
         avatars: ['destination-goteborg/herring-gull' => 'Herring gull', 'destination-goteborg/crane' => 'Eriksbergskranen'],
     ));
 
@@ -62,7 +63,7 @@ it('counts every avatar file of a beta game as one too many', function () {
         'missing' => [],
         'extra' => ['destination-goteborg/crane', 'destination-goteborg/herring-gull'],
     ]);
-});
+})->with(['beta' => GameStage::Beta, 'closed beta' => GameStage::ClosedBeta]);
 
 it('keeps each file a small, plain drawing on the shared grid, over a disc that covers the letter', function () {
     $shapes = ['svg', 'g', 'path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon'];

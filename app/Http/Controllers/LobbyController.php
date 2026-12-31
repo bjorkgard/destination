@@ -41,7 +41,7 @@ class LobbyController extends Controller
                 'name' => $game->name,
                 'description' => $registry->description($game->key, $game->description),
                 'version' => $game->version,
-                'isBeta' => $game->is_beta,
+                'stage' => $registry->forKey($game->key)->stage(),
                 'lastPlayed' => $lastPlayed[$game->slug] ?? null,
                 'address' => $registry->frontPage($game),
                 'openMatches' => $matches[$game->slug],

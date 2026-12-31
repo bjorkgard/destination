@@ -2,6 +2,8 @@
 
 namespace App\Games\Contracts;
 
+use App\Enums\GameStage;
+
 /**
  * What a game module tells the platform about itself. The manifest is the source of truth; `games:sync` copies it into
  * the `board_games` table.
@@ -32,9 +34,9 @@ interface GameManifest
     public function version(): string;
 
     /**
-     * Whether only users with beta access may see and play the game.
+     * The stage of the game, which decides who may see and play it.
      */
-    public function isBeta(): bool;
+    public function stage(): GameStage;
 
     public function minPlayers(): int;
 

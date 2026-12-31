@@ -117,9 +117,11 @@ export function GameBox({ game, isLit }: { game: LobbyGame; isLit: boolean }) {
                             )}
                             <p>
                                 v{game.version}
-                                {game.isBeta && (
+                                {game.stage !== 'released' && (
                                     <strong className="ms-2 font-semibold">
-                                        {t('Beta')}
+                                        {game.stage === 'beta'
+                                            ? t('Beta')
+                                            : t('Closed beta')}
                                     </strong>
                                 )}
                             </p>

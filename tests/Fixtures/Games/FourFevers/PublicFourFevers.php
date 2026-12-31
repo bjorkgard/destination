@@ -2,6 +2,7 @@
 
 namespace Tests\Fixtures\Games\FourFevers;
 
+use App\Enums\GameStage;
 use App\Games\FourFevers\FourFevers;
 
 /**
@@ -9,8 +10,8 @@ use App\Games\FourFevers\FourFevers;
  */
 class PublicFourFevers extends FourFevers
 {
-    public function isBeta(): bool
+    public function stage(): GameStage
     {
-        return false;
+        return GameStage::Released;
     }
 }

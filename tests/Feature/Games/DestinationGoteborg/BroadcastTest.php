@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\GameStage;
 use App\Events\GameChanged;
 use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Games\DestinationGoteborg\Http\Resources\GameResource;
@@ -55,7 +56,7 @@ it('broadcasts on the channel that the page data names', function (Closure $chan
         ->and(RoomResource::make($game)->resolve(request())['channel'])->toBe($channel);
 })->with([
     'a public game' => [fn () => null, ''],
-    'a beta game' => [fn () => app()->instance(DestinationGoteborg::class, new ConfigurableGame(key: 'destination-goteborg', isBeta: true)), 'private-'],
+    'a beta game' => [fn () => app()->instance(DestinationGoteborg::class, new ConfigurableGame(key: 'destination-goteborg', stage: GameStage::Beta)), 'private-'],
     'a game whose manifest cannot be read' => [fn () => config(['games.manifests' => ['Tests\Fixtures\Games\MissingGame']]), 'private-'],
 ]);
 

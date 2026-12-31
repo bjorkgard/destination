@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\GameStage;
 use App\Games\DestinationGoteborg\DestinationGoteborg;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Games\DestinationGoteborg\PlaysGames;
@@ -62,7 +63,7 @@ function something()
  */
 function registerBetaAvatar(): void
 {
-    app()->instance(ConfigurableGame::class, new ConfigurableGame(isBeta: true, avatars: ['configurable-game/token' => 'Token']));
+    app()->instance(ConfigurableGame::class, new ConfigurableGame(stage: GameStage::Beta, avatars: ['configurable-game/token' => 'Token']));
     config(['games.manifests' => [DestinationGoteborg::class, ConfigurableGame::class]]);
 }
 

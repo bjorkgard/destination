@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\GameStage;
 use App\Enums\GameStatus;
 use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Models\BoardGame;
@@ -12,21 +13,22 @@ use Inertia\Testing\AssertableInertia as Assert;
 // The real manifest, not the public one that TestCase binds for the rest of the suite.
 beforeEach(fn () => app()->bind(DestinationGoteborg::class, DestinationGoteborg::class));
 
-it('is a beta game', function () {
-    expect(app(DestinationGoteborg::class)->isBeta())->toBeTrue();
+it('is in closed beta', function () {
+    expect(app(DestinationGoteborg::class)->stage())->toBe(GameStage::ClosedBeta);
 });
 
-it('answers a guest and a user without beta access with 404', function () {
+it('answers a guest and a user who is no admin with 404, also with beta access', function () {
     $this->get(route('destination-goteborg.show'))->assertNotFound();
     $this->actingAs(User::factory()->create())->get(route('destination-goteborg.show'))->assertNotFound();
+    $this->actingAs(User::factory()->betaTester()->create())->get(route('destination-goteborg.show'))->assertNotFound();
 });
 
-it('shows the front page to a user with beta access', function () {
-    $this->actingAs(User::factory()->betaTester()->create())->get(route('destination-goteborg.show'))->assertOk();
+it('shows the front page to an admin without beta access', function () {
+    $this->actingAs(User::factory()->admin()->create())->get(route('destination-goteborg.show'))->assertOk();
 });
 
-it('answers the shared flight, room and match of a seat with 404 without beta access', function (bool $signedIn, string $page) {
-    $user = User::factory()->create();
+it('answers the shared flight, room and match of a seat with 404 without the admin role', function (bool $signedIn, bool $hasBetaAccess, string $page) {
+    $user = User::factory()->create(['has_beta_access' => $hasBetaAccess]);
     $seat = $signedIn ? ['user_id' => $user->id] : ['guest_hash' => $this->guestHash('me')];
     $room = Game::factory()->create(['status' => GameStatus::Lobby, 'code' => 'ABCDEF']);
     $match = Game::factory()->create(['status' => GameStatus::Finished]);
@@ -53,19 +55,21 @@ it('answers the shared flight, room and match of a seat with 404 without beta ac
     }
 
     $this->get($address)->assertNotFound();
-})->with(['a guest' => false, 'a signed-in user without access' => true])
+})->with(['a guest' => [false, false], 'a signed-in user without access' => [true, false], 'a tester' => [true, true]])
     ->with(['flight', 'room', 'match']);
 
-it('is not listed without beta access', function (bool $signedIn, string $route) {
+it('is not listed to anyone but an admin', function (bool $signedIn, bool $hasBetaAccess, string $route) {
+    // Alone, since a tester sees the games that are in beta.
+    config(['games.manifests' => [DestinationGoteborg::class]]);
     $this->artisan('games:sync')->assertSuccessful();
     expect(BoardGame::query()->where('key', 'destination-goteborg')->exists())->toBeTrue();
 
     if ($signedIn) {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['has_beta_access' => $hasBetaAccess]));
     }
 
     $this->get(route($route))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('games', []));
-})->with(['a guest' => false, 'a signed-in user without access' => true])
+})->with(['a guest' => [false, false], 'a signed-in user without access' => [true, false], 'a tester' => [true, true]])
     ->with(['the start page' => 'home', 'the lobby' => 'lobby']);

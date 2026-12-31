@@ -2,6 +2,8 @@
 
 namespace App\Games;
 
+use App\Enums\GameStage;
+use App\Enums\Role;
 use App\Games\Contracts\GameManifest;
 use App\Games\Contracts\HasChat;
 use App\Games\Contracts\SharesResult;
@@ -120,8 +122,9 @@ class GameRegistry
     }
 
     /**
-     * Whether the user, or a guest, may see the game with the key. Everyone sees a public game, and only a user with beta
-     * access a beta game. Nobody sees a game whose manifest is missing or cannot be read.
+     * Whether the user, or a guest, may see the game with the key. Everyone sees a released game, only a user with
+     * beta access a beta game, and only an admin a game in closed beta. Nobody sees a game whose manifest is missing or
+     * cannot be read.
      */
     public function isVisibleTo(string $key, ?User $user): bool
     {
@@ -130,7 +133,7 @@ class GameRegistry
 
     /**
      * Get the key of every game that the user, or a guest, may see. When several manifests hold a key, all of them must
-     * allow the user, so a copied key never opens a beta game.
+     * allow the user, so a copied key never opens a hidden game.
      *
      * @return list<string>
      */
@@ -143,9 +146,14 @@ class GameRegistry
 
             try {
                 $key = $manifest->key();
-                $isVisible[$key] = (! $manifest->isBeta() || $user?->has_beta_access === true) && ($isVisible[$key] ?? true);
+                $isAllowed = match ($manifest->stage()) {
+                    GameStage::Released => true,
+                    GameStage::Beta => $user?->has_beta_access === true,
+                    GameStage::ClosedBeta => $user?->role === Role::Admin,
+                };
+                $isVisible[$key] = $isAllowed && ($isVisible[$key] ?? true);
             } catch (Throwable $exception) {
-                self::warn($manifest::class, 'manifest.error', $exception::class.' while reading the key or the beta flag', 'make every manifest method return its value', $exception);
+                self::warn($manifest::class, 'manifest.error', $exception::class.' while reading the key or the stage', 'make every manifest method return its value', $exception);
 
                 if ($key !== null) {
                     $isVisible[$key] = false;

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\GameStage;
 use App\Enums\GameStatus;
 use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Models\Game;
@@ -101,4 +102,24 @@ it('refuses everyone with 403 while the manifest of the match cannot be read', f
     $this->actingAs($tester);
 
     joinChannel("private-games.{$game->id}{$suffix}")->assertForbidden();
+})->with(CHANNEL_SUFFIXES);
+
+it('lets only an admin join the channel of a closed beta match they sit in', function (string $suffix) {
+    app()->instance(CounterGame::class, new class extends CounterGame
+    {
+        public function stage(): GameStage
+        {
+            return GameStage::ClosedBeta;
+        }
+    });
+    $tester = User::factory()->betaTester()->create();
+    $admin = User::factory()->admin()->create();
+    $testerMatch = counterMatchWith($tester);
+    $adminMatch = counterMatchWith($admin);
+
+    $this->actingAs($tester);
+    joinChannel("private-games.{$testerMatch->id}{$suffix}")->assertForbidden();
+
+    $this->actingAs($admin);
+    joinChannel("private-games.{$adminMatch->id}{$suffix}")->assertOk()->assertJsonStructure(['auth']);
 })->with(CHANNEL_SUFFIXES);

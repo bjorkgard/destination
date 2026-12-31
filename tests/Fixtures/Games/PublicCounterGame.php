@@ -2,6 +2,7 @@
 
 namespace Tests\Fixtures\Games;
 
+use App\Enums\GameStage;
 use App\Games\Contracts\ShowsProfileDetails;
 use App\Models\GameSeat;
 use Illuminate\Support\Collection;
@@ -31,9 +32,9 @@ class PublicCounterGame extends CounterGame implements ShowsProfileDetails
         return 'Public Counter';
     }
 
-    public function isBeta(): bool
+    public function stage(): GameStage
     {
-        return false;
+        return GameStage::Released;
     }
 
     public function routesFile(): ?string

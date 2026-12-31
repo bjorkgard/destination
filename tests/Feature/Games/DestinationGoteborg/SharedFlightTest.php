@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\BotLevel;
+use App\Enums\GameStage;
 use App\Enums\GameStatus;
 use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Games\DestinationGoteborg\Map\GameMap;
@@ -104,9 +105,9 @@ describe('sharing', function () {
     it('draws no public picture while the game is beta, and the page shows the still of the city', function () {
         app()->instance(DestinationGoteborg::class, new class extends DestinationGoteborg
         {
-            public function isBeta(): bool
+            public function stage(): GameStage
             {
-                return true;
+                return GameStage::Beta;
             }
         });
         $tester = User::factory()->betaTester()->create();

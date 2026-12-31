@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string $description The English source sentence, translated where it is shown.
  * @property string $version
- * @property bool $is_beta A copy for listing only. Beta access reads the manifest.
+ * @property bool $is_beta Whether the game is not released yet. A copy: access and the lobby read the manifest.
  * @property Carbon|null $retired_at When the key left the registry.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at

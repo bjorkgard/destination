@@ -2,6 +2,7 @@
 
 namespace Tests\Fixtures\Games;
 
+use App\Enums\GameStage;
 use App\Enums\GameStatus;
 use App\Games\Contracts\GameManifest;
 use App\Games\Contracts\MatchRules;
@@ -62,9 +63,9 @@ class CounterGame implements GameManifest
         return '1.0.0';
     }
 
-    public function isBeta(): bool
+    public function stage(): GameStage
     {
-        return true;
+        return GameStage::Beta;
     }
 
     public function minPlayers(): int

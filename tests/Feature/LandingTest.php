@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\GameStage;
 use App\Games\Contracts\GameManifest;
 use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Http\LandingScenes;
@@ -62,7 +63,7 @@ function landingGames(string ...$classes): void
         $manifest = app($class);
         BoardGame::query()->updateOrCreate(['key' => $manifest->key()], [
             'slug' => $manifest->slug(), 'name' => $manifest instanceof BrokenGame ? 'Broken Game' : $manifest->name(),
-            'description' => $manifest->description(), 'version' => $manifest->version(), 'is_beta' => $manifest->isBeta(),
+            'description' => $manifest->description(), 'version' => $manifest->version(), 'is_beta' => $manifest->stage() !== GameStage::Released,
         ]);
     }
 }
@@ -210,7 +211,7 @@ it('keeps the button of a signed-in player while no game is public', function ()
         ->and(inFirstScreen($response, 'main')[0]->textContent)->not->toContain(NO_GAMES['en']);
 });
 
-it('offers no guest play while Destination Göteborg is in beta', function () {
+it('offers no guest play while Destination Göteborg is in closed beta', function () {
     // The real manifest, not the public one that TestCase binds. Goes when the game is released.
     app()->bind(DestinationGoteborg::class, DestinationGoteborg::class);
     landingGames(DestinationGoteborg::class);
@@ -223,9 +224,9 @@ it('never tells about a game that is not public or cannot be opened', function (
     app()->instance(ConfigurableGame::class, new ConfigurableGame(slug: 'no-front-page', name: 'No Front Page', description: 'Has no address.'));
     app()->instance(BrokenGame::class, new class(key: 'broken-game') extends BrokenGame
     {
-        public function isBeta(): bool
+        public function stage(): GameStage
         {
-            throw new RuntimeException('The beta flag is not ready.');
+            throw new RuntimeException('The stage is not ready.');
         }
     });
     landingGames(DestinationGoteborg::class, CounterGame::class, ConfigurableGame::class);
