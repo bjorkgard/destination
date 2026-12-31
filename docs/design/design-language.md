@@ -75,10 +75,10 @@ Brass is rare. There is one brass turn marker for each player the table is waiti
 - **The lamp comes down.** From picking until confirming or cancelling, everything that is not part of the choice is shaded with `shade-down`: other cards, piles, routes and pieces, and the ground of the board. The picked object, the cards that pay for it, the slip with the button, the seats and all text on the ground stay clear.
     - This is the one time light covers objects. Checked in a full five-player game, blurred and grey: without it the pale cards and pieces win over the choice; with it the choice wins.
     - **The order of drawing decides, not one cover over the page.** On a board there are two orders, from the bottom. Normally: ground, the lamp's shade and light, routes and pieces, names. With the lamp down: ground, the lamp's shade, routes and pieces, `shade-down`, the lamp's light, the picked route, names. Each route's casing is one bed, drawn just before the slots of that route. Beside the board, each card and pile that is not part of the choice carries its own shade, and wood and felt keep their normal lamp. Text on the ground is drawn above every shade, so its contrast never falls.
-    - Numbers on shaded cards stay readable (4.80). Shaded routes fall to between 2.0 and 3.3 against the board. This is a named exception to the contrast rule, in section 17: it lasts only while the player is choosing, and one tap outside ends it. With `prefers-contrast: more` the shade is 0.25.
+    - Numbers on shaded cards stay readable (4.80). At this strength route colours fall to as little as 2.0 against the bed they lie on. This is a named exception to the contrast rule, in section 17: it lasts only while the player is choosing, and one tap outside ends it. A game may shade its board less: Destination Göteborg uses 0.25 there, and its weakest route colour keeps 3.15. With `prefers-contrast: more` the shade is 0.25.
     - It uses `light` (section 8). With reduced motion it switches at once.
     - The shade lifts as soon as there is no choice left: done, cancelled, no longer legal, not confirmed, or time up. A refused move that is still legal keeps its choice and its shade, and the slip says why.
-- **How the lamp is built.** The rule is the result: the centre, the reach and the strengths below, on every surface, with no unshaded edge wherever the lamp stands. The code is `components/table/lamp.tsx`, tried on a phone in T15.
+- **How the lamp is built.** The rule is the result: the centre, the reach and the strengths below, on every surface but a printed board that takes no lamp (below), with no unshaded edge wherever the lamp stands. The code is `components/table/lamp.tsx`, tried on a phone in T15.
     - **Two full layers for each surface**, one for the old place and one for the new, each as large as the surface. The new one fades in with `opacity` while the old one fades out, over the time of `light`. Both pools may be seen faintly meanwhile; that is the only exception to one pool. A single gradient that is moved and scaled does not work: scaling changes its reach, and a smaller one no longer covers the surface.
     - **Shade and light are two parts**, `LampShade` and `LampLight`, and each has its own two layers. A board draws other things between them. All parts on all surfaces of a table follow one state, so they change together.
     - **The shade's gradient ends in its full colour**, and the last colour of a gradient goes on for ever. That is why no edge is left unshaded, also on a surface that the pool does not reach.
@@ -97,8 +97,9 @@ Brass is rare. There is one brass turn marker for each player the table is waiti
 | Felt                    | `rgb(255 255 255 / 0.06)` | `rgb(4 9 14 / 0.45)`   | `rgb(255 196 120 / 0.20)` | `rgb(4 9 14 / 0.55)` | 1.95 / 2.17                  |
 | A game's own dark board | `rgb(255 196 120 / 0.25)` | `rgb(4 9 14 / 0.45)`   | as day                    | as day               | 1.97 on `#0d1a33`            |
 
-- **The lamp must be seen.** On any surface, the lit centre is at least 1.8 times as light as the shade (the WCAG ratio between the two results), and all text on it stays above 4.5 in both. A game that brings its own surface chooses its two values by that rule. A dark board is an object with its own colour, so its lamp is warm in both appearances; white light on navy cannot be seen in the day.
-- **Colours on a lit board.** Lamp light lifts the ground towards the route colours, and several of them fall under 3 against it (line 5 to 2.1 on a lit park). So every free slot has a casing at least 2 px wide in the board's darkest ground colour, drawn above the ordinary light. Against that casing the weakest line has 5.24.
+- **The lamp must be seen.** On any surface but a printed board that takes no lamp (next rule), the lit centre is at least 1.8 times as light as the shade (the WCAG ratio between the two results), and all text on it stays above 4.5 in both. A game that brings its own surface chooses its two values by that rule. A dark board is an object with its own colour, so its lamp is warm in both appearances; white light on navy cannot be seen in the day.
+- **A printed board may take neither light nor shade from the lamp,** so that the print keeps its colours. The boards of Destination Göteborg and Four Fevers do so. The lamp then shows on the table round them, and a choice shades the board by itself.
+- **Colours on a board.** Route colours do not show enough against every ground: on the pale board of Destination Göteborg the weakest, line 1, has 1.19 on land and 1.10 on the sea. So every free slot has a casing at least 2 px wide in a dark colour that the board brings, `#2a2320` there, drawn above the ordinary light. Against that casing the weakest line has 4.67. The casing has at least 3 against every pixel of the drawn map beside it, also in the shade of a choice.
 - **Three sizes of pool.** Size is measured from the lit object's edge, so the lamp fits what it points at.
 
     | Pool   | Lights                                   | Light reaches            | Full shade from   |
@@ -184,7 +185,7 @@ The same in both appearances:
 | Card stock, white enamel, brass, a piece, the slip | `key`                             | None           | `key`          |
 | Blue and red enamel                                | White                             | None           | White          |
 
-A game that brings a board must also bring `on-board` and `board-line`. Destination Göteborg uses `#ffffff` and `#9db0cf`. `board-line` is for lines only: as text it falls to 3.17 in lamp light. Without this rule `ink` on that board in the day would be 1.06, which is invisible.
+A game that brings a board must also bring `on-board` and `board-line`. Destination Göteborg's pale board uses `#33241a` for both. Without this rule `ink` on that board in the evening would be 1.34, which is invisible. The dark print on the backs of its cards uses `#ffffff` and `#9db0cf`.
 
 ### Seats
 
@@ -192,7 +193,7 @@ Five seats, the same in every game. The colours are all pale, with almost the sa
 
 - Every piece and seat marker has a `key` outline, at least 1.25 px on a piece and 2 px on a marker. Without it a white piece disappears on a pale table (1.96).
 - A placed row of pieces also carries one seat marker at its middle. On parallel routes the markers are moved apart along the route, as `board-shapes.tsx` does today. Where they would still touch in the overview, they shrink to a plain dot with the seat's shape at 16 px, and if that does not fit either, only the pieces' colour is shown there and the detail view has the marker. On a board only the colour and the marker name the owner, so in the detail view every placed row has its marker, and trip pins and the like move aside for it where there is room.
-- On a board your own pieces are at full strength and those of others at 60%, on a bed that is not dimmed. Dimmed, the five colours have a contrast of 5.05 to 6.87 against that bed, `#0d1a33` in Destination Göteborg (needs 3).
+- On a board your own pieces are at full strength and those of others at 60%, on a bed that is not dimmed. Dimmed, the five colours have a contrast of 4.77 to 6.46 against that bed, `#2a2320` in Destination Göteborg (needs 3).
 - Off the board, pattern and shape must be told apart in greyscale at the smallest size the game uses, 10 px wide pieces and 24 px markers. T15 shows them at that size on its preview page. If two patterns cannot be told apart there, pieces under 14 px wide are drawn plain with the outline, and the seat marker alone names the owner.
 - A game for more than five players adds seats with a new shape and pattern here before it is built. It does not invent its own.
 
@@ -208,30 +209,36 @@ Five seats, the same in every game. The colours are all pale, with almost the sa
 
 Computed with the WCAG 2.2 formula from the hex values above.
 
-| Pair                                                                 | Day                                   | Evening                            | Needs   |
-| -------------------------------------------------------------------- | ------------------------------------- | ---------------------------------- | ------- |
-| `danger-text` on `sheet`                                             | 6.61                                  | 7.35                               | 4.5     |
-| `ink` on `room` / `table` / `sheet`                                  | 11.99 / 8.35 / 15.94                  | 15.77 / 12.28 / 13.28              | 4.5     |
-| `ink-soft` on `room` / `sheet`                                       | 5.21 / 6.93                           | 9.17 / 7.72                        | 4.5     |
-| `line` on `room` / `sheet`                                           | 3.42 / 4.55                           | 4.96 / 4.17                        | 3       |
-| `link` on `room` / `sheet`                                           | 5.23 / 6.95                           | 9.51 / 8.00                        | 4.5     |
-| `on-felt` / `on-felt-soft` on `felt`                                 | 7.81 / 5.48                           | 11.99 / 7.55                       | 4.5     |
-| White on `enamel` / `enamel-red`                                     | 6.36 / 6.79                           | same                               | 4.5     |
-| `key` on `brass`                                                     | 6.91                                  | same                               | 4.5     |
-| `success` on `sheet`                                                 | 6.87                                  | 8.72                               | 4.5     |
-| `ink` in the brightest lamp light on `table`                         | 9.33                                  | 6.63                               | 4.5     |
-| `on-felt` / `on-felt-soft` in the brightest lamp light on `felt`     | 6.70 / 4.70                           | 7.77 / 4.89                        | 4.5     |
-| `ink` in the lamp's shade on `table`                                 | 4.83                                  | 15.91                              | 4.5     |
-| `on-felt` / `on-felt-soft` in the lamp's shade on `felt`             | 13.04 / 9.15                          | 16.85 / 10.61                      | 4.5     |
-| `on-board` / `board-line` on Destination's sea `#0d1a33`             | 17.32 / 7.87                          | same                               | 4.5 / 3 |
-| `on-board` / `board-line` on Destination's land `#1a2b4d`            | 14.03 / 6.38                          | same                               | 4.5 / 3 |
-| `on-board` / `board-line` on Destination's park `#1b3a36`            | 12.32 / 5.60                          | same                               | 4.5 / 3 |
-| `on-board` / `board-line` in lamp light, weakest of the three (park) | 6.97 / 3.17                           | same                               | 4.5 / 3 |
-| Line colour on its casing, weakest (line 5)                          | 5.24                                  | same                               | 3       |
-| `key` on `enamel-white`                                              | 15.94                                 | same                               | 4.5     |
-| `key` on a shaded card                                               | 4.80                                  | same                               | 4.5     |
-| `key` on seat colour 0 / 1 / 2 / 3 / 4                               | 16.38 / 12.34 / 12.86 / 11.27 / 13.99 | same                               | 4.5     |
-| Seat colour 0 / 1 / 2 / 3 / 4 on `felt`                              | 7.81 / 5.88 / 6.13 / 5.37 / 6.67      | 11.99 / 9.04 / 9.42 / 8.25 / 10.25 | 3       |
+| Pair                                                                    | Day                                   | Evening                            | Needs   |
+| ----------------------------------------------------------------------- | ------------------------------------- | ---------------------------------- | ------- |
+| `danger-text` on `sheet`                                                | 6.61                                  | 7.35                               | 4.5     |
+| `ink` on `room` / `table` / `sheet`                                     | 11.99 / 8.35 / 15.94                  | 15.77 / 12.28 / 13.28              | 4.5     |
+| `ink-soft` on `room` / `sheet`                                          | 5.21 / 6.93                           | 9.17 / 7.72                        | 4.5     |
+| `line` on `room` / `sheet`                                              | 3.42 / 4.55                           | 4.96 / 4.17                        | 3       |
+| `link` on `room` / `sheet`                                              | 5.23 / 6.95                           | 9.51 / 8.00                        | 4.5     |
+| `on-felt` / `on-felt-soft` on `felt`                                    | 7.81 / 5.48                           | 11.99 / 7.55                       | 4.5     |
+| White on `enamel` / `enamel-red`                                        | 6.36 / 6.79                           | same                               | 4.5     |
+| `key` on `brass`                                                        | 6.91                                  | same                               | 4.5     |
+| `success` on `sheet`                                                    | 6.87                                  | 8.72                               | 4.5     |
+| `ink` in the brightest lamp light on `table`                            | 9.33                                  | 6.63                               | 4.5     |
+| `on-felt` / `on-felt-soft` in the brightest lamp light on `felt`        | 6.70 / 4.70                           | 7.77 / 4.89                        | 4.5     |
+| `ink` in the lamp's shade on `table`                                    | 4.83                                  | 15.91                              | 4.5     |
+| `on-felt` / `on-felt-soft` in the lamp's shade on `felt`                | 13.04 / 9.15                          | 16.85 / 10.61                      | 4.5     |
+| `on-board` / `board-line` on Destination's sea `#bccfda`                | 9.29 / 9.29                           | same                               | 4.5 / 3 |
+| `on-board` / `board-line` on Destination's land `#e6d2a8`               | 10.05 / 10.05                         | same                               | 4.5 / 3 |
+| `on-board` / `board-line` on Destination's park `#e3d4a4`               | 10.10 / 10.10                         | same                               | 4.5 / 3 |
+| `on-board` over the shade of a choice there, weakest of the three (sea) | 5.37                                  | same                               | 4.5     |
+| `on-board` on the pale edge of Destination's names `#f3e6c8`            | 12.05                                 | same                               | 4.5     |
+| `on-board` on Destination's printed plates `#efdfb8`, shaded            | 11.30, 7.08                           | same                               | 4.5     |
+| Copper `#b5541c` on them (large letters), shaded                        | 3.75, 3.19                            | same                               | 3       |
+| White on the discs of Destination's score track `#1f4f6b`               | 8.79                                  | same                               | 4.5     |
+| `on-board` / `board-line` on Destination's card backs `#0d1a33`         | 17.32 / 7.87                          | same                               | 4.5 / 3 |
+| Line colour on its casing `#2a2320`, weakest (line 5)                   | 4.67                                  | same                               | 3       |
+| The same in the shade of a choice                                       | 3.15                                  | same                               | 3       |
+| `key` on `enamel-white`                                                 | 15.94                                 | same                               | 4.5     |
+| `key` on a shaded card                                                  | 4.80                                  | same                               | 4.5     |
+| `key` on seat colour 0 / 1 / 2 / 3 / 4                                  | 16.38 / 12.34 / 12.86 / 11.27 / 13.99 | same                               | 4.5     |
+| Seat colour 0 / 1 / 2 / 3 / 4 on `felt`                                 | 7.81 / 5.88 / 6.13 / 5.37 / 6.67      | 11.99 / 9.04 / 9.42 / 8.25 / 10.25 | 3       |
 
 A mark on a piece or token that `shade-down` covers is a shape and not text, so there it needs 3 (WCAG 1.4.11) instead of 4.5.
 
@@ -241,7 +248,7 @@ Objects with one colour in both appearances cannot reach 3:1 against every surfa
 
 One focus ring for every surface, because one colour cannot work on wood, felt, paper and enamel. From the object outwards: 2 px gap, 3 px white, 3 px `key`. One of the two rings is always visible. In forced-colours mode it is the system outline. Focus never depends on the lamp.
 
-A mark for "selected" or "last move" can lie on more than one surface too, so it uses the same two colours in its own shape: 2 px `key` and 2 px white, tight against the object with no gap. The focus ring goes outside it, so both show at once.
+A mark for "selected" or "last move" can lie on more than one surface too, so it uses the same two colours in its own shape: 2 px `key` and 2 px white, tight against the object with no gap. The focus ring goes outside it, so both show at once. On a pale board a dark line goes outside the white one, or the white would have 1.48 against the land of Destination Göteborg. It is 1.5 px there.
 
 ## 5. Typography
 
@@ -642,7 +649,8 @@ A hanging lamp whose light forms a game pawn: the shade is the head, the light t
 A game sets its values on one wrapper element, in one CSS file of its own that the contrast test also reads. A felt it chooses must carry the fixed `on-felt` colours at 4.5 or more, in lamp light too.
 
 A wrapper reaches only what CSS draws. The 3D city reads colours from the root of the page, and the picture made on the server has its own copy in `DrawFlightPreview.php`. Colours used there stay global, as `--color-type-*` is today, and a change is made in both places.
-Destination Göteborg keeps its navy (`#0d1a33`) as board surface and its line colours and symbols.
+
+Destination Göteborg keeps its line colours and symbols, and brings a pale board, the same by day and in the evening: sand-coloured land `#e6d2a8`, pale blue sea `#bccfda`, ink `#33241a` and a dark bed `#2a2320` under every route. They are in `.goteborg-board` in `app.css`. Its `shade-down` is 0.25 there and not 0.5, so that routes and names can be read while a player chooses. Its navy (`#0d1a33`) is left on the backs of its cards, on the maps of the profile and on the picture of a flight.
 
 ## 13. Tokens for the code
 

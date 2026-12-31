@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import type { RefObject } from 'react';
 import { PlayerMarker } from '@/components/game/badges';
 import { TactileButton } from '@/components/table/tactile-button';
-import type { Size } from '@/lib/game';
+import type { Point, Size } from '@/lib/game';
 import { t } from '@/lib/i18n';
 import type { GameData, GameMap } from '@/types/game';
 import { seenPart } from '../../lib/board-view';
@@ -36,7 +36,7 @@ export function EdgeMarker({
     /** How many buttons lie in the corner of the board. */
     buttonCount: number;
     /** How far they stand from the edge beside their usual gap, in pixels. */
-    buttonInset: number;
+    buttonInset: Point;
     /** The person went to a claim, and can come back. */
     isAway: boolean;
     onShow: (routeId: string) => void;
@@ -84,7 +84,8 @@ export function EdgeMarker({
         slip,
         message,
         buttonCount,
-        buttonInset,
+        buttonInset.x,
+        buttonInset.y,
     ]);
 
     useEffect(() => {

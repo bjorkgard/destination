@@ -107,7 +107,7 @@ function lampSituations(string $surface, string $light, string $shade, string $d
 function checkContrast(): array
 {
     $checks = $failures = [];
-    $pairs = $boards = 0;
+    $pairs = $boards = $strips = 0;
 
     foreach (tokenFiles() as $file) {
         $blocks = tokenBlocks($file);
@@ -126,10 +126,26 @@ function checkContrast(): array
 
             $boards++;
 
-            foreach ($grounds as $ground) {
+            // A board with a land and a sea of its own does not lie on the global grounds.
+            foreach (isset($tokens['--color-land'], $tokens['--color-sea']) ? ['--color-land', '--color-sea'] : $grounds as $ground) {
                 $list[] = ['--color-on-board', $ground, 'board', 4.5, $selector];
                 $list[] = ['--color-board-line', $ground, 'board', 3, $selector];
             }
+
+            if (! isset($tokens['--color-strip'])) {
+                continue;
+            }
+
+            $strips++;
+
+            // The shade of the board covers a strip with its routes, as it covers a card with its print.
+            foreach (preg_grep('/^--color-type-/', array_keys($everywhere)) ?: [] as $line) {
+                $list[] = [$line, '--color-strip', 'card', 3, $selector];
+            }
+
+            // The sign and the points table are printed on plates, under the same shade. The copper letters are large.
+            $list[] = ['--color-on-board', '--color-plate', 'card', 4.5, $selector];
+            $list[] = ['--color-copper', '--color-plate', 'card', 3, $selector];
         }
 
         // A free slot has a casing in the darkest ground, above the light.
@@ -144,6 +160,8 @@ function checkContrast(): array
         $pairs += count($list);
 
         foreach ($list as [$text, $ground, $surface, $needed, $wrapper]) {
+            $document = $wrapper === null ? 'section 4 of docs/design/design-language.md' : "section 4 of docs/design/design-language.md or the game's table-design.md";
+
             foreach (APPEARANCES as $appearance => $block) {
                 $missing = [];
                 // A token on the wrapper of a game wins, then a fixed colour, then the one of the appearance.
@@ -153,11 +171,11 @@ function checkContrast(): array
                     str_starts_with($token, '--color-') => '@theme static',
                     default => $block,
                 };
-                $read = function (string $token) use ($blocks, $home, $file, &$missing): string {
+                $read = function (string $token) use ($blocks, $home, $file, $document, &$missing): string {
                     $value = $token === 'white' ? '#ffffff' : $blocks[$home($token)][$token] ?? null;
 
                     if ($value === null) {
-                        $missing[] = "[tokens.missing] {$token} is not set under {$home($token)} in {$file}. Fix: add it there with the value of docs/design/design-language.md.";
+                        $missing[] = "[tokens.missing] {$token} is not set under {$home($token)} in {$file}. Fix: add it there with the value of {$document}.";
                     }
 
                     return $value ?? '#000000';
@@ -165,7 +183,8 @@ function checkContrast(): array
 
                 $lamp = $surface === 'wood' ? '--lamp-wood' : '--lamp-felt';
                 [$textColour, $groundColour] = [colourOf($read($text)), colourOf($read($ground))];
-                $situations = lampSituations($surface, $read($lamp), $read("{$lamp}-shade"), tokenBlocks(TOKEN_FILE)['@theme static']['--color-shade-down']);
+                $down = $blocks[$wrapper ?? '']['--color-shade-down'] ?? tokenBlocks(TOKEN_FILE)['@theme static']['--color-shade-down'];
+                $situations = lampSituations($surface, $read($lamp), $read("{$lamp}-shade"), $down);
 
                 if ($missing !== []) {
                     array_push($failures, ...$missing);
@@ -200,8 +219,8 @@ function checkContrast(): array
 
                     if ($measured < $limit) {
                         $failures[] = sprintf(
-                            '[tokens.contrast] %s: %.2f, needs %.2f. Fix: change %s in %s and update section 4 of docs/design/design-language.md.',
-                            "{$name}, {$appearance}, {$situation}", $measured, $limit, $fix, $file,
+                            '[tokens.contrast] %s: %.2f, needs %.2f. Fix: change %s in %s and update %s.',
+                            "{$name}, {$appearance}, {$situation}", $measured, $limit, $fix, $file, $document,
                         );
                     }
                 }
@@ -211,6 +230,10 @@ function checkContrast(): array
 
     if ($boards === 0) {
         $failures[] = '[tokens.missing] No wrapper sets --color-on-board. Fix: add it under .game in '.TOKEN_FILE." or in the game's own CSS file.";
+    }
+
+    if ($strips === 0) {
+        $failures[] = '[tokens.missing] No board sets --color-strip, so no route is measured on its strip. Fix: add it under .goteborg-board in '.TOKEN_FILE.'.';
     }
 
     return ['checks' => $checks, 'failures' => array_values(array_unique($failures)), 'pairs' => $pairs];

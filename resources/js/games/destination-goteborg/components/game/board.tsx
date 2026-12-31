@@ -11,6 +11,7 @@ import type { MouseEvent, Ref } from 'react';
 import {
     AreaLabels,
     ClaimLine,
+    DarkLine,
     LastMoveMark,
     OwnerMarker,
     RouteShape,
@@ -45,17 +46,22 @@ import {
     DETAIL_SCALE,
     PARALLEL_SHIFT,
     SCALE_STEP,
+    buttonInset,
     centreOf,
     firstView,
     fittingScales,
     isInPicture,
+    isSignClear,
     markerSizes,
     pointAt,
     routeScale,
+    scaleOf,
     scrollTo,
     seenPart,
     shownSize,
+    zoomSteps,
 } from '../../lib/board-view';
+import type { Zoom } from '../../lib/board-view';
 import { isSmallLayout, isWideLayout } from '../../lib/table-layout';
 import type { TableLayout } from '../../lib/table-layout';
 import type { Slip, TableMoment } from '../../lib/table-moment';
@@ -80,7 +86,7 @@ const BUTTON_ROOM = 64;
 const MAP_CENTRE: Point = { x: 600, y: 400 };
 
 /** The first view follows the window until the player changes it. */
-type View = { zoom: 'first' | 'whole' | number; centre: Point | null };
+type View = { zoom: 'first' | Zoom; centre: Point | null };
 
 type SeenPart = ReturnType<typeof seenPart>;
 
@@ -171,22 +177,20 @@ export function Board({
         ...part,
         height: part.height - covered,
     });
-    const { whole, wide, isWholeWide } = fittingScales(
-        free(outerSize),
-        free(size),
-        frame,
-    );
+    const scales = fittingScales(free(outerSize), free(size), frame);
+    const { whole, wide, isWholeWide } = scales;
     const zoom =
         view.zoom === 'first' ? firstView(outerSize, frame, layout) : view.zoom;
-    const scale = zoom === 'whole' ? whole : zoom === 'wide' ? wide : zoom;
+    const scale = scaleOf(zoom, scales, outerSize.width, frame);
     const isWhole = zoom === 'wide' ? isWholeWide : scale === whole;
-    const steps = [whole, wide, 1, 1.5].sort((a, b) => a - b);
-    const nextStep = steps.find((step) => step > scale + SCALE_STEP);
-    const previousStep = steps.findLast((step) => step < scale - SCALE_STEP);
+    const steps = zoomSteps(scales);
+    const nextStep = steps.find((step) => step.scale > scale + SCALE_STEP);
+    const previousStep = steps.findLast(
+        (step) => step.scale < scale - SCALE_STEP,
+    );
 
     const isOverview = scale < DETAIL_SCALE;
-    /** How far the printed frame keeps the buttons from the edge. It has the score track, so they stand on the map. */
-    const buttonInset = isWhole || scale === wide ? frame * scale : 0;
+    const inset = buttonInset(free(size), scale, frame);
     const buttons = isNearlyCovered
         ? 'none'
         : shownButtons(layout, slip, isWhole);
@@ -333,11 +337,8 @@ export function Board({
         });
     }
 
-    function zoomFromCentre(step: number) {
-        changeView({
-            ...currentView(),
-            zoom: step === whole ? 'whole' : step,
-        });
+    function zoomFromCentre({ zoom: step }: { zoom: Zoom }) {
+        changeView({ ...currentView(), zoom: step });
     }
 
     function handleTap(event: MouseEvent<SVGSVGElement>) {
@@ -361,7 +362,8 @@ export function Board({
         <TableSurface
             material="felt"
             className={cn(
-                'dark-board h-full rounded-none bg-game-navy bg-none! [--focus-gap:var(--color-game-navy)] [--guide-pointer:white]',
+                // The table that it lies on shows round the map, with its own lamp.
+                'goteborg-board h-full rounded-none bg-transparent bg-none! [--focus-gap:var(--color-land)] [--guide-pointer:white]',
                 className,
             )}
         >
@@ -374,7 +376,7 @@ export function Board({
                     seen.current = seenPart(event.currentTarget);
                 }}
                 className={cn(
-                    'absolute inset-0 flex scheme-dark outline-none focus-visible:ring-[3px] focus-visible:ring-white focus-visible:ring-inset',
+                    'absolute inset-0 flex scheme-light outline-none focus-visible:focus-table-inset',
                     // A scrollbar changes the size that these two scales come from, so it must not come and go.
                     isWhole
                         ? 'overflow-hidden'
@@ -398,8 +400,16 @@ export function Board({
                         >
                             <BoardGround
                                 map={map}
+                                rules={rules}
                                 scale={scale}
                                 frame={frame}
+                                hasSign={isSignClear(
+                                    free(size),
+                                    scale,
+                                    frame,
+                                    buttonCount(layout),
+                                    inset,
+                                )}
                             />
                             <svg
                                 role="img"
@@ -412,7 +422,8 @@ export function Board({
                                 )}
                                 viewBox={`${-frame} ${-frame} ${shown.width} ${shown.height}`}
                                 onClick={handleTap}
-                                className="relative size-full select-none"
+                                // The marks are checked on the colours of the ground, which keeps its own too.
+                                className="relative size-full forced-color-adjust-none select-none"
                             >
                                 <BoardDrawing
                                     map={map}
@@ -437,7 +448,7 @@ export function Board({
                     isOverview={isOverview || isWhole}
                     isOnlyWholeMap={buttons === 'whole-map'}
                     isShaded={isShaded}
-                    inset={buttonInset}
+                    inset={inset}
                     onZoomOut={
                         previousStep === undefined
                             ? undefined
@@ -470,7 +481,7 @@ export function Board({
                 slip={slip}
                 message={message}
                 buttonCount={buttonCount(layout)}
-                buttonInset={buttonInset}
+                buttonInset={inset}
                 isAway={ownPlace !== null}
                 onShow={(routeId) => {
                     setOwnPlace(ownPlace ?? currentView());
@@ -570,33 +581,54 @@ export function BoardDrawing({
     const markers = markerSizes(map, owners, scale);
     const selected =
         selectedRouteId === null ? null : findRoute(map, selectedRouteId);
+    /** The routes with white lines round them, by what those say. */
+    const lastMove = map.routes.filter(
+        (route) => newRoutes.has(route.id) && route !== selected,
+    );
+    const toClaim = isOverview
+        ? map.routes.filter(({ id }) => claimable.has(id))
+        : [];
 
     return (
         <>
             {map.routes
                 .filter(
-                    (route) => newRoutes.has(route.id) && route !== selected,
+                    (route) =>
+                        route === selected ||
+                        lastMove.includes(route) ||
+                        toClaim.includes(route),
                 )
                 .map((route) => (
-                    <LastMoveMark
+                    <DarkLine
                         key={route.id}
                         route={route}
                         map={map}
                         parallelShift={PARALLEL_SHIFT}
                         isOverview={isOverview}
+                        isClaimed={owners.has(route.id)}
+                        isOwn={owners.get(route.id) === game.view.seat}
+                        isClaimLine={
+                            route !== selected && !lastMove.includes(route)
+                        }
                     />
                 ))}
-            {isOverview &&
-                map.routes
-                    .filter(({ id }) => claimable.has(id))
-                    .map((route) => (
-                        <ClaimLine
-                            key={route.id}
-                            route={route}
-                            map={map}
-                            parallelShift={PARALLEL_SHIFT}
-                        />
-                    ))}
+            {lastMove.map((route) => (
+                <LastMoveMark
+                    key={route.id}
+                    route={route}
+                    map={map}
+                    parallelShift={PARALLEL_SHIFT}
+                    isOverview={isOverview}
+                />
+            ))}
+            {toClaim.map((route) => (
+                <ClaimLine
+                    key={route.id}
+                    route={route}
+                    map={map}
+                    parallelShift={PARALLEL_SHIFT}
+                />
+            ))}
             {routesToDraw(map)
                 .filter((route) => route !== selected)
                 .map(shapeOf)}
@@ -605,15 +637,15 @@ export function BoardDrawing({
                 .map(({ trip }) => (
                     <TripLine key={trip.id} trip={trip} map={map} />
                 ))}
+            {frame > 0 && !isOverview && (
+                <ScoreEdge game={game} scale={scale} />
+            )}
             <Shade
                 isShaded={isShaded}
                 x={-frame}
                 y={-frame}
                 {...shownSize(frame)}
             />
-            {frame > 0 && !isOverview && (
-                <ScoreEdge game={game} scale={scale} isShaded={isShaded} />
-            )}
             {selected !== null && shapeOf(selected)}
             {map.stations.map((station) => (
                 <StationMark
@@ -631,7 +663,11 @@ export function BoardDrawing({
                 <>
                     <AreaLabels />
                     {map.stations.map((station) => (
-                        <StationName key={station.id} station={station} />
+                        <StationName
+                            key={station.id}
+                            station={station}
+                            className="fill-on-board stroke-(--color-name-edge)"
+                        />
                     ))}
                 </>
             )}
@@ -694,7 +730,7 @@ export function BoardButtons({
     isOverview,
     isOnlyWholeMap,
     isShaded,
-    inset = 0,
+    inset = { x: 0, y: 0 },
     onZoomOut,
     onZoomIn,
     onShowWhole,
@@ -706,8 +742,8 @@ export function BoardButtons({
     /** The other buttons are away. */
     isOnlyWholeMap: boolean;
     isShaded: boolean;
-    /** From the edge of the board to the map, in pixels. */
-    inset?: number;
+    /** From the corner of the board to that of the map, in pixels. */
+    inset?: Point;
     onZoomOut?: () => void;
     onZoomIn?: () => void;
     onShowWhole: () => void;
@@ -721,7 +757,7 @@ export function BoardButtons({
     return (
         <div
             className="absolute start-2 top-2 flex gap-2"
-            style={{ margin: inset }}
+            style={{ marginInlineStart: inset.x, marginTop: inset.y }}
         >
             {isWide && (
                 <>
@@ -772,7 +808,8 @@ function BoardButton({
     onClick: (() => void) | undefined;
 }) {
     return (
-        <div className="relative">
+        // The guide points with white dashes, which need a dark band on the pale map.
+        <div className="relative rounded-enamel has-data-guide-pointer:shadow-[0_0_0_8px_var(--color-strip)]">
             <TactileButton
                 id={id}
                 variant="white"
