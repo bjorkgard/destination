@@ -77,7 +77,7 @@ Route::get('villkor', '\\'.RedirectController::class)->defaults('destination', '
 Route::get('kallor', '\\'.RedirectController::class)->defaults('destination', '/credits')->defaults('status', 301);
 
 // The former address of the landing page's picture in link previews that people already shared. Here and not with the game's
-// routes, which answer 404 while the game is beta.
+// routes, which answer 404 until the game is released.
 Route::get('landing/table-wide-1280.webp', '\\'.RedirectController::class)
     ->defaults('destination', '/landing/destination-goteborg/table-wide-1280.webp')->defaults('status', 301);
 

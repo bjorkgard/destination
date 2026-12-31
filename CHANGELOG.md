@@ -2,6 +2,13 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.7.16.0] - 2026-12-31
+
+### Changed
+
+- **Destination Göteborg is now in closed beta: only admins see and play it.** Beta testers no longer find it, not even a match they are playing. Finished matches are kept and show again when the game opens. Other games are open to the same players as before.
+- **Admins see "Closed beta" on such a game in the lobby.** A game that testers can play still says "Beta".
+
 ## [0.7.15.1] - 2026-12-31
 
 ### Added

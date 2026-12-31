@@ -12,7 +12,7 @@ const PREVIEW: LobbyProps = {
             description:
                 'Carry the mail between the islands before the last ferry leaves, and never twice with the same boat.',
             version: '0.4.0',
-            isBeta: true,
+            stage: 'beta',
             lastPlayed: '3 Dec 2025',
             address: lobby.url(),
             openMatches: [],
@@ -22,7 +22,7 @@ const PREVIEW: LobbyProps = {
             name: 'Market Hall',
             description: 'Sell the last fish of the day.',
             version: '2.0.1',
-            isBeta: false,
+            stage: 'closed-beta',
             lastPlayed: null,
             address: null,
             openMatches: [],
@@ -32,7 +32,7 @@ const PREVIEW: LobbyProps = {
             name: 'Winter Harbour',
             description: 'Bring every ship home before the ice does.',
             version: '1.12.3',
-            isBeta: false,
+            stage: 'released',
             lastPlayed: '18 Dec',
             address: lobby.url(),
             openMatches: [

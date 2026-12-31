@@ -2,6 +2,7 @@
 
 namespace App\Games\DestinationGoteborg;
 
+use App\Enums\GameStage;
 use App\Games\Contracts\GameManifest;
 use App\Games\Contracts\MatchRules;
 use App\Games\Contracts\ShowsProfileDetails;
@@ -35,12 +36,12 @@ class DestinationGoteborg implements GameManifest, ShowsProfileDetails
 
     public function version(): string
     {
-        return '1.18.0';
+        return '1.19.0';
     }
 
-    public function isBeta(): bool
+    public function stage(): GameStage
     {
-        return true;
+        return GameStage::ClosedBeta;
     }
 
     /**

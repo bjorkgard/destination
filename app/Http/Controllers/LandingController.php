@@ -15,9 +15,9 @@ use Inertia\Response;
 class LandingController extends Controller
 {
     /**
-     * Show what Game Room is, the public games, the ways in and the table of one of those games, at random. Beta games are
-     * left out for everyone, and so is a game that cannot be opened. It only reads the guest cookie, so a visit makes
-     * nobody a guest. While no game is public, a visitor who is not signed in gets no address to play at.
+     * Show what Game Room is, the public games, the ways in and the table of one of those games, at random. Games
+     * that are not released are left out for everyone, and so is a game that cannot be opened. It only reads the guest
+     * cookie, so a visit makes nobody a guest. While no game is public, a visitor who is not signed in gets no address to play at.
      */
     public function __invoke(Request $request, GameRegistry $registry, LandingScenes $landingScenes): Response
     {

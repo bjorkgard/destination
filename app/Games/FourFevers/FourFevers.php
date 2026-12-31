@@ -2,6 +2,7 @@
 
 namespace App\Games\FourFevers;
 
+use App\Enums\GameStage;
 use App\Games\Contracts\GameManifest;
 use App\Games\Contracts\MatchRules;
 use App\Games\Contracts\SharesResult;
@@ -33,12 +34,12 @@ class FourFevers implements GameManifest, SharesResult
 
     public function version(): string
     {
-        return '1.16.0';
+        return '1.16.1';
     }
 
-    public function isBeta(): bool
+    public function stage(): GameStage
     {
-        return true;
+        return GameStage::Beta;
     }
 
     public function minPlayers(): int

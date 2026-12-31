@@ -26,7 +26,7 @@ function game(
         name,
         description: '',
         version: '1.0.0',
-        isBeta: false,
+        stage: 'released',
         lastPlayed: null,
         address,
         openMatches,

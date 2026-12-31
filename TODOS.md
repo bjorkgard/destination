@@ -7,9 +7,9 @@ Design record: `docs/designs/game-room-platform.md`. For Four Fevers: `docs/desi
 ## Decisions already made
 
 - The app is renamed **Game Room**. The current game is renamed **Destination Göteborg**, slug `destination-goteborg`, key `destination-goteborg`.
-- Games are defined by a **code manifest per game**, synced into a `board_games` table by an artisan command. The manifest holds name, short description, SemVer version and beta flag. The table adds `created_at` and `updated_at`.
+- Games are defined by a **code manifest per game**, synced into a `board_games` table by an artisan command. The manifest holds name, short description, SemVer version and stage (closed beta, beta or released). The table adds `created_at` and `updated_at`.
 - The existing `games` table keeps its name and keeps meaning "one played match". It gets a `board_game_key` column. The model stays `App\Models\Game`.
-- Beta access is a per-user flag that admins tick. The beta flag of a game lives in its manifest.
+- Beta access is a per-user flag that admins tick. The stage of a game lives in its manifest: only admins see a game in closed beta, and only users with beta access a beta game.
 - The landing page is **hybrid**: photoreal pre-rendered table stills plus a light moving layer. It is cutouts moved with CSS, not three.js (T18).
 - Card art is a **new set of 9 original watercolour illustrations** in the style of the approved mockup (`~/.gstack/projects/bjorkgard-destination/designs/mockup-20261214/variant-A.png`). It is not cropped from the mockup.
 - `main` is guarded on GitHub by the ruleset `Protect main` (`.github/rulesets/protect-main.json`, T04) and locally by committed git hooks.
@@ -45,7 +45,7 @@ Design record: `docs/designs/game-room-platform.md`. For Four Fevers: `docs/desi
     - Tests that use `destination.test` keep working (`tests/Feature/Games/DestinationGoteborg/RenderCityStillsCommandTest.php`).
     - Done when: `grep -ri "destination" app config lang resources routes` shows only the game name "Destination Göteborg" or its slug.
 - [x] **T07 Game catalog: manifest, registry and `board_games` table** [#8](https://github.com/bjorkgard/destination/issues/8)
-    - Contract `App\Games\Contracts\GameManifest` (key, slug, name, translated short description, version, isBeta, min/max players, avatars, routes file).
+    - Contract `App\Games\Contracts\GameManifest` (key, slug, name, translated short description, version, stage, min/max players, avatars, routes file).
     - `App\Games\GameRegistry` lists manifests from config (`config/games.php`).
     - Migration and model `BoardGame` (`key` unique, `slug` unique, `name`, `description`, `version`, `is_beta`, timestamps).
     - Command `games:sync` creates or updates manifests in `board_games`. It rejects a version that is not SemVer `X.Y.Z` or that is lower than the stored one, unless run with `--allow-downgrade` (the rollback step). `composer setup` and deploy run it, after `config:cache` and `migrate --force`.
@@ -79,7 +79,7 @@ Design record: `docs/designs/game-room-platform.md`. For Four Fevers: `docs/desi
       Blocked by: T08.
     - CI step: if a pull request changes files in a game module, it fails unless that game's manifest version increased and its `CHANGELOG.md` has an entry.
     - `app/Games/DestinationGoteborg/CHANGELOG.md` starts at `1.0.0`.
-    - `docs/adding-a-game.md`: step by step, from an empty module to a listed game, including the 2-avatar limit, beta flag, routes, tests and version.
+    - `docs/adding-a-game.md`: step by step, from an empty module to a listed game, including the 2-avatar limit, stage, routes, tests and version.
     - Consider a `make:game` scaffold command alongside the guide (deferred from the T07 review).
     - From the T08 review: the guide names Destination Göteborg as the reference module. Make the command names consistent (`game:simulate`, `game:play-overdue`, `games:sync`, `map:stills`) or document why they differ. Derive a game's page layout and console commands from the registry instead of hard-coding them in `resources/js/app.tsx` and `bootstrap/app.php`.
 - [x] **T11 User roles and admin gate** [#12](https://github.com/bjorkgard/destination/issues/12)
@@ -94,7 +94,7 @@ Design record: `docs/designs/game-room-platform.md`. For Four Fevers: `docs/desi
     - `BoardGamePolicy::view` and `play`; scope `BoardGame::visibleTo(?User)`.
     - A middleware on every game route group answers 404 when the game is not visible to the user. The same check guards room codes, match pages, state polling, actions, broadcast channels and flight share links.
     - Tests: guest, user without beta and user with beta, for the lobby list, the front page, a direct match URL, a room code and a broadcast channel.
-    - Decided in the T07 review: beta access reads `isBeta()` from `GameRegistry` by key, not `board_games.is_beta`, and denies access (404) when the manifest is missing or cannot be resolved. Test a stored public row whose current manifest is beta.
+    - Decided in the T07 review: access reads `stage()` from `GameRegistry` by key, not `board_games.is_beta`, and denies access (404) when the manifest is missing or cannot be resolved. Test a stored public row whose current manifest is beta.
     - Also guard the public broadcast channel (`app/Events/GameChanged.php`) and public flight preview images (`app/Games/DestinationGoteborg/Actions/DrawFlightPreview.php`) for beta games.
     - Add a read-only readiness check that fails when registered manifests and active `board_games` rows disagree, so a deploy that never ran `games:sync` is not silent.
     - Moved from T08: game descriptions must not reach users who cannot see the game. `HandleInertiaRequests` shares the whole locale dictionary, so serve catalog descriptions from a server-only or allowlisted translation source. A broken or missing manifest must never cause beta text to be sent.
@@ -227,7 +227,7 @@ Design record: `docs/designs/game-room-platform.md`. For Four Fevers: `docs/desi
     - A beta game has no public file and is never chosen.
     - Decide: which picture a shared link to `/` shows, since a preview is fetched once and kept.
     - Tests: only published games are chosen, each of them can be, the server and the page agree, and a beta game leaves no trace.
-    - While Destination Göteborg is in beta (until T35) there may be no published game.
+    - While Destination Göteborg is in closed beta (until T35) there may be no published game.
     - Plan: `docs/designs/t42-landing-per-game.md`.
     - Done: a game's table is files in its own folders, listed in `docs/adding-a-game.md`. The server picks one of the published games' and sends it as a prop, which the HTML and the page both print. A shared link always shows the first published game's. While none is published, `/` shows the scene marked as the fallback, Destination Göteborg's.
 
@@ -250,7 +250,7 @@ Design record: `docs/designs/game-room-platform.md`. For Four Fevers: `docs/desi
     - Information audit: what a player needs on the board at all times (route colour or type, length as slots, owner) and what moves to hover or selection (points, parallel route, line badge, station names in dense areas).
     - Desktop and phone layouts.
     - Decided: points and the parallel rule move to the picked route. The line badge was to stay on every free route in the detail view; on 2026-12-26 the owner removed it, because players read its number as how many cards the route costs. The colour is enough on the board; hover, the routes list and the slip name the type.
-    - Also: the game went back to closed beta (1.7.0).
+    - Also: the game went back to beta (1.7.0), and to closed beta, for admins only, in 1.19.0.
 - [x] **T28 Illustrated board map of Göteborg** [#29](https://github.com/bjorkgard/destination/issues/29)
       Blocked by: T27.
     - Replace the hand-drawn `Land` and `PARKS` background with a board-game style illustrated map: Göta älv and the harbour, islands, hills, parks, districts lettered like a printed board, compass rose, cartouche with the game name, paper texture and a printed board edge.
@@ -307,8 +307,8 @@ Design record: `docs/designs/game-room-platform.md`. For Four Fevers: `docs/desi
 - [ ] **T35 Release Destination Göteborg 2.0.0** [#36](https://github.com/bjorkgard/destination/issues/36)
       Blocked by: T10, T34, T83, T84, T85.
     - Bump the manifest to `2.0.0`, write the changelog entry, run `games:sync`.
-    - Preview, decided in T27: the game is in closed beta while the redesign is built, so only beta users see it.
-    - At release: turn beta off, remove the test binding (`tests/TestCase.php`, `PublicDestinationGoteborg` and `BetaTest.php`) and the README note.
+    - Decided by the owner on 2026-12-31: the game is in closed beta while the redesign is built, so only admins see it. Before that it was in beta (T27). Plan: `docs/designs/closed-beta-stage.md`.
+    - At release: set `stage()` to `GameStage::Released`, remove the test binding (`tests/TestCase.php`, `PublicDestinationGoteborg` and `BetaTest.php`) and the README note.
     - Visual QA with screenshots at 375, 768 and 1440 px, an accessibility check (keyboard, contrast, screen-reader labels) and the full test suite.
 
 ## Phase 6: Manual and optional
@@ -320,7 +320,7 @@ Design record: `docs/designs/game-room-platform.md`. For Four Fevers: `docs/desi
 
 A co-op game with our own map, words and art: name Four Fevers, slug `four-fevers`, folder `FourFevers`. Design record: `docs/designs/four-fevers.md`. Rules: `app/Games/FourFevers/docs/rules.md`.
 
-For every task from T46 on: the game stays in closed beta, a change to the module bumps its version and changelog, new text exists in Swedish and English, tests cover the behaviour, and a visual change is looked at on computer and phone. A task marked **Changes Game Room** does not start before the owner has said yes in its issue. Open questions are answered before the task starts, and the answer is written here.
+For every task from T46 on: the game stays in beta, a change to the module bumps its version and changelog, new text exists in Swedish and English, tests cover the behaviour, and a visual change is looked at on computer and phone. A task marked **Changes Game Room** does not start before the owner has said yes in its issue. Open questions are answered before the task starts, and the answer is written here.
 
 - [x] **T44 Rules, cities and roles of Four Fevers** [#105](https://github.com/bjorkgard/destination/issues/105)
     - Settle the rules in our own words: the turn, the seven roles, the events and Epidemic cards, the city network, the ways to win and lose, and the levels of difficulty.
@@ -348,7 +348,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
     - Add the empty game module with manifest, routes, a simple front page and the beta check, so every later step can be merged safely.
     - First: search the trademark registers (EUIPO, PRV and USPTO) for Four Fevers, before the slug becomes permanent. A web search on 2026-12-26 and the owner's own search found no game with the name.
     - Move the rules, and the table design with its pictures, from `docs/designs/` to `app/Games/FourFevers/docs/`, and update the links.
-    - The quickstart in `docs/adding-a-game.md`: manifest (2 to 4 players, `isBeta()` true, `1.0.0`), match rules that do nothing yet, changelog, routes, front page, Swedish description, and the line in `config/games.php`.
+    - The quickstart in `docs/adding-a-game.md`: manifest (2 to 4 players, `stage()` beta, `1.0.0`), match rules that do nothing yet, changelog, routes, front page, Swedish description, and the line in `config/games.php`.
     - Tests: a guest and a user without beta access get 404, a user with access gets the page.
     - Note where the guide was unclear or wrong. T75 uses the notes.
     - Register search 2026-12-27 in TMview, which covers EUIPO, PRV and USPTO, for "four fevers" and "4 fevers" as "contains". Both gave the same single hit: FOUR FEVERS, USPTO 73556658, filed 1985 by General Travel Company, Inc. for wholesaling tours (class 42), status ended. No live mark was found. This is a search and not legal advice, and TMview says that its data has no legal force.
@@ -594,7 +594,7 @@ For every task from T46 on: the game stays in closed beta, a change to the modul
 - [ ] **T77 Release Four Fevers** [#138](https://github.com/bjorkgard/destination/issues/138)
       Blocked by: T67, T69, T72, T73, T74, T75, T76, T80.
     - Turn off beta and publish the game with everything that had to wait for it.
-    - In one pull request: `isBeta()` false, the version and changelog, the landing files, lid pictures, avatars, `public/robots.txt`, the game's document, and the README with one real picture of a match.
+    - In one pull request: `stage()` set to `GameStage::Released`, the version and changelog, the landing files, lid pictures, avatars, `public/robots.txt`, the game's document, and the README with one real picture of a match.
     - Checked first: a whole match with four people, a guest, bots at each level, keyboard only, a screen reader, reduced motion, and 375, 768 and 1440 px. The full test suite passes.
     - Done when: a visitor who is not signed in can find it on `/`, start it and finish a match, and it is on the profile of a player who finished one.
     - Open question: Release before or after Destination Göteborg leaves closed beta (T35)? The first published game gives `/` its link preview.

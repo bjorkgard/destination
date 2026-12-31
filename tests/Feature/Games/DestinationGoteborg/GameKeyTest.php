@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\GameStage;
 use App\Enums\GameStatus;
 use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Models\Game;
@@ -22,7 +23,7 @@ function otherGameMatch(string $key, GameStatus $status, string $guestHash): Gam
 
 beforeEach(function () {
     config(['games.manifests' => [DestinationGoteborg::class, ConfigurableGame::class, CounterGame::class]]);
-    app()->instance(ConfigurableGame::class, new ConfigurableGame(isBeta: true));
+    app()->instance(ConfigurableGame::class, new ConfigurableGame(stage: GameStage::Beta));
 });
 
 it('answers 404 on its room routes for a room of any other game, even to its host', function (string $method, string $path) {

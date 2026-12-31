@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\GameStage;
 use App\Games\Contracts\GameManifest;
 use App\Games\GameRegistry;
 use App\Models\BoardGame;
@@ -220,7 +221,7 @@ class SyncGames extends Command
                 'name' => $manifest->name(),
                 'description' => $manifest->description(),
                 'version' => $manifest->version(),
-                'is_beta' => $manifest->isBeta(),
+                'is_beta' => $manifest->stage() !== GameStage::Released,
             ];
             $minPlayers = $manifest->minPlayers();
             $maxPlayers = $manifest->maxPlayers();

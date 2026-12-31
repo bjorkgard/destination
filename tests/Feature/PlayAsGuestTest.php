@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\GameStage;
 use App\Games\Contracts\GameManifest;
 use App\Games\DestinationGoteborg\DestinationGoteborg;
 use App\Http\Middleware\IdentifyGuest;
@@ -24,7 +25,7 @@ function gamesToPlay(array $classes, array $frontPages = []): void
         $manifest = app($class);
         BoardGame::query()->updateOrCreate(['key' => $manifest->key()], [
             'slug' => $manifest->slug(), 'name' => $manifest->name(), 'description' => $manifest->description(),
-            'version' => $manifest->version(), 'is_beta' => $manifest->isBeta(),
+            'version' => $manifest->version(), 'is_beta' => $manifest->stage() !== GameStage::Released,
         ]);
     }
 

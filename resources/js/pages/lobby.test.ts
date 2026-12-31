@@ -70,7 +70,7 @@ const harbour: LobbyGame = {
     name: 'Harbour Lights',
     description: 'Light every harbour.',
     version: '1.2.0',
-    isBeta: false,
+    stage: 'released',
     lastPlayed: '3 Dec',
     address: '/games/harbour-lights',
     openMatches: [],
@@ -81,7 +81,7 @@ const archipelago: LobbyGame = {
     name: 'Archipelago',
     description: 'Sail between the islands.',
     version: '0.3.0',
-    isBeta: true,
+    stage: 'beta',
     lastPlayed: null,
     address: '/games/archipelago',
     openMatches: [],
@@ -222,6 +222,15 @@ it('prints the description, the latest play, the version and Beta on the label',
     expect(played).not.toContain('Beta');
     expect(beta).not.toContain('Last played');
     expect(beta).toContain('Beta');
+});
+
+it('tells closed beta from beta on the label', () => {
+    const [box] = boxes(
+        markup({ games: [{ ...archipelago, stage: 'closed-beta' }] }),
+    );
+
+    expect(box).toContain('Closed beta');
+    expect(box).not.toContain('Beta');
 });
 
 it('prints the lid picture of a game that has one, in AVIF and then WebP', () => {

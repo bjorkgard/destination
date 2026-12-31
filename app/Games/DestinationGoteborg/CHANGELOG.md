@@ -2,6 +2,12 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.19.0] - 2026-12-31
+
+### Changed
+
+- The game is in closed beta: only admins see and play it. Beta access no longer opens it, not even a match that a tester is playing.
+
 ## [1.18.0] - 2026-12-31
 
 ### Added

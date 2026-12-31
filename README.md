@@ -7,7 +7,7 @@
 
 Destination Göteborg is a board game for one to five people, played in the browser: claim the tram and ferry lines of Göteborg, Sweden, connect your secret trips, and let bots take the seats your friends leave empty.
 
-**The site is open, and Destination Göteborg is in closed beta** while its screen is redesigned: only signed-in players with beta access see and play it. [Run it locally](#run-it-yourself) and you can give yourself access.
+**The site is open, and Destination Göteborg is in closed beta** while its screen is redesigned: only admins see and play it. [Run it locally](#run-it-yourself) and you can make yourself an admin.
 
 <img src="docs/images/table.webp" alt="A dark wooden table under warm light. Two illustrated cards, a yellow tram and a turquoise ferry, lie on a board map with a harbour, a suspension bridge and coloured routes. Four small green wooden trams stand in front." width="100%">
 
@@ -44,7 +44,7 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 ### What you can do today
 
 - Touch the table on the first page: the small trams roll when you press them, and on a computer the cards lift under the pointer.
-- With beta access, open the game's own front page from the lobby, over Göteborg in 3D. There you can also go straight to a friend's room with its code.
+- As an admin, open the game's own front page from the lobby, over Göteborg in 3D. There you can also go straight to a friend's room with its code.
 - Learn by playing: a short guided match against two bots.
 - Play one to four bots, easy or normal.
 - Play on a bright printed map of Göteborg, with the harbour, the islands and Älvsborgsbron.
@@ -52,9 +52,9 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 - See your games and your statistics in the lobby, and go back to a match you have not finished.
 - Play on one table, with the board, your cards, your trips and the other players in view, and a lamp that shows whose turn it is.
 - Hold a fan of cards with ink and watercolour drawings, six trams, a ferry, a bike and a taxi, and keep your trips as tickets with a small map.
-- Watch the flight after a match, and share it as a link. For now, only people with beta access can open the link.
+- Watch the flight after a match, and share it as a link. For now, only admins can open the link.
 - Create an account to keep your results. Your profile stays private until you choose to show it. You can log in with a passkey and turn on two-factor authentication.
-- Pick one of 12 avatars for your account, such as a pawn, a crown or a knight, and change it in the settings. Beta access adds two from Destination Göteborg, one of them a herring gull.
+- Pick one of 12 avatars for your account, such as a pawn, a crown or a knight, and change it in the settings. Admins have two more from Destination Göteborg, one of them a herring gull.
 - Play in English or Swedish, on a computer or a phone.
 
 ## Under the hood
@@ -90,7 +90,7 @@ flowchart LR
         table["Shared table design"]
     end
     subgraph game["Destination Göteborg, a module"]
-        manifest["Manifest: name, version, beta"]
+        manifest["Manifest: name, version, stage"]
         rules["Match rules and engine"]
         bots["Bots"]
         pages["Pages, board and cards"]
@@ -126,8 +126,7 @@ Open <http://localhost:8000>. The site speaks Swedish unless your browser asks f
 1. Register an account.
 2. Confirm your email address with the link that the command under [Accounts and mail](#good-to-know) prints.
 3. In another terminal, in the same folder, run `php artisan users:make-admin you@example.com` with your address.
-4. Open <http://localhost:8000/admin/users> and turn on beta access for your account.
-5. Open <http://localhost:8000/lobby>, choose Destination Göteborg, then **Play against bots**, then **Start game**. You are in a match against two bots.
+4. Open <http://localhost:8000/lobby>, choose Destination Göteborg, then **Play against bots**, then **Start game**. You are in a match against two bots.
 
 Stop everything with Ctrl+C and start again with `composer dev`. After you pull new code, run `composer setup` again. It keeps your `.env`.
 

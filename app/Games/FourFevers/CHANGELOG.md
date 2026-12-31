@@ -2,6 +2,12 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.16.1] - 2026-12-31
+
+### Changed
+
+- The manifest says that the game is in beta in a new way. The same players see and play it as before.
+
 ## [1.16.0] - 2026-12-31
 
 ### Added

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\GameStage;
 use App\Games\Contracts\GameManifest;
 use App\Games\GameRegistry;
 use Illuminate\Http\Request;
@@ -76,15 +77,15 @@ function sceneData(string $slug, string $file): array
 }
 
 /**
- * Every file of the scenes of the registered games that are beta, or of those that are published. Drafts are local files
+ * Every file of the scenes of the registered games that are published, or of those that are not. Drafts are local files
  * that git ignores.
  *
  * @return array<string, list<string>> By slug.
  */
-function sceneFilesOf(bool $isBeta): array
+function sceneFilesOf(bool $isPublished): array
 {
     return collect(app(GameRegistry::class)->manifests())
-        ->filter(fn (GameManifest $manifest) => $manifest->isBeta() === $isBeta)
+        ->filter(fn (GameManifest $manifest) => ($manifest->stage() === GameStage::Released) === $isPublished)
         ->mapWithKeys(fn (GameManifest $manifest) => [$manifest->slug() => array_values(array_filter(
             array_map('basename', [
                 ...glob(resource_path("games/{$manifest->slug()}/landing/*")),
@@ -119,7 +120,7 @@ dataset('landing stills', [
 ]);
 
 it('has a whole scene of every published game', function () {
-    $published = sceneFilesOf(isBeta: false);
+    $published = sceneFilesOf(isPublished: true);
 
     expect($published)->toHaveKey('destination-goteborg');
     foreach ($published as $slug => $files) {
@@ -128,20 +129,20 @@ it('has a whole scene of every published game', function () {
     }
 });
 
-it('has no file of a scene of a beta game, because the pictures and built files are public', function () {
+it('has no file of a scene of a game that is not published, because the pictures and built files are public', function () {
     $folders = [...sceneSlugs(), ...array_map('basename', glob(public_path('landing/*'), GLOB_ONLYDIR))];
 
-    expect(array_filter(sceneFilesOf(isBeta: true)))->toBe([])
+    expect(array_filter(sceneFilesOf(isPublished: false)))->toBe([])
         // Also a game that config/games.php does not name is not published.
-        ->and(array_values(array_diff($folders, array_keys(sceneFilesOf(isBeta: false)))))->toBe([]);
+        ->and(array_values(array_diff($folders, array_keys(sceneFilesOf(isPublished: true)))))->toBe([]);
 });
 
-it('finds the scene of a game that is beta', function () {
+it('finds the scene of a game that is not published', function (GameStage $stage) {
     config(['games.manifests' => [ConfigurableGame::class]]);
-    app()->instance(ConfigurableGame::class, new ConfigurableGame(slug: 'destination-goteborg', isBeta: true));
+    app()->instance(ConfigurableGame::class, new ConfigurableGame(slug: 'destination-goteborg', stage: $stage));
 
-    expect(sceneFilesOf(isBeta: true)['destination-goteborg'])->toEqualCanonicalizing(wholeSceneFiles());
-});
+    expect(sceneFilesOf(isPublished: false)['destination-goteborg'])->toEqualCanonicalizing(wholeSceneFiles());
+})->with(['beta' => GameStage::Beta, 'closed beta' => GameStage::ClosedBeta]);
 
 it('has exactly one scene to show while no game is published', function () {
     $fallbacks = array_filter(sceneSlugs(), fn (string $slug) => sceneData($slug, 'stills')['isFallback'] ?? false);

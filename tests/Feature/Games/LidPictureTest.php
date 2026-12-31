@@ -1,19 +1,20 @@
 <?php
 
+use App\Enums\GameStage;
 use App\Games\GameRegistry;
 use Tests\Fixtures\Games\ConfigurableGame;
 
 /**
- * The lid files of every registered beta game.
+ * The lid files of every registered game that is not released.
  *
  * @return list<string>
  */
-function betaLidFiles(): array
+function unreleasedLidFiles(): array
 {
     $files = [];
 
     foreach (app(GameRegistry::class)->manifests() as $manifest) {
-        if ($manifest->isBeta()) {
+        if ($manifest->stage() !== GameStage::Released) {
             array_push($files, ...glob(resource_path("js/games/{$manifest->slug()}/lid-*")));
         }
     }
@@ -51,13 +52,13 @@ it('keeps each lid file at its size, within its bytes and without EXIF or XMP', 
     'WebP 896' => [896, 'webp', 125_000],
 ]);
 
-it('has no lid file of a beta game, because built files are public', function () {
-    expect(betaLidFiles())->toBe([]);
+it('has no lid file of a game that is not released, because built files are public', function () {
+    expect(unreleasedLidFiles())->toBe([]);
 });
 
-it('finds the lid files of a game that is beta', function () {
+it('finds the lid files of a game that is not released', function (GameStage $stage) {
     config(['games.manifests' => [ConfigurableGame::class]]);
-    app()->instance(ConfigurableGame::class, new ConfigurableGame(slug: 'destination-goteborg', isBeta: true));
+    app()->instance(ConfigurableGame::class, new ConfigurableGame(slug: 'destination-goteborg', stage: $stage));
 
-    expect(betaLidFiles())->toHaveCount(4);
-});
+    expect(unreleasedLidFiles())->toHaveCount(4);
+})->with(['beta' => GameStage::Beta, 'closed beta' => GameStage::ClosedBeta]);
