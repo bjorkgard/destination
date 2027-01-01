@@ -81,6 +81,8 @@ type SheetProps = {
     onTakeBack: () => void;
     /** Marks them on the map, under the sheet. */
     onShowProtected: () => void;
+    /** Plays the last chain of outbreaks on the map, under the sheet. Undefined when there is none to show. */
+    onShowAgain?: () => void;
 };
 
 /** Everything that is looked up and not on the table all the time. */
@@ -584,7 +586,13 @@ function Used({
 }
 
 /** The past: the actions of whoever has the turn, and below them all that came after the person's own last move. */
-function Since({ table, events, sending, onTakeBack }: SheetProps) {
+function Since({
+    table,
+    events,
+    sending,
+    onTakeBack,
+    onShowAgain,
+}: SheetProps) {
     const told = tell(events, table);
 
     return (
@@ -604,6 +612,15 @@ function Since({ table, events, sending, onTakeBack }: SheetProps) {
                             <li key={sequence}>{text}</li>
                         ))}
                     </ol>
+                )}
+                {onShowAgain && (
+                    <TactileButton
+                        variant="white"
+                        onClick={onShowAgain}
+                        className="mt-2 min-h-11 px-3 py-1.5"
+                    >
+                        {t('Show again')}
+                    </TactileButton>
                 )}
             </Part>
         </>

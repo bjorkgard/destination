@@ -34,6 +34,7 @@ type Options = {
     message?: Message;
     secondsLeft?: number;
     hasPressedWait?: boolean;
+    hasShowAgain?: boolean;
 };
 
 function slip(name: string, options: Options = {}): string {
@@ -74,6 +75,7 @@ function slip(name: string, options: Options = {}): string {
             onClose: nothing,
             onWait: nothing,
             onFold: nothing,
+            onShowAgain: options.hasShowAgain ? nothing : undefined,
             onOpenSheet: nothing,
             onShowResult: nothing,
             onTryAgain: nothing,
@@ -698,6 +700,18 @@ describe('the end', () => {
 
         expect(title(html)).toBe(text);
         expect(buttons(html)).toEqual(['See the result']);
+    });
+
+    it.each([
+        'chain-of-outbreaks',
+        'second-epidemic',
+        'epidemic-in-turn-of-bot',
+        'lost-by-outbreaks',
+    ])('has "Show again" when there is a chain to show: %s', (name) => {
+        expect(buttons(slip(name, { hasShowAgain: true }))).toContain(
+            'Show again',
+        );
+        expect(buttons(slip(name))).not.toContain('Show again');
     });
 
     it('leads back from the board', () => {

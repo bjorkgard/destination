@@ -1,11 +1,30 @@
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
 import { cityMarks } from '../lib/choices';
-import { cityPictures } from '../lib/city-picture';
+import {
+    NAME_LINE,
+    cityPictures,
+    edgeNamePlaces,
+    numberBox,
+} from '../lib/city-picture';
+import type { CityPicture } from '../lib/city-picture';
+import {
+    ABOVE_LETTERS,
+    BOARD,
+    MIDDLE,
+    namePlace,
+    nameWidth,
+    showsNames,
+} from '../lib/map-view';
+import type { BoardPart, Box } from '../lib/map-view';
+import { cityName } from '../lib/names';
+import { badgePlaces } from '../lib/outbreak-badges';
+import { POSITIONS } from '../lib/positions.test-helper';
 import { event, saved } from '../lib/saved.test-helper';
-import { tripsOf } from '../lib/trips';
+import { distance, tripsOf } from '../lib/trips';
 import type { Trip } from '../lib/trips';
 import type { EventData, Fever, Match } from '../types';
 import { MapDrawing } from './world-map';
@@ -21,16 +40,21 @@ function markup(
         picked = null,
         picture = null,
         trips = [],
+        numbers,
+        part,
     }: {
         name?: string;
         scale?: number;
         picture?: string | null;
         trips?: Trip[];
+        numbers?: Map<string, number[]>;
+        part?: BoardPart;
         picked?: Parameters<typeof MapDrawing>[0]['picked'];
     } = {},
     changes: Partial<Match> = {},
 ): string {
     const table = saved(name, changes);
+    const { cities } = table.map;
 
     return renderToStaticMarkup(
         createElement(MapDrawing, {
@@ -41,6 +65,23 @@ function markup(
             isShaded: picked !== null,
             picture,
             trips,
+            numbers,
+            numberPlaces:
+                numbers &&
+                badgePlaces(
+                    numbers,
+                    table.map,
+                    cityPictures(table, scale),
+                    showsNames(scale)
+                        ? cities
+                        : cities.filter(
+                              ({ id }) =>
+                                  id === picked?.cityId || id === picked?.from,
+                          ),
+                    scale,
+                    part ?? BOARD,
+                ),
+            part,
         }),
     );
 }
@@ -855,5 +896,700 @@ describe('what travels', () => {
                 .map(([, mark]) => mark)
                 .toSorted(),
         ).toEqual(saved('start').match.seats.map((_, seat) => `pawn-${seat}`));
+    });
+});
+
+describe('the numbers of the outbreaks', () => {
+    /** Each badge: its city and number, its text, its colour, and its box on the map. */
+    function badgesIn(html: string) {
+        const layer = html.split('data-layer="numbers-of-outbreaks"')[1] ?? '';
+
+        return [
+            ...layer.matchAll(
+                /translate\((\S+) (\S+)\)"><g data-outbreak="([^"]+)"><rect[^>]* width="([^"]+)" height="([^"]+)"[^>]*class="([^"]*)"[^>]*><\/rect><text[^>]*>([^<]*)</g,
+            ),
+        ].map(([, x, y, name, width, height, colour, text]) => ({
+            name,
+            text,
+            colour: /--color-(loss|marker-outbreaks)\)/.exec(colour)![1],
+            left: Number(x) - Number(width) / 2,
+            right: Number(x) + Number(width) / 2,
+            top: Number(y) - Number(height) / 2,
+            bottom: Number(y) + Number(height) / 2,
+        }));
+    }
+
+    it('lie on the cities that broke out, over all else and hidden from screen readers', () => {
+        const html = markup({
+            numbers: new Map([
+                ['krakow', [1]],
+                ['prague', [2]],
+            ]),
+        });
+
+        expect(badgesIn(html)).toMatchObject([
+            { name: 'krakow-1', text: '1', colour: 'marker-outbreaks' },
+            { name: 'prague-2', text: '2', colour: 'marker-outbreaks' },
+        ]);
+        expect(layersOf(html).at(-1)!.name).toBe('numbers-of-outbreaks');
+        expect(html).toMatch(
+            /data-layer="numbers-of-outbreaks" aria-hidden="true" font-size="12"/,
+        );
+    });
+
+    it('are both there for a city that broke out twice, in a wider badge over the first', () => {
+        const [first, both] = badgesIn(
+            markup({ numbers: new Map([['riga', [1, 4]]]) }),
+        );
+
+        expect(first).toMatchObject({ text: '1' });
+        expect(both).toMatchObject({ name: 'riga-4', text: '1, 4' });
+        expect(both.left).toBeLessThan(first.left);
+        expect([both.right, both.top, both.bottom]).toEqual([
+            first.right,
+            first.top,
+            first.bottom,
+        ]);
+    });
+
+    it('have the colour of a loss for the 8th alone', () => {
+        expect(
+            badgesIn(
+                markup({
+                    numbers: new Map([
+                        ['riga', [7]],
+                        ['tunis', [8]],
+                    ]),
+                }),
+            ).map(({ name, colour }) => [name, colour]),
+        ).toEqual([
+            ['riga-7', 'marker-outbreaks'],
+            ['tunis-8', 'loss'],
+        ]);
+    });
+
+    it('are none without an outbreak', () => {
+        expect(markup()).not.toContain('numbers-of-outbreaks');
+    });
+
+    it.each([0.3, 0.33, 0.45, 0.6, 0.75, 1])(
+        'cover no number of the pieces, and are never cut off, at %f',
+        (scale) => {
+            const { map } = saved('start');
+            const pieces = { ember: 3, glass: 3, moss: 3, static: 3 };
+            const all = Object.fromEntries(
+                map.cities.map(({ id }) => [id, pieces]),
+            );
+            const pictures = cityPictures(
+                saved('start', { pieces: all }),
+                scale,
+            );
+            const badges = badgesIn(
+                markup(
+                    {
+                        scale,
+                        numbers: new Map(
+                            map.cities.map(({ id }) => [id, [1, 4]]),
+                        ),
+                    },
+                    { pieces: all },
+                ),
+            );
+
+            for (const { name, right, bottom, left, top } of badges) {
+                const city = map.cities.find(
+                    ({ id }) => id === name.replace(/-\d$/, ''),
+                )!;
+                const covered = pictures
+                    .get(city.id)!
+                    .objects.flatMap(({ number }) => number ?? [])
+                    .filter(({ x, y, size }) => {
+                        const middle = {
+                            x: city.x * scale + x,
+                            y: city.y * scale + y,
+                        };
+
+                        return (
+                            middle.x - 0.28 * size < right &&
+                            middle.x + 0.28 * size > left &&
+                            middle.y - 0.36 * size < bottom &&
+                            middle.y + 0.36 * size > top
+                        );
+                    });
+
+                expect(covered, name).toEqual([]);
+                expect(top).toBeGreaterThanOrEqual(0);
+                expect(left).toBeGreaterThanOrEqual(-75 * scale);
+            }
+        },
+    );
+
+    /** The names that show, as the browser draws them. */
+    const namesIn = (html: string) =>
+        [
+            ...html.matchAll(
+                /<text data-(?:name|edge)="([^"]+)" x="([^"]+)" y="([^"]+)"[^>]*text-anchor="(\w+)"(?:[^>]*translateX\(([^%]+)%\))?[^>]*>([^<]*)</g,
+            ),
+        ].map(([, id, x, y, anchor, push = 0, text]) => {
+            const width = nameWidth(text);
+            const before = { start: 0, middle: 0.5, end: 1 }[anchor]!;
+            const left = Number(x) + width * (Number(push) / 100 - before);
+
+            return {
+                id,
+                left,
+                right: left + width,
+                top: Number(y) - NAME_LINE / 2 + ABOVE_LETTERS,
+                bottom: Number(y) + NAME_LINE / 2,
+            };
+        });
+
+    /** The same names without drawing the map, which takes too long for each of thousands of cases. */
+    function namesOn(
+        map: ReturnType<typeof saved>['map'],
+        pictures: Map<string, CityPicture>,
+        named: ReturnType<typeof saved>['map']['cities'],
+        scale: number,
+        part: BoardPart,
+    ) {
+        const cityNames = named.map((city) => {
+            const width = nameWidth(cityName(city));
+            const { left, top } = namePlace(
+                city.label,
+                pictures.get(city.id)!.box,
+                { width, height: NAME_LINE },
+            );
+
+            return {
+                id: city.id,
+                left: city.x * scale + left,
+                right: city.x * scale + left + width,
+                top: city.y * scale + top + ABOVE_LETTERS,
+                bottom: city.y * scale + top + NAME_LINE,
+            };
+        });
+        const edgeNames = showsNames(scale)
+            ? edgeNamePlaces(map, scale, part).map(
+                  ({ cityId, side, x, middle }) => {
+                      const name = cityName(
+                          map.cities.find(({ id }) => id === cityId)!,
+                      );
+                      const width = nameWidth(
+                          side === 'left' ? `‹ ${name}` : `${name} ›`,
+                      );
+
+                      return {
+                          id: cityId,
+                          left: side === 'left' ? x : x - width,
+                          right: side === 'left' ? x + width : x,
+                          top: middle - NAME_LINE / 2 + ABOVE_LETTERS,
+                          bottom: middle + NAME_LINE / 2,
+                      };
+                  },
+              )
+            : [];
+
+        return [...cityNames, ...edgeNames];
+    }
+
+    /** Names or badges with their boxes to a thousandth of a pixel, to compare what is drawn with what is not. */
+    const rounded = (all: (Box & { id?: string; name?: string })[]) =>
+        all.map(({ id, name, left, right, top, bottom }) => [
+            id ?? name,
+            ...[left, right, top, bottom].map((side) => side.toFixed(3)),
+        ]);
+
+    const meets = (one: Box, other: Box) =>
+        one.left < other.right &&
+        one.right > other.left &&
+        one.top < other.bottom &&
+        one.bottom > other.top;
+    const cityIdOf = ({ name }: { name: string }) => name.replace(/-\d$/, '');
+    const middleOf = ({ left, right, top, bottom }: Box) => ({
+        x: (left + right) / 2,
+        y: (top + bottom) / 2,
+    });
+    const gap = (one: Box, other: Box) =>
+        Math.hypot(
+            Math.max(0, one.left - other.right, other.left - one.right),
+            Math.max(0, one.top - other.bottom, other.top - one.bottom),
+        );
+
+    /** What is wrong with the places of these numbers. */
+    function faultsOf(
+        numbers: Map<string, number[]>,
+        {
+            scale,
+            part,
+            picked = null,
+        }: Pick<
+            NonNullable<Parameters<typeof markup>[0]>,
+            'scale' | 'part' | 'picked'
+        > & { scale: number; part: BoardPart },
+        changes: Partial<Match>,
+        /** Draws the map too, to see that what is checked here is what it draws. */
+        isDrawn: boolean,
+        /** Looks for a place without faults that is nearer to the upper left of the city, too. */
+        isNearest = false,
+    ): string[] {
+        const { match, map } = saved('start', changes);
+        const pictures = cityPictures({ match, map }, scale);
+        const cities = map.cities.map(({ id, x, y }) => {
+            const { objects } = pictures.get(id)!;
+            const at = (box: Box): Box => ({
+                left: x * scale + box.left,
+                right: x * scale + box.right,
+                top: y * scale + box.top,
+                bottom: y * scale + box.bottom,
+            });
+            const disc = Math.max(13 * scale, 6);
+
+            return {
+                id,
+                middle: { x: x * scale, y: y * scale },
+                things: [
+                    { left: -disc, right: disc, top: -disc, bottom: disc },
+                    ...objects.map(({ body }) => body),
+                ].map(at),
+                counts: objects.flatMap(({ number }) =>
+                    number ? [at(numberBox(number))] : [],
+                ),
+            };
+        });
+        const named = showsNames(scale)
+            ? map.cities
+            : map.cities.filter(
+                  ({ id }) => id === picked?.cityId || id === picked?.from,
+              );
+        const names = namesOn(map, pictures, named, scale, part);
+        const widest = badgePlaces(numbers, map, pictures, named, scale, part);
+        // As OutbreakNumbers draws them: 18 px round the first number, and 12 more to its left for each more.
+        const badges = [...numbers].flatMap(([cityId, all]) => {
+            const place = widest.get(cityId)!;
+
+            return all.map((number, at) => ({
+                ...place,
+                name: `${cityId}-${number}`,
+                left: place.right - 18 - 12 * at,
+            }));
+        });
+        const order = [...numbers.keys()];
+
+        if (isDrawn) {
+            const html = markup({ scale, part, picked, numbers }, changes);
+
+            expect(rounded(badgesIn(html))).toEqual(rounded(badges));
+            expect(rounded(namesIn(html))).toEqual(rounded(names));
+            // Every name that is drawn is one that was read.
+            expect(namesIn(html)).toHaveLength(
+                count(html, /data-(name|edge)="/g),
+            );
+        }
+
+        /** What is wrong with a badge in this place. `first` is the part with the first number of its city. */
+        const wrongWith = (
+            badge: Box,
+            first: Box,
+            cityId: string,
+        ): string[] => {
+            const own = cities.find(({ id }) => id === cityId)!;
+            const away = ({ things }: typeof own) =>
+                Math.min(...things.map((thing) => gap(badge, thing)));
+            const ownAway = away(own);
+
+            return [
+                ...(own.things.some((thing) => meets(first, thing))
+                    ? []
+                    : ['is beside its city']),
+                ...cities
+                    .filter(
+                        (other) =>
+                            other.id !== cityId && away(other) <= ownAway,
+                    )
+                    .map(({ id }) => `is as near to ${id}`),
+                ...cities
+                    .filter(
+                        ({ id, middle }) =>
+                            id !== cityId &&
+                            distance(middleOf(first), middle) <=
+                                distance(middleOf(first), own.middle),
+                    )
+                    .map(({ id }) => `is nearer to the middle of ${id}`),
+                ...names
+                    .filter((name) => meets(badge, name))
+                    .map(({ id }) => `covers the name ${id}`),
+                ...cities
+                    .filter(({ counts }) =>
+                        counts.some((number) => meets(badge, number)),
+                    )
+                    .map(({ id }) => `covers a number of pieces in ${id}`),
+                // Who breaks out first gets its place first.
+                ...badges
+                    .filter(
+                        (other) =>
+                            order.indexOf(cityIdOf(other)) <
+                                order.indexOf(cityId) && meets(badge, other),
+                    )
+                    .map(({ name }) => `covers ${name}`),
+                ...(badge.left < part.left * scale ||
+                badge.right > (part.left + part.width) * scale ||
+                badge.top < 0 ||
+                badge.bottom > part.height * scale
+                    ? ['is cut off']
+                    : []),
+            ];
+        };
+
+        return [...numbers].flatMap(([cityId, all]) => {
+            const own = badges.filter((badge) => cityIdOf(badge) === cityId);
+            const [first, whole] = [own[0], widest.get(cityId)!];
+            const wrong = wrongWith(whole, first, cityId);
+
+            expect(first.right - first.left).toBeCloseTo(18);
+            expect(whole.right - whole.left).toBeCloseTo(
+                18 + 12 * (all.length - 1),
+            );
+            expect(whole.bottom - whole.top).toBeCloseTo(18);
+
+            if (wrong.length === 0 && !isNearest) {
+                return [];
+            }
+
+            // All places a pixel apart where the first number touches the city.
+            const { things } = cities.find(({ id }) => id === cityId)!;
+            const steps = (from: number, to: number) =>
+                Array.from(
+                    { length: Math.ceil(to - from) },
+                    (_, at) => from + at,
+                );
+            const corner = {
+                x: Math.min(...things.map(({ left }) => left)),
+                y: Math.min(...things.map(({ top }) => top)),
+            };
+            const isFree = (left: number, top: number) => {
+                const at = { top, bottom: top + 18, right: left + 18 };
+
+                return (
+                    wrongWith(
+                        { ...at, left: at.right - 18 - 12 * (all.length - 1) },
+                        { ...at, left },
+                        cityId,
+                    ).length === 0
+                );
+            };
+            /** How far the middle of the first number is from the upper left of the city. */
+            const away = (left: number, top: number) =>
+                distance({ x: left + 9, y: top + 9 }, corner);
+            const places = steps(
+                corner.x - 18,
+                Math.max(...things.map(({ right }) => right)),
+            ).flatMap((left) =>
+                steps(
+                    corner.y - 18,
+                    Math.max(...things.map(({ bottom }) => bottom)),
+                ).map((top) => [left, top] as const),
+            );
+
+            if (wrong.length === 0) {
+                const own = away(first.left, first.top);
+                /** On more than the edge of something in the city, whose corners are mostly empty. */
+                const isOnCity = (left: number, top: number) =>
+                    things.some((thing) => {
+                        const across = 0.28 * (thing.right - thing.left);
+                        const down = 0.28 * (thing.bottom - thing.top);
+
+                        return meets(
+                            { left, top, right: left + 18, bottom: top + 18 },
+                            {
+                                left: thing.left + across,
+                                right: thing.right - across,
+                                top: thing.top + down,
+                                bottom: thing.bottom - down,
+                            },
+                        );
+                    });
+
+                return places.some(
+                    (place) =>
+                        away(...place) < own - 2 &&
+                        isOnCity(...place) &&
+                        isFree(...place),
+                )
+                    ? [`${cityId} has a nearer place`]
+                    : [];
+            }
+
+            const isPossible = places.some((place) => isFree(...place));
+
+            return [
+                isPossible
+                    ? `${cityId} ${wrong.join(', ')}`
+                    : `${cityId} has no place`,
+                // It is never lost, whatever it has to cover.
+                ...wrong.filter((fault) => /beside|cut off/.test(fault)),
+            ];
+        });
+    }
+
+    const WINDOWS: [string, number, BoardPart][] = [
+        ['a phone 320 px wide', 0.267, MIDDLE],
+        ['a phone 375 px wide', 0.3125, MIDDLE],
+        ['a close map on a phone', 0.75, MIDDLE],
+        ['a low tablet', 0.42, MIDDLE],
+        ['a tablet', 0.553, MIDDLE],
+        ['a tablet with the board', 0.569, BOARD],
+        ['a desktop of 1366 px', 0.644, BOARD],
+        ['a desktop of 1440 px', 0.791, BOARD],
+        ['a close map on a desktop', 1, BOARD],
+    ];
+
+    /**
+     * Where a badge of 18 px has no place without any fault, since the nearest cities are only 30 to 35 px apart. There it
+     * covers as little as it can.
+     */
+    const NO_PLACE: Record<string, Record<string, string[]>> = {
+        'a phone 320 px wide': {
+            'one outbreak': ['bucharest', 'helsinki', 'krakow', 'prague'],
+            'two outbreaks': [
+                'accra',
+                'addis-ababa',
+                'alexandria',
+                'anchorage',
+                'athens',
+                'auckland',
+                'brisbane',
+                'bucharest',
+                'busan',
+                'casablanca',
+                'goteborg',
+                'halifax',
+                'hanoi',
+                'havana',
+                'helsinki',
+                'kathmandu',
+                'krakow',
+                'manaus',
+                'marseille',
+                'panama-city',
+                'porto',
+                'prague',
+                'reykjavik',
+                'rotterdam',
+                'salvador',
+                'sapporo',
+                'singapore',
+                'tashkent',
+            ],
+            'every piece that a city can have': [
+                'addis-ababa',
+                'alexandria',
+                'anchorage',
+                'athens',
+                'brisbane',
+                'bucharest',
+                'busan',
+                'casablanca',
+                'chittagong',
+                'colombo',
+                'goteborg',
+                'halifax',
+                'hanoi',
+                'havana',
+                'helsinki',
+                'kathmandu',
+                'krakow',
+                'manaus',
+                'marseille',
+                'muscat',
+                'nairobi',
+                'panama-city',
+                'porto',
+                'prague',
+                'reykjavik',
+                'rotterdam',
+                'sapporo',
+                'tashkent',
+                'tunis',
+            ],
+            'no piece left': ['bucharest', 'houston', 'marseille'],
+            'real matches': [
+                'accra',
+                'athens',
+                'brisbane',
+                'chittagong',
+                'colombo',
+                'dakar',
+                'goteborg',
+                'havana',
+                'krakow',
+                'manaus',
+                'marseille',
+                'muscat',
+                'nairobi',
+                'panama-city',
+                'prague',
+                'rotterdam',
+                'salvador',
+                'singapore',
+                'tunis',
+            ],
+        },
+        'a phone 375 px wide': {
+            'two outbreaks': [
+                'alexandria',
+                'anchorage',
+                'athens',
+                'bucharest',
+                'halifax',
+                'havana',
+                'krakow',
+                'manaus',
+                'marseille',
+                'panama-city',
+                'prague',
+                'rotterdam',
+            ],
+            'every piece that a city can have': [
+                'alexandria',
+                'anchorage',
+                'athens',
+                'bucharest',
+                'goteborg',
+                'halifax',
+                'hanoi',
+                'havana',
+                'krakow',
+                'manaus',
+                'marseille',
+                'muscat',
+                'panama-city',
+                'prague',
+                'reykjavik',
+                'rotterdam',
+                'tunis',
+            ],
+            'real matches': ['colombo', 'muscat', 'nairobi', 'singapore'],
+        },
+    };
+
+    describe.each(WINDOWS)('on %s', (window, scale, part) => {
+        const { map } = saved('start');
+        const linkedTo = (id: string) =>
+            map.links.flatMap(({ from, to }) =>
+                from === id ? [to] : to === id ? [from] : [],
+            );
+        /** A city that broke out, twice or once, and the full ones beside it after it. */
+        const chainFrom = (id: string, own: number[]) =>
+            new Map([
+                [id, own],
+                ...linkedTo(id)
+                    .slice(0, 4)
+                    .map((other, index): [string, number[]] => [
+                        other,
+                        [index + 5],
+                    ]),
+            ]);
+        /** These fevers in the city, and a full one in each that is linked to it. That is as full as a match can get there. */
+        const around = (id: string, fevers: Partial<Record<Fever, number>>) =>
+            Object.fromEntries([
+                ...linkedTo(id).map((other) => [other, { ember: 3 }]),
+                [id, fevers],
+            ]);
+
+        const expectOnly = (faults: string[], noPlace: string[] = []) =>
+            expect([...new Set(faults)].toSorted()).toEqual(
+                noPlace.map((id) => `${id} has no place`),
+            );
+
+        it.each<[string, number[], Partial<Record<Fever, number>>]>([
+            ['one outbreak', [1], { ember: 3 }],
+            ['two outbreaks', [1, 4], { glass: 3 }],
+            [
+                'every piece that a city can have',
+                [1],
+                { ember: 3, glass: 3, moss: 3, static: 3 },
+            ],
+            ['no piece left', [1], {}],
+        ])(
+            'lies on its own city and covers no name and no number: %s',
+            (state, own, fevers) => {
+                expectOnly(
+                    map.cities.flatMap(({ id }, index) =>
+                        faultsOf(
+                            chainFrom(id, own),
+                            {
+                                scale,
+                                part,
+                                // On a phone only these two have names.
+                                picked: { cityId: id, from: linkedTo(id)[0] },
+                            },
+                            { pieces: around(id, fevers), stations: [] },
+                            index === 0,
+                        ),
+                    ),
+                    NO_PLACE[window]?.[state],
+                );
+            },
+        );
+
+        it('lies in the nearest place that has no fault', () => {
+            expect(
+                map.cities.flatMap(({ id }) =>
+                    faultsOf(
+                        new Map([[id, [1]]]),
+                        { scale, part },
+                        { pieces: around(id, { ember: 3 }), stations: [] },
+                        false,
+                        true,
+                    ).filter((fault) => fault.endsWith('nearer place')),
+                ),
+            ).toEqual([]);
+        });
+
+        it('does so in real matches, in Swedish', () => {
+            setLocaleFrom({
+                locale: 'sv',
+                translations: {
+                    locale: 'sv',
+                    texts: JSON.parse(readFileSync('lang/sv.json', 'utf8')),
+                },
+            });
+
+            expectOnly(
+                map.cities.flatMap(({ id, region }, index) => {
+                    const { seats, pieces, ...position } =
+                        POSITIONS[index % POSITIONS.length];
+                    const { match } = saved('start');
+                    const numbers = chainFrom(id, [1, 4]);
+
+                    return faultsOf(
+                        numbers,
+                        { scale, part, picked: { cityId: id, from: null } },
+                        {
+                            ...position,
+                            pieces: {
+                                ...pieces,
+                                ...Object.fromEntries(
+                                    [...numbers.keys()].map((cityId) => [
+                                        cityId,
+                                        {
+                                            ...pieces[cityId],
+                                            [match.fevers[region]]: 3,
+                                        },
+                                    ]),
+                                ),
+                            },
+                            seats: match.seats.map((seat, at) => ({
+                                ...seat,
+                                // The first stands in the city itself.
+                                cityId: [id, ...seats][at] ?? id,
+                            })),
+                        },
+                        index === 0,
+                    );
+                }),
+                NO_PLACE[window]?.['real matches'],
+            );
+        });
     });
 });

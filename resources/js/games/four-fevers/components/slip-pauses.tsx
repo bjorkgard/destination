@@ -34,6 +34,8 @@ export type PauseProps = {
     /** "Do not play" in a room. In a solo match that is to go on. */
     onPass?: () => void;
     onFold: () => void;
+    /** Plays the last chain of outbreaks on the map once more. Undefined when there is none to show. */
+    onShowAgain?: () => void;
 };
 
 /** Longer than a step that goes on by itself, so that the time is worth reading. */
@@ -69,7 +71,14 @@ export function PauseSlip(props: PauseProps) {
                 </>
             }
             onClose={canFold(props) ? onFold : undefined}
-            buttons={<PauseButtons {...props} goOn={t('Go on')} />}
+            buttons={
+                <PauseButtons
+                    {...props}
+                    // It tells only the last thing that happened. The chain is told, and shown again, in the sheet of all of it.
+                    onShowAgain={undefined}
+                    goOn={t('Go on')}
+                />
+            }
         />
     );
 }
@@ -107,7 +116,11 @@ function TimeLeft(props: PauseProps) {
 }
 
 /** To play comes first, then to wait where a clock runs, and last to let this one step go on. */
-function PauseButtons({ goOn, ...props }: PauseProps & { goOn: string }) {
+function PauseButtons({
+    goOn,
+    onShowAgain,
+    ...props
+}: PauseProps & { goOn: string }) {
     const {
         table: { match, map },
         sender,
@@ -162,7 +175,18 @@ function PauseButtons({ goOn, ...props }: PauseProps & { goOn: string }) {
                     </SlipButton>
                 )
             )}
+            <ShowAgainButton onShowAgain={onShowAgain} />
         </>
+    );
+}
+
+function ShowAgainButton({ onShowAgain }: Pick<PauseProps, 'onShowAgain'>) {
+    return (
+        onShowAgain && (
+            <SlipButton variant="white" onClick={onShowAgain}>
+                {t('Show again')}
+            </SlipButton>
+        )
     );
 }
 
@@ -691,15 +715,23 @@ export function BeginSlip({
 export function LossSlip({
     table,
     events,
+    onShowAgain,
     onShowResult,
-}: Pick<PauseProps, 'table' | 'events'> & { onShowResult: () => void }) {
+}: Pick<PauseProps, 'table' | 'events' | 'onShowAgain'> & {
+    onShowResult: () => void;
+}) {
     const loss = lossOf(events, table);
 
     return (
         <SlipContent
             title={loss?.title ?? t('The team lost')}
             text={loss?.reason}
-            buttons={<ResultButton onShowResult={onShowResult} />}
+            buttons={
+                <>
+                    <ResultButton onShowResult={onShowResult} />
+                    <ShowAgainButton onShowAgain={onShowAgain} />
+                </>
+            }
         />
     );
 }

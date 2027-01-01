@@ -7,6 +7,7 @@ import { openSheetHeading, useFocusFallback } from '@/hooks/use-focus-fallback';
 import { useSecondsLeft } from '@/hooks/use-seconds-left';
 import { tc } from '@/lib/i18n';
 import { LAST_SECONDS } from '@/lib/lamp';
+import { isMotionReduced } from '@/lib/motion';
 import { Actions } from '../components/actions';
 import { Announcements } from '../components/announcements';
 import { Hand } from '../components/hand';
@@ -23,8 +24,10 @@ import { Table } from '../components/table';
 import { Tools } from '../components/tools';
 import { Turn } from '../components/turn';
 import { useCoveredHeight, useMapView } from '../components/use-map-view';
+import type { Playing } from '../components/use-map-moves';
 import { WorldMap } from '../components/world-map';
 import type { PickedCity } from '../components/world-map';
+import { stagesOf } from '../lib/chain';
 import {
     answers,
     cityMarks,
@@ -51,7 +54,7 @@ import {
     useMatch,
     useTimeNews,
 } from '../use-match';
-import type { Message } from '../use-match';
+import type { Message, News } from '../use-match';
 
 /** Everything that lies on the table. A press beside it lets go of what is picked. */
 const OBJECTS = 'button, a, label, select, [data-board], [data-part]';
@@ -73,6 +76,8 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
     const [ending, setEnding] = useState<'new' | 'result' | 'board'>('new');
     /** What is to get the focus: the first of these selectors and elements that shows. */
     const [focusOn, setFocusOn] = useState<(string | Element | null)[]>([]);
+    /** What it was when it last got that. */
+    const focusedOn = useRef(focusOn);
     /** Until the next press or position, the map has these marks and no others. */
     const [isShowingProtected, setIsShowingProtected] = useState(false);
     const [slipPaper, setSlipPaper] = useState<HTMLElement | null>(null);
@@ -100,6 +105,10 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
     });
     /** Whether the slip about the match that begins is put away. */
     const [hasBegun, setHasBegun] = useState(false);
+    /** What the map has told that it plays, and for which position. */
+    const [told, setTold] = useState<{ version: number; playing: Playing }>();
+    /** How many times "Show again" was pressed. */
+    const [replays, setReplays] = useState(0);
     const seconds = useSecondsLeft(play.deadline);
     const isOwnTime = hasOwnTime(match);
 
@@ -120,15 +129,23 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
     };
     const table = { match, map, rules };
     const own = match.seats[match.seat];
-    const { slip, isResultOpen, lamp, goesOn } = tableMoment({
+    /** Until the map has told it, a position with news counts as one that plays, so that what waits never shows first. */
+    const playing =
+        told?.version === match.version
+            ? told.playing
+            : play.news && ('news' as const);
+    const { slip, isResultOpen, isResultWaiting, lamp, goesOn } = tableMoment({
         match,
         events,
+        latest: play.news?.events,
         picked,
         pause: play.pause,
         isSheetOpen: sheet !== null,
         isMovePending: sending !== null,
         hasMessage: message !== null,
         isTabHidden,
+        isPlaying: playing === 'news',
+        isShownAgain: playing === 'again',
         ending,
         hasBegun,
         isLastSeconds: isOwnTime && seconds !== null && seconds <= LAST_SECONDS,
@@ -253,13 +270,19 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
         }
     }
 
-    // The target often appears in the same update, so the focus moves after it.
+    // The target often appears in the same update, so the focus moves after it. The result of a win can come later.
     useEffect(() => {
+        if (isResultWaiting || focusedOn.current === focusOn) {
+            return;
+        }
+
+        focusedOn.current = focusOn;
+
         // The focus stays in an open sheet, and goes back when that closes.
-        if (focusOn.length > 0 && openSheetHeading() === null) {
+        if (openSheetHeading() === null) {
             focusFirst(focusOn);
         }
-    }, [focusOn]);
+    }, [focusOn, isResultWaiting]);
 
     useEffect(() => {
         if (isAboutPress(message)) {
@@ -275,6 +298,14 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
             : slip !== null
               ? SLIP_TITLE_ID
               : STATUS_TITLE_ID,
+        () => {
+            // What had the focus went away for a win, so the result gets it when it comes.
+            if (isResultWaiting) {
+                setFocusOn([`#${RESULT_TITLE_ID}`]);
+            }
+
+            return null;
+        },
     );
 
     /**
@@ -540,6 +571,12 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
     }
 
     const openSince = () => openSheet({ kind: 'since' });
+    const showAgain = canShowAgain(play.news, match)
+        ? () => {
+              setSheet(null);
+              setReplays((count) => count + 1);
+          }
+        : undefined;
 
     return (
         <>
@@ -573,6 +610,10 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                     <WorldMap
                         table={table}
                         news={play.news}
+                        replays={replays}
+                        onPlay={(playing) =>
+                            setTold({ version: match.version, playing })
+                        }
                         view={view}
                         marks={
                             isShowingProtected
@@ -651,6 +692,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                                 play.foldSlip();
                                 setFocusOn([`#${STATUS_TITLE_ID}`]);
                             }}
+                            onShowAgain={showAgain}
                             onOpenSheet={openSheet}
                             onShowResult={() => {
                                 setEnding('result');
@@ -719,9 +761,19 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                 onSend={play.press}
                 onTakeBack={() => dropPickAndSend('take_back')}
                 onShowProtected={showProtected}
+                onShowAgain={showAgain}
             />
             <Announcements announcements={announcements} />
         </>
+    );
+}
+
+/** Whether the last answer has outbreaks that the map can play one by one. */
+function canShowAgain(news: News | null, match: Match): boolean {
+    return (
+        news !== null &&
+        stagesOf(news.before, news.events, match).length > 0 &&
+        !isMotionReduced()
     );
 }
 

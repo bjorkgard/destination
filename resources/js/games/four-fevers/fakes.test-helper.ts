@@ -55,6 +55,16 @@ function useState(initial: unknown) {
 export const hooks = {
     useState,
     useRef: (current: unknown) => slot(() => ({ current })).value,
+    useMemo: (make: () => unknown, deps: unknown[]) => {
+        const kept = slot(() => undefined);
+
+        if (!kept.deps?.every((dep, index) => dep === deps[index])) {
+            kept.deps = deps;
+            kept.value = make();
+        }
+
+        return kept.value;
+    },
     useEffectEvent: (callback: unknown) => callback,
     useSyncExternalStore: (
         subscribe: (tell: () => void) => () => void,

@@ -11,16 +11,28 @@ import {
 } from 'vite-plus/test';
 import { draw, leave } from '../fakes.test-helper';
 import { cityPictures } from '../lib/city-picture';
-import { BOARD } from '../lib/map-view';
+import type { BoardChange } from '../lib/chain';
+import { BOARD, MIDDLE } from '../lib/map-view';
+import type { BoardPart } from '../lib/map-view';
+import { badgePlaces } from '../lib/outbreak-badges';
 import { event, saved } from '../lib/saved.test-helper';
 import type { EventData, Fever, Match, MatchEvent, Table } from '../types';
 import type { News } from '../use-match';
+import type { Playing } from './use-map-moves';
 import { WorldMap } from './world-map';
+import type { PickedCity } from './world-map';
 
 vi.mock('react', async (importOriginal) => ({
     ...(await importOriginal<typeof import('react')>()),
     ...(await import('../fakes.test-helper')).hooks,
 }));
+// As it is, but it tells how often it runs.
+vi.mock('../lib/outbreak-badges', async (importOriginal) => {
+    const badges =
+        await importOriginal<typeof import('../lib/outbreak-badges')>();
+
+    return { ...badges, badgePlaces: vi.fn(badges.badgePlaces) };
+});
 
 const TOKENS: Record<string, string> = {
     // As the build writes them.
@@ -62,12 +74,19 @@ type Drawn = {
 let table: Table;
 let news: News | null;
 let scale: number;
+let part: BoardPart;
+let picked: PickedCity | null;
 let board: Drawn;
 let mapRef: RefObject<unknown> | null;
+/** What the places round the map get. Undefined where they do not lie on the board. */
+let places: { shown: Match; change: BoardChange | null } | undefined;
 let drawnHtml: string;
 let started: Started[];
 let isReduced: boolean;
 let pictures: (() => void)[];
+/** How many times "Show again" was pressed, and what the map has told the page that it plays. */
+let replays: number;
+let told: Playing[];
 /** What the page listens to, by the name of the event. */
 let listeners: Record<string, Set<(event?: object) => void>>;
 /** The part of the board that shows, in board units from its left edge. */
@@ -77,11 +96,15 @@ beforeEach(() => {
     vi.useFakeTimers();
     news = null;
     scale = CLOSE;
+    part = BOARD;
+    picked = null;
     drawnHtml = '';
     mapRef = null;
     started = [];
     isReduced = false;
     pictures = [];
+    replays = 0;
+    told = [];
     listeners = {
         pointerdown: new Set(),
         keydown: new Set(),
@@ -238,6 +261,8 @@ function render() {
         const page = WorldMap({
             table,
             news,
+            replays,
+            onPlay: (playing) => told.push(playing),
             view: {
                 scroller: {
                     current: {
@@ -251,16 +276,20 @@ function render() {
                 },
                 scale,
                 space: { above: 0, below: 0 },
-                part: BOARD,
+                part,
                 isScrollable: true,
             } as unknown as Parameters<typeof WorldMap>[0]['view'],
             marks: new Map(),
-            picked: null,
+            picked,
             isShaded: false,
             onPress: () => {},
             onOpen: () => {},
         });
         const map = find(page, (props) => 'data-map' in props);
+
+        places = find(page, (props) => 'shown' in props)?.props as
+            | typeof places
+            | undefined;
 
         // Without a size there is no map, and React empties its ref.
         if (map === undefined) {
@@ -2027,4 +2056,1351 @@ describe('a pawn that travels', () => {
         expect(isListening()).toBe(false);
         expect(dissolving()).toHaveLength(1);
     });
+});
+
+describe('a chain of outbreaks', () => {
+    const FULL = { ember: 3 };
+    const THREE = { halifax: FULL, havana: FULL, houston: FULL };
+
+    const outbreak = (
+        number: number,
+        cityId: string,
+        hits: string[],
+        waiting: string[] = [],
+        isProtected: string[] = [],
+    ) =>
+        event('outbreak', {
+            cityId,
+            fever: 'ember',
+            number,
+            infected: hits,
+            waiting,
+            protected: isProtected,
+        });
+
+    /** Halifax hits two full cities, which break out after it. */
+    const three = [
+        infected('halifax', 'ember', 0),
+        outbreak(
+            1,
+            'halifax',
+            ['denver', 'dublin', 'reykjavik'],
+            ['havana', 'houston'],
+            ['vancouver'],
+        ),
+        outbreak(2, 'havana', ['panama-city']),
+        outbreak(3, 'houston', ['denver', 'panama-city']),
+    ];
+
+    /** These events after one another, as the server counts them. */
+    function play(
+        before: Pieces,
+        events: MatchEvent[],
+        changes: Partial<Match> = {},
+        from: Partial<Match> = {},
+    ) {
+        const pieces = structuredClone(before);
+        const counts = {
+            outbreaks: 0,
+            infectionDiscard: [] as string[],
+            infectionDeckCount: 20,
+        };
+        const add = (cityId: string, fever: Fever, more: number) => {
+            const city = (pieces[cityId] ??= {});
+
+            city[fever] = (city[fever] ?? 0) + more;
+        };
+
+        open(before, { ...counts, ...from });
+
+        for (const { type, data } of events) {
+            if (type === 'city_infected') {
+                add(data.cityId, data.fever, data.pieces);
+                counts.infectionDiscard = [
+                    ...counts.infectionDiscard,
+                    data.cityId,
+                ];
+                counts.infectionDeckCount--;
+            } else if (type === 'fever_treated') {
+                add(data.cityId, data.fever, -data.pieces);
+            } else if (type === 'outbreak') {
+                data.infected.forEach((id) => add(id, data.fever, 1));
+                counts.outbreaks = data.number;
+            }
+        }
+
+        answer(pieces, events, { ...counts, ...changes });
+    }
+
+    /** The numbers on the cities. Under a wider one lies the one before. */
+    const numbers = () =>
+        allIn(board)
+            .filter((one) => 'data-outbreak' in one.attributes)
+            .map((one) => one.attributes['data-outbreak']);
+    const travellers = () =>
+        allIn(board).filter((one) => 'data-spread' in one.attributes);
+    const count = (cityId: string) =>
+        allIn(board).filter(
+            (one) =>
+                'data-piece' in one.attributes && zeroOf(one).cityId === cityId,
+        ).length;
+    const startedOn = (name: string) =>
+        started
+            .filter(({ element }) => name in element.attributes)
+            .map(({ element, options: { delay = 0, duration } }) => [
+                element.attributes[name],
+                Math.round(delay),
+                Math.round(delay + duration),
+            ]);
+    const isListening = () =>
+        Object.values(listeners).some((each) => each.size > 0);
+
+    /** A little at a time, since each part of a chain only begins when the one before has been drawn. */
+    function pass(milliseconds: number) {
+        started = [];
+
+        for (let left = milliseconds; left > 0; left -= 60) {
+            vi.advanceTimersByTime(Math.min(60, left));
+            render();
+        }
+    }
+
+    function expectOver(all: string[]) {
+        expect(travellers()).toEqual([]);
+        expect(leaving()).toEqual([]);
+        expect(numbers()).toEqual(all);
+        expect(isListening()).toBe(false);
+        expect(told.at(-1)).toBeNull();
+    }
+
+    it('begins with its number, and one piece goes along each link', () => {
+        play(THREE, three);
+
+        expect(numbers()).toEqual(['halifax-1']);
+        expect(startedOn('data-outbreak')).toEqual([['halifax-1', 0, 420]]);
+        expect(startedOn('data-spread')).toEqual(
+            [
+                'denver',
+                'dublin',
+                'reykjavik',
+                'havana',
+                'houston',
+                'vancouver',
+            ].map((id) => [id, 60, 420]),
+        );
+        expect(count('denver')).toBe(0);
+        expect(told.at(-1)).toBe('news');
+    });
+
+    it('lands all pieces of an outbreak together, and the full cities get their numbers', () => {
+        play(THREE, three);
+        pass(419);
+        expect(count('denver')).toBe(0);
+
+        pass(1);
+        expect(
+            drops().map(({ what, start, end }) => [what, start, end]),
+        ).toEqual(
+            expect.arrayContaining([
+                ['denver ember', 0, 420],
+                ['dublin ember', 0, 420],
+                ['reykjavik ember', 0, 420],
+            ]),
+        );
+        expect(drops()).toHaveLength(3);
+        expect(startedOn('data-outbreak')).toEqual(
+            expect.arrayContaining([
+                ['havana-2', 0, 420],
+                ['houston-3', 0, 420],
+            ]),
+        );
+        expect(travellers()).toEqual([]);
+    });
+
+    it('goes on city by city in order, 900 ms for each, and then the end stands with all numbers', () => {
+        play(THREE, three);
+
+        const seen = [];
+
+        for (const time of [420, 480, 420, 480, 420]) {
+            pass(time);
+            seen.push([count('denver'), count('panama-city')]);
+        }
+
+        expect(seen).toEqual([
+            [1, 0],
+            [1, 0],
+            [1, 1],
+            [1, 1],
+            [2, 2],
+        ]);
+        pass(479);
+        expect(told.at(-1)).toBe('news');
+        pass(1);
+        expectOver(['halifax-1', 'havana-2', 'houston-3']);
+    });
+
+    it('hides what it moves with nothing but the movement', () => {
+        play(THREE, three);
+        pass(420);
+
+        for (const { element } of started) {
+            expect(element.attributes).not.toHaveProperty('opacity');
+            expect(element.attributes).not.toHaveProperty('style');
+            expect(element.attributes).not.toHaveProperty('class');
+        }
+    });
+
+    it('leaves a travelling piece unseen without its movement, unheard and not to press', () => {
+        play(THREE, three);
+
+        const [piece] = travellers();
+
+        expect(piece.attributes.opacity).toBe('0');
+        expect(piece.parent!.attributes).toMatchObject({
+            'data-layer': 'travellers',
+            'aria-hidden': 'true',
+            class: 'pointer-events-none',
+        });
+    });
+
+    it('sends the object of its fever, and the flat one without the picture', async () => {
+        play(THREE, three);
+
+        const shapes = (name: string) =>
+            allIn(travellers()[0]).map((one) => one.attributes[name]);
+
+        expect(shapes('data-fever')).toContain('ember');
+        await loadPictures();
+        expect(shapes('data-art')).toContainEqual(
+            expect.stringMatching(/^ember-\d$/),
+        );
+    });
+
+    describe('a piece that lands', () => {
+        /** The object in an element as it is drawn, with this movement on it: its picture, and its box on the map. */
+        function seenAs(element: Drawn, { translate, scale = 1 }: Keyframe) {
+            const art = [element, ...allIn(element)].find(
+                (one) => 'data-art' in one.attributes,
+            )!;
+            const { 'data-art': name, x, y, width, height } = art.attributes;
+            const [right, down] = String(translate).split(' ').map(parseFloat);
+            const share = Number(scale);
+            let [left, top] = [
+                right + share * Number(x),
+                down + share * Number(y),
+            ];
+
+            for (let at: Drawn | null = art; at !== null; at = at.parent) {
+                const [, across = 0, along = 0] =
+                    /translate\((\S+) (\S+)\)/.exec(
+                        at.attributes.transform ?? '',
+                    ) ?? [];
+                // What is inside the element that moves is as much larger.
+                const isInside = allIn(element).includes(at);
+
+                left += (isInside ? share : 1) * Number(across);
+                top += (isInside ? share : 1) * Number(along);
+            }
+
+            return {
+                name,
+                left,
+                top,
+                width: share * Number(width),
+                height: share * Number(height),
+            };
+        }
+
+        const elementIn = (...selector: string[]) =>
+            allIn(board).find((one) => matches(one, selector))!;
+        const movementOf = (...selector: string[]) =>
+            started.findLast(({ element }) => matches(element, selector))!;
+
+        it.each<[string, number, Pieces, string]>([
+            ['that stands alone', CLOSE, { halifax: FULL }, 'denver'],
+            [
+                'beside another one',
+                CLOSE,
+                { halifax: FULL, denver: { ember: 1 } },
+                'denver',
+            ],
+            [
+                'of another body than the first',
+                CLOSE,
+                { halifax: FULL, denver: { ember: 1, glass: 1 } },
+                'denver',
+            ],
+            [
+                'in a city that goes over to a number',
+                CLOSE,
+                { halifax: FULL, denver: { ember: 2, glass: 1 } },
+                'denver',
+            ],
+            ['with a number', WHOLE, { halifax: FULL }, 'denver'],
+            [
+                'with a number that rises',
+                WHOLE,
+                { halifax: FULL, denver: { ember: 1 } },
+                'denver',
+            ],
+            ['over the edge of the map', CLOSE, { anchorage: FULL }, 'sapporo'],
+        ])(
+            'goes on from where its way ended, in view all the time: one %s',
+            async (_, at, before, goal) => {
+                const [from] = Object.keys(before);
+
+                scale = at;
+                open(before);
+                await loadPictures();
+                play(before, [
+                    infected(from, 'ember', 0),
+                    outbreak(1, from, [goal]),
+                ]);
+
+                const ways = ['data-spread', 'data-spread-shadow'].map(
+                    (name) => {
+                        const { keyframes, options } = movementOf(
+                            `[${name}="${goal}"]`,
+                        );
+                        const last = (keyframes as Keyframe[]).at(-1)!;
+
+                        // It is seen until the next picture takes its place, also when that is a little late.
+                        expect(options.fill).toBe('forwards');
+                        expect(last.opacity).toBe(1);
+
+                        return seenAs(elementIn(`[${name}="${goal}"]`), last);
+                    },
+                );
+
+                pass(420);
+
+                const landings = ['data-piece', 'data-shadow'].map((name) => {
+                    const { element, keyframes, options } = movementOf(
+                        `[data-city="${goal}"]`,
+                        `[${name}="ember"]`,
+                    );
+                    const [first] = keyframes as Keyframe[];
+
+                    expect(first).not.toHaveProperty('opacity');
+                    expect(options).toMatchObject({
+                        duration: 420,
+                        easing: 'ease-out',
+                    });
+
+                    return seenAs(element, first);
+                });
+
+                expect(landings).toEqual(
+                    ways.map(({ name, ...box }) => ({
+                        name,
+                        ...Object.fromEntries(
+                            Object.entries(box).map(([side, length]) => [
+                                side,
+                                expect.closeTo(length, 3),
+                            ]),
+                        ),
+                    })),
+                );
+            },
+        );
+
+        it('rises on its way to come down the last 18 px, and its shadow stays on the map', async () => {
+            open(THREE);
+            await loadPictures();
+            play(THREE, three);
+
+            const { cities } = table.map;
+            const [from, to] = ['halifax', 'denver'].map(
+                (id) => cities.find((city) => city.id === id)!.y * CLOSE,
+            );
+            const heights = ['data-spread', 'data-spread-shadow'].map((name) =>
+                (movementOf(`[${name}="denver"]`).keyframes as Keyframe[]).map(
+                    ({ translate }) =>
+                        parseFloat(String(translate).split(' ')[1]),
+                ),
+            );
+
+            expect(heights.map((all) => [all[0], all.at(-1)])).toEqual([
+                [expect.closeTo(from), expect.closeTo(to - 18)],
+                [expect.closeTo(from), expect.closeTo(to)],
+            ]);
+        });
+    });
+
+    it.each(['pointerdown', 'keydown', 'click'])(
+        'ends at once on a %s, in any part of it',
+        (type) => {
+            for (const time of [120, 480, 1020]) {
+                play(THREE, three);
+                pass(time);
+                listeners[type].forEach((listener) => listener());
+                render();
+
+                expectOver(['halifax-1', 'havana-2', 'houston-3']);
+                expect([count('denver'), count('panama-city')]).toEqual([2, 2]);
+                // Nothing is left that could go on.
+                expect(vi.getTimerCount()).toBe(0);
+                leave();
+                news = null;
+            }
+        },
+    );
+
+    it('ends for the next position, whose own movement plays', () => {
+        play(THREE, three);
+        pass(500);
+
+        const { outbreaks, pieces } = table.match;
+
+        started = [];
+        answer(
+            { ...pieces, riga: { glass: 1 } },
+            [infected('riga', 'glass', 1)],
+            { outbreaks },
+        );
+
+        expect(travellers()).toEqual([]);
+        expect(numbers()).toEqual([]);
+        expect(drops().map(({ what }) => what)).toEqual(['riga glass']);
+    });
+
+    it('ends for a zoom, and starts again at the new scale when the position brings that', () => {
+        play(THREE, three);
+        zoom(WHOLE);
+        expect(numbers()).toEqual(['halifax-1']);
+
+        pass(1000);
+        expect(numbers()).toHaveLength(3);
+        zoom(CLOSE);
+        expectOver(['halifax-1', 'havana-2', 'houston-3']);
+    });
+
+    it.each<[string, () => void]>([
+        [
+            'with reduced motion',
+            () => {
+                isReduced = true;
+            },
+        ],
+        ['in a hidden tab', () => vi.stubGlobal('document', { hidden: true })],
+    ])('is just there %s, with the numbers', (_, change) => {
+        change();
+        play(THREE, three);
+
+        expectStill();
+        expect(numbers()).toEqual(['halifax-1', 'havana-2', 'houston-3']);
+        expect(count('denver')).toBe(2);
+    });
+
+    it('has neither movement nor numbers for a position that was asked for', () => {
+        open(THREE);
+        recover({ ...THREE, denver: { ember: 1 } });
+
+        expectStill();
+        expect(numbers()).toEqual([]);
+    });
+
+    it('comes after the trips and after the pieces that changed before it', () => {
+        const at = (cityId: string): Partial<Match> => ({
+            seats: saved('start').match.seats.map((seat, index) => ({
+                ...seat,
+                cityId: index === 0 ? cityId : 'perth',
+            })),
+        });
+
+        play(
+            { halifax: { ember: 1 } },
+            [
+                event('pawn_moved', {
+                    seat: 0,
+                    from: 'tunis',
+                    to: 'riga',
+                    card: null,
+                    kind: 'direct-flight',
+                    link: null,
+                }),
+                infected('halifax', 'ember', 2, true),
+                outbreak(1, 'halifax', ['denver']),
+            ],
+            at('riga'),
+            at('tunis'),
+        );
+        expect(count('halifax')).toBe(1);
+        expect(numbers()).toEqual([]);
+
+        pass(700);
+        expect(count('halifax')).toBe(3);
+        expect(drops().map(({ start }) => start)).toEqual([0, 60]);
+        expect(numbers()).toEqual([]);
+
+        pass(480);
+        expect(numbers()).toEqual(['halifax-1']);
+        expect(travellers()).toHaveLength(1);
+    });
+
+    it('changes what happened between two chains when the next one starts', () => {
+        play({ halifax: FULL, anchorage: FULL, riga: { glass: 1 } }, [
+            infected('halifax', 'ember', 0),
+            outbreak(1, 'halifax', ['denver']),
+            treated('riga', 'glass', 1),
+            infected('tunis', 'moss', 1),
+            infected('anchorage', 'ember', 0),
+            outbreak(2, 'anchorage', ['sapporo']),
+        ]);
+        pass(899);
+        expect([count('riga'), count('tunis')]).toEqual([1, 0]);
+
+        pass(1);
+        expect(dissolving()).toMatchObject([{ what: 'riga glass' }]);
+        expect(drops()).toMatchObject([
+            { what: 'tunis moss', start: 0, end: 420 },
+        ]);
+        expect(numbers()).toEqual(['anchorage-2', 'halifax-1']);
+    });
+
+    it('moves what came after the last outbreak when that is over', () => {
+        play({ halifax: FULL }, [
+            infected('halifax', 'ember', 0),
+            outbreak(1, 'halifax', ['denver']),
+            infected('tunis', 'moss', 1),
+        ]);
+        pass(420);
+        expect(count('tunis')).toBe(0);
+
+        pass(480);
+        expect(drops().map(({ what }) => what)).toEqual(['tunis moss']);
+        expect(told.at(-1)).toBe('news');
+        pass(420);
+        expectOver(['halifax-1']);
+    });
+
+    /** Eight outbreaks, each to five cities. The 8th spreads nothing. */
+    const HUBS = [
+        'halifax',
+        'havana',
+        'houston',
+        'anchorage',
+        'prague',
+        'tunis',
+        'hanoi',
+        'perth',
+    ];
+    const eight = HUBS.flatMap((id, index) => {
+        const { links } = saved('start').map;
+        const beside = links
+            .filter(({ from, to }) => from === id || to === id)
+            .map(({ from, to }) => (from === id ? to : from))
+            .filter((other) => !HUBS.includes(other))
+            .slice(0, 5);
+
+        return [
+            infected(id, 'ember', 0),
+            outbreak(index + 1, id, index === 7 ? [] : beside),
+        ];
+    });
+    const EIGHT = Object.fromEntries(HUBS.map((id) => [id, FULL]));
+
+    it('has landed every piece before the next step with eight outbreaks, each to five cities', () => {
+        // Counts beyond 3 are only in this test, so that no city is full.
+        scale = WHOLE;
+        play(EIGHT, eight);
+
+        const step = 4500 / 8;
+
+        for (let index = 0; index < 8; index++) {
+            const [spreads, lands] = [420, 480].map(
+                (time) => (time / 900) * step,
+            );
+            const ends = () =>
+                started.map(
+                    ({ options: { delay = 0, duration } }) => delay + duration,
+                );
+
+            expect(numbers()).toHaveLength(index + 1);
+            expect(Math.max(...ends())).toBeLessThanOrEqual(spreads + 0.01);
+            pass(spreads);
+            expect(Math.max(0, ...ends())).toBeLessThan(lands);
+            pass(lands);
+        }
+
+        pass(1);
+        expectOver(numbers());
+        expect(numbers()).toHaveLength(8);
+    });
+
+    it('lands a pawn as fast as all else in a shorter step', () => {
+        const [from, to] = ['tunis', 'riga'];
+        const at = (cityId: string): Partial<Match> => ({
+            seats: saved('start').match.seats.map((seat, index) => ({
+                ...seat,
+                cityId: index === 0 ? cityId : 'perth',
+            })),
+        });
+
+        play(
+            EIGHT,
+            [
+                event('pawn_moved', {
+                    seat: 0,
+                    from,
+                    to,
+                    card: null,
+                    kind: 'direct-flight',
+                    link: null,
+                }),
+                ...eight,
+            ],
+            at(to),
+            at(from),
+        );
+        started = [];
+        vi.advanceTimersByTime(700);
+        render();
+
+        const step = 4500 / 8;
+
+        expect(startedOn('data-pawn')).toEqual([
+            ['0', 0, Math.round((420 / 900) * step)],
+        ]);
+    });
+
+    describe('on a phone 375 px wide', () => {
+        const { links } = saved('start').map;
+        const linkedTo = (id: string) =>
+            links.flatMap(({ from, to }) =>
+                from === id ? [to] : to === id ? [from] : [],
+            );
+
+        beforeEach(() => {
+            scale = 0.3125;
+            part = MIDDLE;
+        });
+
+        /** Where the first number of each city has its middle, in every picture of the chain. */
+        function placesSeen() {
+            const seen = new Map<string, Set<string>>();
+
+            for (let time = 0; time < 5000; time += 300) {
+                allIn(board)
+                    .filter((one) => 'data-outbreak' in one.attributes)
+                    .forEach((one) => {
+                        const [cityId] =
+                            one.attributes['data-outbreak'].split(/-(?=\d+$)/);
+                        const [, x, y] = /translate\((\S+) (\S+)\)/.exec(
+                            one.parent!.attributes.transform,
+                        )!;
+                        const width = Number(one.inside[0].attributes.width);
+                        const place = `${(Number(x) + width / 2).toFixed(2)} ${y}`;
+
+                        seen.set(
+                            cityId,
+                            (seen.get(cityId) ?? new Set()).add(place),
+                        );
+                    });
+                pass(300);
+            }
+
+            return [...seen].map(([cityId, { size }]) => [cityId, size]);
+        }
+
+        it('moves no number in a chain of one card', () => {
+            // All that is linked to Göteborg is full, and breaks out after it.
+            const waiting = linkedTo('goteborg').toSorted();
+            const before = Object.fromEntries(
+                ['goteborg', ...waiting].map((id) => [
+                    id,
+                    { glass: 2, ...FULL },
+                ]),
+            );
+
+            play(before, [
+                infected('goteborg', 'ember', 0),
+                outbreak(1, 'goteborg', [], waiting),
+                ...waiting.map((id, index) =>
+                    outbreak(
+                        index + 2,
+                        id,
+                        linkedTo(id).filter((other) => !(other in before)),
+                    ),
+                ),
+            ]);
+
+            expect(placesSeen()).toEqual(
+                ['goteborg', ...waiting].toSorted().map((id) => [id, 1]),
+            );
+        });
+
+        it.each(['bucharest', 'krakow', 'anchorage'])(
+            'moves no number when %s breaks out twice',
+            (id) => {
+                const [other] = linkedTo(id);
+
+                play({ [id]: FULL, [other]: FULL }, [
+                    infected(id, 'ember', 0),
+                    outbreak(1, id, [], [other]),
+                    outbreak(2, other, []),
+                    infected(other, 'ember', 0),
+                    outbreak(3, other, [], [id]),
+                    outbreak(4, id, []),
+                ]);
+
+                expect(placesSeen()).toEqual(
+                    [id, other].toSorted().map((city) => [city, 1]),
+                );
+            },
+        );
+
+        it('works out the places once, until the scale or the picked city changes', () => {
+            const times = () => vi.mocked(badgePlaces).mock.calls.length;
+
+            vi.mocked(badgePlaces).mockClear();
+            play(THREE, three);
+            pass(5000);
+            expect(times()).toBe(1);
+
+            picked = { cityId: 'halifax', from: null };
+            render();
+            render();
+            expect(times()).toBe(2);
+
+            zoom(CLOSE);
+            render();
+            expect(times()).toBe(3);
+        });
+    });
+
+    it('drops all pieces together when the events do not add up, and has the numbers', () => {
+        play(THREE, three, { infectionDeckCount: 3 });
+
+        expect(travellers()).toEqual([]);
+        expect(drops().length).toBeGreaterThan(3);
+        expect(numbers()).toEqual(['halifax-1', 'havana-2', 'houston-3']);
+    });
+
+    it('keeps the number of an earlier card in view while the next one lands over it', () => {
+        play({ anchorage: FULL, vancouver: FULL }, [
+            infected('anchorage', 'ember', 0),
+            outbreak(1, 'anchorage', [], ['vancouver']),
+            outbreak(2, 'vancouver', []),
+            infected('vancouver', 'ember', 0),
+            outbreak(3, 'vancouver', [], ['anchorage']),
+            outbreak(4, 'anchorage', []),
+        ]);
+        pass(1799);
+        pass(1);
+
+        expect(startedOn('data-outbreak')).toEqual([['vancouver-3', 0, 420]]);
+        pass(420);
+        expect(startedOn('data-outbreak')).toEqual([['anchorage-4', 0, 420]]);
+        expect(numbers()).toEqual([
+            'anchorage-1',
+            'anchorage-4',
+            'vancouver-2',
+            'vancouver-3',
+        ]);
+    });
+
+    describe('"Show again"', () => {
+        function playAgain() {
+            replays++;
+            started = [];
+            render();
+        }
+
+        it('plays from the first outbreak, without what came before it', () => {
+            play({ halifax: { ember: 1 } }, [
+                infected('halifax', 'ember', 2, true),
+                outbreak(1, 'halifax', ['denver']),
+            ]);
+            pass(3000);
+            playAgain();
+
+            expect(told.at(-1)).toBe('again');
+            expect(count('halifax')).toBe(3);
+            expect(count('denver')).toBe(0);
+            expect(startedOn('data-outbreak')).toEqual([['halifax-1', 0, 420]]);
+            expect(drops()).toEqual([]);
+
+            pass(900);
+            expectOver(['halifax-1']);
+            expect(count('denver')).toBe(1);
+        });
+
+        it('starts afresh when it is pressed again', () => {
+            play(THREE, three);
+            pass(3000);
+            playAgain();
+            pass(1000);
+            playAgain();
+
+            expect(numbers()).toEqual(['halifax-1']);
+            pass(2700);
+            expectOver(['halifax-1', 'havana-2', 'houston-3']);
+        });
+
+        it('ends when the next position comes, as when a bot in a room acts', () => {
+            play(THREE, three);
+            pass(3000);
+            playAgain();
+            pass(500);
+
+            const { pieces, outbreaks } = table.match;
+
+            started = [];
+            answer(pieces, [], { outbreaks });
+
+            expectOver([]);
+            expect(started).toEqual([]);
+        });
+
+        it('does not play once more for a later position or zoom', () => {
+            play(THREE, three);
+            pass(3000);
+            playAgain();
+            pass(3000);
+            started = [];
+            zoom(WHOLE);
+
+            expectStill();
+            expect(told.at(-1)).toBeNull();
+        });
+
+        it('does not start afresh for a zoom that comes right after it', () => {
+            play(THREE, three);
+            pass(3000);
+            playAgain();
+            zoom(WHOLE);
+
+            expectOver(['halifax-1', 'havana-2', 'houston-3']);
+        });
+
+        it('does nothing with reduced motion', () => {
+            play(THREE, three);
+            pass(3000);
+            isReduced = true;
+            playAgain();
+
+            expectStill();
+        });
+    });
+});
+
+describe('a cure', () => {
+    const PIECES: Pieces = {
+        riga: { glass: 2 },
+        tunis: { glass: 1, moss: 1 },
+        perth: { glass: 3 },
+    };
+    const found = (fever: Fever = 'glass', seat = 0) =>
+        event('cure_found', { seat, fever, cards: [] });
+    const won = event('match_won', { seat: 0, fever: 'glass' });
+    const at = (cityId: string): Partial<Match> => ({
+        seats: saved('start').match.seats.map((seat, index) => ({
+            ...seat,
+            cityId: index === 0 ? cityId : 'auckland',
+        })),
+    });
+    const CURED: Partial<Match> = { cured: ['glass'], ...at('tunis') };
+
+    /** The old looks that go clear, in order: the city and the fever, and from when to when. */
+    const paling = (name = 'data-paling') =>
+        started
+            .filter(({ element }) => name in element.attributes)
+            .map(({ element, options: { delay = 0, duration } }) => ({
+                what: `${zeroOf(element).cityId} ${element.attributes[name]}`,
+                start: Math.round(delay),
+                end: Math.round(delay + duration),
+            }))
+            .toSorted((a, b) => a.start - b.start);
+    const overlays = () =>
+        allIn(board).filter((one) => 'data-paling' in one.attributes);
+    const isListening = () =>
+        Object.values(listeners).some((each) => each.size > 0);
+
+    function pass(milliseconds: number) {
+        vi.advanceTimersByTime(milliseconds);
+        render();
+    }
+
+    it('turns the pieces pale from the city where it was found and outwards, within 1200 ms', () => {
+        open(PIECES, at('tunis'));
+        answer(PIECES, [found()], CURED);
+
+        const all = paling();
+
+        expect([...new Set(all.map(({ what }) => what))]).toEqual([
+            'tunis glass',
+            'riga glass',
+            'perth glass',
+        ]);
+        // Every piece of a city at once.
+        expect(all).toHaveLength(6);
+        expect(all[0].start).toBe(0);
+        expect(new Set(all.map(({ start }) => start)).size).toBe(3);
+        expect(all.at(-1)!.end).toBe(1200);
+        expect(paling('data-paling-ground').map(({ what }) => what)).toEqual([
+            'perth glass',
+        ]);
+
+        expect(told.at(-1)).toBe('news');
+        pass(all.at(-1)!.end);
+        expect(told.at(-1)).toBeNull();
+        expect(overlays()).toEqual([]);
+    });
+
+    it('has the old look over the new one, seen only by its movement', async () => {
+        open(PIECES, at('tunis'));
+        await loadPictures();
+        answer(PIECES, [found()], CURED);
+
+        const [first] = overlays();
+        const looks = (element: Drawn) =>
+            allIn(element).flatMap((one) => one.attributes['data-art'] ?? []);
+
+        expect(looks(first)[0]).toMatch(/^glass-\d$/);
+        // Under it in the same group.
+        expect(looks(first.parent!)[0]).toMatch(/^glass-cured-\d$/);
+        expect(first.attributes).toMatchObject({
+            opacity: '0',
+            'aria-hidden': 'true',
+            class: 'pointer-events-none',
+        });
+
+        const [{ keyframes, options }] = started.filter(
+            ({ element }) => 'data-paling' in element.attributes,
+        );
+
+        expect(keyframes).toEqual({ opacity: [1, 0] });
+        // Until its turn has come.
+        expect(options.fill).toBe('backwards');
+    });
+
+    it('starts where the pawn stands after its trips, and ends within the same 1200 ms', () => {
+        open(PIECES, at('tunis'));
+        answer(
+            PIECES,
+            [
+                event('pawn_moved', {
+                    seat: 0,
+                    from: 'tunis',
+                    to: 'perth',
+                    card: null,
+                    kind: 'direct-flight',
+                    link: null,
+                }),
+                found(),
+            ],
+            { ...CURED, ...at('perth') },
+        );
+        expect(overlays()).toEqual([]);
+
+        pass(700);
+        expect(paling()[0]).toMatchObject({ what: 'perth glass', start: 0 });
+        expect(paling().at(-1)!.end).toBe(500);
+    });
+
+    it('takes all of its 1200 ms also when its pieces lie close, whatever lies far away', () => {
+        const near = {
+            tunis: { glass: 1 },
+            marseille: { glass: 1 },
+            porto: { glass: 1 },
+            auckland: { moss: 1 },
+        };
+
+        open(near, at('tunis'));
+        answer(near, [found()], CURED);
+
+        expect(paling().map(({ what, end }) => [what, end])).toEqual([
+            ['tunis glass', 320],
+            ['marseille glass', expect.any(Number)],
+            ['porto glass', 1200],
+        ]);
+    });
+
+    it.each<[string, Pieces, BoardPart]>([
+        ['where it was found', { tunis: { glass: 2 } }, BOARD],
+        ['in one other city', { riga: { glass: 2 } }, BOARD],
+        ['nowhere', {}, BOARD],
+        ['nowhere, and the places beside the board', {}, MIDDLE],
+    ])('that wins has its 1200 ms with pieces %s', (_, pieces, partOfBoard) => {
+        part = partOfBoard;
+        open(pieces, at('tunis'));
+        answer(pieces, [found(), won], { ...CURED, status: 'finished' });
+
+        pass(1199);
+        expect(told.at(-1)).toBe('news');
+        expect(isListening()).toBe(true);
+        pass(1);
+        expect(told.at(-1)).toBeNull();
+    });
+
+    it('leaves a new piece of its fever to its own movement', () => {
+        open({ tunis: { glass: 1 } }, at('tunis'));
+        answer(
+            { tunis: { glass: 2 } },
+            [found(), infected('tunis', 'glass', 1)],
+            CURED,
+        );
+
+        expect(drops()).toHaveLength(1);
+        expect(paling()).toHaveLength(1);
+        expect(drops()[0].x).not.toBeCloseTo(
+            whereabouts(
+                started.find(
+                    ({ element }) => 'data-paling' in element.attributes,
+                )!.element,
+            ).x,
+        );
+    });
+
+    it('sweeps for each one of two', () => {
+        open(PIECES, at('tunis'));
+        answer(PIECES, [found(), found('moss', 1)], {
+            ...CURED,
+            cured: ['glass', 'moss'],
+        });
+
+        // Seat 1 stands in Auckland, far from Tunis.
+        expect(
+            paling().find(({ what }) => what === 'tunis moss')!.start,
+        ).toBeGreaterThan(300);
+    });
+
+    it.each<[string, () => void]>([
+        ['with reduced motion', () => (isReduced = true)],
+        ['in a hidden tab', () => vi.stubGlobal('document', { hidden: true })],
+    ])('is just there %s', (_, change) => {
+        open(PIECES, at('tunis'));
+        change();
+        answer(PIECES, [found()], CURED);
+
+        expect(overlays()).toEqual([]);
+        expectStill();
+        expect(told.at(-1)).toBeNull();
+    });
+
+    it('is just there when it was taken back and found in the same answer, or when no piece is left', () => {
+        open(PIECES, at('tunis'));
+        answer(
+            PIECES,
+            [found(), event('action_taken_back', { seat: 0 }), found()],
+            CURED,
+        );
+        expect(overlays()).toEqual([]);
+
+        leave();
+        news = null;
+        open({ riga: { moss: 1 } }, at('tunis'));
+        answer({ riga: { moss: 1 } }, [found()], CURED);
+        expect(overlays()).toEqual([]);
+    });
+
+    it('ends at once on a press', () => {
+        open(PIECES, at('tunis'));
+        answer(PIECES, [found()], CURED);
+
+        const going = started.filter(
+            ({ element }) => 'data-paling' in element.attributes,
+        );
+
+        listeners.pointerdown.forEach((listener) => listener());
+        render();
+
+        expect(
+            going.every(
+                ({ finish }) => vi.mocked(finish).mock.calls.length > 0,
+            ),
+        ).toBe(true);
+        expect(overlays()).toEqual([]);
+        expect(told.at(-1)).toBeNull();
+        expect(isListening()).toBe(false);
+    });
+
+    describe('in an answer with an outbreak', () => {
+        const outbreak = event('outbreak', {
+            cityId: 'perth',
+            fever: 'glass',
+            number: 1,
+            infected: ['brisbane'],
+            waiting: [],
+            protected: [],
+        });
+        const AFTER = { ...PIECES, brisbane: { glass: 1 } };
+        const before = {
+            outbreaks: 0,
+            infectionDiscard: [],
+            infectionDeckCount: 9,
+            ...at('tunis'),
+        };
+        const after = {
+            ...CURED,
+            outbreaks: 1,
+            infectionDiscard: ['perth'],
+            infectionDeckCount: 8,
+        };
+
+        it.each([
+            ['before it', [found(), infected('perth', 'glass', 0), outbreak]],
+            ['after it', [infected('perth', 'glass', 0), outbreak, found()]],
+        ])('is just there: %s', (_, events) => {
+            open(PIECES, before);
+            answer(AFTER, events, after);
+
+            for (let time = 0; time < 2400; time += 300) {
+                expect(overlays()).toEqual([]);
+                pass(300);
+            }
+
+            expect(told.at(-1)).toBeNull();
+        });
+
+        it('sweeps after the chain when it wins, and has 1200 ms for that', () => {
+            open(PIECES, before);
+            answer(
+                AFTER,
+                [infected('perth', 'glass', 0), outbreak, found(), won],
+                { ...after, status: 'finished' },
+            );
+            expect(overlays()).toEqual([]);
+
+            pass(420);
+            pass(479);
+            expect(overlays()).toEqual([]);
+
+            started = [];
+            pass(1);
+            expect(paling().map(({ what }) => what)).toContain(
+                'brisbane glass',
+            );
+            expect(paling().at(-1)!.end).toBe(1200);
+            expect(isListening()).toBe(true);
+
+            expect(told.at(-1)).toBe('news');
+            pass(1200);
+            expect(told.at(-1)).toBeNull();
+        });
+    });
+});
+
+it('lets a press end the last movement of a match, which the result and the lamp wait for', () => {
+    open({ tunis: { moss: 1 } });
+    answer(
+        { riga: { glass: 1 } },
+        [treated('tunis', 'moss', 1), infected('riga', 'glass', 1)],
+        { status: 'finished' },
+    );
+    expect(told.at(-1)).toBe('news');
+
+    listeners.pointerdown.forEach((listener) => listener());
+    expect(told.at(-1)).toBeNull();
+});
+
+describe('the places round the map', () => {
+    const FULL = { ember: 3 };
+    const outbreak = (number: number, cityId: string, waiting: string[] = []) =>
+        event('outbreak', {
+            cityId,
+            fever: 'ember',
+            number,
+            infected: [],
+            waiting,
+            protected: [],
+        });
+    const rate = event('rate_increased', { step: 2, rate: 2 });
+    const counts = (
+        outbreaks: number,
+        infectionDiscard: string[],
+        infectionDeckCount: number,
+        infectionStep = 1,
+    ) => ({
+        outbreaks,
+        infectionDiscard,
+        infectionDeckCount,
+        infectionStep,
+        infectionRate: 2,
+    });
+    const shownNow = () => {
+        const { outbreaks, infectionDiscard, infectionStep } = places!.shown;
+
+        return [outbreaks, infectionDiscard, infectionStep];
+    };
+
+    function pass(milliseconds: number) {
+        vi.advanceTimersByTime(milliseconds);
+        render();
+    }
+
+    /** An epidemic in a full city, whose outbreak comes before the reshuffle. */
+    function playEpidemic() {
+        open({ halifax: FULL, havana: FULL }, counts(1, ['riga'], 9));
+        answer(
+            { halifax: FULL, havana: FULL, cebu: { ember: 1 } },
+            [
+                rate,
+                infected('halifax', 'ember', 0, true),
+                outbreak(2, 'halifax', ['havana']),
+                outbreak(3, 'havana'),
+                event('infection_shuffled', { cards: 2 }),
+                infected('cebu', 'ember', 1),
+            ],
+            counts(3, ['cebu'], 9, 2),
+        );
+    }
+
+    it('go one step with each outbreak, and the piles after the last', () => {
+        playEpidemic();
+        expect(shownNow()).toEqual([2, ['riga', 'halifax'], 2]);
+        expect(places!.change).toMatchObject({
+            before: { outbreaks: 1, infectionStep: 1 },
+            cards: { isHit: true, returned: [] },
+        });
+
+        const { change } = places!;
+
+        // The same one, so that nothing starts again in the middle of an outbreak.
+        pass(420);
+        expect(places!.change).toBe(change);
+
+        pass(480);
+        expect(shownNow()).toEqual([3, ['riga', 'halifax'], 2]);
+        expect(places!.change).toMatchObject({ before: { outbreaks: 2 } });
+
+        pass(420);
+        pass(480);
+        expect(shownNow()).toEqual([3, ['cebu'], 2]);
+        expect(places!.change).toMatchObject({
+            before: { outbreaks: 3 },
+            cards: { isHit: false, returned: ['riga', 'halifax'] },
+        });
+
+        pass(420);
+        expect(places!.change).toBeNull();
+        expect(told.at(-1)).toBeNull();
+    });
+
+    it('are at the end at once after a press', () => {
+        playEpidemic();
+        listeners.keydown.forEach((listener) => listener());
+        render();
+
+        expect(shownNow()).toEqual([3, ['cebu'], 2]);
+        expect(places!.change).toBeNull();
+    });
+
+    it('start before the first outbreak again with "Show again"', () => {
+        playEpidemic();
+        pass(420);
+        pass(480);
+        pass(420);
+        pass(480);
+        pass(420);
+        replays++;
+        render();
+
+        expect(places).toMatchObject({
+            shown: { outbreaks: 2 },
+            change: { before: { outbreaks: 1, infectionStep: 2 } },
+        });
+    });
+
+    it('wait for the pawns that travel, and change with the pieces', () => {
+        const at = (cityId: string): Partial<Match> => ({
+            seats: saved('start').match.seats.map((seat) => ({
+                ...seat,
+                cityId,
+            })),
+        });
+
+        open({}, { ...at('tunis'), ...counts(0, [], 9) });
+        answer(
+            { perth: FULL },
+            [
+                event('pawn_moved', {
+                    seat: 0,
+                    from: 'tunis',
+                    to: 'riga',
+                    card: null,
+                    kind: 'direct-flight',
+                    link: null,
+                }),
+                rate,
+                infected('perth', 'ember', 3, true),
+            ],
+            { ...at('riga'), ...counts(0, ['perth'], 8, 2) },
+        );
+        expect(shownNow()).toEqual([0, [], 1]);
+        expect(places!.change).toBeNull();
+
+        pass(700);
+        expect(shownNow()).toEqual([0, ['perth'], 2]);
+        expect(places!.change).toMatchObject({
+            before: { infectionStep: 1 },
+            cards: { isHit: true },
+            share: 1,
+        });
+    });
+
+    it.each<[string, Partial<Match>, Partial<Match>, MatchEvent[]]>([
+        ['the rate', { infectionStep: 1 }, { infectionStep: 2 }, [rate]],
+        [
+            'a cure of a fever without pieces',
+            {},
+            { cured: ['ember'] },
+            [event('cure_found', { seat: 0, fever: 'ember', cards: [] })],
+        ],
+        [
+            'a reshuffle',
+            counts(0, ['riga'], 9),
+            counts(0, [], 10),
+            [event('infection_shuffled', { cards: 1 })],
+        ],
+    ])(
+        'play %s alone for 420 ms, and not where they lie beside the board',
+        (_, before, after, events) => {
+            open({}, before);
+            answer({}, events, after);
+            expect(places!.change).not.toBeNull();
+            expect(told.at(-1)).toBe('news');
+            pass(420);
+            expect(places!.change).toBeNull();
+            expect(told.at(-1)).toBeNull();
+
+            leave();
+            news = null;
+            part = MIDDLE;
+            open({}, before);
+            answer({}, events, after);
+            expect(places).toBeUndefined();
+            expect(told.at(-1)).toBeNull();
+        },
+    );
+
+    it('do not play for a position that was loaded, or with reduced motion', () => {
+        open({}, counts(3, ['riga'], 9));
+        expect(places!.change).toBeNull();
+
+        isReduced = true;
+        answer({}, [rate], counts(3, ['riga'], 9, 2));
+        expect(places!.change).toBeNull();
+        expect(shownNow()).toEqual([3, ['riga'], 2]);
+    });
+});
+
+it('tells the page that something plays until the last piece has landed, without an outbreak too', () => {
+    open({ tunis: { moss: 1 } });
+    expect(told.filter(Boolean)).toEqual([]);
+
+    answer({ riga: { glass: 1 } }, [
+        treated('tunis', 'moss', 1),
+        infected('riga', 'glass', 1),
+    ]);
+    expect(told.at(-1)).toBe('news');
+
+    vi.advanceTimersByTime(739);
+    render();
+    expect(told.at(-1)).toBe('news');
+    vi.advanceTimersByTime(1);
+    render();
+    expect(told.at(-1)).toBeNull();
 });

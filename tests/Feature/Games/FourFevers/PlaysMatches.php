@@ -317,7 +317,8 @@ trait PlaysMatches
     protected function letBotsPlay(Game $game): void
     {
         while ($this->waitingOf($game)[0] === WaitingKind::Bot) {
-            $this->travel(2)->seconds();
+            // The longest pause of a bot: after a long chain of outbreaks.
+            $this->travel(6)->seconds();
             expect($this->runDueJobs())->toBeGreaterThan(0);
         }
     }

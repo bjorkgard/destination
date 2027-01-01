@@ -51,6 +51,7 @@ function sheet(
     changes: Partial<Match> = {},
     goals: Map<string, 'free' | 'card'> | null = null,
     message: Message | null = null,
+    onShowAgain?: () => void,
 ) {
     const table = saved(name, changes);
 
@@ -75,6 +76,7 @@ function sheet(
             onSend: () => {},
             onTakeBack: () => {},
             onShowProtected: () => {},
+            onShowAgain,
         }),
     );
 }
@@ -190,6 +192,23 @@ describe('the sheets', () => {
         expect(
             plain(sheet('start', { kind: 'since' }, { events: [] })),
         ).toContain('Nothing has happened yet');
+    });
+
+    it('what happened since the last move has "Show again" when there is a chain to show', () => {
+        const since = (onShowAgain?: () => void) =>
+            plain(
+                sheet(
+                    'chain-of-outbreaks',
+                    { kind: 'since' },
+                    {},
+                    null,
+                    null,
+                    onShowAgain,
+                ),
+            );
+
+        expect(since(() => {})).toContain('Show again');
+        expect(since()).not.toContain('Show again');
     });
 
     it('the turn lists the actions that are taken, over what happened since the last move', () => {

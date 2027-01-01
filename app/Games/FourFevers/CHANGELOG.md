@@ -2,6 +2,21 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.20.0] - 2027-01-01
+
+### Added
+
+- A chain of outbreaks plays one city at a time. Each city gets the number of its outbreak, one piece goes along each link, and a full city that is hit breaks out after that. Each outbreak takes 0.9 seconds, and a chain at most 4.5. The numbers stay until the next move.
+- "Show again" plays the chain once more. It stands in the slips of the spread, the epidemic and the loss, and in the sheet of what happened since your last move.
+- The log, the slip and the screen reader name the cities that were already full.
+- The markers of both tracks move, a cured fever's vial and an eradicated one's cross land, and in an epidemic the used cards go back on the deck.
+- A cure turns the pieces pale from the city where it was found and outwards.
+
+### Changed
+
+- The result of a win comes when the board has shown the last cure. After a loss the lamp goes to the city or the deck when the chain is over. Any press or key ends the wait.
+- A step that comes by itself waits for the chain, and so does a bot in a room.
+
 ## [1.19.0] - 2027-01-01
 
 ### Added

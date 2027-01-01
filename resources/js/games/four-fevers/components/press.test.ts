@@ -160,6 +160,8 @@ function render() {
         return WorldMap({
             table,
             news: null,
+            replays: 0,
+            onPlay: () => {},
             view,
             marks: new Map(),
             picked: null,

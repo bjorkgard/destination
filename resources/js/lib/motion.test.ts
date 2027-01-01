@@ -133,6 +133,14 @@ it('waits at its start when it settles later, and not at all with reduced motion
     expect(animate).toHaveBeenCalledOnce();
 });
 
+it('moves for as long as it is told', () => {
+    const { element, animate } = fakeElement();
+
+    move(element, FROM, 200);
+
+    expect(animate.mock.calls[0][1]).toMatchObject({ duration: 200 });
+});
+
 it('can be ended before it has settled', () => {
     const { element, running } = fakeElement();
     const end = settle(element, FROM, 180);

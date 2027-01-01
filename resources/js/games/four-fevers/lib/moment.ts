@@ -1,10 +1,14 @@
 import type { LampAim } from '@/lib/lamp';
 import type { EventCard, Match, MatchEvent, MoveWay } from '../types';
+import { chainTime } from './chain';
 import { placeOf, playableEvents, waysTo } from './choices';
 import { isRoom, waitedSeat, waitsForOther } from './room-match';
 
 /** How long a step shows before the next one comes by itself, in milliseconds. */
 export const STEP_PAUSE = 1_000;
+
+/** How much of the own time in a room has to be left after a chain of outbreaks, or the turn does not wait for it. */
+const TIME_TO_SPARE = 10_000;
 
 /** How long the turn of a bot waits for a person who holds an event that fits, in milliseconds. */
 export const EVENT_PAUSE = 20_000;
@@ -90,6 +94,8 @@ export function pauseAfter(pause: Pause, { activeSeat }: Match): Pause {
 export type TableMoment = {
     slip: Slip | null;
     isResultOpen: boolean;
+    /** The team has won, and the map shows it first. */
+    isResultWaiting: boolean;
     /** Null is no lamp. */
     lamp: LampAim<LampName> | null;
     /**
@@ -103,6 +109,8 @@ type Knowledge = {
     match: Match;
     /** Everything since the last move that the person chose, which can be more than the last answer has. */
     events: MatchEvent[];
+    /** Only what the last answer brought, which the map plays. Nothing for a position that was loaded or asked for. */
+    latest?: MatchEvent[];
     picked: Picked | null;
     pause: Pause;
     isSheetOpen: boolean;
@@ -110,6 +118,10 @@ type Knowledge = {
     /** A message about a failure shows. */
     hasMessage: boolean;
     isTabHidden: boolean;
+    /** The map plays what the last answer brought. */
+    isPlaying?: boolean;
+    /** The map plays the last chain of outbreaks once more. */
+    isShownAgain?: boolean;
     /** What the person looks at when the match is over. It begins as "new". */
     ending: 'new' | 'result' | 'board';
     /** In a room: the person has put away the slip about the match that begins. */
@@ -120,16 +132,20 @@ type Knowledge = {
 
 /** What shows on the table now. Sections 7, 8 and 11 of the game's table-design.md. */
 export function tableMoment(knowledge: Knowledge): TableMoment {
-    const { match, ending } = knowledge;
+    const { match, ending, isPlaying = false } = knowledge;
     // Only a loss needs words before the result.
+    const isWin =
+        match.status === 'finished' && ending === 'new' && match.loss === null;
+    const isResultWaiting = isWin && isPlaying;
     const isResultOpen =
-        match.status === 'finished' &&
-        (ending === 'result' || (ending === 'new' && match.loss === null));
-    const slip = isResultOpen ? null : slipOf(knowledge);
+        (isWin && !isPlaying) ||
+        (match.status === 'finished' && ending === 'result');
+    const slip = isResultOpen || isResultWaiting ? null : slipOf(knowledge);
 
     return {
         slip,
         isResultOpen,
+        isResultWaiting,
         lamp: isResultOpen
             ? { target: 'result', pool: 'page', isDown: false }
             : lampOf(slip, knowledge),
@@ -217,18 +233,20 @@ function slipInRoom({ match, events, hasBegun }: Knowledge): Slip | null {
 
 function goesOn({
     match,
+    latest = [],
     picked,
     pause,
     isSheetOpen,
     isMovePending,
     hasMessage,
     isTabHidden,
+    isShownAgain = false,
 }: Knowledge): TableMoment['goesOn'] {
     if (placeOf(match, 'go_on') === null || picked?.kind === 'event') {
         return null;
     }
 
-    const after = pauseLength(match, pause);
+    const after = pauseLength(match, pause, latest);
 
     return after === null
         ? null
@@ -239,18 +257,24 @@ function goesOn({
                   isSheetOpen ||
                   isMovePending ||
                   hasMessage ||
-                  isTabHidden,
+                  isTabHidden ||
+                  // In a room the others do not wait for it.
+                  (isShownAgain && !isRoom(match)),
           };
 }
 
-function pauseLength(match: Match, pause: Pause): number | null {
+function pauseLength(
+    match: Match,
+    pause: Pause,
+    latest: MatchEvent[],
+): number | null {
     // Someone else can still press "Wait".
     if (match.holders?.some((seat) => seat !== match.seat)) {
         return null;
     }
 
     if (match.legalActions.length === 1) {
-        return match.phase === 'draw' ? null : STEP_PAUSE;
+        return match.phase === 'draw' ? null : stepPause(match, latest);
     }
 
     // On the own turn an event has no hurry, and in a room the server counts.
@@ -259,10 +283,22 @@ function pauseLength(match: Match, pause: Pause): number | null {
     }
 
     if (isFolded(match, pause)) {
-        return STEP_PAUSE;
+        return stepPause(match, latest);
     }
 
     return pause.heldVersion === match.version ? null : EVENT_PAUSE;
+}
+
+/** The map shows a chain of outbreaks first. In a room that must not cost the person the turn. */
+function stepPause({ clock, serverTime }: Match, latest: MatchEvent[]): number {
+    const chain = chainTime(latest);
+    // When the position was sent, so that the pause does not change while it runs.
+    const left =
+        clock?.endsAt && serverTime
+            ? Date.parse(clock.endsAt) - Date.parse(serverTime)
+            : Infinity;
+
+    return left > chain + TIME_TO_SPARE ? STEP_PAUSE + chain : STEP_PAUSE;
 }
 
 function isFolded({ activeSeat, seat }: Match, { foldedSeat }: Pause): boolean {
@@ -271,7 +307,15 @@ function isFolded({ activeSeat, seat }: Match, { foldedSeat }: Pause): boolean {
 
 function lampOf(
     slip: Slip | null,
-    { match, events, picked, pause, hasMessage, isLastSeconds }: Knowledge,
+    {
+        match,
+        events,
+        picked,
+        pause,
+        hasMessage,
+        isPlaying,
+        isLastSeconds,
+    }: Knowledge,
 ): LampAim<LampName> | null {
     const on = (
         target: LampName,
@@ -290,7 +334,8 @@ function lampOf(
         case 'waiting':
             return on(`seat-${waitedSeat(match)}`);
         case 'loss':
-            return on(lostAt(events));
+            // The map goes where the lamp goes, and would leave what it plays.
+            return isPlaying ? null : on(lostAt(events));
         case 'over':
             return null;
         case 'discard':

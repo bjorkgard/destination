@@ -3,9 +3,27 @@ import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
+import type { BoardChange } from '../lib/chain';
+import { draw, leave } from '../fakes.test-helper';
 import { saved } from '../lib/saved.test-helper';
 import type { Match } from '../types';
-import { BoardPlaces } from './board-places';
+import { BoardPlaces, playChange } from './board-places';
+
+/** The places on the page. Only the test of what starts there has them. */
+const places = vi.hoisted(() => ({ current: null as Element | null }));
+
+// Layout effects run there only, in draw().
+vi.mock('react', async (importOriginal) => {
+    const { hooks } = await import('../fakes.test-helper');
+
+    return {
+        ...(await importOriginal<typeof import('react')>()),
+        useLayoutEffect: (
+            ...effect: Parameters<typeof hooks.useLayoutEffect>
+        ) => places.current && hooks.useLayoutEffect(...effect),
+    };
+});
+vi.mock('./use-arrow-keys', () => ({ useArrowKeys: () => ({ ref: places }) }));
 
 beforeAll(() =>
     setLocaleFrom({ locale: 'en', translations: { locale: 'en', texts: {} } }),
@@ -28,10 +46,18 @@ function markup(
     changes: Partial<Match> = {},
     isInUse = true,
     picture: string | null = null,
+    {
+        shown,
+        change = null,
+    }: { shown?: Match; change?: BoardChange | null } = {},
 ): string {
+    const table = saved('start', { ...POSITION, ...changes });
+
     return renderToStaticMarkup(
         createElement(BoardPlaces, {
-            table: saved('start', { ...POSITION, ...changes }),
+            table,
+            shown: shown ?? table.match,
+            change,
             scale: 0.8,
             picture,
             isInUse,
@@ -76,6 +102,8 @@ describe('the places on the board', () => {
         const opened: string[] = [];
         const page = createElement(BoardPlaces, {
             table: saved('start', POSITION),
+            shown: saved('start', POSITION).match,
+            change: null,
             scale: 0.8,
             picture: null,
             isInUse: true,
@@ -304,6 +332,282 @@ describe('the markers and vials', () => {
             );
         },
     );
+});
+
+describe('while something plays on the map', () => {
+    const at = (changes: Partial<Match> = {}) =>
+        saved('start', { ...POSITION, ...changes }).match;
+    const still = { isHit: false, returned: [] };
+    /** The places when the map has come from one position to another. */
+    const played = (
+        before: Partial<Match>,
+        now: Partial<Match> = {},
+        cards: BoardChange['cards'] = still,
+    ) =>
+        markup(now, true, null, {
+            change: { before: at(before), cards, share: 1 },
+        });
+    /** Where the marker of a track lies, in the place of that. */
+    const markerIn = (html: string, name: string) =>
+        /data-marker="".*?translate\((\S+) (\S+)\)/
+            .exec(
+                [...html.matchAll(/<button.*?<\/button>/g)]
+                    .map(([button]) => button)
+                    .find((button) => button.includes(`aria-label="${name}`))!,
+            )!
+            .slice(1)
+            .map(Number);
+    const count = (html: string, pattern: RegExp) =>
+        [...html.matchAll(pattern)].length;
+
+    it('the markers, the vials and the piles are those of the map, and the names those of the end', () => {
+        const html = markup({ outbreaks: 5, cured: ['moss'] }, true, null, {
+            shown: at({
+                outbreaks: 4,
+                infectionRate: 2,
+                infectionStep: 1,
+                infectionDiscard: [],
+                infectionDeckCount: 38,
+            }),
+        });
+
+        expect(names(html)).toEqual(
+            names(markup({ outbreaks: 5, cured: ['moss'] })),
+        );
+        expect(textIn(html, 'Outbreaks')).toMatch(/Lost 4$/);
+        expect(textIn(html, 'Infection rate')).toMatch(/rate 2$/);
+        expect(textIn(html, 'Infection cards')).toBe('Infection 38 Used 0');
+        expect(html).not.toContain('data-cured');
+    });
+
+    it.each<[string, Partial<Match>, Partial<Match>]>([
+        ['Outbreaks', { outbreaks: 2 }, { outbreaks: 3 }],
+        ['Infection rate', { infectionStep: 1 }, { infectionStep: 2 }],
+    ])('the marker of "%s" comes from its last place', (name, before, now) => {
+        const [from, to] = [before, now].map((changes) =>
+            markerIn(markup(changes), name),
+        );
+        const html = played(before, now);
+        const [, x, y] = /data-from="(\S+)px (\S+)px"/.exec(html)!;
+
+        expect(markerIn(html, name)).toEqual(to);
+        expect(Number(x)).toBeCloseTo(from[0] - to[0]);
+        expect(Number(y)).toBeCloseTo(from[1] - to[1]);
+        expect(count(html, /data-from/g)).toBe(1);
+    });
+
+    it('a full vial lands when its fever is cured, and the cross when it is eradicated', () => {
+        const few = { pieces: { riga: { moss: 1 } } };
+        const cured = { ...few, cured: ['moss' as const] };
+        const gone = { ...cured, pieces: {} };
+        const landing = (html: string) =>
+            [...html.matchAll(/data-lands="(\w+)"/g)].map(([, what]) => what);
+
+        expect(landing(played(few, cured))).toEqual(['vial']);
+        expect(landing(played(cured, gone))).toEqual(['cross']);
+        expect(landing(played({ pieces: {} }, gone))).toEqual([
+            'vial',
+            'cross',
+        ]);
+        expect(landing(played(cured, cured))).toEqual([]);
+        expect(landing(markup(cured))).toEqual([]);
+    });
+
+    it('the card of an epidemic comes from the deck, over the one that was used before it', () => {
+        const now = { infectionDiscard: ['prague', 'perth'] };
+        const html = played({}, now, { isHit: true, returned: [] });
+        const [, place] = /(Infection cards.*?)<\/button>/.exec(html)!;
+
+        expect(
+            [...place.matchAll(/data-picture="([^"]+)"/g)].map(([, id]) => id),
+        ).toEqual(['prague', 'perth']);
+        expect(place).toMatch(
+            /data-hit="-\d+(\.\d+)?px 0"[^>]*>(?!.*prague).*perth/,
+        );
+        expect(html).not.toContain('data-returned');
+        // With nothing that moves only the top one is drawn.
+        expect(markup(now)).not.toContain('data-hit');
+        expect(count(markup(now), /data-picture="(prague|perth)"/g)).toBe(1);
+    });
+
+    it('the used cards go back on the deck over what is turned after them', () => {
+        const html = played(
+            {},
+            { infectionDiscard: ['cebu'] },
+            {
+                isHit: true,
+                returned: ['prague', 'perth'],
+            },
+        );
+        const [now, returned] = html.split('data-returned=');
+
+        expect(now).toContain('data-picture="cebu"');
+        expect(now).not.toContain('data-hit');
+        expect(returned).toMatch(/^"-\d+(\.\d+)?px 0"/);
+        expect(returned).toContain('data-hit');
+        expect(returned).toContain('data-picture="perth"');
+        // Only its movement shows it.
+        expect(html).toMatch(
+            /<span(?=[^>]*data-returned)(?=[^>]*aria-hidden="true")[^>]*class="[^"]*opacity-0/,
+        );
+    });
+
+    describe('the movements', () => {
+        const TOKENS: Record<string, string> = {
+            '--time-move': '320ms',
+            '--time-settle': '420ms',
+            '--ease-settle': 'ease-out',
+        };
+
+        /** Places with these attributes, and what is started there: which, from when to when, and how it starts. */
+        function placesWith(parts: Record<string, string>) {
+            vi.stubGlobal('getComputedStyle', () => ({
+                getPropertyValue: (name: string) => TOKENS[name],
+            }));
+            vi.stubGlobal('matchMedia', () => ({ matches: false }));
+
+            const all: unknown[][] = [];
+            const finish = vi.fn();
+            const root = {
+                querySelectorAll: (selector: string) =>
+                    Object.entries(parts)
+                        .filter(([name]) => selector === `[${name}]`)
+                        .map(([name, value]) => ({
+                            getAnimations: () => [],
+                            getAttribute: () => value,
+                            animate: (
+                                keyframes: unknown,
+                                {
+                                    delay = 0,
+                                    duration,
+                                }: { delay?: number; duration: number },
+                            ) => {
+                                all.push([
+                                    name,
+                                    Math.round(delay),
+                                    Math.round(delay + duration),
+                                    keyframes,
+                                ]);
+
+                                return { finish };
+                            },
+                        })),
+            } as unknown as Element;
+
+            return { all, finish, root };
+        }
+
+        function start(
+            parts: Record<string, string>,
+            change: Partial<BoardChange>,
+        ) {
+            const { all, finish, root } = placesWith(parts);
+            const ends = playChange(root, {
+                before: at(),
+                cards: still,
+                share: 1,
+                ...change,
+            });
+
+            vi.unstubAllGlobals();
+
+            return { all, ends, finish };
+        }
+
+        it('start with each change, once, and end when that is over', () => {
+            const { all, finish, root } = placesWith({ 'data-from': '9px 0' });
+            const table = saved('start', POSITION);
+            const show = (change: BoardChange | null) =>
+                draw(() =>
+                    BoardPlaces({
+                        table,
+                        shown: table.match,
+                        change,
+                        scale: 0.8,
+                        picture: null,
+                        isInUse: true,
+                        onOpen: () => {},
+                    }),
+                );
+            const first = { before: at(), cards: still, share: 1 };
+
+            places.current = root;
+            show(null);
+            expect(all).toEqual([]);
+
+            show(first);
+            show(first);
+            expect(all).toHaveLength(1);
+
+            show({ ...first });
+            expect(finish).toHaveBeenCalledTimes(1);
+            expect(all).toHaveLength(2);
+
+            show(null);
+            expect(finish).toHaveBeenCalledTimes(2);
+            expect(all).toHaveLength(2);
+
+            places.current = null;
+            leave();
+            vi.unstubAllGlobals();
+        });
+
+        it('are a move for a marker and a landing for a vial and a cross, and can be ended', () => {
+            const { all, ends, finish } = start(
+                { 'data-from': '-50px 9px', 'data-lands': 'vial' },
+                {},
+            );
+
+            expect(all).toEqual([
+                ['data-from', 0, 320, [{ translate: '-50px 9px', offset: 0 }]],
+                [
+                    'data-lands',
+                    0,
+                    420,
+                    [{ translate: '0 -18px', opacity: 0, offset: 0 }],
+                ],
+            ]);
+            ends.forEach((end) => end());
+            expect(finish).toHaveBeenCalledTimes(2);
+        });
+
+        it('shrink with a shorter step of a chain', () => {
+            const { all } = start(
+                { 'data-from': '-50px 9px', 'data-lands': 'vial' },
+                { share: 0.5 },
+            );
+
+            expect(all.map(([, , end]) => end)).toEqual([160, 210]);
+        });
+
+        it('bring the card of an epidemic first, and then take the pile back in the same time as a landing', () => {
+            const parts = {
+                'data-hit': '-130px 0',
+                'data-returned': '-130px 0',
+            };
+            const times = (cards: BoardChange['cards']) =>
+                start(parts, { cards }).all.map(([name, from, to]) => [
+                    name,
+                    from,
+                    to,
+                ]);
+
+            expect(times({ isHit: true, returned: ['perth'] })).toEqual([
+                ['data-hit', 0, 210],
+                ['data-returned', 210, 420],
+                ['data-returned', 210, 420],
+            ]);
+            expect(
+                start(
+                    { 'data-returned': '-130px 0' },
+                    { cards: { isHit: false, returned: ['perth'] } },
+                ).all,
+            ).toEqual([
+                ['data-returned', 0, 320, { translate: ['0 0', '-130px 0'] }],
+                ['data-returned', 0, 320, { opacity: [1, 1, 1, 0] }],
+            ]);
+        });
+    });
 });
 
 /** What each button would do, in the order of the page. Runs the components with React itself, which keeps the hooks. */

@@ -193,7 +193,10 @@ const TELLERS: { [Type in EventType]: Teller<Type> } = {
                 }),
             infection(data, map, next),
         ),
-    outbreak: ({ cityId, number, infected, ...rest }, { map, rules }) => {
+    outbreak: (
+        { cityId, number, infected, waiting, ...rest },
+        { map, rules },
+    ) => {
         const city = cardName(cityId, map);
 
         return sentencesOf(
@@ -207,6 +210,9 @@ const TELLERS: { [Type in EventType]: Teller<Type> } = {
                     city,
                     cities: cityList(infected, map),
                 }),
+            // Not that they break out, since the match can end first.
+            waiting.length > 0 &&
+                t('Already full: :cities', { cities: cityList(waiting, map) }),
             rest.protected.length > 0 &&
                 t('Protected: :cities', {
                     cities: cityList(rest.protected, map),
