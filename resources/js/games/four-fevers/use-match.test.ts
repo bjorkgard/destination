@@ -20,6 +20,28 @@ import { useClock, useMatch } from './use-match';
 vi.mock('react', () => hooks);
 vi.mock('@inertiajs/react', () => inertia);
 
+/** What the page does with an answer that it asked for since others changed the match. */
+const updates = vi.hoisted(() => ({
+    onAnswer: (() => {}) as (
+        next: unknown,
+        isBack: boolean,
+        isCatchingUp: boolean,
+    ) => void,
+}));
+
+vi.mock('@/hooks/use-updates', async (importOriginal) => {
+    const { useUpdates } =
+        await importOriginal<typeof import('@/hooks/use-updates')>();
+
+    return {
+        useUpdates: (options: Parameters<typeof useUpdates>[0]) => {
+            updates.onAnswer = options.onAnswer;
+
+            return useUpdates(options);
+        },
+    };
+});
+
 const reload = vi.fn();
 const announce = vi.fn();
 const onShown = vi.fn();
@@ -784,6 +806,41 @@ describe('what led to the position, for the movement on the map', () => {
             });
         },
     );
+
+    it('is nothing when the answer catches up after a short break, which says what happened as always', () => {
+        start('draw');
+
+        const { match } = hook;
+        const missed = after(match, [treated]);
+        const next = after(missed, [spread]);
+
+        updates.onAnswer(missed, false, true);
+        render();
+        expect(hook.match.version).toBe(missed.version);
+        expect(hook.news).toBeNull();
+        expect(announce).toHaveBeenLastCalledWith(
+            expect.stringContaining('You treated Glass in Riga'),
+        );
+
+        updates.onAnswer(next, false, false);
+        render();
+        expect(hook.news).toEqual({ before: missed, events: next.events });
+    });
+
+    it('is nothing when such an answer had to wait for an own move', async () => {
+        start('draw');
+
+        const first = after(hook.match, [treated], { legalActions: [] });
+        const missed = after(first, [spread], { legalActions: [] });
+
+        server.replies.push(first);
+        hook.send(0);
+        updates.onAnswer(missed, false, true);
+        await settle();
+
+        expect(hook.match.version).toBe(missed.version);
+        expect(hook.news).toBeNull();
+    });
 
     it('is nothing when the person checked the table', async () => {
         start('draw');

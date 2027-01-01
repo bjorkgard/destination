@@ -2,6 +2,18 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.19.0] - 2027-01-01
+
+### Added
+
+- A pawn that moves travels on the map: in a plane for every flight, in a boat on a sea link, and in a helicopter for Airlift and when the Dispatcher moves it to another pawn. Over land it steps. Each vehicle carries the shape and colour of its player.
+- The log and the screen reader say "by plane", "by boat" or "by helicopter".
+
+### Changed
+
+- The pieces in the cities change when the pawn has arrived. All of it takes at most 1.2 seconds, and any press or key ends it at once.
+- After a short break in the connection the position just shows, without movement.
+
 ## [1.18.0] - 2027-01-01
 
 ### Added

@@ -183,6 +183,13 @@ describe('things that start in turn', () => {
         ]);
     });
 
+    it('come closer together when something else has taken a part of the moment', () => {
+        const starts = startsInTurn(element, Array(8).fill(lands), 500);
+
+        expect(starts.at(-1)! + 420).toBeLessThanOrEqual(700);
+        expect(new Set(starts).size).toBe(8);
+    });
+
     it('can wait for what came before them to land', () => {
         expect(startsInTurn(element, [lands, lands, leaves, lands])).toEqual([
             0, 60, 540, 180,

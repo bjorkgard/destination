@@ -222,7 +222,11 @@ export function useMatch(
     /** The bot in whose turn it has been said that an event can be played. */
     const toldSeat = useRef<number>(null);
     /** A position from others that came while a move was being sent. */
-    const held = useRef<{ match: Match; isBack: boolean }>(null);
+    const held = useRef<{
+        match: Match;
+        isBack: boolean;
+        isCatchingUp: boolean;
+    }>(null);
     /** The newest order of a Forecast that is not sent yet, and what sends them one after another. */
     const unsentOrder = useRef<string[]>(null);
     const orders = useRef<Promise<void>>(null);
@@ -260,9 +264,9 @@ export function useMatch(
     }
 
     /** Shows what others did, as soon as no own move is on its way. */
-    function follow(next: Match, isBack: boolean) {
+    function follow(next: Match, isBack: boolean, isCatchingUp: boolean) {
         if (isBusy.current) {
-            held.current = { match: next, isBack };
+            held.current = { match: next, isBack, isCatchingUp };
 
             return;
         }
@@ -278,7 +282,13 @@ export function useMatch(
             announce(`${t('Connected again.')} ${turnTitle(next)}.`);
         }
 
-        show(next, false, false, !isBack, isBack ? 'back' : 'others');
+        show(
+            next,
+            false,
+            false,
+            !isBack && !isCatchingUp,
+            isBack ? 'back' : 'others',
+        );
     }
 
     function followHeld() {
@@ -287,7 +297,7 @@ export function useMatch(
         held.current = null;
 
         if (late !== null) {
-            follow(late.match, late.isBack);
+            follow(late.match, late.isBack, late.isCatchingUp);
         }
     }
 

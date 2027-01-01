@@ -44,7 +44,11 @@ export function useUpdates<Answer>({
     isPaused: boolean;
     /** Null when there was no usable answer in time. It must always answer, because nothing else is asked until then. */
     request: () => Promise<Answer | null>;
-    onAnswer: (answer: Answer, isBack: boolean) => void;
+    /**
+     * `isBack` is after a connection that was lost. `isCatchingUp` is for the first answer after any break, also one too
+     * short to be noticed, since it can hold what the page has missed.
+     */
+    onAnswer: (answer: Answer, isBack: boolean, isCatchingUp: boolean) => void;
 }) {
     const [isOffChannel, setIsOffChannel] = useState(true);
     const [hasFailed, setHasFailed] = useState(false);
@@ -52,21 +56,30 @@ export function useUpdates<Answer>({
     const [isAsking, setIsAsking] = useState(false);
     /** The version to ask for. Nothing is asked until it is newer than the shown one. */
     const [wanted, setWanted] = useState(0);
+    /** How many times the page has fallen off the channel, and how many of them an answer has caught up with. */
+    const [breaks, setBreaks] = useState(0);
+    const [caughtUp, setCaughtUp] = useState(0);
     const isFollowing = channel !== null;
     const isPolling = isFollowing && (isOffChannel || hasFailed || isTimeUp);
 
-    const ask = useEffectEvent(request);
     const hearSignal = useEffectEvent(() => onSignal?.());
-    const handleAnswer = useEffectEvent((answer: Answer | null) => {
-        setIsAsking(false);
-        setHasFailed(answer === null);
+    const handleAnswer = useEffectEvent(
+        (answer: Answer | null, asked: number) => {
+            setIsAsking(false);
+            setHasFailed(answer === null);
 
-        if (answer === null) {
-            setIsLost(isLost || isOffChannel);
-        } else {
-            setIsLost(false);
-            onAnswer(answer, isLost);
-        }
+            if (answer === null) {
+                setIsLost(isLost || isOffChannel);
+            } else {
+                setIsLost(false);
+                setCaughtUp(asked);
+                onAnswer(answer, isLost, asked > caughtUp);
+            }
+        },
+    );
+    const ask = useEffectEvent(() => {
+        // One that breaks while the answer is on its way is not in it.
+        void request().then((answer) => handleAnswer(answer, breaks));
     });
 
     useEffect(() => {
@@ -125,6 +138,13 @@ export function useUpdates<Answer>({
         };
     }, [channel, event, signal]);
 
+    // Only a cleanup: it runs when the page falls off the channel, and that counts the break.
+    useEffect(() => {
+        if (!isOffChannel) {
+            return () => setBreaks((earlier) => earlier + 1);
+        }
+    }, [isOffChannel]);
+
     useEffect(() => {
         if (isTimeUp) {
             setWanted(ANY_VERSION);
@@ -149,7 +169,7 @@ export function useUpdates<Answer>({
         setIsAsking(true);
         setWanted(0);
 
-        void ask().then(handleAnswer);
+        ask();
     }, [isFollowing, isPaused, isAsking, wanted, version]);
 
     return {

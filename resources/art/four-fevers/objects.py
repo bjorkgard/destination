@@ -1,11 +1,11 @@
-"""The 3D objects on the board of Four Fevers (T62, T80): fevers, the ground under three pieces, pawns, a station, the
-markers of the two tracks and the vials of the cures.
+"""The 3D objects on the board of Four Fevers (T62, T64, T80): fevers, the ground under three pieces, pawns, a station,
+the markers of the two tracks, the vials of the cures, and a plane, a boat and a helicopter in eight directions.
 
 Run from anywhere, on a Mac with Blender 5.2.3 in /Applications, and numpy and Pillow for python3:
 
     python3 -I resources/art/four-fevers/objects.py <folder for the pictures>
 
-It starts Blender on itself. There each of the 47 objects of objects_models.py is rendered alone on clear ground, and its
+It starts Blender on itself. There each of the 71 objects of objects_models.py is rendered alone on clear ground, and its
 shadow as a picture of its own that only darkens. Then it packs them into one sheet, checks it and writes the files that
 the game reads, in resources/games/four-fevers/:
 
@@ -16,7 +16,8 @@ the game reads, in resources/games/four-fevers/:
         body      the object itself, measured in the same way
 
 Lengths on the board are in the units of map.json, for a piece that is alone in its city. A marker and a vial have the size
-that they have in their place.
+that they have in their place. A vehicle is 40 units long, and its point is its own middle and not its foot. Number 0 points to
+the right, and each next one is turned 45 degrees clockwise.
 
 With --contrast instead of a folder it only measures how today's objects stand out, without Blender and in some seconds. Any
 other word that begins with a dash stops it.
@@ -49,11 +50,12 @@ ROOT = Path(__file__).resolve().parents[3]
 GAME = ROOT / 'resources/games/four-fevers'
 PAGE = ROOT / 'resources/js/games/four-fevers'
 BLENDER = Path('/Applications/Blender.app/Contents/MacOS/Blender')
-LIMITS = {'avif': 164_500, 'webp': 273_500}
+LIMITS = {'avif': 195_500, 'webp': 331_000}
 
 FEVERS = ('ember', 'glass', 'moss', 'static')
 STATES = ('', '-cured')
 BODIES, SEATS = 3, 4
+VEHICLES, DIRECTIONS = ('plane', 'boat', 'helicopter'), 8
 NAMES = (
     *(f'{fever}{state}-{body}' for state in STATES for fever in FEVERS for body in range(BODIES)),
     *(f'{fever}{state}-ground' for state in STATES for fever in FEVERS),
@@ -62,6 +64,7 @@ NAMES = (
     'marker-outbreaks',
     'marker-rate',
     *(f'vial-{fever}{fill}' for fill in ('', '-full') for fever in FEVERS),
+    *(f'{vehicle}-{direction}' for vehicle in VEHICLES for direction in range(DIRECTIONS)),
 )
 
 # --- In Blender ---------------------------------------------------------------------------
@@ -79,6 +82,25 @@ TURNS = {'ember': (0.4, 2.1, 4.0), 'glass': (0.3, 2.6, 4.4), 'moss': (0.2, 2.3, 
 PIECE_ROOM, PLAYER_ROOM, GROUND_ROOM = (60, 63), (44, 55), (102, 64)
 # A marker lies in its place on the board, with its top 6 units over that. A vial stands in its own.
 MARKER_ROOMS, VIAL_ROOM = {'outbreaks': (28, 38.3), 'rate': (29, 35)}, (26, 60)
+# How long a vehicle is, in every direction.
+VEHICLE_LENGTH = 40
+
+
+def turned(parts, direction):
+    """A vehicle that points to the right, made one unit long and turned clockwise by eighths. Its point in the picture is its
+    own middle, since the page turns it round that: half its length, and the middle of its height in the mean of all eight."""
+    from mathutils import Matrix
+
+    points = np.array([tuple(vertex.co) for part in parts for vertex in part.data.vertices])
+    back, front = points[:, 0].min(), points[:, 0].max()
+    x, y, z = ((points - [(back + front) / 2, 0, 0]) / (front - back)).T
+    angles = [-number * math.tau / DIRECTIONS for number in range(DIRECTIONS)]
+    heights = [x * math.sin(angle) + y * math.cos(angle) + z * math.cos(LEAN) for angle in angles]
+    middle = np.mean([(height.min() + height.max()) / 2 for height in heights])
+    turn = Matrix.Translation((0, -middle, 0)) @ Matrix.Rotation(angles[direction], 4, 'Z')
+    for part in parts:
+        part.data.transform(turn @ Matrix.Scale(1 / (front - back), 4) @ Matrix.Translation((-(back + front) / 2, 0, 0)))
+    return parts
 
 
 def model(name, materials):
@@ -94,6 +116,8 @@ def model(name, materials):
         return models.station(materials), 0.16, PLAYER_ROOM
     if kind == 'pawn':
         return models.pawn(materials, int(which)), 0, PLAYER_ROOM
+    if kind in VEHICLES:
+        return turned(models.VEHICLES[kind](materials), int(which)), 0, None
     end = ' cured' if state else ''
     if which == 'ground':
         return models.ground(materials, kind, 6, end), 0, GROUND_ROOM
@@ -114,6 +138,10 @@ def seen_box(parts, turn, scale):
 
 
 def scale_to_fill(name, parts, turn, room):
+    if name.startswith(VEHICLES):
+        # Drawn out like the board, so that it is as long in each direction. Its height is not.
+        across = VEHICLE_LENGTH / 100
+        return across, across * STRETCH, across
     left, top, right, bottom = seen_box(parts, turn, (1, 1, 1))
     if not name.endswith('ground') and not name.startswith('marker'):
         return (min(room[0] / (right - left), room[1] / (bottom - top)),) * 3
@@ -250,7 +278,8 @@ def render(work):
 WIDTH = 1440
 MARGIN = 2  # clear pixels round each cell
 # Pixels of the sheet for each unit. The largest piece gets a cell of about 160 pixels. Shadows are soft and need fewer.
-SHARP, SHARP_GROUND, SHARP_SHADOW = 2.45, 2.0, 1.0
+# A vehicle is never drawn larger than one pixel to a unit, so 2 is enough for a screen with two pixels to a point.
+SHARP, SHARP_GROUND, SHARP_VEHICLE, SHARP_SHADOW = 2.45, 2.0, 2.0, 1.0
 GRAIN = 0.05  # what darkens less than this is grain, and no shadow
 SQUARE, LEAST_SHADOW = 2, 0.03  # units, and how dark a square of the shadow must be to be in its cell
 MOST_OFF = 0.15  # how much of a cell may differ from its render, by the loss of the packing
@@ -335,8 +364,9 @@ def cells_of(work):
             problems.append(f'{name}: the shadow reaches the edge of the render')
         bodies[name] = [*map(min, boxes[name][:2], drawn[:2]), *map(max, boxes[name][2:], drawn[2:])]
         dark = np.dstack([np.zeros((*shadow.shape, 3)), shadow])
+        sharp_object = SHARP_GROUND if name.endswith('ground') else SHARP_VEHICLE if name.startswith(VEHICLES) else SHARP
         for part, whole, box, sharp in (
-            ('object', picture, bodies[name], SHARP_GROUND if name.endswith('ground') else SHARP),
+            ('object', picture, bodies[name], sharp_object),
             ('shadow', dark, area, SHARP_SHADOW),
         ):
             cells[name, part] = cut(whole, box, sharp)
@@ -431,6 +461,8 @@ def file_problems(kind, content, size, objects, renders):
 # How large a piece is beside its largest, where there are three of it and the ground is broken, at each scale of the board:
 # 1366 px wide, and on a phone. There a single piece stands for all three.
 MAPS = {0.65: 0.73, 0.3125: 1.0}
+# How large a vehicle is on each of the two: 40 and 28 px, whatever the scale.
+VEHICLE_SCALES = {0.65: 1.0, 0.3125: 0.7}
 
 
 def constant(file, pattern):
@@ -617,10 +649,11 @@ def contrasts(sheet, objects):
             continue
         for scale, crowded in MAPS.items():
             reach = math.ceil(scale * 110)
-            piece = drawn_at(sheet, objects[name], scale, reach)
+            is_vehicle = name.startswith(VEHICLES)
+            piece = drawn_at(sheet, objects[name], VEHICLE_SCALES[scale] if is_vehicle else scale, reach)
             across, low = PIECE_FOOT if name.split('-')[0] in FEVERS else player_foot(scale)
             # From the middle of the city to the point where the object stands.
-            foot = (across, low - objects[name]['body'][3])
+            foot = (0, 0) if is_vehicle else (across, low - objects[name]['body'][3])
             grounds = [ground for colour in colours for ground in (colour, *(with_disc(colour, fever, foot, scale, reach) for fever in FEVERS))]
             found = [outline_contrast(piece, ground, down) for ground in grounds]
             yield name, scale, 'map', *(min(values) for values in zip(*found))
@@ -719,7 +752,7 @@ def main():
             '--',
             work,
         ]
-        done = subprocess.run([*map(str, command)], capture_output=True, text=True, timeout=3600)
+        done = subprocess.run([*map(str, command)], capture_output=True, text=True, timeout=7200)
         if done.returncode or not Path(work, 'boxes.json').is_file():
             sys.exit(f'STOP: Blender failed\n{done.stdout[-2000:]}{done.stderr[-2000:]}')
         cells, bodies, renders = cells_of(Path(work))

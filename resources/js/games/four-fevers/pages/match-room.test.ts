@@ -35,7 +35,11 @@ const updates = vi.hoisted(() => ({
         isPaused: boolean;
         isTimeUp: boolean;
         request: () => Promise<Match | null>;
-        onAnswer: (match: Match, isBack: boolean) => void;
+        onAnswer: (
+            match: Match,
+            isBack: boolean,
+            isCatchingUp: boolean,
+        ) => void;
     },
 }));
 
@@ -132,7 +136,7 @@ function after(
 
 /** A position that came by the live connection. */
 function hear(match: Match, isBack = false) {
-    press(() => updates.options.onAnswer(match, isBack));
+    press(() => updates.options.onAnswer(match, isBack, isBack));
 }
 
 const infected = (cityId: string) =>

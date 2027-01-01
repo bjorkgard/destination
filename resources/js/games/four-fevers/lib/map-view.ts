@@ -83,7 +83,7 @@ export function namePlace(
 }
 
 /** Where the straight line from a city through its edge of the map leaves this part of the board. */
-function endOfLine(
+export function endOfLine(
     { x, y }: Point,
     [edgeX, edgeY]: readonly [number, number],
     { left, width }: BoardPart,
@@ -92,6 +92,25 @@ function endOfLine(
     const height = y + ((edgeY - y) * (end - x)) / (edgeX - x);
 
     return { x: end, y: Math.round(height * 10) / 10 };
+}
+
+/** The link between two cities, whichever of them it begins in. Without one it is a straight line, as for a flight. */
+export function linkBetween(
+    from: string,
+    to: string,
+    { links }: WorldMap,
+): Link {
+    return (
+        links.find(
+            (one) =>
+                (one.from === from && one.to === to) ||
+                (one.from === to && one.to === from),
+        ) ?? straightLink(from, to)
+    );
+}
+
+export function straightLink(from: string, to: string): Link {
+    return { from, to, kind: 'land', curve: null, edges: null };
 }
 
 /** The lines of a link, as SVG paths in board units: two for one that goes over the edge, to the edge of the board. */

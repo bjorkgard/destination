@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
 import { useUpdates } from './use-updates';
 
 const { calls, socket, react } = vi.hoisted(() => {
@@ -13,6 +20,8 @@ const { calls, socket, react } = vi.hoisted(() => {
         /** Tells the page that the server let it in on the channel. */
         socket: {
             join: () => {},
+            /** Tells the page how its connection is. */
+            change: (() => {}) as (status: string) => void,
             /** What the page listens to, by the name of the event. */
             events: {} as Record<string, (news: unknown) => void>,
         },
@@ -68,7 +77,13 @@ vi.mock('@laravel/echo-react', () => {
 
     return {
         echo: () => ({
-            connector: { onConnectionChange: () => () => {} },
+            connector: {
+                onConnectionChange: (callback: (status: string) => void) => {
+                    socket.change = callback;
+
+                    return () => {};
+                },
+            },
             channel: (name: string) => {
                 calls.push(`channel ${name}`);
 
@@ -217,4 +232,87 @@ it('tells about a signal, and asks for nothing', async () => {
 
     expect(onSignal).toHaveBeenCalledOnce();
     expect(request).toHaveBeenCalledTimes(1);
+});
+
+describe('after a break in the connection', () => {
+    /** Whether each answer caught up with what was missed, and whether the connection was lost. */
+    const answers: { isCatchingUp: boolean; isBack: boolean }[] = [];
+    const options = {
+        onAnswer: (_: unknown, isBack: boolean, isCatchingUp: boolean) =>
+            answers.push({ isCatchingUp, isBack }),
+    };
+    const live = { isCatchingUp: false, isBack: false };
+    const late = { isCatchingUp: true, isBack: false };
+    let reply: () => Promise<string | null>;
+    const request = () => reply() as Promise<string>;
+
+    async function wait(milliseconds: number) {
+        for (let passed = 0; passed < milliseconds; passed += 500) {
+            await vi.advanceTimersByTimeAsync(500);
+            render('games.1', request, options);
+        }
+    }
+
+    beforeEach(async () => {
+        reply = () => Promise.resolve('');
+        answers.length = 0;
+        await join(request, options);
+        expect(answers).toEqual([live]);
+        answers.length = 0;
+    });
+
+    it('of less than five seconds the first answer catches up, and the next is live', async () => {
+        socket.change('reconnecting');
+        await wait(2_000);
+        expect(answers).toEqual([]);
+
+        socket.change('connected');
+        socket.join();
+        await wait(500);
+        expect(answers).toEqual([late]);
+
+        socket.events.GameChanged({ version: 2 });
+        await wait(500);
+        expect(answers).toEqual([late, live]);
+    });
+
+    it('that goes on, only the first of the answers that it asks for catches up', async () => {
+        socket.change('disconnected');
+        await wait(16_000);
+
+        expect(answers).toEqual([late, live, live]);
+    });
+
+    it('the answer that catches up is the first that comes, not one that failed', async () => {
+        reply = () => Promise.resolve(null);
+        socket.change('reconnecting');
+        await wait(6_000);
+        expect(answers).toEqual([]);
+
+        reply = () => Promise.resolve('');
+        socket.join();
+        await wait(1_000);
+        expect(answers).toEqual([{ isCatchingUp: true, isBack: true }]);
+    });
+
+    it('an answer that was on its way when it broke does not count as the one that catches up', async () => {
+        let send: (answer: string) => void = () => {};
+
+        reply = () =>
+            new Promise((resolve) => {
+                send = resolve;
+            });
+        socket.events.GameChanged({ version: 2 });
+        render('games.1', request, options);
+        socket.change('reconnecting');
+        render('games.1', request, options);
+        send('');
+        await wait(500);
+        expect(answers).toEqual([live]);
+
+        reply = () => Promise.resolve('');
+        socket.join();
+        await wait(500);
+        expect(answers).toEqual([live, late]);
+    });
 });

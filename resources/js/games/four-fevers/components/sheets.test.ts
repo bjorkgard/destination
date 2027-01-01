@@ -196,7 +196,7 @@ describe('the sheets', () => {
         const html = sheet('two-actions', { kind: 'since' });
 
         expect(plain(html)).toMatch(
-            /^This turn You treated Glass in Göteborg and took away 2 You moved to Helsinki Take back Since your last move /,
+            /^This turn You treated Glass in Göteborg and took away 2 You moved to Helsinki by boat Take back Since your last move /,
         );
         expect(html.match(/<ol/g)).toHaveLength(2);
     });
