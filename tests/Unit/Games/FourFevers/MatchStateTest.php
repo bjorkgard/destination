@@ -200,7 +200,12 @@ test('R13.7 a match that was saved by 1.12.0 loads without anything of a room, a
     // The room of a later version reads it too.
     $game->setDateFormat('Y-m-d H:i:s')->code = 'ABC234';
     $match->planned($this->engine, [1 => BotLevel::Easy], 5, CarbonImmutable::parse('2026-12-30'))->put($game);
-    expect($game->state)->toMatchArray($saved['state']);
+    $withLayers = fn (array $position): array => [...$position, 'knownLayers' => []];
+    expect($game->state)->toMatchArray([
+        ...$saved['state'],
+        'position' => $withLayers($saved['state']['position']),
+        'earlier' => array_map($withLayers, $saved['state']['earlier']),
+    ]);
 });
 
 // These values are written into saved matches. A rename stops matches in play from loading.
@@ -217,3 +222,16 @@ test('the values of every enum that is saved in a match do not change', function
     [WaitingKind::class, ['nobody', 'answer', 'forecast', 'discard', 'event', 'turn', 'pause', 'bot']],
     [Region::class, ['americas', 'europe', 'africa-and-the-gulf', 'asia-and-the-pacific']],
 ]);
+
+test('R13.4 the seats that have said no to a seat this turn are known, each once, and only to the seat that asked', function () {
+    $match = new MatchState($this->position, [
+        new Question(1, 0, $this->ask),
+        new Question(1, 0, new Move(MoveKind::ToPawn, 'riga', pawn: 0)),
+        new Question(1, 2, new Move(MoveKind::ToPawn, 'riga', pawn: 2)),
+        new Question(0, 3, new ShareKnowledge('riga', 0, 3)),
+    ]);
+
+    expect($match->refusingSeats(1))->toBe([0, 2])
+        ->and($match->refusingSeats(0))->toBe([3])
+        ->and($match->refusingSeats(2))->toBe([]);
+});

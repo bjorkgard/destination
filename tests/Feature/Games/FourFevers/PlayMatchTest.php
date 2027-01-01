@@ -2,6 +2,8 @@
 
 use App\Enums\BotLevel;
 use App\Games\FourFevers\Actions\Action;
+use App\Games\FourFevers\Actions\RunBots;
+use App\Games\FourFevers\Actions\SaveMatch;
 use App\Games\FourFevers\Bots\Bot;
 use App\Games\FourFevers\Bots\EasyBot;
 use App\Games\FourFevers\MatchState;
@@ -14,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Testing\TestResponse;
 use Random\Randomizer;
+use Tests\Unit\Games\FourFevers\MatchFixture;
 
 /**
  * @return array<mixed> Everything that is stored about a match.
@@ -256,7 +259,7 @@ it('keeps the match as it was when a bot fails in the middle of its turn', funct
     {
         private int $steps = 0;
 
-        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random): Action
+        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random, array $refusingSeats = []): Action
         {
             return ++$this->steps < 3 ? array_last($legalActions) : throw new RuntimeException('The bot failed.');
         }
@@ -287,6 +290,36 @@ it('sends why a normal bot asks the person, also after a reload', function (Role
     'to move the pawn' => [Role::Dispatcher, ['busan', 'cebu', 'hanoi', 'perth'], 'move_asked'],
 ]);
 
+it('lets a hard bot do something else after a no, and it does not come back to ask again', function () {
+    $game = $this->playAsGuest()->matchAt([
+        [Role::Scientist, 'riga', ['riga']],
+        [Role::Medic, 'helsinki', ['athens', 'dublin', 'porto', 'prague']],
+    ], ...[...quietDecks(), 'pieces' => ['krakow' => ['glass' => 3, 'moss' => 3]], 'phase' => Phase::InfectionCard, 'infectionCardsLeft' => 1]);
+    $game->seats[1]->update(['bot_level' => BotLevel::Hard]);
+    $asked = $this->choose($game, ['kind' => 'go_on'])->assertOk()->json('events');
+    expect(array_last($asked))->type->toBe('share_asked')->data->toMatchArray(['askedSeat' => 0, 'why' => ['kind' => 'cure', 'fever' => 'glass']]);
+
+    $events = $this->choose($game, ['kind' => 'answer', 'isYes' => false])->assertOk()->json('events');
+
+    expect(array_slice(array_column($events, 'type'), 0, 4))->toBe(['share_refused', 'pawn_moved', 'fever_treated', 'fever_treated'])
+        ->and($events[1]['data']['to'])->toBe('krakow')
+        ->and(array_column($events, 'type'))->not->toContain('share_asked');
+});
+
+it('saves the move of a hard bot with the reason for its whole plan', function () {
+    $game = $this->playAsGuest()->startMatch();
+    $position = MatchFixture::position([
+        [Role::Scientist, 'guayaquil', []],
+        [Role::ContingencyPlanner, 'riga', ['busan', 'cebu', 'hanoi', 'perth', 'sapporo']],
+    ], activeSeat: 1, actionsLeft: 2, playerDiscard: ['one-quiet-night'], pieces: ['helsinki' => ['glass' => 3]]);
+
+    app(SaveMatch::class)->handle($game, app(RunBots::class)->step(new MatchState($position), [1 => BotLevel::Hard]));
+
+    // It fetches the event with its last action.
+    expect($game->events()->orderByDesc('sequence')->first())->type->toBe('pawn_moved')
+        ->public->toMatchArray(['to' => 'helsinki', 'why' => ['kind' => 'event']]);
+});
+
 it('sends no reason for what an easy bot does', function () {
     $game = $this->playAsGuest()->matchAt([
         [Role::Scientist, 'riga', ['riga']],
@@ -303,7 +336,7 @@ it('shows a bot neither the seed nor the order of the decks', function () {
     {
         public ?GameState $seen = null;
 
-        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random): Action
+        public function choose(GameState $seen, int $seat, array $legalActions, Randomizer $random, array $refusingSeats = []): Action
         {
             $this->seen ??= $seen;
 

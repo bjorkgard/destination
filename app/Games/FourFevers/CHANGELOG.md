@@ -2,6 +2,21 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.17.0] - 2026-12-31
+
+### Added
+
+- A hard bot. It plans the rest of its turn before each action, and weighs how soon each city can be hit again.
+- "Hard" as a bot level in a solo match, and "Add hard bot" in a room. Normal is still chosen from the start.
+- A match remembers how many cards an epidemic or a Forecast put on top of the infection deck, as the players can. Bots see that too, but never the order that nobody knows. A match that was saved before has no such memory until its next epidemic.
+- `--level=hard` in `four-fevers:simulate`, and the longest turn in processor time in what it prints.
+
+### Changed
+
+- In a room the buttons that add a bot stand below each other on a phone, and in one row on wider screens.
+
+Easy and normal bots choose as before.
+
 ## [1.16.1] - 2026-12-31
 
 ### Changed

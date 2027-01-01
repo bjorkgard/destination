@@ -271,6 +271,7 @@
     "Players (:seated of :max)": "Spelare (:seated av :max)",
     "Add easy bot": "Lägg till lätt dator",
     "Add normal bot": "Lägg till normal dator",
+    "Add hard bot": "Lägg till svår dator",
     "The room is full. Remove someone to add a bot.": "Rummet är fullt. Ta bort någon för att lägga till en dator.",
     "Leave room": "Lämna rummet",
     "Remove :name": "Ta bort :name",

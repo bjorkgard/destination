@@ -267,14 +267,25 @@ final readonly class MatchState
      */
     public function withoutDeclined(int $seat, array $actions): array
     {
-        return array_values(array_filter($actions, function (Action $action) use ($seat) {
-            $asked = Engine::questionFor($seat, $action);
+        $refusingSeats = $this->refusingSeats($seat);
 
-            return $asked === null || ! array_any(
-                $this->declined,
-                fn (Question $question) => $question->seat === $seat && $question->askedSeat === $asked->askedSeat,
-            );
-        }));
+        return array_values(array_filter(
+            $actions,
+            fn (Action $action) => ! in_array(Engine::questionFor($seat, $action)?->askedSeat, $refusingSeats, true),
+        ));
+    }
+
+    /**
+     * Get the seats that have said no to this seat in this turn.
+     *
+     * @return list<int>
+     */
+    public function refusingSeats(int $seat): array
+    {
+        return array_values(array_unique(array_column(
+            array_filter($this->declined, fn (Question $question) => $question->seat === $seat),
+            'askedSeat',
+        )));
     }
 
     /**

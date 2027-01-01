@@ -35,6 +35,8 @@ final readonly class GameState
      * @param  int|null  $forecastSeat  The seat that is putting the top infection cards in order.
      * @param  int  $quietNights  How many infection steps will be skipped (R12.6).
      * @param  bool  $isStationFlightUsed  Whether the station flight has been used this turn (R11.10).
+     * @param  list<int>  $knownLayers  How many cards lie in each layer that an epidemic or a Forecast has put on top of the infection deck. The top one is first.
+     *                                  Everyone knows which cards a layer has, but not their order. A match that was saved before 1.17.0 has none.
      */
     public function __construct(
         public string $seed,
@@ -61,6 +63,7 @@ final readonly class GameState
         public ?int $forecastSeat = null,
         public int $quietNights = 0,
         public bool $isStationFlightUsed = false,
+        public array $knownLayers = [],
     ) {}
 
     public function with(mixed ...$changes): self
@@ -136,18 +139,43 @@ final readonly class GameState
     }
 
     /**
+     * Get the known layers that are left when so many cards are taken off the top of the infection deck.
+     *
+     * @return list<int>
+     */
+    public function layersBelow(int $cards): array
+    {
+        $layers = [];
+
+        foreach ($this->knownLayers as $layer) {
+            $taken = min($cards, $layer);
+            $cards -= $taken;
+            $layers[] = $layer - $taken;
+        }
+
+        return array_values(array_filter($layers));
+    }
+
+    /**
      * Get the position as every player sees it. Hands are open (R4.3), and so is what is left in a deck, but not its order.
+     * Of the infection deck they also know the layers on top.
      */
     public function withoutSecrets(): self
     {
         // Everyone sees the cards of a Forecast that waits for its order (R12.5).
-        $shown = $this->forecastSeat === null ? [] : array_slice($this->infectionDeck, 0, Rules::CARDS_IN_FORECAST);
-        $hidden = array_slice($this->infectionDeck, count($shown));
+        $infectionDeck = $this->forecastSeat === null ? [] : array_slice($this->infectionDeck, 0, Rules::CARDS_IN_FORECAST);
+        $hidden = array_slice($this->infectionDeck, count($infectionDeck));
         $playerDeck = $this->playerDeck;
-        sort($hidden);
         sort($playerDeck);
 
-        return $this->with(seed: '', playerDeck: $playerDeck, infectionDeck: [...$shown, ...$hidden]);
+        // The cards below the known layers are one group.
+        foreach ([...$this->layersBelow(count($infectionDeck)), count($hidden)] as $layer) {
+            $cards = array_splice($hidden, 0, $layer);
+            sort($cards);
+            array_push($infectionDeck, ...$cards);
+        }
+
+        return $this->with(seed: '', playerDeck: $playerDeck, infectionDeck: $infectionDeck);
     }
 
     public function isCured(Fever $fever): bool

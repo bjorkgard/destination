@@ -463,11 +463,14 @@ For every task from T46 on: the game stays in beta, a change to the module bumps
     - Done when: Destination Göteborg still offers and accepts only easy and normal, and a test proves it.
     - **Changes Game Room**, approved by the owner 2026-12-26. The platform has only easy and normal, and this game needs hard.
     - Decided: hard means a more skilled bot in every game, so in a co-op game a stronger partner. How hard the match is stays a separate choice, and the start screen labels the two so they are not mixed up.
-- [ ] **T60 Hard bot** [#121](https://github.com/bjorkgard/destination/issues/121)
+- [x] **T60 Hard bot** [#121](https://github.com/bjorkgard/destination/issues/121)
       Blocked by: T58, T59.
     - Add a bot that looks several moves ahead and uses its role to the full.
     - It uses only what players may know: the cards seen so far, never the order of a deck.
     - Done when: over 1,000 simulated matches a hard team wins more often than a normal one on the same shuffles, roles and difficulty, and it never slows a match down.
+    - A hard team won 34, 22 and 12% of 1,000 matches at 4, 5 and 6 Epidemic cards, against 28, 16 and 9% for a normal one. Its longest turn took 0.77 s of processor time. With four seats no gain is proven.
+    - Decided: the match remembers what an epidemic or a Forecast put on top of the infection deck. A bot that takes over a seat still plays at normal.
+    - Not done: a bot that plans with the whole team over several turns.
 
 ## Phase 10: Four Fevers, look and feel
 
