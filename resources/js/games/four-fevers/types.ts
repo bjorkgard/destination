@@ -376,6 +376,8 @@ export type WorldMap = {
     pictures: Record<'avif' | 'webp', { small: string; large: string }>;
     /** What the 3D objects are cut out of, and its addresses. */
     sheet: ObjectSheet & { pictures: Record<'avif' | 'webp', string> };
+    /** The addresses of the sheet of drawings on the cards. card-picture.tsx has what lies where. */
+    cards: Record<'avif' | 'webp', string>;
 };
 
 /** The rules in numbers, and how many Epidemic cards the match has. */

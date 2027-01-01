@@ -28,6 +28,10 @@ De nio teckningarna på korten, med de sex spårvagnarna, färjan, cykeln och ta
 
 Våra egna bilder får inte användas utan vårt tillstånd. Alla rättigheter förbehållna.
 
+## Teckningar till ett spel på väg
+
+Tolv teckningar på korten i ett spel som inte är släppt än är gjorda med OpenAI:s bildgenerering. Enligt [OpenAI:s villkor](https://openai.com/policies/services-agreement/) äger vi resultatet.
+
 ## Trä, filt och papper
 
 Våra tre material är gjorda av de här texturerna:

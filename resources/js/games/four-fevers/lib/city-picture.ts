@@ -54,7 +54,12 @@ export type PlacedObject = Point & {
     size: number;
     body: Box;
     number?: CountPlace;
+    /** On a pawn: the disc with the symbol of its role. Without it there is no room for one. */
+    roleDisc?: RoleDiscPlace;
 };
+
+/** The middle of a disc, and how wide it is. */
+export type RoleDiscPlace = Point & { size: number };
 
 /** What a city shows, in pixels from its middle and from the back to the front. */
 export type CityPicture = {
@@ -70,6 +75,15 @@ const ROOM = 4;
 
 /** The least height of a number, in pixels. */
 const LEAST_NUMBER = 12;
+
+/** The least width of the disc with the symbol of a role, in pixels, and its width as a share of the height of a large pawn. */
+const ROLE_DISC = { least: 14, share: 0.4 };
+
+/**
+ * How far down the head of the pawn of each seat reaches, as a share of its height on the sheet. It tells whose the pawn is,
+ * so the disc lies under it.
+ */
+const HEADS = [0.42, 0.54, 0.58, 0.48];
 
 /** How much of its size a number takes. */
 const DIGIT = { width: 0.56, height: 0.72 };
@@ -523,8 +537,10 @@ export function cityPictures(
                 contentsOf(match, id),
                 scale,
             );
-            const objects = things.map((thing) =>
-                placedThing(thing, map.sheet, match.cured, scale),
+            const objects = withRoleDiscs(
+                things.map((thing) =>
+                    placedThing(thing, map.sheet, match.cured, scale),
+                ),
             );
 
             return [
@@ -574,6 +590,74 @@ function placedThing(
             },
         }),
     };
+}
+
+/** Gives each pawn its disc where that is not covered: by what stands in front of the pawn, or by a number, which lies over all. */
+function withRoleDiscs(objects: PlacedObject[]): PlacedObject[] {
+    const numbers = objects.flatMap(({ number }) =>
+        number ? [numberBox(number)] : [],
+    );
+
+    return objects.map((object, index) =>
+        object.kind === 'pawn'
+            ? {
+                  ...object,
+                  roleDisc: roleDiscOn(object, [
+                      ...objects.slice(index + 1).map(({ body }) => body),
+                      ...numbers,
+                  ]),
+              }
+            : object,
+    );
+}
+
+/** As low on the pawn and as near its middle as it gets, in the largest part under the head that nothing covers. */
+function roleDiscOn(
+    { body, which }: PlacedObject,
+    covers: Box[],
+): RoleDiscPlace | undefined {
+    const height = body.bottom - body.top;
+    const widthIn = ({ left, right, top, bottom }: Box) =>
+        Math.min(right - left, bottom - top);
+    const [room] = covers
+        .reduce(
+            (rooms, cover) => rooms.flatMap((one) => beside(one, cover)),
+            [{ ...body, top: body.top + HEADS[which] * height }],
+        )
+        .toSorted((a, b) => widthIn(b) - widthIn(a));
+    const size = Math.min(
+        widthIn(room),
+        Math.max(ROLE_DISC.least, ROLE_DISC.share * height),
+    );
+
+    return size < ROLE_DISC.least
+        ? undefined
+        : {
+              x: Math.min(
+                  Math.max((body.left + body.right) / 2, room.left + size / 2),
+                  room.right - size / 2,
+              ),
+              y: room.bottom - size / 2,
+              size,
+          };
+}
+
+/** What is left of a box on each side of one that lies over it. A side without anything left has a width or height under 0. */
+function beside(box: Box, cover: Box): Box[] {
+    const isApart =
+        cover.left >= box.right ||
+        cover.right <= box.left ||
+        cover.top >= box.bottom ||
+        cover.bottom <= box.top;
+
+    return isApart
+        ? [box]
+        : [
+              { ...box, right: cover.left },
+              { ...box, left: cover.right },
+              { ...box, bottom: cover.top },
+              { ...box, top: cover.bottom },
+          ];
 }
 
 function placedGround(

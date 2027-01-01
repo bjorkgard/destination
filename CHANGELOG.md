@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.7.19.0] - 2027-01-01
+
+### Changed
+
+- **Beta testers see a finished table in the game in beta.** The cards have pictures, each role has a portrait and a symbol, and on wide screens the turn and what you can do lie on one sheet. The rules do not change, and a match that is being played goes on. Nothing changes for other players yet.
+
 ## [0.7.18.0] - 2027-01-01
 
 ### Changed

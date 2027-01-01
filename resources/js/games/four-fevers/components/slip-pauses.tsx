@@ -15,6 +15,7 @@ import { abilitiesOf } from '../lib/roles';
 import { isRoom, waitingTitle } from '../lib/room-match';
 import type { MatchEvent, Question, Table } from '../types';
 import { PASS, WAIT } from '../use-match';
+import { CardDrawing } from './card-picture';
 import type { Sheet } from './sheets';
 import { MoveButton, SlipButton, SlipContent } from './slip-frame';
 import type { Sender } from './slip-frame';
@@ -205,7 +206,14 @@ function PlayEventButton({
     );
 }
 
-/** The three steps of an epidemic: those that are done, and the one that comes when the match goes on. */
+/** The marks of the steps of an epidemic, each in a box of 24: a rising rate, a germ, and a card that goes on top of a pile. */
+const STEP_MARKS = {
+    rate: 'M4 21V15M10.5 21V10M18.5 21V3M14 7.5L18.5 3L23 7.5',
+    hit: 'M12 6.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11ZM12 1V6.5M12 17.5V23M1 12H6.5M17.5 12H23M4.2 4.2L8.1 8.1M15.9 15.9L19.8 19.8M19.8 4.2L15.9 8.1M8.1 15.9L4.2 19.8',
+    reshuffle: 'M12 1V10M8 6L12 10L16 6M2 13L12 17.5L22 13M2 18L12 22.5L22 18',
+};
+
+/** An epidemic card, which is dark: the three steps, those that are done, and the one that comes when the match goes on. */
 export function EpidemicSlip(props: PauseProps) {
     const { table, events, onFold } = props;
     const { match, map, rules } = table;
@@ -238,6 +246,7 @@ export function EpidemicSlip(props: PauseProps) {
                     : t('Epidemic')
             }
             text={<TimeLeft {...props} />}
+            isDark
             onClose={canFold(props) ? onFold : undefined}
             buttons={
                 <PauseButtons
@@ -252,17 +261,20 @@ export function EpidemicSlip(props: PauseProps) {
         >
             <ol className="grid gap-0.5">
                 <EpidemicStep
+                    mark="rate"
                     name={t('Rate up')}
                     text={t('now :count cards', { count: match.infectionRate })}
                 />
                 {/* A page that was loaded after it does not know the city. */}
                 {hit?.type === 'city_infected' && (
                     <EpidemicStep
+                        mark="hit"
                         name={t('Hit')}
                         text={hitText(hit.data, events, map, rules)}
                     />
                 )}
                 <EpidemicStep
+                    mark="reshuffle"
                     name={t('Reshuffle')}
                     text={
                         onTop === undefined
@@ -314,10 +326,12 @@ function hitText(
 }
 
 function EpidemicStep({
+    mark,
     name,
     text,
     isNext = false,
 }: {
+    mark: keyof typeof STEP_MARKS;
     name: string;
     text?: string;
     isNext?: boolean;
@@ -329,6 +343,15 @@ function EpidemicStep({
             data-step={isNext ? 'next' : 'done'}
             className="flex items-center gap-1.5"
         >
+            <svg
+                viewBox="0 0 24 24"
+                aria-hidden
+                data-mark={mark}
+                strokeWidth={2.4}
+                className="size-4.5 shrink-0 overflow-visible fill-none stroke-current text-(--color-marker-outbreaks) forced-colors:text-[CanvasText]"
+            >
+                <path d={STEP_MARKS[mark]} />
+            </svg>
             <Icon className="size-4 shrink-0" strokeWidth={3} aria-hidden />
             <span>
                 <b className="font-semibold">{name}</b>
@@ -616,7 +639,7 @@ export function WaitingSlip({
 
 /** What each person has to know when a match in a room begins. The match does not wait for it. */
 export function BeginSlip({
-    table: { match, rules },
+    table: { match, map, rules },
     events,
     onBegin = () => {},
 }: Pick<PauseProps, 'table' | 'events'> & { onBegin?: () => void }) {
@@ -630,7 +653,12 @@ export function BeginSlip({
                 <SlipButton onClick={onBegin}>{t('To the table')}</SlipButton>
             }
         >
-            <div className="grid gap-1">
+            <CardDrawing
+                name={role}
+                map={map}
+                className="float-end ms-2 size-16 rounded-piece"
+            />
+            <div className="space-y-1">
                 {abilitiesOf(role).map(({ text }) => (
                     <p key={text}>{text}</p>
                 ))}

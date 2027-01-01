@@ -1,8 +1,10 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, expect, it } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
 import { saved } from '../lib/saved.test-helper';
 import type { Match } from '../types';
-import { statusText } from './status-line';
+import { StatusLine, statusText } from './status-line';
 
 beforeAll(() =>
     setLocaleFrom({ locale: 'en', translations: { locale: 'en', texts: {} } }),
@@ -30,4 +32,18 @@ it.each<[string, Partial<Match>, string, string]>([
     const { match, rules } = saved(name, changes);
 
     expect(statusText(match, rules)).toEqual({ title, line });
+});
+
+it('has the symbol of the role beside the pawn, and says no more than before', () => {
+    const html = renderToStaticMarkup(
+        createElement(StatusLine, {
+            ...saved('turn-of-bot'),
+            onOpenSince: () => {},
+        }),
+    );
+
+    expect(html).toMatch(/aria-hidden="true" data-role="scientist"/);
+    expect(html.replaceAll(/<[^>]*>/g, '')).toBe(
+        'Ingrid&#x27;s turn (bot)4 actions left',
+    );
 });

@@ -20,6 +20,7 @@ import {
 } from '../lib/room-match';
 import type { Match, Rules } from '../types';
 import { Pawn } from './pawn';
+import { RoleSymbol } from './role-symbol';
 
 /** The page moves the focus here when nothing else is left to have it. */
 export const STATUS_TITLE_ID = 'status-title';
@@ -45,7 +46,14 @@ export function StatusLine({
 
     return (
         <PaperPanel className="flex min-w-0 items-center gap-2 ps-2 four-fevers-tablet:gap-3 four-fevers-tablet:ps-3 four-fevers-wide:gap-3 four-fevers-wide:ps-3">
-            <Pawn seat={match.activeSeat} className="size-5" />
+            <span className="flex shrink-0 items-center gap-1.5">
+                <Pawn seat={match.activeSeat} className="size-5" />
+                {/* On a phone the title needs the room. */}
+                <RoleSymbol
+                    role={match.seats[match.activeSeat].role}
+                    className="hidden four-fevers-tablet:block four-fevers-wide:block"
+                />
+            </span>
             <div className="min-w-0 flex-1">
                 <h1
                     id={STATUS_TITLE_ID}

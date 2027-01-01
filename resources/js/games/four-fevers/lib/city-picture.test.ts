@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vite-plus/test';
 import { FEVERS } from '../types';
 import type { Fever, Match, Sides } from '../types';
@@ -633,5 +634,137 @@ describe('a press', () => {
         expect(
             pressedCities(start, { x: 1160, y: 701 }, 0.7, MIDDLE).toSorted(),
         ).toEqual(['guayaquil', 'vancouver']);
+    });
+});
+
+describe('the disc with the symbol of a role', () => {
+    /** Two windows with the whole board: 1143 x 710 and 1440 x 900 px. */
+    const WHOLE = [0.58, 0.79];
+    /** How far down the head of each seat reaches, measured on the sheet. */
+    const HEADS = [0.41, 0.54, 0.575, 0.48];
+
+    const crowded = JSON.parse(
+        readFileSync(
+            'tests/Fixtures/Games/FourFevers/crowded-positions.json',
+            'utf8',
+        ),
+    ) as (Pick<Match, 'pieces' | 'stations' | 'cured'> & { seats: string[] })[];
+
+    const inCities = (
+        cityIds: string[],
+        changes: Partial<Match> = {},
+    ): Match => ({
+        ...start.match,
+        pieces: {},
+        stations: [],
+        ...changes,
+        seats: cityIds.map((cityId, seat) => ({
+            ...start.match.seats[seat % 3],
+            cityId,
+        })),
+    });
+
+    /** The seats that show one, from the back to the front, and what is wrong with any of them. */
+    function discsOf(match: Match, scale: number) {
+        const pictures = cityPictures({ match, map: start.map }, scale);
+        const shown: number[] = [];
+        const faults: string[] = [];
+
+        for (const [cityId, { objects }] of pictures) {
+            const numbers = objects.flatMap(({ number }) =>
+                number ? [numberBox(number)] : [],
+            );
+
+            objects.forEach(({ kind, which, body, roleDisc }, index) => {
+                if (roleDisc === undefined) {
+                    return;
+                }
+
+                const { x, y, size } = roleDisc;
+                const radius = size / 2;
+                const head = body.top + HEADS[which] * (body.bottom - body.top);
+                const covers = [
+                    ...objects.slice(index + 1).map((other) => other.body),
+                    ...numbers,
+                ].filter(
+                    ({ left, right, top, bottom }) =>
+                        Math.hypot(
+                            Math.max(left - x, 0, x - right),
+                            Math.max(top - y, 0, y - bottom),
+                        ) <
+                        radius - 0.001,
+                );
+
+                shown.push(which);
+                faults.push(
+                    ...[
+                        kind !== 'pawn' && 'not on a pawn',
+                        size < 14 && 'too small',
+                        (x - radius < body.left - 0.001 ||
+                            x + radius > body.right + 0.001 ||
+                            y + radius > body.bottom + 0.001) &&
+                            'outside its pawn',
+                        y - radius < head && 'on the head',
+                        covers.length > 0 && 'covered',
+                    ]
+                        .filter((fault) => fault !== false)
+                        .map((fault) => `${which} in ${cityId}: ${fault}`),
+                );
+            });
+        }
+
+        return { shown, faults };
+    }
+
+    it.each([...WHOLE, 1, 1.5, 2.2])(
+        'is whole and clear of the head and of what lies in front, in every crowded position at %s',
+        (scale) => {
+            const all = crowded.map(({ seats, ...position }) =>
+                discsOf(inCities(seats, position), scale),
+            );
+
+            expect(crowded).toHaveLength(24);
+            expect(all.flatMap(({ faults }) => faults)).toEqual([]);
+            expect(all.flatMap(({ shown }) => shown)).not.toEqual([]);
+        },
+    );
+
+    it.each<[number, number[]]>([
+        [0.58, []],
+        [0.79, []],
+        [1, [0]],
+        // One of the back row too. The other has both of the front over it.
+        [2.2, [3, 1, 0]],
+    ])(
+        'has no room on four pawns at the start before the map is close: at %s',
+        (scale, seats) => {
+            const match = inCities(Array(4).fill('goteborg'), {
+                stations: ['goteborg'],
+            });
+
+            expect(discsOf(match, scale)).toEqual({ shown: seats, faults: [] });
+        },
+    );
+
+    it.each([0, 1, 2, 3])(
+        'shows on a pawn of seat %s that stands alone at 1440 x 900',
+        (seat) => {
+            const cityIds = ['riga', 'porto', 'tunis', 'perth'];
+            const { shown, faults } = discsOf(inCities(cityIds), 0.79);
+
+            expect(shown).toContain(seat);
+            expect(faults).toEqual([]);
+        },
+    );
+
+    it("never shows on a phone's whole map", () => {
+        for (const match of [
+            inCities(['riga', 'porto', 'tunis', 'perth']),
+            ...crowded.map(({ seats, ...position }) =>
+                inCities(seats, position),
+            ),
+        ]) {
+            expect(discsOf(match, 0.313).shown).toEqual([]);
+        }
     });
 });

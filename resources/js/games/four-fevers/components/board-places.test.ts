@@ -54,6 +54,10 @@ const textIn = (html: string, name: string) =>
         .replaceAll(/\s+/g, ' ')
         .trim();
 
+/** The button of the player cards, as markup. */
+const playerCards = (html: string) =>
+    /<button[^>]*aria-label="Player cards.*?<\/button>/.exec(html)![0];
+
 describe('the places on the board', () => {
     it('are buttons with the names of the row of numbers', () => {
         expect(names(markup())).toEqual([
@@ -119,6 +123,44 @@ describe('the places on the board', () => {
 
         expect(top('forecast')).toMatch(/Used 1 Event$/);
         expect(top('epidemic')).toMatch(/Used 1 Epidemic$/);
+    });
+
+    it('have the painted map on a used city card, and the drawing on a used event', () => {
+        const pictures = (changes: Partial<Match>) =>
+            [...markup(changes).matchAll(/data-picture="([^"]+)"/g)].map(
+                ([, name]) => name,
+            );
+
+        expect(pictures({})).toEqual(['porto', 'prague']);
+        expect(pictures({ playerDiscard: ['forecast'] })).toEqual([
+            'forecast',
+            'prague',
+        ]);
+        expect(pictures({ playerDiscard: ['epidemic'] })).toEqual(['prague']);
+        // Only the infection card is green, with a dark edge.
+        expect(markup().match(/data-tint/g)).toHaveLength(1);
+        expect(markup({ infectionDiscard: [] })).not.toContain('data-tint');
+        expect(
+            [
+                ...markup().matchAll(
+                    /class="[^"]* (bg-key|bg-card-stock)"><span.*?data-picture="([^"]+)"/g,
+                ),
+            ].map(([, stock, card]) => [card, stock]),
+        ).toEqual([
+            ['porto', 'bg-card-stock'],
+            ['prague', 'bg-key'],
+        ]);
+    });
+
+    it('have the large mark on a used event, under a drawing that lets it through until it is there', () => {
+        const used = (card: string) =>
+            playerCards(markup({ playerDiscard: [card] }));
+
+        expect(used('forecast')).toMatch(
+            /class="[^"]*size-\[1\.6em\] max-h-3\/4".*<span[^>]*data-picture="forecast"[^>]*\bbg-transparent\b/,
+        );
+        expect(used('epidemic')).toContain('size-[1.6em]');
+        expect(used('porto')).not.toContain('size-[1.6em]');
     });
 
     it('have empty frames when no card is used', () => {

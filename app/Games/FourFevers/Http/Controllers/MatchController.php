@@ -69,6 +69,10 @@ class MatchController extends Controller
                         'webp' => MapPictureController::address('objects.webp'),
                     ],
                 ],
+                'cards' => [
+                    'avif' => MapPictureController::address('cards.avif'),
+                    'webp' => MapPictureController::address('cards.webp'),
+                ],
             ],
             'rules' => [
                 'cures' => count(Fever::cases()),

@@ -338,7 +338,7 @@ it('lets every route, disc and name stand out from the lightest pixel under it',
 it('answers a guest and a player without beta access with 404 for each picture', function (string $file) {
     $this->get("/games/four-fevers/map/{$file}")->assertNotFound();
     $this->actingAs(User::factory()->create())->get("/games/four-fevers/map/{$file}")->assertNotFound();
-})->with(['map-small.avif', 'map-small.webp', 'map-large.avif', 'map-large.webp', 'objects.avif', 'objects.webp']);
+})->with(['map-small.avif', 'map-small.webp', 'map-large.avif', 'map-large.webp', 'objects.avif', 'objects.webp', 'cards.avif', 'cards.webp']);
 
 it('sends a tester each picture, to be kept by their own browser only', function (string $file, string $type) {
     $response = $this->actingAs(User::factory()->betaTester()->create())->get("/games/four-fevers/map/{$file}")
@@ -354,6 +354,8 @@ it('sends a tester each picture, to be kept by their own browser only', function
     ['map-large.webp', 'image/webp'],
     ['objects.avif', 'image/avif'],
     ['objects.webp', 'image/webp'],
+    ['cards.avif', 'image/avif'],
+    ['cards.webp', 'image/webp'],
 ]);
 
 it('gives the page what lies where on the sheet of objects, and its addresses, which change with the files', function () {
@@ -369,9 +371,18 @@ it('gives the page what lies where on the sheet of objects, and its addresses, w
     ]);
 });
 
+it('gives the page the addresses of the sheet of drawings, which change with the files', function () {
+    $game = $this->playAsGuest()->startMatch();
+
+    $address = fn (string $type): string => "/games/four-fevers/map/cards.{$type}?v=".substr(hash('xxh128', projectFile(WORLD_FILES."/cards.{$type}")), 0, 8);
+
+    expect($this->get(route('four-fevers.matches.show', $game))->assertOk()->inertiaProps('map.cards'))
+        ->toBe(['avif' => $address('avif'), 'webp' => $address('webp')]);
+});
+
 it('has no other file at that address', function (string $file) {
     $this->actingAs(User::factory()->betaTester()->create())->get("/games/four-fevers/map/{$file}")->assertNotFound();
-})->with(['land.json', 'map.json', 'map-small.png', 'map-smallxwebp', 'map-large-avif', 'map-small/webp', '..%2Fmap-small.webp', 'objects.json', 'objects.png', 'objects-webp', 'map-objects.webp', 'pieces.webp']);
+})->with(['land.json', 'map.json', 'map-small.png', 'map-smallxwebp', 'map-large-avif', 'map-small/webp', '..%2Fmap-small.webp', 'objects.json', 'objects.png', 'objects-webp', 'map-objects.webp', 'pieces.webp', 'cards.png', 'map-cards.webp']);
 
 it('gives the page the land, and addresses of the pictures that change with the files', function () {
     $game = $this->playAsGuest()->startMatch();

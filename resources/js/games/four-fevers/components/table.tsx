@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { PaperPanel } from '@/components/table/paper-panel';
 import { TableSurface } from '@/components/table/table-surface';
 import type { TableSurfaceProps } from '@/components/table/table-surface';
 import { cn } from '@/lib/utils';
@@ -74,12 +75,22 @@ export function Table({
                     </div>
                 </div>
                 {world}
-                <div className="grid min-w-0 [grid-area:turn]">{turn}</div>
-                {!slip && (
-                    <div className="hidden min-w-0 [grid-area:actions] four-fevers-list:grid">
-                        {actions}
-                    </div>
-                )}
+                <PaperPanel
+                    className={cn(
+                        'min-w-0 [grid-area:turn] four-fevers-wide:px-3 four-fevers-wide:py-2',
+                        // With the list on it, it reaches over both places. --turn is the row of the turn in the grid above, so the turn keeps its place, and a row of the list gets 62 px at most, its gap included. Large text may take more.
+                        '[--list:5] [--turn:104px] has-data-[row=role]:[--list:6] four-fevers-board:[--turn:96px]',
+                        'four-fevers-list:has-data-rows:row-[turn-start/actions-end] four-fevers-list:has-data-rows:grid four-fevers-list:has-data-rows:max-h-[calc(var(--turn)+1px+0.125rem+var(--list)*3.875rem)] four-fevers-list:has-data-rows:min-h-min four-fevers-list:has-data-rows:grid-rows-[minmax(calc(var(--turn)-1rem-2px),auto)_1fr]',
+                    )}
+                >
+                    {turn}
+                    {!slip && (
+                        // The words of the rows stand under those of the turn.
+                        <div className="-mx-2.25 mt-1 -mb-1 hidden border-t border-line/40 pt-2 four-fevers-list:has-data-rows:grid">
+                            {actions}
+                        </div>
+                    )}
+                </PaperPanel>
                 <div className="min-h-0 min-w-0 [grid-area:hand] four-fevers-side:-mb-2 four-fevers-side:self-end">
                     {hand}
                 </div>

@@ -508,6 +508,10 @@
         --color-deck-player: #24407c;
         --color-deck-infection: #2a4b3a;
         --color-picked: #ffd36b;
+        /* The dark slip of an epidemic: its card, its softer text and what lies under the pointer. */
+        --color-card-epidemic: #1d352a;
+        --color-epidemic-soft: #d3ddd7;
+        --color-epidemic-tint: #36503f;
 
         /* The printed places. A place is dark, and lets some of the board through. */
         --color-place: rgb(8 22 56 / 0.72);

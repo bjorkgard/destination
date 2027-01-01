@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react';
 import { useId } from 'react';
+import type { ReactNode } from 'react';
 import { FIELD } from '@/components/table/sheet-field';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -12,11 +13,14 @@ const MOST_RADIOS = 4;
 /** One of several. A few are radio buttons, and many are one field, so that the slip stays low. None may be chosen. */
 export function Choice({
     label,
+    icon,
     options,
     chosen,
     onChoose,
 }: {
     label: string;
+    /** What the options are, as a drawing in the field, since the list of a field holds only text. Radio buttons have none. */
+    icon?: ReactNode;
     options: ChoiceOption[];
     chosen: string | null;
     onChoose: (id: string) => void;
@@ -26,6 +30,11 @@ export function Choice({
     if (options.length > MOST_RADIOS) {
         return (
             <div className="relative">
+                {icon !== undefined && (
+                    <span className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2">
+                        {icon}
+                    </span>
+                )}
                 <select
                     aria-label={label}
                     value={chosen ?? ''}
@@ -33,6 +42,7 @@ export function Choice({
                     className={cn(
                         FIELD,
                         'min-h-11 cursor-pointer appearance-none bg-card-stock ps-2 pe-7 @max-[21.25rem]/table:text-label',
+                        icon !== undefined && 'ps-9.5',
                     )}
                 >
                     <option value="" disabled>

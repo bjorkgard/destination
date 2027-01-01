@@ -15,6 +15,7 @@ import { FEVERS } from '../types';
 import type { Match, Seat, Table, WorldMap } from '../types';
 import { EventShape, FeverShape, feverColor } from './fever';
 import { Pawn } from './pawn';
+import { RoleSymbol } from './role-symbol';
 import { useArrowKeys } from './use-arrow-keys';
 
 /** Everyone in turn order, starting with the person. A press opens the hands and the roles. */
@@ -121,9 +122,13 @@ function SeatButton({
                 <span className="hidden truncate text-label/5 font-semibold four-fevers-tablet:inline four-fevers-wide:inline four-fevers-wide:text-small/5">
                     {name}
                 </span>
+                <RoleSymbol
+                    role={holder.role}
+                    className="ms-auto hidden size-3.5 four-fevers-tablet:block four-fevers-wide:block"
+                />
                 {/* The label of the button hides it from screen readers, which have it in the status line. */}
                 {seconds !== null && (
-                    <span className="ms-auto shrink-0 text-count/4 font-semibold tabular-nums four-fevers-tablet:text-small/5 four-fevers-wide:text-small/5">
+                    <span className="ms-auto shrink-0 text-count/4 font-semibold tabular-nums four-fevers-tablet:ms-0 four-fevers-tablet:text-small/5 four-fevers-wide:ms-0 four-fevers-wide:text-small/5">
                         {timeLabel(seconds)}
                     </span>
                 )}

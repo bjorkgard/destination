@@ -336,6 +336,33 @@ describe('a city', () => {
         expect(cityOf(html, 'riga')).not.toMatch(/data-pawn|data-station/);
     });
 
+    it.each([PICTURE, null])(
+        'has the symbol of its role on a pawn with room for it, over the pawn: %s',
+        (picture) => {
+            const { seats } = saved('start').match;
+            const pawns = (scale: number) =>
+                cityOf(
+                    markup(
+                        { scale, picture },
+                        {
+                            pieces: {},
+                            seats: seats.map((seat, index) => ({
+                                ...seat,
+                                cityId: index === 1 ? 'riga' : 'porto',
+                            })),
+                        },
+                    ),
+                    'riga',
+                );
+
+            expect(pawns(0.79)).toMatch(
+                /<g data-pawn="1"><svg.*?<\/svg><g><circle[^>]*><\/circle><svg[^>]* data-role="scientist"/,
+            );
+            expect(pawns(0.3)).toContain('data-pawn="1"');
+            expect(pawns(0.3)).not.toContain('data-role');
+        },
+    );
+
     it('is a disc with the colour and the symbol of the fever that its region has in this match', () => {
         const { fevers } = saved('start').match;
         const discs = (changes: Partial<Match> = {}) =>

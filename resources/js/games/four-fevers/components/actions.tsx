@@ -45,18 +45,13 @@ export function ActionRows({
             aria-label={isSlip ? undefined : t('What you can do now')}
             {...keys}
             data-rows=""
-            // As high as there is room for, up to 56 px each.
+            // As high as there is room for. The sheet stops them at 56 px each.
             className={cn(
                 'grid',
                 isSlip
                     ? 'grid-cols-2 gap-1 @max-[21.25rem]/table:grid-cols-1'
                     : 'auto-rows-[minmax(44px,1fr)] gap-1.5',
             )}
-            style={
-                isSlip
-                    ? undefined
-                    : { maxHeight: `${list.length * 3.875 - 0.375}rem` }
-            }
         >
             {list.map(({ name, title, text, isUsable }) => {
                 const isPicked = picked?.kind === name;
@@ -73,8 +68,9 @@ export function ActionRows({
                             'grid content-center rounded-enamel border text-start outline-none focus-visible:focus-table',
                             isUsable
                                 ? 'cursor-pointer border-key bg-enamel-white text-key shadow-rest hover:bg-white active:translate-y-px active:shadow-none'
-                                : 'cursor-not-allowed border-dashed border-ink-soft bg-sheet-soft text-ink-soft',
-                            isSlip ? 'min-h-11 px-1.5 pt-1 pb-1.5' : 'px-2.5',
+                                : // Only text on the paper. In forced colours a clear edge would show.
+                                  'cursor-not-allowed border-transparent text-ink-soft forced-colors:border-[Canvas] forced-colors:text-[GrayText]',
+                            isSlip ? 'min-h-11 px-1.5 pt-1 pb-1.5' : 'px-2',
                             isPicked && ['outline-solid', MARK],
                         )}
                     >

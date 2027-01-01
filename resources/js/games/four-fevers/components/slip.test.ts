@@ -1,4 +1,5 @@
 import { createElement } from 'react';
+import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
@@ -8,6 +9,8 @@ import { SAVED, event, saved } from '../lib/saved.test-helper';
 import type { Match, MatchEvent } from '../types';
 import type { Message } from '../use-match';
 import { Slip } from './slip';
+import { Pawn } from './pawn';
+import { Station } from './station';
 
 vi.mock('@inertiajs/react', async () => {
     const { createElement: create } = await import('react');
@@ -94,6 +97,10 @@ const buttons = (html: string) =>
             `${attributes.includes('aria-disabled="true"') ? '(waits) ' : ''}${plain(inside)}`,
     );
 
+/** What an icon draws, whatever its size and place. */
+const shapeOf = (icon: ReactElement) =>
+    /<path.*?>/.exec(renderToStaticMarkup(icon))![0];
+
 const title = (html: string) => plain(/<h2.*?<\/h2>/.exec(html)![0]);
 const radios = (html: string) => [...html.matchAll(/type="radio"/g)].length;
 
@@ -174,6 +181,27 @@ describe('the actions', () => {
             1,
         );
         expect(buttons(html)[0]).toMatch(/^Treat /);
+    });
+
+    it('show the house on the field of the stations to move, and on no other', () => {
+        const house = shapeOf(createElement(Station));
+        const html = slip('six-stations', { picked: { kind: 'build' } });
+        const paying = slip('operations-expert', {
+            picked: {
+                kind: 'city',
+                cityId: 'cebu',
+                pawn: null,
+                way: 'station-flight',
+            },
+        });
+
+        expect(html).toMatch(
+            /<svg[^>]*aria-hidden="true"[^>]*><path d="M12 1L/,
+        );
+        expect(html).toContain(house);
+        expect(html).toContain('<option value="goteborg">Göteborg</option>');
+        expect(radios(paying)).toBeGreaterThan(0);
+        expect(paying).not.toContain(house);
     });
 
     it('do not choose a trade or a station, but the one card that pays for building is no choice', () => {
@@ -297,6 +325,60 @@ describe('an event', () => {
         picked: Extract<Picked, { kind: 'event' }>,
         choice?: string,
     ) => slip(name, { picked, choice });
+
+    it('shows the pawn and the symbol of the role beside each name, for the Dispatcher too, and says no more', () => {
+        for (const [name, picked, names] of [
+            [
+                'dispatcher',
+                { kind: 'role' },
+                ['Ingrid in Porto', 'Maximilian in Tunis'],
+            ],
+            [
+                'turn-of-bot',
+                { kind: 'event', event: 'airlift', cityId: null },
+                ['You in Göteborg', 'Ingrid in Riga'],
+            ],
+        ] satisfies [string, Picked, string[]][]) {
+            const { seats } = saved(name).match;
+            const html = slip(name, { picked });
+            const inside = [
+                ...html.matchAll(/<button.*?>(.*?)<\/button>/g),
+            ].map(([, text]) => text);
+
+            for (const text of names) {
+                const button = inside.find((one) => plain(one) === text)!;
+                const seat = seats.findIndex((one) =>
+                    text.startsWith(one.name),
+                );
+
+                expect(button).toContain(
+                    shapeOf(createElement(Pawn, { seat })),
+                );
+                expect(button).toContain(`data-role="${seats[seat].role}"`);
+                expect(button).not.toMatch(/<svg(?![^>]*aria-hidden="true")/);
+            }
+        }
+    });
+
+    it('has the pawns in two equal columns, and a long name takes two lines at most', () => {
+        const long = 'W'.repeat(20);
+        const { seats } = saved('dispatcher').match;
+        const html = slip('dispatcher', {
+            picked: { kind: 'role' },
+            changes: { seats: seats.map((seat) => ({ ...seat, name: long })) },
+        });
+        const [, grid] = /<div class="([^"]*)"><button/.exec(html)!;
+
+        expect(grid.split(' ')).toEqual(
+            expect.arrayContaining(['grid', 'w-full', 'grid-cols-2']),
+        );
+        // The name breaks inside and ends after two lines, and only for the eye.
+        expect(html).toMatch(
+            new RegExp(`<span class="line-clamp-2 wrap-anywhere">${long}<`),
+        );
+        // "in" stands with the city, and not with the name.
+        expect(html).toContain('<span class="block">in Tunis</span>');
+    });
 
     it('asks for the pawn, then for the city, and then flies', () => {
         const airlift = {
@@ -438,6 +520,27 @@ describe('the pauses', () => {
         expect(title(second)).toBe('Epidemic 1 of 2');
         expect(second.match(/data-step="done"/g)).toHaveLength(3);
         expect(plain(second)).toContain('Perth: filled to 3, then outbreak');
+    });
+
+    it('show an epidemic as a dark card, with a mark of its own for each step', () => {
+        const marks = (html: string) =>
+            [...html.matchAll(/data-mark="([^"]+)"/g)].map(([, mark]) => mark);
+        const html = slip('epidemic-in-turn-of-bot');
+
+        expect(marks(html)).toEqual(['rate', 'hit', 'reshuffle']);
+        expect(marks(slip('second-epidemic'))).toEqual(marks(html));
+        // A page that was loaded after it does not know the city.
+        expect(
+            marks(slip('second-epidemic', { changes: { events: [] } })),
+        ).toEqual(['rate', 'reshuffle']);
+        // In forced colours the ground can be light, and the marks follow the text.
+        expect(
+            html.match(
+                /data-mark="[^"]+"[^>]* class="[^"]*forced-colors:text-\[CanvasText\]/g,
+            ),
+        ).toHaveLength(3);
+        expect(html).toMatch(/<section[^>]*data-dark=""/);
+        expect(slip('chain-of-outbreaks')).not.toContain('data-dark');
     });
 
     it('leave out the city of an epidemic when the page was loaded after it', () => {
