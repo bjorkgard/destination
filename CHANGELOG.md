@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.7.20.0] - 2027-01-01
+
+### Added
+
+- **Beta testers see how each pawn travels in the game in beta.** A plane, a boat or a helicopter carries it over the map, and the log says which. It takes about a second at most, and any press ends it. The rules do not change, and a match that is being played goes on. Nothing changes for other players yet.
+
 ## [0.7.19.0] - 2027-01-01
 
 ### Changed
