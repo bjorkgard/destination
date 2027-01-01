@@ -435,7 +435,9 @@ Destination Göteborg's page is the one to copy from:
 [`FrontPageController.php`](../app/Games/DestinationGoteborg/Http/Controllers/FrontPageController.php) and
 [`front.tsx`](../resources/js/games/destination-goteborg/pages/front.tsx). The city, the light phases and `map:stills`
 are Destination Göteborg's own. So is the default picture of `PublicPage::og()`: a second game passes its own as the third
-argument.
+argument, with its address, width and height. Four Fevers does so in its
+[`FrontPageController.php`](../app/Games/FourFevers/Http/Controllers/FrontPageController.php). Its picture is not in
+`public/` while the game is beta: a route of the game sends it, behind the check that the visitor may see the game.
 
 <a id="before-release"></a>
 
@@ -507,13 +509,14 @@ the lid is plain, with the name. The lobby finds them by their names, so there i
 
 - **The art** fades to card stock, `#fcfcfa`, at every edge, so that it looks printed on the lid. Crop it tight to the
   subject. The lobby prints the name above it, so leave no room for the name and put no text in the picture.
-- **Not while the game is beta.** Built files are public, so the picture would announce the game. Add the files in the
-  pull request that releases it.
+- **Not while the game is beta.** Built files are public, so the picture would announce the game. Until then the files wait
+  in `resources/games/<slug>/release/`, which is neither built nor served. Move them in the pull request that releases it.
 - **How to make them:** the commands are in `resources/art/landing/SOURCES.md`, under "The lid picture of Destination
   Göteborg". They remove EXIF and XMP. Take the highest quality within the limit, look at each file, and write down where
   the art comes from.
 
-`tests/Feature/Games/LidPictureTest.php` checks the files, the sizes, the bytes and that no beta game has them.
+`tests/Feature/Games/LidPictureTest.php` checks the files, the sizes and the bytes, also in `release/`, and that no beta
+game has them where they are built.
 
 ## Avatars
 
@@ -547,9 +550,11 @@ there is no page to change. Without a file, the first letter of the player's han
   shapes only: no script, style, text, image or link. At most 4,096 bytes and 6 colours, the disc's included, each written
   as `#rrggbb`.
 - **Not while the game is beta.** Built files are public, so the picture would announce the game. Its testers see the
-  letter. Add the files in the pull request that releases it.
+  letter. Until then the files wait in `resources/games/<slug>/release/avatars/`. Move them in the pull request that
+  releases it.
 
-`tests/Feature/AvatarArtTest.php` checks the files, their names and that no beta game has them.
+`tests/Feature/AvatarArtTest.php` checks the files and their names, and that no beta game has them where they are built. It
+checks the drawings in `release/avatars/` too.
 
 `games:sync` checks the avatars and writes nothing when one is wrong:
 

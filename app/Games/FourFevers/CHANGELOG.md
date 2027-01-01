@@ -2,6 +2,17 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.22.0] - 2027-01-01
+
+### Added
+
+- A front page with a picture of the table in the evening, in a wide and a tall shape. From it you can play with bots, create a room or type the code of a room. It names the number of players and shows the version.
+- The name, the description and the picture for a shared link.
+
+### Changed
+
+- The front page is always dark, whatever appearance you chose.
+
 ## [1.20.0] - 2027-01-01
 
 ### Added

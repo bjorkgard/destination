@@ -252,7 +252,7 @@ function coloursUnder(GdImage $picture, GdImage $mask): array
     return array_map(fn (int $colour): array => [$colour >> 16 & 255, $colour >> 8 & 255, $colour & 255], array_keys($seen));
 }
 
-it('has the four pictures in their size and within their bytes, without metadata', function (string $name, int $width, int $height, int $most) {
+it('has each picture in its size and within its bytes, without metadata', function (string $name, int $width, int $height, int $most) {
     $file = base_path(WORLD_FILES."/{$name}");
     $content = file_get_contents($file);
     // How the two formats name the parts that hold them, and a colour profile.
@@ -267,6 +267,14 @@ it('has the four pictures in their size and within their bytes, without metadata
     'small WebP' => ['map-small.webp', 1350, 900, 187_500],
     'large AVIF' => ['map-large.avif', 2700, 1800, 350_000],
     'large WebP' => ['map-large.webp', 2700, 1800, 437_500],
+    'small wide front AVIF' => ['front-wide-1280.avif', 1280, 720, 130_000],
+    'small wide front WebP' => ['front-wide-1280.webp', 1280, 720, 162_500],
+    'large wide front AVIF' => ['front-wide-2560.avif', 2560, 1440, 260_000],
+    'large wide front WebP' => ['front-wide-2560.webp', 2560, 1440, 325_000],
+    'small tall front AVIF' => ['front-tall-720.avif', 720, 1280, 90_000],
+    'small tall front WebP' => ['front-tall-720.webp', 720, 1280, 112_500],
+    'large tall front AVIF' => ['front-tall-1080.avif', 1080, 1920, 160_000],
+    'large tall front WebP' => ['front-tall-1080.webp', 1080, 1920, 200_000],
 ]);
 
 it('is drawn from the cities and links that the game has now', function () {
@@ -349,7 +357,7 @@ it('lets every route, disc and name stand out from the lightest pixel under it',
 it('answers a guest and a player without beta access with 404 for each picture', function (string $file) {
     $this->get("/games/four-fevers/map/{$file}")->assertNotFound();
     $this->actingAs(User::factory()->create())->get("/games/four-fevers/map/{$file}")->assertNotFound();
-})->with(['map-small.avif', 'map-small.webp', 'map-large.avif', 'map-large.webp', 'objects.avif', 'objects.webp', 'cards.avif', 'cards.webp']);
+})->with(['map-small.avif', 'map-small.webp', 'map-large.avif', 'map-large.webp', 'objects.avif', 'objects.webp', 'cards.avif', 'cards.webp', 'front-wide-1280.avif', 'front-wide-1280.webp', 'front-wide-2560.avif', 'front-wide-2560.webp', 'front-tall-720.avif', 'front-tall-720.webp', 'front-tall-1080.avif', 'front-tall-1080.webp']);
 
 it('sends a tester each picture, to be kept by their own browser only', function (string $file, string $type) {
     $response = $this->actingAs(User::factory()->betaTester()->create())->get("/games/four-fevers/map/{$file}")
@@ -367,6 +375,14 @@ it('sends a tester each picture, to be kept by their own browser only', function
     ['objects.webp', 'image/webp'],
     ['cards.avif', 'image/avif'],
     ['cards.webp', 'image/webp'],
+    ['front-wide-1280.avif', 'image/avif'],
+    ['front-wide-1280.webp', 'image/webp'],
+    ['front-wide-2560.avif', 'image/avif'],
+    ['front-wide-2560.webp', 'image/webp'],
+    ['front-tall-720.avif', 'image/avif'],
+    ['front-tall-720.webp', 'image/webp'],
+    ['front-tall-1080.avif', 'image/avif'],
+    ['front-tall-1080.webp', 'image/webp'],
 ]);
 
 it('gives the page what lies where on the sheet of objects, and its addresses, which change with the files', function () {
@@ -393,7 +409,7 @@ it('gives the page the addresses of the sheet of drawings, which change with the
 
 it('has no other file at that address', function (string $file) {
     $this->actingAs(User::factory()->betaTester()->create())->get("/games/four-fevers/map/{$file}")->assertNotFound();
-})->with(['land.json', 'map.json', 'map-small.png', 'map-smallxwebp', 'map-large-avif', 'map-small/webp', '..%2Fmap-small.webp', 'objects.json', 'objects.png', 'objects-webp', 'map-objects.webp', 'pieces.webp', 'cards.png', 'map-cards.webp']);
+})->with(['land.json', 'map.json', 'map-small.png', 'map-smallxwebp', 'map-large-avif', 'map-small/webp', '..%2Fmap-small.webp', 'objects.json', 'objects.png', 'objects-webp', 'map-objects.webp', 'pieces.webp', 'cards.png', 'map-cards.webp', 'front-wide.webp', 'front-wide-720.webp', 'front-tall-1280.avif', 'front-wide-1280.png', 'release/lid-448.webp']);
 
 it('gives the page the land, and addresses of the pictures that change with the files', function () {
     $game = $this->playAsGuest()->startMatch();

@@ -68,7 +68,8 @@ it('counts every avatar file of a game that is not released as one too many', fu
 it('keeps each file a small, plain drawing on the shared grid, over a disc that covers the letter', function () {
     $shapes = ['svg', 'g', 'path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon'];
 
-    foreach (avatarFiles() as $file) {
+    // Those that wait in release/ until their game is released are not in avatarFiles(), since they are not public.
+    foreach ([...array_values(avatarFiles()), ...glob(resource_path('games/*/release/avatars/*'))] as $file) {
         // Throws on malformed XML, which a browser does not draw either.
         $svg = XMLDocument::createFromFile($file)->documentElement;
         $disc = $svg->firstElementChild;

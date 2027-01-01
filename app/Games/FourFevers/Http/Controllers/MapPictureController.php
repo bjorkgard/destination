@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * The picture of the board, and the sheets that its 3D objects and the drawings on the cards are cut out of. They are not
- * in the public build while the game is beta.
+ * The picture of the board, the sheets that its 3D objects and the drawings on the cards are cut out of, and the picture
+ * of the front page. They are not in the public build while the game is beta.
  */
 class MapPictureController extends Controller
 {
@@ -21,6 +21,14 @@ class MapPictureController extends Controller
         'objects.webp' => 'image/webp',
         'cards.avif' => 'image/avif',
         'cards.webp' => 'image/webp',
+        'front-wide-1280.avif' => 'image/avif',
+        'front-wide-1280.webp' => 'image/webp',
+        'front-wide-2560.avif' => 'image/avif',
+        'front-wide-2560.webp' => 'image/webp',
+        'front-tall-720.avif' => 'image/avif',
+        'front-tall-720.webp' => 'image/webp',
+        'front-tall-1080.avif' => 'image/avif',
+        'front-tall-1080.webp' => 'image/webp',
     ];
 
     /**
@@ -53,6 +61,27 @@ class MapPictureController extends Controller
         return [
             'avif' => ['small' => self::address('map-small.avif'), 'large' => self::address('map-large.avif')],
             'webp' => ['small' => self::address('map-small.webp'), 'large' => self::address('map-large.webp')],
+        ];
+    }
+
+    /**
+     * Get the addresses of the picture of the front page, by shape, format and width in pixels.
+     *
+     * @return array{wide: array{avif: array<int, string>, webp: array<int, string>}, tall: array{avif: array<int, string>, webp: array<int, string>}}
+     */
+    public static function frontAddresses(): array
+    {
+        return ['wide' => self::frontShape('wide', 1280, 2560), 'tall' => self::frontShape('tall', 720, 1080)];
+    }
+
+    /**
+     * @return array{avif: array<int, string>, webp: array<int, string>}
+     */
+    private static function frontShape(string $shape, int $small, int $large): array
+    {
+        return [
+            'avif' => [$small => self::address("front-{$shape}-{$small}.avif"), $large => self::address("front-{$shape}-{$large}.avif")],
+            'webp' => [$small => self::address("front-{$shape}-{$small}.webp"), $large => self::address("front-{$shape}-{$large}.webp")],
         ];
     }
 
