@@ -1,6 +1,7 @@
 <?php
 
 use App\Games\FourFevers\Http\Controllers\FrontPageController;
+use App\Games\FourFevers\Http\Controllers\GuideController;
 use App\Games\FourFevers\Http\Controllers\MapPictureController;
 use App\Games\FourFevers\Http\Controllers\MatchActionController;
 use App\Games\FourFevers\Http\Controllers\MatchController;
@@ -20,6 +21,12 @@ use Illuminate\Support\Facades\Route;
 // Loaded by GameRegistry::registerRoutes(), inside the web middleware group. Controller actions only, for route:cache.
 Route::prefix('games/four-fevers')->name('four-fevers.')->group(function () {
     Route::get('/', [FrontPageController::class, 'show'])->name('show');
+
+    // They know no guest and store nothing.
+    Route::middleware('throttle:public-pages')->group(function () {
+        Route::get('how-to-play', [GuideController::class, 'show'])->name('how-to-play');
+        Route::get('how-to-play/match', [GuideController::class, 'match'])->name('how-to-play.match');
+    });
 
     // HandleInertiaRequests forbids the browser to keep what a player gets, because a page holds their name. A picture does not.
     Route::get('map/{file}', [MapPictureController::class, 'show'])

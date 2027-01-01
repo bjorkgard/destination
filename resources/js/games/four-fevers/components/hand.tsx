@@ -174,7 +174,8 @@ export function Hand({
                     'four-fevers-side:auto-rows-[2.75rem] four-fevers-side:grid-cols-3',
                     smallCount > 9
                         ? 'four-fevers-side:h-38 four-fevers-side:overflow-y-auto'
-                        : 'four-fevers-side:mb-2 four-fevers-side:h-35',
+                        : // The guide never has more than two rows, and the board needs the height.
+                          'four-fevers-side:mb-2 four-fevers-side:h-35 four-fevers-side:four-fevers-guide:h-23 four-fevers-side:four-fevers-guide:min-h-0',
                     'four-fevers-tablet:h-31 four-fevers-tablet:auto-rows-[3.6875rem] four-fevers-tablet:gap-1.5 four-fevers-wide:h-31 four-fevers-wide:auto-rows-[3.6875rem] four-fevers-wide:gap-1.5',
                     held.length > 8
                         ? 'four-fevers-tablet:grid-cols-5 four-fevers-wide:grid-cols-5'
@@ -217,6 +218,7 @@ export function Hand({
 }
 
 function Card({
+    card,
     name,
     fever,
     isStored,
@@ -249,6 +251,7 @@ function Card({
     return (
         <button
             type="button"
+            data-hand-card={card}
             aria-label={label}
             aria-pressed={isChosen}
             onClick={onPress}

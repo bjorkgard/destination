@@ -180,6 +180,7 @@ export function useMatch(
         announce,
         onShown,
         onShownInRoom,
+        script,
     }: {
         announce: (text: string) => void;
         /** A new position shows. `isOwnPress` is false for a step that came by itself. */
@@ -190,6 +191,11 @@ export function useMatch(
             before: Match,
             by: { isMove: boolean; isOwnPress: boolean },
         ) => void;
+        /**
+         * Only in the guide, which sends nothing: the position that a place leads to, where null is "Next". It gives null when
+         * the guide asks for something else.
+         */
+        script?: (match: Match, place: Place | null) => Match | null;
     },
 ) {
     // Remembered for the browser's back button, which brings back the position of the first load. The newest one counts.
@@ -529,6 +535,16 @@ export function useMatch(
 
     /** Whether the server has made the move. */
     async function make(move: Move, job: Job): Promise<boolean> {
+        if (script !== undefined) {
+            const scripted = script(shown.current.match, placeOfMove(move));
+
+            if (scripted !== null) {
+                show(scripted, job.isChosen, job.isOwnPress, true);
+            }
+
+            return scripted !== null;
+        }
+
         const { route, data } = requestOf(move, shown.current.match);
         const sent = { job, move, version: shown.current.match.version };
         const wasAnswer = answers(shown.current.match) !== null;
@@ -768,6 +784,20 @@ export function useMatch(
                 isChosen: true,
                 isOwnPress: true,
             }),
+        /** "Next" in the guide. `onRead` is for a text that changes nothing on the table. A double press counts once. */
+        advance: (onRead: () => void) => {
+            if (isStrayPress(performance.now(), shownAt.current)) {
+                return;
+            }
+
+            const scripted = script?.(shown.current.match, null) ?? null;
+
+            if (scripted === null) {
+                onRead();
+            } else {
+                show(scripted, false, true, true);
+            }
+        },
         tryAgain: () => {
             if (unmade.current === null) {
                 return;

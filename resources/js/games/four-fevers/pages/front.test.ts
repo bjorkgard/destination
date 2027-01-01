@@ -9,7 +9,7 @@ vi.mock('@/components/rooms/card-page', () => ({
     CardPage: ({ children }: { children: ReactNode }) => children,
 }));
 
-it('leads to a new match and back to the lobby', () => {
+it('leads to a new match, the rules and back to the lobby', () => {
     const html = renderToStaticMarkup(
         createElement(Front, {
             description: 'About it.',
@@ -23,6 +23,7 @@ it('leads to a new match and back to the lobby', () => {
     ).toEqual(
         expect.arrayContaining([
             ['/games/four-fevers/play', 'Play'],
+            ['/games/four-fevers/how-to-play', 'How to play'],
             ['/lobby', 'Back'],
         ]),
     );

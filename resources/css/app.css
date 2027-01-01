@@ -72,11 +72,20 @@
     }
 }
 
-/* The table has room for its list of actions under the checklist. Otherwise a button opens it. With the cards on the board and one row of seats it needs less. 47.75rem (764 px) hold the right column with two rows of seats, or the panel layout, and 44.375rem (710 px) the column with one. */
+/* The table has room for its list of actions under the checklist. Otherwise a button opens it. With the cards on the board and one row of seats it needs less. 47.75rem (764 px) hold the right column with two rows of seats, or the panel layout, and 44.375rem (710 px) the column with one. In the guide the strip takes up to 7.75rem of the window. */
 @custom-variant four-fevers-list {
     @media (width >= 1024px) and (height >= 47.75rem) {
         @container table (width >= 60rem) {
-            @slot;
+            &:not(:where([data-coach] ~ * *)) {
+                @slot;
+            }
+        }
+    }
+    @media (width >= 1024px) and (height >= 55.5rem) {
+        @container table (width >= 60rem) {
+            &:where([data-coach] ~ * *) {
+                @slot;
+            }
         }
     }
     @media (width >= 1024px) and (44.375rem <= height < 47.75rem) {
@@ -87,6 +96,9 @@
         }
     }
 }
+
+/* The table under the strip of the guide. */
+@custom-variant four-fevers-guide (&:where([data-coach] ~ * *));
 
 @theme {
     --font-sans:
@@ -600,7 +612,7 @@
 /* The guide's pointer to the control it waits for. Dashed, so that it differs from the focus ring. Outside the layers, as outline-none would win. The board and the slip set their own colour. */
 [data-guide-pointer] {
     outline: 3px dashed var(--guide-pointer, var(--color-link));
-    outline-offset: 4px;
+    outline-offset: var(--guide-pointer-gap, 4px);
 }
 
 /* On a page of a game nothing moves or fades: .game, and .match-table for the match page. Outside the layers, because the utilities layer would win over it. */
