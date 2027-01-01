@@ -34,7 +34,7 @@ class FourFevers implements GameManifest, SharesResult
 
     public function version(): string
     {
-        return '1.17.0';
+        return '1.18.0';
     }
 
     public function stage(): GameStage

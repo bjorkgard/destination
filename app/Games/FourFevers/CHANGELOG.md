@@ -2,6 +2,19 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.18.0] - 2027-01-01
+
+### Added
+
+- Pictures on the cards. From 1435 px wide, a city card in the hand shows the painted map round its city, and an event card its drawing. The used cards on the board have them too.
+- A portrait and a symbol for each of the seven roles. The symbol stands in the seats, the status line and the lists, and on a pawn on the map where 14 px of it are free.
+- The pawns and the research station drawn beside the names in "Cities" and in the slips that choose them.
+
+### Changed
+
+- The slip of an epidemic is a dark card with a mark for each step.
+- On wide screens the turn and the actions lie on one sheet. An action that cannot be used is grey text with its reason, without a box.
+
 ## [1.17.0] - 2026-12-31
 
 ### Added
