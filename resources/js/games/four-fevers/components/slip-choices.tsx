@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { TactileButton } from '@/components/table/tactile-button';
 import { t, tc } from '@/lib/i18n';
 import {
     airliftTo,
@@ -25,9 +26,11 @@ import { cardName, eventText, feverName } from '../lib/names';
 import type { EventCard, Table } from '../types';
 import { ActionRows } from './actions';
 import { Choice, chooseCard } from './choice';
+import { RolePawn } from './pawn';
 import type { Sheet } from './sheets';
 import { MoveButton, SlipButton, SlipContent } from './slip-frame';
 import type { Sender } from './slip-frame';
+import { Station } from './station';
 import { Taken } from './taken';
 import { useArrowKeys } from './use-arrow-keys';
 
@@ -228,12 +231,14 @@ function wayText(
 /** What must be given up: cards or stations by name. None is chosen from the start, also when there is only one. */
 function Options({
     label,
+    icon,
     decision,
     table: { map },
     chosen,
     onChoose,
 }: {
     label: string;
+    icon?: ReactNode;
     decision: Decision;
     table: Table;
     chosen: string | null;
@@ -242,6 +247,7 @@ function Options({
     return (
         <Choice
             label={label}
+            icon={icon}
             options={(decision.options ?? []).map(({ id }) => ({
                 id,
                 text: cardName(id, map),
@@ -494,22 +500,45 @@ function PawnsSlip({
         <SlipContent
             title={title}
             onClose={onClose}
-            buttons={pawns.map((pawn) => {
-                const { name, cityId } = match.seats[pawn ?? match.seat];
+            buttons={
+                // Two rows of four lines each are the most that the slip has room for. Large text has one column, where the page scrolls.
+                <div className="grid w-full grid-cols-2 gap-2 @max-[16rem]/table:grid-cols-1">
+                    {pawns.map((pawn) => {
+                        const seat = pawn ?? match.seat;
+                        const { name, role, cityId } = match.seats[seat];
 
-                return (
-                    <SlipButton
-                        key={pawn}
-                        variant="white"
-                        onClick={() => onChoose(pawn)}
-                    >
-                        {t(':name in :city', {
-                            name,
-                            city: cardName(cityId, map),
-                        })}
-                    </SlipButton>
-                );
-            })}
+                        return (
+                            <TactileButton
+                                key={pawn}
+                                variant="white"
+                                onClick={() => onChoose(pawn)}
+                                className="min-h-11 justify-start px-1.5 py-1 text-start text-small/4 font-semibold"
+                            >
+                                <span className="flex items-center gap-1">
+                                    {/* Over each other they leave the width to the name and the city. */}
+                                    <RolePawn
+                                        seat={seat}
+                                        role={role}
+                                        className="flex-col gap-0.5"
+                                    />
+                                    <span>
+                                        <span className="line-clamp-2 wrap-anywhere">
+                                            {name}
+                                        </span>{' '}
+                                        {/* Without the name, so that "in" stays with the city. */}
+                                        <span className="block">
+                                            {t(':name in :city', {
+                                                name: '',
+                                                city: cardName(cityId, map),
+                                            }).trim()}
+                                        </span>
+                                    </span>
+                                </span>
+                            </TactileButton>
+                        );
+                    })}
+                </div>
+            }
         />
     );
 }
@@ -576,6 +605,7 @@ function StationSlip({
             {isMoving && (
                 <Options
                     label={t('Choose a station')}
+                    icon={<Station className="size-5" />}
                     decision={decision}
                     table={table}
                     chosen={choice}

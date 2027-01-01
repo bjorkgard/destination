@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * The picture of the board, and the sheet that its 3D objects are cut out of. They are not in the public build while the
- * game is beta.
+ * The picture of the board, and the sheets that its 3D objects and the drawings on the cards are cut out of. They are not
+ * in the public build while the game is beta.
  */
 class MapPictureController extends Controller
 {
@@ -19,6 +19,8 @@ class MapPictureController extends Controller
         'map-large.webp' => 'image/webp',
         'objects.avif' => 'image/avif',
         'objects.webp' => 'image/webp',
+        'cards.avif' => 'image/avif',
+        'cards.webp' => 'image/webp',
     ];
 
     /**

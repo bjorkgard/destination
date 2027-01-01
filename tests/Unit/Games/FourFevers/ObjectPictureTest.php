@@ -1,5 +1,7 @@
 <?php
 
+use App\Games\FourFevers\Event;
+use App\Games\FourFevers\Role;
 use Illuminate\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 
@@ -7,9 +9,12 @@ use Symfony\Component\Process\Process;
  * The sheet that the 3D objects of the board are cut out of, and the file that says what lies where on it.
  * resources/art/four-fevers/objects.py makes and measures them. This PHP cannot decode an AVIF, so of that file only the
  * header and the parts are read here. The script decodes both, and compares each cell with its render.
+ *
+ * Last comes the sheet of the drawings on the cards, which SOURCES.md beside that script says how to make.
  */
 
 const OBJECT_FOLDER = 'resources/games/four-fevers';
+const DRAWING_FOLDER = 'resources/art/four-fevers/cards';
 const OBJECT_FEVERS = ['ember', 'glass', 'moss', 'static'];
 
 /** @return array{width: int, height: int, objects: array<string, array{cell: list<int>, covers: list<float>, body: list<float>, shadow: array{cell: list<int>, covers: list<float>}}>} */
@@ -213,6 +218,36 @@ function likeness(GdImage $picture, string $one, string $other): ?string
     return $outline >= 0.3 || $lightness >= 1.3
         ? null
         : sprintf('%s and %s: %d%% of the outline differs, and the lightness by %.2f', $one, $other, $outline * 100, $lightness);
+}
+
+/** @return list<string> The names of the drawings in the order of their cells, as the page reads them. */
+function drawingCells(): array
+{
+    preg_match('/const CELLS[^=]*= \[(.*?)\]/s', projectFile('resources/js/games/four-fevers/components/card-picture.tsx'), $list);
+    preg_match_all("/'([a-z-]+)'/", $list[1] ?? '', $names);
+
+    return $names[1];
+}
+
+/**
+ * The colours of a part of a picture, in 12 x 8 squares.
+ *
+ * @return list<int> The red, green and blue of each square.
+ */
+function coarseColours(GdImage $picture, int $x, int $y, int $width, int $height): array
+{
+    $small = imagecreatetruecolor(12, 8);
+    imagecopyresampled($small, $picture, 0, 0, $x, $y, 12, 8, $width, $height);
+    $colours = [];
+
+    foreach (range(0, 7) as $down) {
+        foreach (range(0, 11) as $across) {
+            $colour = imagecolorat($small, $across, $down);
+            array_push($colours, $colour >> 16 & 255, $colour >> 8 & 255, $colour & 255);
+        }
+    }
+
+    return $colours;
 }
 
 it('is one sheet in two formats, whole, as large as objects.json says, within its bytes and without metadata', function (string $file, int $type, int $most) {
@@ -448,3 +483,52 @@ it('is not made again by a word that the script does not know', function (string
     fn (): bool => (new Process(['python3', '-I', '-c', 'import numpy, PIL']))->run() !== 0,
     'Needs python3 with numpy and Pillow.',
 );
+
+it('has the drawings on one sheet in two formats, whole, within its bytes and without metadata', function (string $file, int $type, int $most) {
+    $content = projectFile(OBJECT_FOLDER."/{$file}");
+
+    expect(array_slice(getimagesizefromstring($content) ?: [], 0, 3))->toBe([4 * 480, 3 * 320, $type])
+        ->and(strlen($content))->toBeLessThanOrEqual($most)
+        ->and(partsOf($content))->not->toBeNull('the file is cut off')
+        ->and(metadataOf($content))->toBe([]);
+})->with([
+    'AVIF' => ['cards.avif', IMAGETYPE_AVIF, 300_000],
+    'WebP' => ['cards.webp', IMAGETYPE_WEBP, 375_000],
+]);
+
+it('has a drawing for each role and event, in the cell where the page looks for it', function () {
+    $names = drawingCells();
+    $sheet = imagecreatefromstring(projectFile(OBJECT_FOLDER.'/cards.webp'));
+    $drawings = [];
+
+    expect($names)->toEqualCanonicalizing(array_map(fn (Role|Event $card): string => $card->value, [...Role::cases(), ...Event::cases()]));
+
+    foreach ($names as $name) {
+        $drawings[$name] = coarseColours(imagecreatefromstring(projectFile(DRAWING_FOLDER."/{$name}.webp")), 0, 0, 1536, 1024);
+    }
+
+    foreach ($names as $index => $name) {
+        $cell = coarseColours($sheet, $index % 4 * 480, intdiv($index, 4) * 320, 480, 320);
+        $off = array_map(fn (array $drawing): int => array_sum(array_map(fn (int $one, int $other): int => abs($one - $other), $cell, $drawing)), $drawings);
+
+        expect(array_search(min($off), $off, true))->toBe($name);
+    }
+});
+
+it('has every source of a drawing as SOURCES.md says, in its size, on white paper and without metadata', function () {
+    preg_match_all('/^- `cards\/([a-z-]+)\.webp`: `([\da-f]{64})`$/m', projectFile('resources/art/four-fevers/SOURCES.md'), $listed);
+    $files = glob(dirname(__DIR__, 4).'/'.DRAWING_FOLDER.'/*');
+
+    expect(array_map(fn (string $file): string => basename($file, '.webp'), $files))->toEqualCanonicalizing($listed[1])->toHaveCount(12);
+
+    foreach (array_combine($listed[1], $listed[2]) as $name => $hash) {
+        $content = projectFile(DRAWING_FOLDER."/{$name}.webp");
+        $corner = coarseColours(imagecreatefromstring($content), 0, 0, 40, 40);
+        $paper = array_map(fn (int $part): float => array_sum(array_filter($corner, fn (int $index): bool => $index % 3 === $part, ARRAY_FILTER_USE_KEY)) / 96, [0, 1, 2]);
+
+        expect(hash('sha256', $content))->toBe($hash, $name)
+            ->and(array_slice(getimagesizefromstring($content), 0, 2))->toBe([1536, 1024])
+            ->and(metadataOf($content))->toBe([])
+            ->and(max(array_map(fn (float $has, int $wants): float => abs($has - $wants), $paper, [252, 252, 250])))->toBeLessThan(2, $name);
+    }
+});

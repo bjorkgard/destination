@@ -489,13 +489,16 @@ For every task from T46 on: the game stays in beta, a change to the module bumps
     - Done when: the counts in every city can be named from a greyscale picture, and a full board runs smoothly on a mid-range phone.
     - Decided 2026-12-29: the pawns and stations on the map moved here from T63.
     - Left for the owner before the release: a real phone. The speed was measured on a computer with its processor slowed four times. From grey pictures of the page the counts in 40 of 40 full cities were named right, but not which disease is cured. The words outside the map say that.
-- [ ] **T63 Cards, pawns and one table** [#124](https://github.com/bjorkgard/destination/issues/124)
+- [x] **T63 Cards, pawns and one table** [#124](https://github.com/bjorkgard/destination/issues/124)
       Blocked by: T56, T61, T62, T79.
     - Draw the cards and role cards, and lay everything on one table. The pawns and stations on the map are done in T62.
     - Original art for the city cards, the event and epidemic cards, both backs, and one portrait and one symbol for each of the seven roles. The symbol also marks the role's pawn.
     - The pawns and stations outside the map: in seats, hands, lists and sheets.
     - The whole match is one scene under the lamp, without dashboard panels, as `table-design.md` says. T79 gives the board, the card places and the layout.
     - Done when: the owner has approved it at 375, 768 and 1440 px, by day and in the evening.
+    - Approved by the owner 2027-01-01 at those sizes, by day and in the evening.
+    - Decided: city cards show the painted map, not a drawing of each city. A pawn on the map shows its role's symbol only where 14 px are free. Cards that move are not built.
+    - Left for the owner before the release: Safari and a real phone.
 - [ ] **T64 Plane, boat and helicopter** [#125](https://github.com/bjorkgard/destination/issues/125)
       Blocked by: T63.
     - Show how a pawn travels: a plane for the direct, charter and shuttle flight and the Operations Expert's own, a boat on a sea link, and a helicopter for Airlift and when the Dispatcher moves a pawn to another pawn.

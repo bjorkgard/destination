@@ -1,19 +1,32 @@
 import { Check } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { MARK } from '@/components/table/marks';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { playableEvents } from '../lib/choices';
-import { cardName, feverName, feverOf, roleName } from '../lib/names';
+import {
+    cardName,
+    feverName,
+    feverOf,
+    isEventCard,
+    roleName,
+} from '../lib/names';
 import { FEVERS } from '../types';
-import type { EventCard, Fever, Table } from '../types';
+import type { Fever, Table } from '../types';
+import { CardDrawing, CityPicture, PICTURE_ONLY } from './card-picture';
 import { EventShape, FeverShape, feverColor } from './fever';
 import { Pawn } from './pawn';
+import { RoleSymbol } from './role-symbol';
 import { Shade } from './shade';
 import { useArrowKeys } from './use-arrow-keys';
 
 /** Where there is room for the role card. */
 const LARGE_ONLY = 'hidden four-fevers-tablet:grid four-fevers-wide:grid';
 const SMALL_ONLY = 'four-fevers-tablet:hidden four-fevers-wide:hidden';
+
+/** The picture on a card in the hand, where the cards lie side by side. Its lower edge is that of the window, and 12 px of the card lie under that. */
+const IN_HAND =
+    'mx-1 mt-1 mb-4 hidden min-h-0 flex-1 four-fevers-wide:min-[89.6875rem]:block';
 
 type HeldCard = {
     card: string;
@@ -44,13 +57,13 @@ export function Hand({
     onOpenRole: () => void;
 }) {
     const keys = useArrowKeys<HTMLElement>();
-    const { cards, storedEvent, cityId } = match.seats[match.seat];
+    const { role, cards, storedEvent, cityId } = match.seats[match.seat];
     const playable = playableEvents(match);
     const describe = (card: string, isStored = false): HeldCard => ({
         card,
         fever: feverOf(card, match, map),
         isStored,
-        isPlayable: playable.includes(card as EventCard),
+        isPlayable: isEventCard(card) && playable.includes(card),
         isOwnCity: card === cityId,
     });
     const placeOfFever = ({ fever }: HeldCard) =>
@@ -59,16 +72,42 @@ export function Hand({
         .map((card) => describe(card))
         .toSorted((a, b) => placeOfFever(a) - placeOfFever(b));
     const stored = storedEvent === null ? null : describe(storedEvent, true);
-    const draw = (one: HeldCard, isOnRoleCard = false) => (
+    const draw = (
+        one: HeldCard,
+        {
+            isOnRoleCard = false,
+            picture,
+        }: { isOnRoleCard?: boolean; picture?: ReactNode } = {},
+    ) => (
         <Card
             {...one}
             name={cardName(one.card, map)}
+            picture={picture}
             isOnRoleCard={isOnRoleCard}
             isChosen={chosen.includes(one.card)}
             isShaded={isShaded}
             onPress={() => onPress(one.card)}
         />
     );
+    const pictureOf = ({ card, fever }: HeldCard) => {
+        if (isEventCard(card)) {
+            return <CardDrawing name={card} map={map} className={IN_HAND} />;
+        }
+
+        const city = map.cities.find(({ id }) => id === card);
+
+        return (
+            city !== undefined &&
+            fever !== null && (
+                <CityPicture
+                    city={city}
+                    fever={fever}
+                    map={map}
+                    className={cn(IN_HAND, PICTURE_ONLY)}
+                />
+            )
+        );
+    };
     const smallCount = held.length + (stored === null ? 0 : 1);
 
     return (
@@ -91,21 +130,31 @@ export function Hand({
                 <button
                     type="button"
                     aria-label={t('Your role: :role', {
-                        role: roleName(match.seats[match.seat].role),
+                        role: roleName(role),
                     })}
                     onClick={onOpenRole}
                     className="flex cursor-pointer flex-col rounded-piece text-start outline-none focus-visible:z-1 focus-visible:focus-table"
                 >
                     <span className="flex h-6.5 w-full items-center gap-1.5 rounded-t-piece bg-[#e4e6e8] px-1.5 text-small font-semibold">
                         <Pawn seat={match.seat} className="size-3.5" />
+                        <RoleSymbol role={role} className="size-3.5" />
                         {t('Your role')}
                     </span>
                     <span className="px-1.5 pt-1.5 text-label/4.5 font-semibold">
-                        {roleName(match.seats[match.seat].role)}
+                        {roleName(role)}
                     </span>
+                    {stored === null && (
+                        <CardDrawing
+                            name={role}
+                            map={map}
+                            className="mx-1 mb-1 min-h-0 w-26 flex-1"
+                        />
+                    )}
                 </button>
                 {stored && (
-                    <div className="grid h-12 p-0.5">{draw(stored, true)}</div>
+                    <div className="grid h-12 p-0.5">
+                        {draw(stored, { isOnRoleCard: true })}
+                    </div>
                 )}
                 <Shade isShaded={isShaded} />
             </div>
@@ -152,7 +201,9 @@ export function Hand({
                                 'four-fevers-wide:min-[89.6875rem]:shrink-0',
                         )}
                     >
-                        {draw(one)}
+                        {draw(one, {
+                            picture: held.length <= 8 && pictureOf(one),
+                        })}
                     </li>
                 ))}
                 {stored && (
@@ -171,12 +222,15 @@ function Card({
     isStored,
     isPlayable,
     isOwnCity,
+    picture,
     isOnRoleCard,
     isChosen,
     isShaded,
     onPress,
 }: HeldCard & {
     name: string;
+    /** Only where there is room for it. */
+    picture?: ReactNode;
     /** On the role card there is no room for its band. */
     isOnRoleCard: boolean;
     isChosen: boolean;
@@ -246,6 +300,7 @@ function Card({
             >
                 {name}
             </span>
+            {picture}
             {/* Blue on what can be played, and double on what lies on the role card. */}
             {(isPlayable || isStored) && !isChosen && (
                 <span

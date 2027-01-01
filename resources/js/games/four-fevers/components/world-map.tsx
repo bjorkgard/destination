@@ -16,6 +16,7 @@ import type {
     CityPicture,
     CountPlace,
     PlacedObject,
+    RoleDiscPlace,
 } from '../lib/city-picture';
 import {
     BOARD,
@@ -34,6 +35,7 @@ import type {
     Link,
     Match,
     Region,
+    Role,
     Table,
     WorldMap as CityMap,
 } from '../types';
@@ -41,6 +43,8 @@ import type { News } from '../use-match';
 import { FeverShape, feverColor } from './fever';
 import { Pawn } from './pawn';
 import { ObjectArt, SHADOWS, useSheetPicture } from './piece-art';
+import { RoleSymbol } from './role-symbol';
+import { Station } from './station';
 import type { MapView } from './use-map-view';
 import { usePieceMoves } from './use-piece-moves';
 import type { Leaving } from './use-piece-moves';
@@ -220,6 +224,7 @@ export function MapDrawing({
     const objectsOf = {
         map,
         fevers: match.fevers,
+        seats: match.seats,
         scale,
         pictures,
         picture,
@@ -380,6 +385,7 @@ function CityLayers({
     cities,
     map,
     fevers,
+    seats,
     scale,
     pictures,
     picture,
@@ -389,6 +395,7 @@ function CityLayers({
     cities: City[];
     map: CityMap;
     fevers: Match['fevers'];
+    seats: Match['seats'];
     scale: number;
     pictures: Map<string, CityPicture>;
     picture: string | null;
@@ -526,6 +533,12 @@ function CityLayers({
                         // Each thing that can drop has a group of its own.
                         <g key={index} {...markOf(object)}>
                             {thing(object)}
+                            {object.roleDisc && (
+                                <RoleDisc
+                                    role={seats[object.which].role}
+                                    place={object.roleDisc}
+                                />
+                            )}
                         </g>
                     )),
                     ...(left?.get(id)?.objects ?? []).map((object, index) => (
@@ -818,18 +831,33 @@ function Count({
     );
 }
 
-/** A white house with a dark door. */
-function Station(place: SVGProps<SVGSVGElement>) {
+/** Light, with the symbol in dark print. Both keep their colours with more contrast too, as the pawn does. */
+function RoleDisc({
+    role,
+    place: { x, y, size },
+}: {
+    role: Role;
+    place: RoleDiscPlace;
+}) {
+    const symbol = 0.7 * size;
+
     return (
-        <svg viewBox="0 0 24 24" className="overflow-visible" {...place}>
-            <path
-                d="M12 1L23 11H20V23H4V11H1Z"
-                strokeWidth={2.5}
-                strokeLinejoin="round"
-                className="fill-white stroke-key"
+        <g>
+            <circle
+                cx={x}
+                cy={y}
+                r={(size - 1) / 2}
+                className="fill-white stroke-(--color-print)"
             />
-            <path d="M9 14H15V23H9Z" className="fill-key" />
-        </svg>
+            <RoleSymbol
+                role={role}
+                x={x - symbol / 2}
+                y={y - symbol / 2}
+                width={symbol}
+                height={symbol}
+                className="size-auto text-(--color-print)"
+            />
+        </g>
     );
 }
 

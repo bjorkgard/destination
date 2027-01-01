@@ -10,6 +10,7 @@ import { openSheetHeading } from '@/hooks/use-focus-fallback';
 import { t } from '@/lib/i18n';
 import { cardsToTakeOut, placeOf } from '../lib/choices';
 import type { Place } from '../lib/choices';
+import { contentsOf } from '../lib/city-picture';
 import { tell } from '../lib/events';
 import {
     cityFacts,
@@ -30,16 +31,18 @@ import { forecastOrder } from '../lib/picks';
 import { ROLES, abilitiesOf } from '../lib/roles';
 import type { Ability } from '../lib/roles';
 import { FEVERS } from '../types';
-import type { MatchEvent, Role, Table } from '../types';
+import type { Match, MatchEvent, Role, Table } from '../types';
 import { isFinal } from '../use-match';
 import type { Message } from '../use-match';
+import { CardDrawing } from './card-picture';
 import { RadioRow } from './choice';
 import { EventShape, FeverShape } from './fever';
 import { LeaveMatch } from './leave-match';
-import { Pawn } from './pawn';
+import { RolePawn } from './pawn';
 import { TableMessage } from './slip';
 import type { MessageHandlers } from './slip';
 import { IsLockedContext } from './slip-frame';
+import { Station } from './station';
 import { Taken } from './taken';
 import { SlipTime, TimeContext } from './time';
 import { useArrowKeys } from './use-arrow-keys';
@@ -244,7 +247,12 @@ function CityList({
                         onClick={() => onPressCity(id)}
                         className="min-h-11 cursor-pointer rounded-enamel border border-line px-3 py-1.5 text-start outline-none hover:bg-sheet-soft focus-visible:focus-table"
                     >
-                        <span className="text-label font-semibold">{name}</span>
+                        <span className="flex flex-wrap items-center justify-between gap-x-3">
+                            <span className="text-label font-semibold">
+                                {name}
+                            </span>
+                            <StandingIn cityId={id} match={table.match} />
+                        </span>
                         <span className="block text-small text-ink-soft">
                             {[
                                 ...cityFacts(id, table),
@@ -255,6 +263,26 @@ function CityList({
                 </li>
             ))}
         </ul>
+    );
+}
+
+/** The pawns and the house in a city, drawn. The text under them names them. */
+function StandingIn({ cityId, match }: { cityId: string; match: Match }) {
+    const { pawns, hasStation } = contentsOf(match, cityId);
+
+    return (
+        (pawns.length > 0 || hasStation) && (
+            <span className="flex items-center gap-3">
+                {pawns.map((seat) => (
+                    <RolePawn
+                        key={seat}
+                        seat={seat}
+                        role={match.seats[seat].role}
+                    />
+                ))}
+                {hasStation && <Station className="size-4" />}
+            </span>
+        )
     );
 }
 
@@ -299,7 +327,7 @@ function Player({
     );
 }
 
-/** What the role does, and what it costs in words. */
+/** The portrait, and what the role does and costs in words. */
 function RoleCard({
     role,
     table,
@@ -310,16 +338,23 @@ function RoleCard({
 
     return (
         <>
-            <ul className="grid gap-2">
-                {abilitiesOf(role).map(({ kind, text }) => (
-                    <li key={text}>
-                        <b className="block text-small font-semibold text-ink-soft">
-                            {costText(kind)}
-                        </b>
-                        {text}
-                    </li>
-                ))}
-            </ul>
+            <div className="flex items-start gap-3">
+                <CardDrawing
+                    name={role}
+                    map={table.map}
+                    className="size-24 shrink-0 rounded-piece"
+                />
+                <ul className="grid min-w-0 flex-1 gap-2">
+                    {abilitiesOf(role).map(({ kind, text }) => (
+                        <li key={text}>
+                            <b className="block text-small font-semibold text-ink-soft">
+                                {costText(kind)}
+                            </b>
+                            {text}
+                        </li>
+                    ))}
+                </ul>
+            </div>
             {cities.length > 0 && (
                 <>
                     <p>
@@ -359,7 +394,7 @@ function Hand({ seat, table: { match, map } }: { seat: number; table: Table }) {
     return (
         <div className="grid gap-1">
             <p className="flex items-center gap-2">
-                <Pawn seat={seat} className="size-4" />
+                <RolePawn seat={seat} role={role} />
                 {t(':role, in :city', {
                     role: roleName(role),
                     city: cardName(cityId, map),

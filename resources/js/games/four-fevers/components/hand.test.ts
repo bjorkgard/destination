@@ -89,6 +89,61 @@ describe('the hand', () => {
         expect(html).toContain('Your cards (1 of 7)');
     });
 
+    it('has a picture under each name, only where the cards lie side by side', () => {
+        const html = markup('start', { cards: ['riga', 'airlift'] });
+        const cards = html.slice(html.indexOf('data-part="cards"'));
+        const pictures = [
+            ...cards.matchAll(
+                /<span aria-hidden="true" data-picture="([^"]+)" class="([^"]+)"/g,
+            ),
+        ];
+
+        expect(pictures.map(([, name]) => name)).toEqual(['riga', 'airlift']);
+
+        for (const [, , classes] of pictures) {
+            expect(classes.split(' ')).toContain('hidden');
+            expect(classes).toContain(
+                'four-fevers-wide:min-[89.6875rem]:block',
+            );
+        }
+
+        // Nine cards lie in two rows.
+        expect(
+            markup('start', {
+                cards: [
+                    'riga',
+                    'porto',
+                    'cebu',
+                    'hanoi',
+                    'dakar',
+                    'accra',
+                    'tunis',
+                    'perth',
+                    'airlift',
+                ],
+            }),
+        ).not.toMatch(/data-picture="(?!quarantine-specialist)/);
+    });
+
+    it('has the pawn, the symbol and the portrait on the role card, where a stored event takes the place of the portrait', () => {
+        const role = (html: string) =>
+            html.slice(
+                html.indexOf('data-part="role"'),
+                html.indexOf('data-part="cards"'),
+            );
+        const plain = role(markup('start'));
+
+        expect(plain).toContain('stroke-key');
+        expect(plain).toContain('data-role="quarantine-specialist"');
+        expect(plain).toContain('data-picture="quarantine-specialist"');
+
+        const stored = role(markup('stored-event'));
+
+        expect(stored).toContain('data-role="contingency-planner"');
+        expect(stored).not.toContain('data-picture');
+        expect(stored).toContain('Airlift');
+    });
+
     it('says when there are no cards', () => {
         expect(markup('draw')).toContain('No cards');
     });

@@ -40,6 +40,44 @@ describe('the seats', () => {
         ]);
     });
 
+    it('have the symbol of the role last in the row of the name, before the time, and nothing new on a phone', () => {
+        const html = renderToStaticMarkup(
+            createElement(Seats, {
+                ...saved('start', {
+                    clock: { kind: 'turn', seat: 0, endsAt: '' },
+                }),
+                seconds: 65,
+                onOpen: () => {},
+            }),
+        );
+        const symbols = [
+            ...html.matchAll(
+                /<span class="([^"]*)">([^<]+)<\/span><svg[^>]* data-role="([^"]+)" class="([^"]*)"[^>]*>.*?<\/svg>(<span[^>]*>1:05<\/span>)?<\/span>/g,
+            ),
+        ];
+
+        expect(
+            symbols.map(([, , name, role, , time]) => [name, role, !!time]),
+        ).toEqual([
+            ['You', 'quarantine-specialist', true],
+            ['Ingrid (bot)', 'scientist', false],
+            ['Maximilian (bot)', 'operations-expert', false],
+        ]);
+
+        for (const [, name, , , symbol] of symbols) {
+            expect(name).toContain('truncate');
+            expect(symbol).toMatch(
+                /shrink-0.* hidden .*four-fevers-wide:block/,
+            );
+        }
+    });
+
+    it('name the role in 14 px', () => {
+        expect(markup('start')).toMatch(
+            /<span class="[^"]*truncate text-small\/4 [^"]*">Quarantine Specialist</,
+        );
+    });
+
     it('count an event on the role card with those in the hand', () => {
         expect(names(markup('stored-event'))[0]).toMatch(/, 1 event$/);
     });

@@ -106,6 +106,50 @@ describe('the sheets', () => {
         expect(html.match(/<button/g)).toHaveLength(1);
     });
 
+    it('Cities shows the pawns and the house that stand in each city, and reads as before', () => {
+        const { match } = saved('start');
+        const html = sheet(
+            'start',
+            { kind: 'cities' },
+            {
+                seats: [
+                    ...match.seats,
+                    { ...match.seats[0], role: 'medic' as const },
+                ].map((seat, index) => ({
+                    ...seat,
+                    name: ['You', 'Ingrid', 'Maximilian', 'Anna'][index],
+                    cityId: index === 1 ? 'riga' : 'goteborg',
+                })),
+            },
+        );
+        const rowOf = (name: string) =>
+            [...html.matchAll(/<button.*?<\/button>/g)].find(([row]) =>
+                plain(row).startsWith(name),
+            )![0];
+        const drawn = (row: string) => [
+            ...[...row.matchAll(/data-role="([^"]+)"/g)].map(
+                ([, role]) => role,
+            ),
+            ...(row.includes('M12 1L23 11H20V23H4V11H1Z') ? ['house'] : []),
+        ];
+
+        expect(drawn(rowOf('Göteborg'))).toEqual([
+            'quarantine-specialist',
+            'operations-expert',
+            'medic',
+            'house',
+        ]);
+        expect(drawn(rowOf('Riga'))).toEqual(['scientist']);
+        expect(drawn(rowOf('Porto'))).toEqual([]);
+        expect(html).not.toMatch(/<svg(?![^>]*aria-hidden="true")/);
+        expect(plain(rowOf('Göteborg'))).toMatch(
+            /^Göteborg No fever here\. A research station\. Here: Maximilian and Anna\. Linked to [^<]+$/,
+        );
+        expect(plain(rowOf('Riga'))).toMatch(
+            /^Riga No fever here\. Here: Ingrid\. Linked to [^<]+$/,
+        );
+    });
+
     it('a player has the role, the cards by name and the other hands below', () => {
         const table = saved('stored-event');
         const html = plain(sheet('stored-event', { kind: 'player', seat: 1 }));
@@ -278,6 +322,16 @@ describe('the role cards', () => {
             });
         },
     );
+
+    it('have the portrait of each of the seven roles once', () => {
+        const html = sheet('turn-of-bot', { kind: 'player', seat: 0 });
+
+        expect(
+            [...html.matchAll(/data-picture="([^"]+)"/g)]
+                .map(([, name]) => name)
+                .toSorted(),
+        ).toEqual(ROLES.toSorted());
+    });
 
     it('fold the roles that nobody has, last in the sheet', () => {
         const html = sheet('turn-of-bot', { kind: 'player', seat: 0 });

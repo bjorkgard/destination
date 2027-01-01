@@ -292,6 +292,12 @@ describe('the slip when the match begins', () => {
         expect(buttonsOf(html)).toEqual(['To the table']);
     });
 
+    it('has the portrait of the own role', () => {
+        expect(html.match(/data-picture="[^"]+"/g)).toEqual([
+            'data-picture="quarantine-specialist"',
+        ]);
+    });
+
     it('names another who starts', () => {
         const table = inRoom('start');
         const events = table.match.events.map((one) =>

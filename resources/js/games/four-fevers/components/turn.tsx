@@ -1,6 +1,5 @@
 import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { PaperPanel } from '@/components/table/paper-panel';
 import { TactileButton } from '@/components/table/tactile-button';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -17,7 +16,7 @@ type Step = (typeof STEPS)[number];
 const BUTTON =
     'min-h-11 px-2 whitespace-nowrap four-fevers-tablet:min-[768px]:px-3 four-fevers-wide:px-3';
 
-/** The three steps of a turn with the one now marked, and the buttons that belong to it. */
+/** The three steps of a turn with the one now marked, and the buttons that belong to it. The table has the sheet that it lies on. */
 export function Turn({
     match,
     rules,
@@ -67,157 +66,155 @@ export function Turn({
     );
 
     return (
-        <PaperPanel className="min-w-0 four-fevers-wide:px-3 four-fevers-wide:py-2">
-            <section
-                aria-label={t('The turn')}
-                data-turn=""
-                {...keys}
+        <section
+            aria-label={t('The turn')}
+            data-turn=""
+            {...keys}
+            className={cn(
+                '-my-px grid h-full items-center gap-x-1',
+                canAct
+                    ? [
+                          // "Actions" is a button, and stands first where all is in one row.
+                          'grid-cols-[auto_1fr_1fr_auto] [grid-template-areas:"actions_draw_spread_end"]',
+                          '@max-[21.25rem]/table:grid-cols-2 @max-[21.25rem]/table:gap-y-1 @max-[21.25rem]/table:[grid-template-areas:"draw_spread"_"actions_actions"_"end_end"]',
+                          'four-fevers-side:grid-cols-2 four-fevers-side:grid-rows-[16px_44px] four-fevers-side:[grid-template-areas:"draw_spread"_"actions_end"]',
+                          'four-fevers-wide:grid-cols-2 four-fevers-wide:[grid-template-areas:"draw_spread"_"actions_end"]',
+                          'four-fevers-list:grid-cols-[1fr_auto] four-fevers-list:[grid-template-areas:"steps_steps"_"note_end"]',
+                      ]
+                    : [
+                          'grid-cols-[auto_1fr_1fr_auto] [grid-template-areas:"actions_draw_spread_end"]',
+                          '@max-[21.25rem]/table:grid-cols-2 @max-[21.25rem]/table:gap-y-1 @max-[21.25rem]/table:[grid-template-areas:"actions_actions"_"draw_spread"_"end_end"]',
+                          'four-fevers-side:grid-cols-[auto_1fr_1fr] four-fevers-side:grid-rows-[16px_44px] four-fevers-side:[grid-template-areas:"actions_draw_spread"_"end_end_end"]',
+                          'four-fevers-wide:grid-cols-[auto_1fr_1fr] four-fevers-wide:[grid-template-areas:"actions_draw_spread"_"end_end_end"]',
+                      ],
+            )}
+        >
+            <ol
                 className={cn(
-                    '-my-px grid h-full items-center gap-x-1',
-                    canAct
-                        ? [
-                              // "Actions" is a button, and stands first where all is in one row.
-                              'grid-cols-[auto_1fr_1fr_auto] [grid-template-areas:"actions_draw_spread_end"]',
-                              '@max-[21.25rem]/table:grid-cols-2 @max-[21.25rem]/table:gap-y-1 @max-[21.25rem]/table:[grid-template-areas:"draw_spread"_"actions_actions"_"end_end"]',
-                              'four-fevers-side:grid-cols-2 four-fevers-side:grid-rows-[16px_44px] four-fevers-side:[grid-template-areas:"draw_spread"_"actions_end"]',
-                              'four-fevers-wide:grid-cols-2 four-fevers-wide:[grid-template-areas:"draw_spread"_"actions_end"]',
-                              'four-fevers-list:grid-cols-[1fr_auto] four-fevers-list:[grid-template-areas:"steps_steps"_"note_end"]',
-                          ]
-                        : [
-                              'grid-cols-[auto_1fr_1fr_auto] [grid-template-areas:"actions_draw_spread_end"]',
-                              '@max-[21.25rem]/table:grid-cols-2 @max-[21.25rem]/table:gap-y-1 @max-[21.25rem]/table:[grid-template-areas:"actions_actions"_"draw_spread"_"end_end"]',
-                              'four-fevers-side:grid-cols-[auto_1fr_1fr] four-fevers-side:grid-rows-[16px_44px] four-fevers-side:[grid-template-areas:"actions_draw_spread"_"end_end_end"]',
-                              'four-fevers-wide:grid-cols-[auto_1fr_1fr] four-fevers-wide:[grid-template-areas:"actions_draw_spread"_"end_end_end"]',
-                          ],
+                    'contents',
+                    canAct &&
+                        'four-fevers-list:flex four-fevers-list:justify-between four-fevers-list:[grid-area:steps]',
                 )}
             >
-                <ol
-                    className={cn(
-                        'contents',
-                        canAct &&
-                            'four-fevers-list:flex four-fevers-list:justify-between four-fevers-list:[grid-area:steps]',
-                    )}
+                <li
+                    aria-current={now === 'actions' ? 'step' : undefined}
+                    className="[grid-area:actions]"
                 >
-                    <li
-                        aria-current={now === 'actions' ? 'step' : undefined}
-                        className="[grid-area:actions]"
-                    >
-                        {canAct && (
-                            <TactileButton
-                                variant="white"
-                                onClick={() => onPick({ kind: 'actions' })}
-                                aria-pressed={picked?.kind === 'actions'}
-                                className={cn(
-                                    BUTTON,
-                                    'w-full four-fevers-list:hidden',
-                                )}
-                            >
-                                {actions}
-                            </TactileButton>
-                        )}
-                        <button
-                            type="button"
-                            data-since=""
-                            aria-label={`${t('Actions')}${isDone('actions') ? ` (${t('done')})` : ''}. ${t('This turn')}`}
-                            onClick={onOpenSince}
-                            className={cn(
-                                // It takes 44 px for a finger out of the room above and below, and no place in the row.
-                                'relative -my-3 inline-flex min-h-11 min-w-11 cursor-pointer items-center rounded-sheet outline-none focus-visible:focus-table',
-                                canAct && 'hidden four-fevers-list:inline-flex',
-                                // The button that draws lies under the steps there. The menu opens the same sheet.
-                                canDraw && 'four-fevers-side:hidden',
-                            )}
-                        >
-                            <StepText
-                                isNow={now === 'actions'}
-                                className="inline-flex items-center gap-2 ps-2 four-fevers-side:ps-1 four-fevers-wide:ps-0"
-                            >
-                                {actions}
-                            </StepText>
-                        </button>
-                        {canDraw && (
-                            <StepText
-                                isNow={false}
-                                className="hidden items-center gap-2 ps-1 four-fevers-side:inline-flex"
-                            >
-                                {actions}
-                            </StepText>
-                        )}
-                    </li>
-                    <li
-                        aria-current={now === 'draw' ? 'step' : undefined}
-                        className="text-center [grid-area:draw]"
-                    >
-                        <StepText isNow={now === 'draw'}>
-                            <Word isDone={isDone('draw')}>
-                                {t('Draw :count', {
-                                    count: rules.cardsPerDraw,
-                                })}
-                            </Word>
-                        </StepText>
-                    </li>
-                    <li
-                        aria-current={now === 'spread' ? 'step' : undefined}
-                        className="text-center [grid-area:spread]"
-                    >
-                        <StepText isNow={now === 'spread'}>
-                            {isQuiet
-                                ? t('No spread')
-                                : t('Spread :count', {
-                                      count: match.infectionRate,
-                                  })}
-                        </StepText>
-                    </li>
-                </ol>
-                {canAct && (
-                    <>
+                    {canAct && (
                         <TactileButton
                             variant="white"
-                            onClick={() => onPick({ kind: 'stop' })}
-                            aria-pressed={picked?.kind === 'stop'}
+                            onClick={() => onPick({ kind: 'actions' })}
+                            aria-pressed={picked?.kind === 'actions'}
                             className={cn(
                                 BUTTON,
-                                '[grid-area:end]',
-                                takeBack === null &&
-                                    'four-fevers-list:[grid-column:note/end]',
+                                'w-full four-fevers-list:hidden',
                             )}
                         >
-                            {t('End actions')}
+                            {actions}
                         </TactileButton>
-                    </>
-                )}
-                {canDraw && (
-                    <TactileButton
-                        onClick={onDraw}
-                        isBusy={sending !== null && sending !== takeBack}
-                        isDisabled={sending !== null}
+                    )}
+                    <button
+                        type="button"
+                        data-since=""
+                        aria-label={`${t('Actions')}${isDone('actions') ? ` (${t('done')})` : ''}. ${t('This turn')}`}
+                        onClick={onOpenSince}
                         className={cn(
-                            BUTTON,
-                            '[grid-area:end] four-fevers-wide:justify-self-end',
+                            // It takes 44 px for a finger out of the room above and below, and no place in the row.
+                            'relative -my-3 inline-flex min-h-11 min-w-11 cursor-pointer items-center rounded-sheet outline-none focus-visible:focus-table',
+                            canAct && 'hidden four-fevers-list:inline-flex',
+                            // The button that draws lies under the steps there. The menu opens the same sheet.
+                            canDraw && 'four-fevers-side:hidden',
                         )}
                     >
-                        {t('Draw :count cards', { count: rules.cardsPerDraw })}
-                    </TactileButton>
-                )}
-                {/* After the button of the step. The focus after a move never goes here. In the other layouts it lies in the sheet. */}
-                {takeBack !== null && (
+                        <StepText
+                            isNow={now === 'actions'}
+                            className="inline-flex items-center gap-2 ps-2 four-fevers-side:ps-1 four-fevers-wide:ps-0"
+                        >
+                            {actions}
+                        </StepText>
+                    </button>
+                    {canDraw && (
+                        <StepText
+                            isNow={false}
+                            className="hidden items-center gap-2 ps-1 four-fevers-side:inline-flex"
+                        >
+                            {actions}
+                        </StepText>
+                    )}
+                </li>
+                <li
+                    aria-current={now === 'draw' ? 'step' : undefined}
+                    className="text-center [grid-area:draw]"
+                >
+                    <StepText isNow={now === 'draw'}>
+                        <Word isDone={isDone('draw')}>
+                            {t('Draw :count', {
+                                count: rules.cardsPerDraw,
+                            })}
+                        </Word>
+                    </StepText>
+                </li>
+                <li
+                    aria-current={now === 'spread' ? 'step' : undefined}
+                    className="text-center [grid-area:spread]"
+                >
+                    <StepText isNow={now === 'spread'}>
+                        {isQuiet
+                            ? t('No spread')
+                            : t('Spread :count', {
+                                  count: match.infectionRate,
+                              })}
+                    </StepText>
+                </li>
+            </ol>
+            {canAct && (
+                <>
                     <TactileButton
-                        data-take-back=""
                         variant="white"
-                        onClick={onTakeBack}
-                        isBusy={sending === takeBack}
-                        isDisabled={sending !== null}
+                        onClick={() => onPick({ kind: 'stop' })}
+                        aria-pressed={picked?.kind === 'stop'}
                         className={cn(
                             BUTTON,
-                            'hidden justify-self-start four-fevers-list:inline-flex',
-                            canAct ? '[grid-area:note]' : '[grid-area:end]',
+                            '[grid-area:end]',
+                            takeBack === null &&
+                                'four-fevers-list:[grid-column:note/end]',
                         )}
                     >
-                        {t('Take back')}
+                        {t('End actions')}
                     </TactileButton>
-                )}
-            </section>
-        </PaperPanel>
+                </>
+            )}
+            {canDraw && (
+                <TactileButton
+                    onClick={onDraw}
+                    isBusy={sending !== null && sending !== takeBack}
+                    isDisabled={sending !== null}
+                    className={cn(
+                        BUTTON,
+                        '[grid-area:end] four-fevers-wide:justify-self-end',
+                    )}
+                >
+                    {t('Draw :count cards', { count: rules.cardsPerDraw })}
+                </TactileButton>
+            )}
+            {/* After the button of the step. The focus after a move never goes here. In the other layouts it lies in the sheet. */}
+            {takeBack !== null && (
+                <TactileButton
+                    data-take-back=""
+                    variant="white"
+                    onClick={onTakeBack}
+                    isBusy={sending === takeBack}
+                    isDisabled={sending !== null}
+                    className={cn(
+                        BUTTON,
+                        'hidden justify-self-start four-fevers-list:inline-flex',
+                        canAct ? '[grid-area:note]' : '[grid-area:end]',
+                    )}
+                >
+                    {t('Take back')}
+                </TactileButton>
+            )}
+        </section>
     );
 }
 

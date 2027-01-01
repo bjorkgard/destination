@@ -11,15 +11,15 @@ import { cn } from '@/lib/utils';
 import { PLACES } from '../lib/board-places';
 import type { BoardPlace } from '../lib/board-places';
 import { BOARD } from '../lib/map-view';
-import { cardName, feverOf } from '../lib/names';
+import { cardName, feverOf, isEventCard } from '../lib/names';
 import { feverStatus, worldNames } from '../lib/world';
 import type { WorldSheet } from '../lib/world';
 import { FEVERS } from '../types';
 import type { Fever, Match, Rules, Table, WorldMap } from '../types';
+import { CardDrawing, CityPicture } from './card-picture';
 import { EventShape, FeverShape, feverColor } from './fever';
 import { ObjectArt, SHADOWS } from './piece-art';
 import { useArrowKeys } from './use-arrow-keys';
-import { LAND_ID } from './world-ground';
 
 /** No text on the board is smaller, in pixels. */
 const LEAST_TEXT = 12;
@@ -375,7 +375,10 @@ function Deck({ isInfection }: { isInfection: boolean }) {
     );
 }
 
-/** The card that was used last: its name on the colour of its fever, over that part of the map. */
+/** The picture on a used card. Round it is the edge of the card. */
+const IN_CARD = 'm-0.5 mt-0 min-h-0 flex-1';
+
+/** The card that was used last: its name on the colour of its fever, over that part of the map, or the drawing of an event. */
 function UsedCard({
     card,
     match,
@@ -392,7 +395,13 @@ function UsedCard({
     const isEpidemic = card === 'epidemic';
 
     return (
-        <span className="flex h-(--card-height) w-(--card-width) flex-col overflow-hidden rounded-card border-[0.5px] border-key bg-card-stock text-key shadow-rest">
+        <span
+            className={cn(
+                'flex h-(--card-height) w-(--card-width) flex-col overflow-hidden rounded-card border-[0.5px] border-key text-key shadow-rest',
+                // An infection card has a dark edge, so that the two are never mixed up.
+                isInfection ? 'bg-key' : 'bg-card-stock',
+            )}
+        >
             {/* The symbol comes last and goes to a line that is cut off when the name leaves no room for it. The map has it too. */}
             <span
                 className={cn(
@@ -420,45 +429,30 @@ function UsedCard({
                     />
                 )}
             </span>
-            {city === undefined || fever === null ? (
-                <span className="grid min-h-0 flex-1 place-items-center">
-                    <EventShape className="size-[1.6em]" />
-                </span>
+            {city !== undefined && fever !== null ? (
+                <CityPicture
+                    city={city}
+                    fever={fever}
+                    map={map}
+                    isInfection={isInfection}
+                    className={IN_CARD}
+                />
             ) : (
-                <svg
-                    viewBox={`${city.x - 90} ${city.y - 34} 180 68`}
-                    preserveAspectRatio="xMidYMid slice"
-                    aria-hidden
-                    className="m-0.5 mt-0 min-h-0 flex-1 bg-(--color-sea)"
-                >
-                    <use
-                        href={`#${LAND_ID}`}
-                        strokeWidth={1.6}
-                        className="fill-(--color-land) stroke-(--color-frame)"
-                    />
-                    {isInfection && (
-                        <rect
-                            x={city.x - 200}
-                            y={city.y - 100}
-                            width={400}
-                            height={200}
-                            className="fill-(--color-back-infection) opacity-50"
+                <span className="relative grid min-h-0 flex-1 grid-rows-1 place-items-center">
+                    {/* Never as high as the drawing, or it shows under it on a low board. */}
+                    <EventShape className="size-[1.6em] max-h-3/4" />
+                    {/* Over the mark, which shows when the drawing is hidden or has failed. */}
+                    {isEventCard(card) && (
+                        <CardDrawing
+                            name={card}
+                            map={map}
+                            className={cn(
+                                IN_CARD,
+                                'absolute inset-0 bg-transparent',
+                            )}
                         />
                     )}
-                    <g transform={`translate(${city.x} ${city.y})`}>
-                        <circle r={18} className="fill-board-line" />
-                        <circle r={16} className="fill-(--color-print)" />
-                        <circle r={13.6} fill={feverColor(fever)} />
-                        <FeverShape
-                            fever={fever}
-                            x={-8.5}
-                            y={-8.5}
-                            width={17}
-                            height={17}
-                            className="size-auto text-(--color-print)"
-                        />
-                    </g>
-                </svg>
+                </span>
             )}
         </span>
     );

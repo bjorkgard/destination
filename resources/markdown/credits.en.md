@@ -26,6 +26,10 @@ The nine drawings on the cards, of the six trams, the ferry, the bike and the ta
 
 Our own pictures may not be used without our permission. All rights reserved.
 
+## Drawings for a game in the works
+
+Twelve drawings on the cards of a game that is not released yet were made with OpenAI's image generation. Under [OpenAI's terms](https://openai.com/policies/services-agreement/), we own the output.
+
 ## Wood, felt and paper
 
 Our three materials are made from these textures:

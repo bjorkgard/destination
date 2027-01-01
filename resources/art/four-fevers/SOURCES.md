@@ -1,8 +1,8 @@
-# Sources of the world map and the 3D objects
+# Sources of the world map, the 3D objects and the card drawings
 
-Every input of the drawn world of Four Fevers: `land.json` and the four pictures `map-*` in `resources/games/four-fevers/`. `map.py` draws them. The last part is about the 3D objects, `objects.*` in the same folder, which `objects.py` makes.
+Every input of the drawn world of Four Fevers: `land.json` and the four pictures `map-*` in `resources/games/four-fevers/`. `map.py` draws them. Then come the 3D objects, `objects.*` in the same folder, which `objects.py` makes, and last the drawings on the cards, `cards.*`.
 
-"To a generator" says whether we may give the input to an image generator. It is our own rule. Nothing in this list was given to one, and no part of the map comes from one.
+"To a generator" says whether we may give the input to an image generator. It is our own rule. Nothing in this list was given to one. No part of the map or the objects comes from one, but the card drawings do.
 
 ## Our own drawing
 
@@ -123,3 +123,102 @@ Lowest contrast of the outline, over all bodies, at 0.65 and 0.3125 pixels to a 
 | Vials, full          | 6.02    | 2.29      |                                           |
 
 Below the goal are living Ember and Static, and nearly all with the lamp down. Shape, place, number and the dark edge carry the rest. Broken ground is not in the table, since it is no sign of its own.
+
+## The card drawings
+
+The twelve drawings on the cards: the seven roles and the five events. The sources are in `cards/` here, 1536 x 1024 px. The game reads them from one sheet, `cards.avif` and `cards.webp` in `resources/games/four-fevers/`. They are our own drawings. **All rights reserved.** The pictures on the city cards are parts of the map, and the symbols of the roles are drawn in code.
+
+- **May be published:** yes, by us. While the game is beta the files are not in the public build. The route `four-fevers.map-pictures.show` sends the sheet too, behind the check for beta access.
+- **To a generator:** yes.
+
+### How they were made
+
+- **Generator:** OpenAI, model `gpt-image-2.6-sunburst`, quality `high`, 1536 x 1024 px, one picture per request, no picture given as input. All roles but the Quarantine Specialist were drawn twice, the second time in other clothes, and the second drawing was chosen. The others were drawn once.
+- **Date:** 2027-01-01.
+- **Terms:** [OpenAI's services agreement](https://openai.com/policies/services-agreement/) gives the customer the output.
+- **Changed afterwards:** each colour channel was scaled so that the empty paper is (252, 252, 250). Saved as WebP quality 95 without metadata.
+
+SHA-256:
+
+- `cards/contingency-planner.webp`: `73398ca4a6c88b18f152d19cb020e11d2eb5affa0dca3993585c05f6409b7be7`
+- `cards/dispatcher.webp`: `fd66ffa210cfc39f0755b737930b609c93d106fd5bb6e990b4e6bcdb3ce30127`
+- `cards/medic.webp`: `84d8a28d2ef351c880b7e9539e09b0e8fb9cfc705d915cb086c8d56de5d97e04`
+- `cards/operations-expert.webp`: `2377ddb611f1ca4c89683b795f8930308e647d138fbd6a08deedd30cb4c9ae71`
+- `cards/quarantine-specialist.webp`: `210e5bec1e187941fb8d23303d84241db3995c99a0b27e425dbfd4a3a03cb0d3`
+- `cards/researcher.webp`: `0c1504347751578ef75b562576b323612190b2dd0dd8f941d4cd981a6cd13250`
+- `cards/scientist.webp`: `2a4f5b61fe78ccc5f0b11795350daed8d0f84a9fe3b4e7c34d8a1d6045b3feef`
+- `cards/airlift.webp`: `85fc74608b40891f3423d130a5bfbe20dd472cfaccf4b14bbbdb9cbe878fc3a2`
+- `cards/forecast.webp`: `fed621e6c4f37d22db3ce8d5d0ffe5df23778d37f6cd0788a69ac1958b8e49c9`
+- `cards/government-grant.webp`: `516ce6080fbc127d0ef90dda3f11872465b0feed6384bef589493ec91606bd5b`
+- `cards/one-quiet-night.webp`: `a873d576f18714636e32bf130a3546dafcf3ebd9a162aa4191a6b8ab98757360`
+- `cards/resilient-population.webp`: `2701fe74240fb8ee327c3bb62815439ba2f010cea5c372f25a89976cac622049`
+
+Prompt for `cards/contingency-planner.webp`:
+
+> Illustration for a printed board game card, landscape format. Precise thin ink drawing with delicate cross-hatching and layered watercolour glazes, like an engraved vintage print coloured by hand. One person only, head and shoulders with the hands near the chest, whole head uncut with a clear band of empty paper above it, in the middle of the picture, head and shoulders filling most of its height, calm and friendly face, looking slightly to the side. Behind it only a loose pale watercolour wash that fades completely to warm off-white paper (#fbf9f4) well before all four edges. Light comes from the top left, warm highlights, shadows with colour in them, never pure black. Subject: a planner in his sixties with a short grey beard, round glasses and a burgundy waistcoat over a rolled-up pale grey shirt, holding a thick folder with blank coloured tabs against his chest. An invented person who resembles nobody real. Absolutely no text, letters, numbers, logos, emblems, flags, crosses, signs with writing, border, frame or signature anywhere.
+
+Prompt for `cards/dispatcher.webp`:
+
+> Illustration for a printed board game card, landscape format. Precise thin ink drawing with delicate cross-hatching and layered watercolour glazes, like an engraved vintage print coloured by hand. One person only, head and shoulders with the hands near the chest, whole head uncut with a clear band of empty paper above it, in the middle of the picture, head and shoulders filling most of its height, calm and friendly face, looking slightly to the side. Behind it only a loose pale watercolour wash that fades completely to warm off-white paper (#fbf9f4) well before all four edges. Light comes from the top left, warm highlights, shadows with colour in them, never pure black. Subject: a dispatcher, a woman in her thirties with dark brown skin and short curly hair, wearing a headset with a small microphone and a forest green knitted jumper, one hand on the headset. An invented person who resembles nobody real. Absolutely no text, letters, numbers, logos, emblems, flags, crosses, signs with writing, border, frame or signature anywhere.
+
+Prompt for `cards/medic.webp`:
+
+> Illustration for a printed board game card, landscape format. Precise thin ink drawing with delicate cross-hatching and layered watercolour glazes, like an engraved vintage print coloured by hand. One person only, head and shoulders with the hands near the chest, whole head uncut with a clear band of empty paper above it, in the middle of the picture, head and shoulders filling most of its height, calm and friendly face, looking slightly to the side. Behind it only a loose pale watercolour wash that fades completely to warm off-white paper (#fbf9f4) well before all four edges. Light comes from the top left, warm highlights, shadows with colour in them, never pure black. Subject: a field medic, a woman in her forties with a tied-back red-blonde ponytail, a plain turquoise jacket without any marking, a stethoscope round her neck and a rolled white bandage in her hands. An invented person who resembles nobody real. Absolutely no text, letters, numbers, logos, emblems, flags, crosses, signs with writing, border, frame or signature anywhere.
+
+Prompt for `cards/operations-expert.webp`:
+
+> Illustration for a printed board game card, landscape format. Precise thin ink drawing with delicate cross-hatching and layered watercolour glazes, like an engraved vintage print coloured by hand. One person only, head and shoulders with the hands near the chest, whole head uncut with a clear band of empty paper above it, in the middle of the picture, head and shoulders filling most of its height, calm and friendly face, looking slightly to the side. Behind it only a loose pale watercolour wash that fades completely to warm off-white paper (#fbf9f4) well before all four edges. Light comes from the top left, warm highlights, shadows with colour in them, never pure black. Subject: a building expert, a broad man in his forties with light brown skin and a moustache, a plain white safety helmet and a brick-red work jacket, holding a rolled blank drawing under one arm. An invented person who resembles nobody real. Absolutely no text, letters, numbers, logos, emblems, flags, crosses, signs with writing, border, frame or signature anywhere.
+
+Prompt for `cards/quarantine-specialist.webp`:
+
+> Illustration for a printed board game card, landscape format. Precise thin ink drawing with delicate cross-hatching and layered watercolour glazes, like an engraved vintage print coloured by hand. One person only, head and shoulders with the hands near the chest, whole head uncut with a clear band of empty paper above it, in the middle of the picture, head and shoulders filling most of its height, calm and friendly face, looking slightly to the side. Behind it only a loose pale watercolour wash that fades completely to warm off-white paper (#fbf9f4) well before all four edges. Light comes from the top left, warm highlights, shadows with colour in them, never pure black. Subject: a quarantine specialist, a young East Asian man in a deep blue protective suit with the hood folded down and a clear face shield pushed up on his forehead, one gloved hand raised with an open palm. An invented person who resembles nobody real. Absolutely no text, letters, numbers, logos, emblems, flags, crosses, signs with writing, border, frame or signature anywhere.
+
+Prompt for `cards/researcher.webp`:
+
+> Illustration for a printed board game card, landscape format. Precise thin ink drawing with delicate cross-hatching and layered watercolour glazes, like an engraved vintage print coloured by hand. One person only, head and shoulders with the hands near the chest, whole head uncut with a clear band of empty paper above it, in the middle of the picture, head and shoulders filling most of its height, calm and friendly face, looking slightly to the side. Behind it only a loose pale watercolour wash that fades completely to warm off-white paper (#fbf9f4) well before all four edges. Light comes from the top left, warm highlights, shadows with colour in them, never pure black. Subject: a researcher, an elderly South Asian woman with silver hair in a bun, a mustard yellow cardigan and reading glasses on a cord, holding an open old book with blank pages. An invented person who resembles nobody real. Absolutely no text, letters, numbers, logos, emblems, flags, crosses, signs with writing, border, frame or signature anywhere.
+
+Prompt for `cards/scientist.webp`:
+
+> Illustration for a printed board game card, landscape format. Precise thin ink drawing with delicate cross-hatching and layered watercolour glazes, like an engraved vintage print coloured by hand. One person only, head and shoulders with the hands near the chest, whole head uncut with a clear band of empty paper above it, in the middle of the picture, head and shoulders filling most of its height, calm and friendly face, looking slightly to the side. Behind it only a loose pale watercolour wash that fades completely to warm off-white paper (#fbf9f4) well before all four edges. Light comes from the top left, warm highlights, shadows with colour in them, never pure black. Subject: a laboratory scientist, a woman in her twenties with a dark blunt fringe and freckles, a pale violet laboratory coat over a dark grey jumper and clear goggles, holding up a round glass flask of glowing amber liquid. An invented person who resembles nobody real. Absolutely no text, letters, numbers, logos, emblems, flags, crosses, signs with writing, border, frame or signature anywhere.
+
+Prompt for `cards/airlift.webp`:
+
+> Illustration for a printed board game card, landscape format. Precise thin ink drawing with delicate cross-hatching and layered watercolour glazes, like an engraved vintage print coloured by hand. One simple scene only, whole and uncut, wide and low in the middle of the picture, filling about two thirds of its width, with large clear shapes that can be read when the picture is very small. Behind it only a loose pale watercolour wash that fades completely to warm off-white paper (#fbf9f4) well before all four edges. Light comes from the top left, warm highlights, shadows with colour in them, never pure black. Subject: a sturdy invented transport helicopter without any marking, painted warm orange and cream, flying over a low line of hills and carrying one wooden crate under it on a long rope. No people. Absolutely no text, letters, numbers, logos, emblems, flags, crosses, signs with writing, border, frame or signature anywhere.
+
+Prompt for `cards/forecast.webp`:
+
+> Illustration for a printed board game card, landscape format. Precise thin ink drawing with delicate cross-hatching and layered watercolour glazes, like an engraved vintage print coloured by hand. One simple scene only, whole and uncut, wide and low in the middle of the picture, filling about two thirds of its width, with large clear shapes that can be read when the picture is very small. Behind it only a loose pale watercolour wash that fades completely to warm off-white paper (#fbf9f4) well before all four edges. Light comes from the top left, warm highlights, shadows with colour in them, never pure black. Subject: a brass telescope on a wooden tripod on a small hill at dusk, pointed at a bank of large storm clouds that rolls in, with a few stars above. No people. Absolutely no text, letters, numbers, logos, emblems, flags, crosses, signs with writing, border, frame or signature anywhere.
+
+Prompt for `cards/government-grant.webp`:
+
+> Illustration for a printed board game card, landscape format. Precise thin ink drawing with delicate cross-hatching and layered watercolour glazes, like an engraved vintage print coloured by hand. One simple scene only, whole and uncut, wide and low in the middle of the picture, filling about two thirds of its width, with large clear shapes that can be read when the picture is very small. Behind it only a loose pale watercolour wash that fades completely to warm off-white paper (#fbf9f4) well before all four edges. Light comes from the top left, warm highlights, shadows with colour in them, never pure black. Subject: a small new research station, a white wooden house with a light blue roof and one lit window, half surrounded by scaffolding, with a crane that lowers the last roof beam. No people. Absolutely no text, letters, numbers, logos, emblems, flags, crosses, signs with writing, border, frame or signature anywhere.
+
+Prompt for `cards/one-quiet-night.webp`:
+
+> Illustration for a printed board game card, landscape format. Precise thin ink drawing with delicate cross-hatching and layered watercolour glazes, like an engraved vintage print coloured by hand. One simple scene only, whole and uncut, wide and low in the middle of the picture, filling about two thirds of its width, with large clear shapes that can be read when the picture is very small. Behind it only a loose pale watercolour wash that fades completely to warm off-white paper (#fbf9f4) well before all four edges. Light comes from the top left, warm highlights, shadows with colour in them, never pure black. Subject: a small sleeping town of old houses by still water under a large pale moon, all windows dark but one, soft deep blue night, mirrored in the water. No people. Absolutely no text, letters, numbers, logos, emblems, flags, crosses, signs with writing, border, frame or signature anywhere.
+
+Prompt for `cards/resilient-population.webp`:
+
+> Illustration for a printed board game card, landscape format. Precise thin ink drawing with delicate cross-hatching and layered watercolour glazes, like an engraved vintage print coloured by hand. One simple scene only, whole and uncut, wide and low in the middle of the picture, filling about two thirds of its width, with large clear shapes that can be read when the picture is very small. Behind it only a loose pale watercolour wash that fades completely to warm off-white paper (#fbf9f4) well before all four edges. Light comes from the top left, warm highlights, shadows with colour in them, never pure black. Subject: a small group of five invented townspeople of different ages standing close together shoulder to shoulder on a square, seen from the front, in bright coats and scarves, one of them with a child on the shoulders. Absolutely no text, letters, numbers, logos, emblems, flags, crosses, signs with writing, border, frame or signature anywhere.
+
+### How the sheet is made
+
+Four cells across and three down, each 480 x 320 px, in the order of `CELLS` in `resources/js/games/four-fevers/components/card-picture.tsx`. Each quality is the highest whose file is within the limit. From the root of the repository, with `magick`, `avifenc` and `cwebp` installed:
+
+```bash
+sheet="$(mktemp -d)/cards.png"
+(cd resources/art/four-fevers/cards && magick montage \
+    contingency-planner.webp dispatcher.webp medic.webp operations-expert.webp \
+    quarantine-specialist.webp researcher.webp scientist.webp airlift.webp \
+    forecast.webp government-grant.webp one-quiet-night.webp resilient-population.webp \
+    -alpha off -filter Lanczos -resize '480x320!' -tile 4x3 -geometry +0+0 -depth 8 -strip "$sheet")
+avifenc -q 73 -s 4 -d 10 -y 444 --cicp 1/13/6 --ignore-exif --ignore-xmp --ignore-profile "$sheet" resources/games/four-fevers/cards.avif
+cwebp -quiet -q 88 -m 6 -sharp_yuv -metadata none "$sheet" -o resources/games/four-fevers/cards.webp
+```
+
+Another version of an encoder can give other bytes. `page.json` has a short hash of each file, so regenerate that too, as for the map.
+
+| File         | Size       | Quality | Bytes   | Limit   |
+| ------------ | ---------- | ------- | ------- | ------- |
+| `cards.avif` | 1920 x 960 | 73      | 294,191 | 300,000 |
+| `cards.webp` | 1920 x 960 | 88      | 364,572 | 375,000 |

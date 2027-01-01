@@ -24,6 +24,10 @@ export const IsLockedContext = createContext(false);
 const SLIP_COLOURS =
     'scheme-light text-key [--color-ink:var(--color-key)] [--color-ink-soft:var(--color-game-muted)] [--color-line:var(--color-key)] [--color-sheet-soft:var(--color-game-tint)] [--focus-gap:var(--color-card-stock)]';
 
+/** The same on a dark card. What lies on its buttons keeps its own colours. */
+const DARK_COLOURS =
+    'bg-card-stock text-white [--color-card-stock:var(--color-card-epidemic)] [--color-ink:var(--color-white)] [--color-ink-soft:var(--color-epidemic-soft)] [--color-sheet-soft:var(--color-epidemic-tint)] [--focus-gap:var(--color-card-stock)]';
+
 /** The one paper on which a message, a slip or both lie, the message on top. As high as section 3 of table-design.md lets it be. */
 export function SlipPaper({
     ref,
@@ -60,6 +64,7 @@ export function SlipContent({
     buttons,
     onClose,
     onOpenCities,
+    isDark = false,
 }: {
     title: string;
     text?: ReactNode;
@@ -69,14 +74,20 @@ export function SlipContent({
     onClose?: () => void;
     /** For a slip that asks for a city: on a phone on its side the button of the board is gone. */
     onOpenCities?: () => void;
+    /** For a slip that is a dark card. */
+    isDark?: boolean;
 }) {
     const isLocked = use(IsLockedContext);
 
     return (
         <section
             data-lamp="slip"
+            data-dark={isDark ? '' : undefined}
             aria-labelledby={SLIP_TITLE_ID}
-            className="relative flex min-h-0 flex-col gap-1 p-2 four-fevers-wide:min-[89.6875rem]:px-3"
+            className={cn(
+                'relative flex min-h-0 flex-col gap-1 p-2 four-fevers-wide:min-[89.6875rem]:px-3',
+                isDark && DARK_COLOURS,
+            )}
         >
             <div
                 className={cn(
@@ -90,7 +101,7 @@ export function SlipContent({
                     <h2
                         id={SLIP_TITLE_ID}
                         tabIndex={-1}
-                        className="min-w-0 flex-1 rounded-sheet text-label/5 font-semibold outline-offset-1 outline-key focus:outline-none focus-visible:outline-2 focus-visible:outline-solid"
+                        className="min-w-0 flex-1 rounded-sheet text-label/5 font-semibold outline-offset-1 outline-current focus:outline-none focus-visible:outline-2 focus-visible:outline-solid"
                     >
                         {title}
                     </h2>

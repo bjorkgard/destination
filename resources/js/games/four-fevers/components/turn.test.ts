@@ -2,9 +2,10 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
+import { rows } from '../lib/choices';
 import { saved } from '../lib/saved.test-helper';
 import type { Match } from '../types';
-import { Actions } from './actions';
+import { ActionRows, Actions } from './actions';
 import { Turn } from './turn';
 
 beforeAll(() =>
@@ -191,6 +192,67 @@ describe('the list of actions', () => {
         }
 
         expect(html).toContain('There is one here already');
+    });
+
+    it.each([
+        ['on the table', false],
+        ['on the slip', true],
+    ])(
+        'has the look of a button only where a row can be used, %s',
+        (_, isSlip) => {
+            const looks = [
+                ...renderToStaticMarkup(
+                    createElement(ActionRows, {
+                        list: rows(saved('start')),
+                        picked: null,
+                        isSlip,
+                        onPick: () => {},
+                    }),
+                ).matchAll(/<button[^>]*>/g),
+            ].map(([row]) => ({
+                isUsable: !row.includes('aria-disabled="true"'),
+                hasEdge: /\bborder-(key|dashed)\b/.test(row),
+                hasGround: /\sbg-/.test(row),
+                hasShadow: row.includes('shadow-rest'),
+                isGrey: row.includes('text-ink-soft'),
+                hasRing: row.includes('focus-visible:focus-table'),
+            }));
+
+            expect(new Set(looks.map(({ isUsable }) => isUsable)).size).toBe(2);
+
+            for (const { isUsable, ...look } of looks) {
+                expect(look).toEqual({
+                    hasEdge: isUsable,
+                    hasGround: isUsable,
+                    hasShadow: isUsable,
+                    isGrey: !isUsable,
+                    hasRing: true,
+                });
+            }
+        },
+    );
+
+    it('is always in the same order, whatever can be used', () => {
+        const order = (name: string) =>
+            [...actions(name).matchAll(/data-row="(\w+)"/g)].map(
+                ([, row]) => row,
+            );
+
+        expect(order('start')).toEqual([
+            'treat',
+            'share',
+            'move',
+            'build',
+            'cure',
+        ]);
+        expect(order('operations-expert')).toEqual([
+            'treat',
+            'share',
+            'role',
+            'move',
+            'build',
+            'cure',
+        ]);
     });
 
     it('is empty while others play', () => {
