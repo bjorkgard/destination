@@ -77,7 +77,7 @@ export function OfferedTrips({
                                     trip={trip}
                                     map={map}
                                     letter={letter}
-                                    className="min-h-22.5"
+                                    className="min-h-22.5 table-column:min-h-17.5"
                                 >
                                     {checkbox}
                                 </Ticket>

@@ -36,7 +36,7 @@ class DestinationGoteborg implements GameManifest, ShowsProfileDetails
 
     public function version(): string
     {
-        return '1.19.0';
+        return '1.20.0';
     }
 
     public function stage(): GameStage

@@ -5,13 +5,14 @@ and numpy and Pillow for Python:
 
     python3 -I resources/art/destination-goteborg/board.py [folder for map.png and map-with-routes.png]
 
-It writes resources/js/games/destination-goteborg/board-<1200|2400>.<avif|webp>, each at the highest quality that
+It writes resources/js/games/destination-goteborg/board-<1275|2550>.<avif|webp>, each at the highest quality that
 fits its limit. Every file is decoded again and measured along all routes and under the names of the areas, as it is
 and in the shade of a choice. Nothing is moved there unless all four pass. They are then moved one by one, so a run
 broken off at that point leaves old and new files mixed, and a new run repairs it.
 
-The picture shows exactly the 1200 x 800 units of the board, without routes, stations and names. The page draws the
-sign, the table of points and the frame, and the picture leaves their places free.
+The picture shows the 1200 x 800 units of the map and 75 more units of land on its right, without routes, stations and
+names. The page draws the sign, the table of points and the frame, and the picture leaves their places free. It also
+leaves three places free on the right for the cards.
 
 Shores, stations, names, colours and the places of the routes are read from the game's own files, so run it again
 when one of them changes.
@@ -46,8 +47,10 @@ from encode import contrast, encode_within, has_metadata
 from make import decode
 
 # Width, height and the most bytes of the AVIF. A WebP may have 25% more.
-FILES = ((1200, 800, 150_000), (2400, 1600, 350_000))
-WIDTH, HEIGHT = 1200, 800
+FILES = ((1275, 800, 150_000), (2550, 1600, 350_000))
+WIDTH, HEIGHT = 1275, 800
+# The part with stations and water. On the right of it is only land.
+MAP_WIDTH = 1200
 # Of a route and its strip, and of the names.
 MIN_CONTRAST, MIN_TEXT_CONTRAST = 3, 4.5
 # Another decoder, such as the one of the test, rounds a little differently.
@@ -198,7 +201,7 @@ def area_boxes():
 
 
 class Ground:
-    """What may still be drawn on, one point for each square unit of the board."""
+    """What may still be drawn on, one point for each square unit of the picture."""
 
     def __init__(self):
         self.taken = np.zeros((HEIGHT, WIDTH), bool)
@@ -406,11 +409,11 @@ def compass(x, y, radius):
 
 
 def strewn_waves(ground, land, rng):
-    """Waves on the water wherever nothing else is."""
+    """Waves on the water wherever nothing else is. Another width here would move them all."""
     waves = []
 
     for _ in range(9000):
-        x, y = rng.uniform(10, WIDTH - 10), rng.uniform(8, HEIGHT - 6)
+        x, y = rng.uniform(10, MAP_WIDTH - 10), rng.uniform(8, HEIGHT - 6)
         near = ((-14, 0), (14, 0), (0, -10), (0, 10), (0, 0))
 
         if ground.is_free(x - 9, y - 6, x + 9, y + 5) and not any(landing.is_inside((x + dx, y + dy), shape) for dx, dy in near for shape in land):
@@ -438,6 +441,10 @@ def board():
     ground.claim('the sign', (10, 68, 222, 200))
     ground.claim('the table of points', (6, 248, 152, 400))
     ground.claim('the compass rose', (22, 410, 122, 530))
+    ground.claim('the place of the cards deck', (1084, 283, 1272, 405))
+    # From 1084 in all rows. In the upper ones the first 4 units are the free edge of the name Örgryte, whose letters end at 1082.
+    ground.claim('the place of the trips deck', (1088, 411, 1272, 434), (1084, 434, 1272, 533))
+    ground.claim('the place of the open cards', (966, 537, 1275, 800))
     boats, sights = [], []
 
     for name, x, y, size in (('off Eriksberg', 212, 548, 0.8), ('in the river', 745, 46, 0.55), ('at sea', 36, 232, 0.6), ('by the islands', 34, 604, 0.6)):
@@ -499,7 +506,7 @@ def board():
             f'<path d="{corridors}" stroke-width="{44 + wider}"/><path d="{dots}" stroke-width="{52 + wider}"/><g stroke="none">{names}{areas}</g></g></mask>'
         )
 
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1600" viewBox="0 0 {WIDTH} {HEIGHT}">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="2550" height="1600" viewBox="0 0 {WIDTH} {HEIGHT}">
 <defs><style>@font-face{{font-family:Sign;src:url({data_address(FONT, 'font/woff2')})}}text{{font-family:Sign}}</style>{landing.DEFS}
 {landing.stain('brown', 31, 0.007, '#a5713a', 2.3, 0.5)}{landing.stain('pale', 12, 0.006, '#fff3d2', 2.4, 0.5)}{landing.stain('rust', 52, 0.011, '#8a5a30', 2.2, 0.55)}
 {landing.stain('cold', 8, 0.009, '#8fb0c2', 2.3, 0.5)}{landing.stain('mist', 63, 0.006, '#e6eef0', 2.3, 0.5)}
@@ -566,7 +573,7 @@ def routes_and_names():
     ]
 
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1600" viewBox="0 0 {WIDTH} {HEIGHT}">'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="2550" height="1600" viewBox="0 0 {WIDTH} {HEIGHT}">'
         f'<style>@font-face{{font-family:Sign;src:url({data_address(FONT, "font/woff2")})}}text{{font:{NAME_SIZE}px Sign;fill:{INK};'
         f'stroke:{PALE};stroke-width:5px;stroke-linejoin:round;paint-order:stroke}}</style>{"".join(parts)}</svg>'
     )

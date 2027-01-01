@@ -1,18 +1,26 @@
 import { PlayerMarker } from '@/components/game/badges';
 import { scoreOf } from '@/lib/game';
 import type { GameData } from '@/types/game';
+import type { Edge } from '../../lib/board-view';
 import { scoreMarkers, scoreSpaces } from '../../lib/score-edge';
 
 /** A seat marker on the track, in pixels. */
 const MARKER_SIZE = 20;
 
-const SPACES = scoreSpaces();
-
 /**
  * The score track, printed on the frame of the board and drawn in the units of the map. The seats say the same scores,
  * so it is hidden from screen readers. It goes under the shade of the board, in which the numbers can still be read.
  */
-export function ScoreEdge({ game, scale }: { game: GameData; scale: number }) {
+export function ScoreEdge({
+    game,
+    scale,
+    edge,
+}: {
+    game: GameData;
+    scale: number;
+    edge: Edge;
+}) {
+    const spaces = scoreSpaces(edge);
     const size = MARKER_SIZE / scale;
     const players = game.view.seats.map((_, seat) => ({
         seat,
@@ -22,7 +30,7 @@ export function ScoreEdge({ game, scale }: { game: GameData; scale: number }) {
     return (
         <g aria-hidden className="pointer-events-none">
             <g className="fill-(--color-disc) stroke-(--color-name-edge)">
-                {SPACES.map(({ space, x, y, width, height }) => (
+                {spaces.map(({ space, x, y, width, height }) => (
                     <circle
                         key={space}
                         cx={x + width / 2}
@@ -37,7 +45,7 @@ export function ScoreEdge({ game, scale }: { game: GameData; scale: number }) {
                 textAnchor="middle"
                 className="fill-white tabular-nums"
             >
-                {SPACES.map(({ space, x, y, width, height }) => (
+                {spaces.map(({ space, x, y, width, height }) => (
                     <text
                         key={space}
                         x={x + width / 2}
@@ -48,7 +56,7 @@ export function ScoreEdge({ game, scale }: { game: GameData; scale: number }) {
                     </text>
                 ))}
             </g>
-            {scoreMarkers(players, scale).map(({ seat, x, y }) => (
+            {scoreMarkers(players, scale, edge).map(({ seat, x, y }) => (
                 <PlayerMarker
                     key={seat}
                     seat={seat}

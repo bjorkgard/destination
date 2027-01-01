@@ -14,7 +14,7 @@ import type {
     Rules,
     Trip,
 } from '@/types/game';
-import { PARALLEL_SHIFT, SIGN } from '../../lib/board-view';
+import { NO_EDGE, PARALLEL_SHIFT, SIGN } from '../../lib/board-view';
 import { BoardDrawing, reportTap } from './board';
 
 beforeAll(() =>
@@ -133,7 +133,7 @@ function draw({
                 game: game(claimed, owner, viewer),
                 rules: boardRules,
                 scale,
-                frame: 0,
+                edge: NO_EDGE,
                 claimable: new Set(claimable),
                 selectedRouteId: picked,
                 selectedStationId: station,

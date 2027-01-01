@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
 import type { GameData, GameMap } from '@/types/game';
-import { FRAME } from '../../lib/board-view';
+import { FRAME_EDGE } from '../../lib/board-view';
 import { BoardDrawing } from './board';
 
 beforeAll(() =>
@@ -141,7 +141,7 @@ function fullBoard(scale: number): string {
                     lastRoundCars: 3,
                 },
                 scale,
-                frame: FRAME,
+                edge: FRAME_EDGE,
                 claimable: new Set([
                     'korsvagen-molndal-a',
                     'olskrokstorget-ostra-sjukhuset',

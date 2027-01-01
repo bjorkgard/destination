@@ -82,7 +82,7 @@ export function Ticket({
     );
 }
 
-/** Every station as a dot, and a line between the two of the trip. The names beside it say the same, so a narrow ticket has none. */
+/** Every station as a dot, and a line between the two of the trip. The names beside it say the same, so a narrow ticket has none, nor one in a low window with the seats over it, where three lines of names would have no room. */
 function MiniMap({ trip, map }: { trip: Trip; map: GameMap }) {
     const ends = [findStation(map, trip.from), findStation(map, trip.to)];
 
@@ -90,7 +90,7 @@ function MiniMap({ trip, map }: { trip: Trip; map: GameMap }) {
         <svg
             viewBox="0 0 1200 800"
             aria-hidden
-            className="[box-sizing:content-box] hidden w-15 shrink-0 border-s border-dashed border-key/40 ps-2 @min-[17rem]:block"
+            className="[box-sizing:content-box] hidden w-15 shrink-0 border-s border-dashed border-key/40 ps-2 @min-[17rem]:block table-column:[@media(height<48rem)]:hidden"
         >
             {map.stations.map(({ id, x, y }) => (
                 <circle key={id} cx={x} cy={y} r={20} className="fill-key/45" />

@@ -15,6 +15,7 @@ import type { InTurn } from '@/lib/motion';
 import type { GameData, VehicleType } from '@/types/game';
 import { tableEffects } from '../../lib/table-effects';
 import type { TableEffects } from '../../lib/table-effects';
+import { drawUpright } from './card-back';
 import { cardToFly, flyToHand } from './card-flight';
 import type { FallingPiece } from './use-piece-drop';
 
@@ -376,12 +377,14 @@ function findOwnCard(
         before.legalActions[action!].kind === 'draw_blind'
             ? card.querySelector<HTMLElement>('[data-side]')
             : null;
+    const back = side && bareCopy(side);
 
-    return {
-        type,
-        from: card.getBoundingClientRect(),
-        back: side && bareCopy(side),
-    };
+    if (back !== null) {
+        // It lies in the card of the hand, which stands and is turned as a whole.
+        drawUpright(back);
+    }
+
+    return { type, from: card.getBoundingClientRect(), back };
 }
 
 /** Without the shade of a choice that is made, and without how many cards the deck has. */

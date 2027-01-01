@@ -21,7 +21,11 @@ export const MOST_TURN = Math.max(...TURNS.map(Math.abs));
 type CardPileProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
     /** What is printed on its place. */
     label: string;
+    /** Where that and the number stand. Beside a card that says both itself, a screen reader leaves them out. */
+    labelPlace?: 'over' | 'beside' | 'none';
     count: number;
+    /** From how many cards the pile is as thick as it gets. */
+    fullCount?: number;
     /** They lie slightly turned. */
     isUsed?: boolean;
     /** How many edges have room in the place. Each then stands for more cards. */
@@ -41,7 +45,9 @@ type CardPileProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
  */
 export function CardPile({
     label,
+    labelPlace = 'over',
     count,
+    fullCount = MOST_CARDS,
     isUsed = false,
     mostEdges = MOST_EDGES,
     className,
@@ -49,8 +55,9 @@ export function CardPile({
     ...props
 }: CardPileProps) {
     const most = Math.min(mostEdges, MOST_EDGES);
-    const edges = Math.min(most, Math.ceil((count * most) / MOST_CARDS));
+    const edges = Math.min(most, Math.ceil((count * most) / fullCount));
     const fall = EDGE_STEP * edges;
+    const isBeside = labelPlace === 'beside';
     const turned = (index: number): CSSProperties => ({
         rotate: isUsed ? `${TURNS[index % TURNS.length]}deg` : undefined,
     });
@@ -59,20 +66,46 @@ export function CardPile({
         <span
             className={cn(
                 PLACE_FRAME,
-                'grid grid-rows-[auto_minmax(0,1fr)] border-current',
+                'grid border-current',
+                labelPlace === 'over' && 'grid-rows-[auto_minmax(0,1fr)]',
+                isBeside && 'grid-cols-[auto_minmax(0,1fr)]',
                 className,
             )}
             {...props}
         >
-            <span className="flex items-baseline justify-between gap-1 px-[0.5em] pt-[0.1em] leading-tight font-semibold whitespace-nowrap">
-                <span>{label}</span>
-                <span className="text-[1.16em] leading-none font-bold tabular-nums">
-                    {count}
+            {labelPlace !== 'none' && (
+                <span
+                    aria-hidden={isBeside || undefined}
+                    className={cn(
+                        'flex leading-tight font-semibold whitespace-nowrap',
+                        isBeside
+                            ? 'order-last flex-col items-center gap-[0.2em] self-center'
+                            : 'items-baseline justify-between gap-1 px-[0.5em] pt-[0.1em]',
+                    )}
+                >
+                    <span>{label}</span>
+                    <span
+                        className={cn(
+                            'font-bold tabular-nums',
+                            // In this order, because cn() drops a line height before a text size.
+                            isBeside
+                                ? 'text-[1.5em]'
+                                : 'text-[1.16em] leading-none',
+                        )}
+                    >
+                        {count}
+                    </span>
                 </span>
-            </span>
+            )}
             {count > 0 && (
                 <span
-                    className="relative grid place-self-center"
+                    className={cn(
+                        'relative grid',
+                        // The top card stays where it is while the pile gets thinner.
+                        labelPlace === 'over'
+                            ? 'place-self-center'
+                            : 'place-self-start',
+                    )}
                     style={{ marginRight: fall, marginBottom: fall }}
                 >
                     <span

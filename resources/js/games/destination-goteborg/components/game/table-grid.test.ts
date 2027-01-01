@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vite-plus/test';
@@ -96,5 +97,54 @@ describe('the places on the table', () => {
             'tickets',
             'hand',
         ]);
+    });
+});
+
+describe('the slip with offered trips as rows', () => {
+    const paddings = (props: Partial<Parameters<typeof TableGrid>[0]>) =>
+        renderToStaticMarkup(
+            createElement(TableGrid, {
+                status: 'status',
+                menu: 'menu',
+                seats: 'seats',
+                board: 'board',
+                piles: 'piles',
+                tickets: 'tickets',
+                hand: 'hand',
+                slip: 'slip',
+                ...props,
+            }),
+        )
+            .replaceAll('&lt;', '<')
+            .match(/[^\s"]*scroll-pb-[^\s"]*/g);
+
+    it('keeps what gets the focus clear of the button, and of the text beside it', () => {
+        expect(paddings({ hasTripRows: true })).toEqual([
+            'table-wide:*:scroll-pb-[max(7rem,32rem-400px)]',
+            'table-board:*:scroll-pb-28',
+            'table-column:[@media(height<45rem)]:*:scroll-pb-16',
+        ]);
+    });
+
+    it('needs room only for the button in the windows of `column` where the text scrolls too', () => {
+        const limit = /table-column:\[@media\(height<[\d.]+rem\)\]/;
+        const slip = readFileSync(
+            new URL('./slip.tsx', import.meta.url),
+            'utf8',
+        );
+
+        expect(paddings({ hasTripRows: true })!.join(' ')).toContain(
+            limit.exec(slip)![0],
+        );
+    });
+
+    it('needs room only for the button where it is tight', () => {
+        expect(paddings({ hasTripRows: true, isSlipTight: true })).toEqual([
+            '*:scroll-pb-16',
+        ]);
+    });
+
+    it('scrolls as usual without rows', () => {
+        expect(paddings({})).toBeNull();
     });
 });

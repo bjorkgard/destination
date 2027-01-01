@@ -380,8 +380,12 @@ describe('a copy that flies', () => {
         ownerDocument: tab,
     } as unknown as Element;
 
-    /** 120 x 168 px, with its middle at 160, 684. */
-    function start(back?: Element) {
+    /** 120 x 168 px unless it lies on its side, with its middle at 160, 684. */
+    function start(
+        back?: Element,
+        from = FROM_BOX,
+        [offsetWidth, offsetHeight]: number[] = [120, 168],
+    ) {
         const fake = fakeCopy();
         const end = fly(
             {
@@ -392,10 +396,10 @@ describe('a copy that flies', () => {
                     width: 140,
                     height: 180,
                 }),
-                offsetWidth: 120,
-                offsetHeight: 168,
+                offsetWidth,
+                offsetHeight,
             } as unknown as HTMLElement,
-            FROM_BOX,
+            from,
             layer,
             back,
         );
@@ -432,6 +436,28 @@ describe('a copy that flies', () => {
             ],
         ]);
     });
+
+    it.each([
+        // Its short side is the width of the card that stands, and its top points to the left.
+        ['on its side to standing', [84, 60], [120, 168], 0.5, '-90deg'],
+        ['standing to standing', [60, 84], [120, 168], 0.5, '0deg'],
+        ['on its side to on its side', [84, 60], [168, 120], 0.5, '0deg'],
+        ['a square to standing', [60.00001, 60], [120, 168], 0.5, '0deg'],
+        ['on its side to a square', [84, 60], [120, 120], 0.7, '0deg'],
+    ])(
+        'starts as the thing it leaves lies: %s',
+        (_, [width, height], size, scale, rotate) => {
+            const { animate } = start(
+                undefined,
+                { x: 0, y: 0, width, height } as DOMRect,
+                size,
+            );
+            const [from] = animate.mock.calls[0][0] as Keyframe[];
+
+            expect(from).toMatchObject({ rotate, offset: 0 });
+            expect(from.scale).toBeCloseTo(scale);
+        },
+    );
 
     it('is hidden from screen readers and has no ID and no data of its own', () => {
         const { copy, child } = start();

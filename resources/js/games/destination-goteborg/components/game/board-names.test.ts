@@ -6,11 +6,13 @@ import {
     AreaLabels,
     OwnerMarker,
     StationName,
+    TripPins,
 } from '@/components/game/board-shapes';
 import { STATION_GAP, STATION_RADIUS, routeLine } from '@/lib/game';
 import type { Point } from '@/lib/game';
 import type { GameMap } from '@/types/game';
-import { PARALLEL_SHIFT } from '../../lib/board-view';
+import { PLACES } from '../../lib/board-places';
+import { PARALLEL_SHIFT, STRIP_EDGE, shownSize } from '../../lib/board-view';
 
 /** The real board, because the names are placed for its routes. */
 const map: GameMap = JSON.parse(
@@ -432,6 +434,126 @@ describe('the markers of the owners', () => {
                             one.reach + other.reach,
                     )
                     .map((other) => `${one.id} on ${other.id}`),
+            ),
+        ).toEqual([]);
+    });
+});
+
+describe('the printed places for the cards', () => {
+    /** The scale in the smallest window with cards on the board. Pins keep their pixels, so they are largest here. */
+    const LEAST_SCALE = 0.75;
+    const places = Object.entries(PLACES).map(
+        ([name, { x, y, width, height }]) => ({
+            name,
+            box: { left: x, top: y, right: x + width, bottom: y + height },
+        }),
+    );
+
+    /** Every place with something nearer than it may be. */
+    const touched = (isTouched: (box: Box) => boolean) => {
+        expect(places).toHaveLength(3);
+
+        return places
+            .filter(({ box }) => isTouched(box))
+            .map(({ name }) => name);
+    };
+
+    it('are three, inside the map and its strip, and none lies on another', () => {
+        const { width, height } = shownSize({ ...STRIP_EDGE, frame: 0 });
+
+        expect(places.map(({ name }) => name)).toEqual([
+            'cards',
+            'trips',
+            'open',
+        ]);
+        expect(
+            touched(
+                ({ left, top, right, bottom }) =>
+                    left < 0 || top < 0 || right > width || bottom > height,
+            ),
+        ).toEqual([]);
+        expect(
+            places.flatMap(({ name, box }, index) =>
+                places
+                    .slice(index + 1)
+                    .filter((other) => overlaps(box, other.box))
+                    .map((other) => `${name} on ${other.name}`),
+            ),
+        ).toEqual([]);
+    });
+
+    it('are clear of every route and every station', () => {
+        const points = map.routes.flatMap((route) => {
+            const line = routeLine(route, map, PARALLEL_SHIFT);
+            const angle = (line.angle * Math.PI) / 180;
+
+            return Array.from(
+                { length: Math.ceil(line.length) },
+                (_, along) => ({
+                    x: line.x + along * Math.cos(angle),
+                    y: line.y + along * Math.sin(angle),
+                }),
+            );
+        });
+
+        expect(
+            touched((box) =>
+                [...points, ...map.stations].some(
+                    (point) => distanceTo(box, point) < 50,
+                ),
+            ),
+        ).toEqual([]);
+    });
+
+    it('are clear of the names of stations and areas', () => {
+        // With their pale edge.
+        const stations = letters.map(({ box }) => ({
+            left: box.left - 2.5,
+            right: box.right + 2.5,
+            top: box.top - 2.5,
+            bottom: box.bottom + 2.5,
+        }));
+        // The letters alone: the pale edge of ÖRGRYTE reaches the trips deck, and so does the space after its last letter.
+        const areas = boxesOf(
+            renderToStaticMarkup(createElement(AreaLabels)),
+            0,
+        ).map((box) => ({ ...box, right: box.right - 1 }));
+
+        expect(
+            touched((box) =>
+                [...stations, ...areas].some((name) => overlaps(box, name)),
+            ),
+        ).toEqual([]);
+    });
+
+    it('are clear of every pin, also with all trips of a station in the hand', () => {
+        const pins = map.stations.flatMap(({ id }) => {
+            const trips = map.trips
+                .filter(({ from, to }) => from === id || to === id)
+                .map((trip) => ({ trip, letter: 'A', hasLine: false }));
+            const html = renderToStaticMarkup(
+                createElement(TripPins, {
+                    trips,
+                    map,
+                    parallelShift: PARALLEL_SHIFT,
+                    markers: new Map(),
+                    scale: LEAST_SCALE,
+                    isOverview: false,
+                }),
+            );
+
+            return [...html.matchAll(/translate\(([\d.-]+) ([\d.-]+)\)/g)].map(
+                ([, x, y]) => ({
+                    x: Number(x) / LEAST_SCALE,
+                    y: Number(y) / LEAST_SCALE,
+                }),
+            );
+        });
+
+        expect(pins.length).toBeGreaterThan(map.trips.length);
+        expect(
+            touched((box) =>
+                pins.some((pin) => distanceTo(box, pin) < 12 / LEAST_SCALE),
             ),
         ).toEqual([]);
     });

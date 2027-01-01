@@ -35,7 +35,8 @@ export function move(element: Element, from: Keyframe): Animation | null {
 /**
  * A copy of a thing travels from a place on the screen to where the thing lies, over all of the layer and never cut off
  * by what scrolls, and is then taken away. The thing itself stays where it is. With a back the copy starts with that side
- * up and turns over on the way. The answer ends the flight at once. With reduced motion, and in a hidden tab, there is no
+ * up and turns over on the way. From a place where it lay on its side, with its top to the left, a thing that stands
+ * starts turned a quarter. The answer ends the flight at once. With reduced motion, and in a hidden tab, there is no
  * copy.
  */
 export function fly(
@@ -52,6 +53,8 @@ export function fly(
     // A thing that is turned has a larger box, but with the same middle.
     const to = middle(thing.getBoundingClientRect());
     const start = middle(from);
+    // The sides of a square can differ by a part of a pixel.
+    const wasOnSide = from.width > from.height + 1 && width < height;
     const copy = thing.cloneNode(true) as HTMLElement;
     const front = back && copy.querySelector('[data-side]');
 
@@ -70,8 +73,8 @@ export function fly(
         [
             {
                 translate: `${start.x - to.x}px ${start.y - to.y}px`,
-                scale: from.width / width,
-                rotate: '0deg',
+                scale: (wasOnSide ? from.height : from.width) / width,
+                rotate: wasOnSide ? '-90deg' : '0deg',
                 offset: 0,
             },
         ],

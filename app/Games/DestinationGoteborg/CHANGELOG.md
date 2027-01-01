@@ -2,6 +2,22 @@
 
 All notable changes to Destination Göteborg are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.20.0] - 2026-12-31
+
+### Added
+
+- On large screens the two decks and the five open cards lie on the board, in printed places in its lower right corner. The board has a strip of land there, so the cards cover no route.
+- A deck shows how full it is: many edges under a thick one, a single edge under a thin one. On phones, on small tablets and in the lowest windows of a computer the decks look the same however full they are, and the number still tells.
+- Zoom in on the board on a large screen, and small piles come up beside it, so that you can always draw a card.
+
+### Changed
+
+- On computers the players' seats lie to the right of the board and not above it, except in low windows. The board gets the room, so you see more of the map at once.
+- The backs of the cards are blue and those of the trips brown, so that the decks are easy to tell apart. This is so on every screen.
+- On large screens "Routes" is a button of its own under the players. While you choose trips, and in the guide, it is among the buttons on the board.
+- A card you draw from a deck on the board leaves it lying down, as the deck does, and stands up on its way to your hand.
+- Phones and tablets keep their table. Rules, routes, lengths and trips do not change, and a match that is being played goes on.
+
 ## [1.19.0] - 2026-12-31
 
 ### Changed

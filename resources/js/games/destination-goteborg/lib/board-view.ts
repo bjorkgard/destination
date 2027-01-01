@@ -7,8 +7,19 @@ import type { TableLayout } from './table-layout';
 /** The map in board units. Stations stand in these with and without the frame. */
 const MAP: Size = { width: 1200, height: 800 };
 
-/** How wide the printed frame is on each side of the map, in board units. Without a frame it is 0. */
+/** How wide the printed frame is on each side of the map, in board units. */
 export const FRAME = 28;
+
+/**
+ * What the board has round the map, in board units: the printed frame on each side, and a strip of land on the right,
+ * inside the frame. The top left corner of the map is the same place on every board.
+ */
+export type Edge = { frame: number; strip: number };
+
+/** The three boards. Always these objects, so that two answers can be compared. */
+export const NO_EDGE: Edge = { frame: 0, strip: 0 };
+export const FRAME_EDGE: Edge = { frame: FRAME, strip: 0 };
+export const STRIP_EDGE: Edge = { frame: FRAME, strip: 75 };
 
 /** Under this scale the board is an overview, without names and types. */
 export const DETAIL_SCALE = 0.75;
@@ -37,19 +48,22 @@ export const BUTTON = 44;
 export const SCALE_STEP = 0.05;
 
 /** The widest scrollbar that a browser takes from the board, in pixels. */
-const SCROLLBAR = 15;
+export const SCROLLBAR = 15;
 
 /** The part of the board that shows. Scroll and view are in pixels. */
 export type Picture = {
     scroll: Point;
     view: Size;
     scale: number;
-    frame: number;
+    edge: Edge;
 };
 
-/** The map and its frame, in board units. */
-export function shownSize(frame: number): Size {
-    return { width: MAP.width + 2 * frame, height: MAP.height + 2 * frame };
+/** The map, its strip and its frame, in board units. */
+export function shownSize({ frame, strip }: Edge): Size {
+    return {
+        width: MAP.width + strip + 2 * frame,
+        height: MAP.height + 2 * frame,
+    };
 }
 
 /**
@@ -59,9 +73,9 @@ export function shownSize(frame: number): Size {
 export function fittingScales(
     outer: Size,
     inner: Size,
-    frame: number,
+    edge: Edge,
 ): { whole: number; wide: number; isWholeWide: boolean } {
-    const shown = shownSize(frame);
+    const shown = shownSize(edge);
     const fullWidth = outer.width / shown.width;
     const whole = Math.min(fullWidth, outer.height / shown.height);
     const isWholeWide =
@@ -75,6 +89,17 @@ export function fittingScales(
     };
 }
 
+/** The room for the full width. With the seats beside the board, the place of a scrollbar stays free where that lies over the page too. */
+export function besideScrollbar(
+    inner: Size,
+    outerWidth: number,
+    layout: TableLayout,
+): Size {
+    return layout === 'column'
+        ? { ...inner, width: Math.min(inner.width, outerWidth - SCROLLBAR) }
+        : inner;
+}
+
 /** The whole board and its full width by name, so that they follow the window. */
 export type Zoom = 'whole' | 'wide' | number;
 
@@ -83,13 +108,13 @@ export function scaleOf(
     zoom: Zoom,
     { whole, wide }: { whole: number; wide: number },
     outerWidth: number,
-    frame: number,
+    edge: Edge,
 ): number {
     if (typeof zoom === 'string') {
         return zoom === 'whole' ? whole : wide;
     }
 
-    return shownSize(frame).width * zoom <= outerWidth
+    return shownSize(edge).width * zoom <= outerWidth
         ? Math.min(zoom, wide)
         : zoom;
 }
@@ -113,22 +138,29 @@ export function zoomSteps({
     return steps.sort((a, b) => a.scale - b.scale);
 }
 
-/** How far the board is scrolled, and the size of the window on it without the scrollbars. */
-export function seenPart(element: Element): Pick<Picture, 'scroll' | 'view'> {
+/** How far the board is scrolled, and the size of the window on it without the scrollbars and what is kept free for one. */
+export function seenPart(
+    element: Element,
+    gutter = 0,
+): Pick<Picture, 'scroll' | 'view'> {
     return {
         scroll: { x: element.scrollLeft, y: element.scrollTop },
-        view: { width: element.clientWidth, height: element.clientHeight },
+        view: {
+            width: element.clientWidth - gutter,
+            height: element.clientHeight,
+        },
     };
 }
 
-/** What the player sees first: the detail view if the full width gives it, also beside a scrollbar, and else the whole board. */
+/** What the player sees first: the detail view if the full width gives it, also beside a scrollbar, and else the whole board. Where the cards lie on the board, all of it shows. */
 export function firstView(
     { width }: Size,
-    frame: number,
+    edge: Edge,
     layout: TableLayout,
 ): 'wide' | 'whole' {
-    return isWideLayout(layout) &&
-        width - SCROLLBAR >= DETAIL_SCALE * shownSize(frame).width
+    return layout !== 'board' &&
+        isWideLayout(layout) &&
+        width - SCROLLBAR >= DETAIL_SCALE * shownSize(edge).width
         ? 'wide'
         : 'whole';
 }
@@ -141,17 +173,17 @@ export function routeScale(ends: Point[], scale: number, view: Size): number {
 /** Where a place on the map is in the picture, in pixels. A side of the board that is smaller than the picture lies in its middle. */
 export function pixelOf(
     place: Point,
-    { scroll, view, scale, frame }: Picture,
+    { scroll, view, scale, edge }: Picture,
 ): Point {
-    const shown = shownSize(frame);
+    const shown = shownSize(edge);
 
     return {
         x:
-            (place.x + frame) * scale -
+            (place.x + edge.frame) * scale -
             scroll.x +
             Math.max(0, view.width - shown.width * scale) / 2,
         y:
-            (place.y + frame) * scale -
+            (place.y + edge.frame) * scale -
             scroll.y +
             Math.max(0, view.height - shown.height * scale) / 2,
     };
@@ -162,16 +194,13 @@ export function pixelOf(
  * the score track, so while the full width shows they stand on the map, wherever the board stands in its window and
  * however far it is scrolled down.
  */
-export function buttonInset(view: Size, scale: number, frame: number): Point {
+export function buttonInset(view: Size, scale: number, edge: Edge): Point {
     // Half a pixel, because the scale that fits is rounded.
-    const isFullWidth = shownSize(frame).width * scale <= view.width + 0.5;
+    const isFullWidth = shownSize(edge).width * scale <= view.width + 0.5;
 
     // The corner of the map in the window.
-    return isFullWidth && frame > 0
-        ? pixelOf(
-              { x: 0, y: 0 },
-              { scroll: { x: 0, y: 0 }, view, scale, frame },
-          )
+    return isFullWidth && edge.frame > 0
+        ? pixelOf({ x: 0, y: 0 }, { scroll: { x: 0, y: 0 }, view, scale, edge })
         : { x: 0, y: 0 };
 }
 
@@ -183,7 +212,7 @@ export function isSignClear(
     /** The part of the window on the map that no slip lies over. */
     view: Size,
     scale: number,
-    frame: number,
+    edge: Edge,
     buttonCount: number,
     /** How far the buttons stand from the edge beside their usual gap, in pixels. */
     inset: Point,
@@ -192,7 +221,7 @@ export function isSignClear(
         scroll: { x: 0, y: 0 },
         view,
         scale,
-        frame,
+        edge,
     });
 
     return (
@@ -218,8 +247,8 @@ export function isInPicture(stations: Point[], picture: Picture): boolean {
 }
 
 /** The place on the map of a pixel, counted from the corner of what is shown. On the frame it lies outside the map. */
-export function pointAt(pixel: Point, scale: number, frame: number): Point {
-    return { x: pixel.x / scale - frame, y: pixel.y / scale - frame };
+export function pointAt(pixel: Point, scale: number, edge: Edge): Point {
+    return { x: pixel.x / scale - edge.frame, y: pixel.y / scale - edge.frame };
 }
 
 /** How far to scroll so that a place on the map is in the middle of the window on it. */
@@ -227,11 +256,11 @@ export function scrollTo(
     centre: Point,
     view: Size,
     scale: number,
-    frame: number,
+    edge: Edge,
 ): { left: number; top: number } {
     return {
-        left: (centre.x + frame) * scale - view.width / 2,
-        top: (centre.y + frame) * scale - view.height / 2,
+        left: (centre.x + edge.frame) * scale - view.width / 2,
+        top: (centre.y + edge.frame) * scale - view.height / 2,
     };
 }
 
@@ -240,9 +269,9 @@ export function centreOf(
     scroll: Point,
     view: Size,
     scale: number,
-    frame: number,
+    edge: Edge,
 ): Point {
-    const shown = shownSize(frame);
+    const shown = shownSize(edge);
     const middle = (from: number, visible: number, total: number) =>
         total <= visible ? total / 2 : from + visible / 2;
 
@@ -252,7 +281,7 @@ export function centreOf(
             y: middle(scroll.y, view.height, shown.height * scale),
         },
         scale,
-        frame,
+        edge,
     );
 }
 

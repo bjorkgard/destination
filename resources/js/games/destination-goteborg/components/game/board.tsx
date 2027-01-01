@@ -7,7 +7,7 @@ import {
     useRef,
     useState,
 } from 'react';
-import type { MouseEvent, Ref } from 'react';
+import type { MouseEvent, ReactNode, Ref } from 'react';
 import {
     AreaLabels,
     ClaimLine,
@@ -44,8 +44,11 @@ import type { GameData, GameMap, MarkedTrip, Route, Rules } from '@/types/game';
 import { t } from '@/lib/i18n';
 import {
     DETAIL_SCALE,
+    NO_EDGE,
     PARALLEL_SHIFT,
     SCALE_STEP,
+    SCROLLBAR,
+    besideScrollbar,
     buttonInset,
     centreOf,
     firstView,
@@ -61,8 +64,12 @@ import {
     shownSize,
     zoomSteps,
 } from '../../lib/board-view';
-import type { Zoom } from '../../lib/board-view';
-import { isSmallLayout, isWideLayout } from '../../lib/table-layout';
+import type { Edge, Zoom } from '../../lib/board-view';
+import {
+    hasRoutesOnBoard,
+    isSmallLayout,
+    isWideLayout,
+} from '../../lib/table-layout';
 import type { TableLayout } from '../../lib/table-layout';
 import type { Slip, TableMoment } from '../../lib/table-moment';
 import { BoardGround } from './board-ground';
@@ -70,9 +77,9 @@ import { EdgeMarker } from './edge-marker';
 import { ROUTES_BUTTON_ID } from './routes-sheet';
 import { ScoreEdge } from './score-edge';
 import { Shade as ObjectShade } from './shade';
-import { useFrame } from './use-frame';
 import { usePieceDrop } from './use-piece-drop';
 import type { FallingPiece } from './use-piece-drop';
+import { useBoardEdge } from './use-table-layout';
 
 /** How far from a station or a route a tap still counts, in pixels. */
 const TAP_DISTANCE = 22;
@@ -109,17 +116,20 @@ export function Board({
     game,
     rules,
     layout,
+    cards,
     claimable,
     selectedRouteId,
     selectedStationId,
     trips,
     isShaded,
     slip,
+    isGuide = false,
     message,
     coveredHeight = 0,
     className,
     onOpenRoutes,
     onDrop,
+    onWholeChange,
     ...tapHandlers
 }: TapHandlers &
     Pick<TableMoment, 'slip' | 'message'> & {
@@ -128,23 +138,29 @@ export function Board({
         game: GameData;
         rules: Rules;
         layout: TableLayout;
+        /** What lies in the printed places, where the board has them, from the corner of the map. */
+        cards?: (scale: number) => ReactNode;
         claimable: Set<string>;
         selectedRouteId: string | null;
         selectedStationId: string | null;
         trips: MarkedTrip[];
         /** The lamp is down on a choice. */
         isShaded: boolean;
+        /** The guide's card lies on the table. */
+        isGuide?: boolean;
         /** How much of the board the slip lies over, from the bottom edge, in pixels. */
         coveredHeight?: number;
         className?: string;
         onOpenRoutes: () => void;
         /** New pieces are on the board, and are to fall. */
         onDrop: (pieces: FallingPiece[]) => void;
+        /** Whether all of the board shows now. */
+        onWholeChange: (isWhole: boolean) => void;
     }) {
     const scroller = useRef<HTMLDivElement>(null);
     const shownScale = useRef(0);
-    const shownFrame = useRef(0);
-    /** What the player saw last. Once the frame has changed, the scroller only tells where the board has ended up. */
+    const shownEdge = useRef(NO_EDGE);
+    /** What the player saw last. Once the edge has changed, the scroller only tells where the board has ended up. */
     const seen = useRef<SeenPart>({
         scroll: { x: 0, y: 0 },
         view: { width: 0, height: 0 },
@@ -164,8 +180,8 @@ export function Board({
         setOwnPlace(null);
     }
 
-    const frame = useFrame();
-    const shown = shownSize(frame);
+    const edge = useBoardEdge();
+    const shown = shownSize(edge);
     const covered = Math.min(
         coveredHeight,
         Math.max(0, outerSize.height - LEAST_FREE),
@@ -177,12 +193,25 @@ export function Board({
         ...part,
         height: part.height - covered,
     });
-    const scales = fittingScales(free(outerSize), free(size), frame);
+    const scales = fittingScales(
+        free(outerSize),
+        free(besideScrollbar(size, outerSize.width, layout)),
+        edge,
+    );
     const { whole, wide, isWholeWide } = scales;
     const zoom =
-        view.zoom === 'first' ? firstView(outerSize, frame, layout) : view.zoom;
-    const scale = scaleOf(zoom, scales, outerSize.width, frame);
+        view.zoom === 'first' ? firstView(outerSize, edge, layout) : view.zoom;
+    const scale = scaleOf(zoom, scales, outerSize.width, edge);
     const isWhole = zoom === 'wide' ? isWholeWide : scale === whole;
+    /** Also at a smaller scale than the one that fills the window. */
+    const isAllShown = scale <= whole;
+    const isWideAndLower = !isWhole && scale === wide;
+    /** What stays free on the right of the full width because no scrollbar takes it, in pixels. */
+    const gutter =
+        layout === 'column' && isWideAndLower
+            ? Math.max(0, SCROLLBAR - (outerSize.width - size.width))
+            : 0;
+    const room = free({ ...size, width: size.width - gutter });
     const steps = zoomSteps(scales);
     const nextStep = steps.find((step) => step.scale > scale + SCALE_STEP);
     const previousStep = steps.findLast(
@@ -190,7 +219,7 @@ export function Board({
     );
 
     const isOverview = scale < DETAIL_SCALE;
-    const inset = buttonInset(free(size), scale, frame);
+    const inset = buttonInset(room, scale, edge);
     const buttons = isNearlyCovered
         ? 'none'
         : shownButtons(layout, slip, isWhole);
@@ -213,14 +242,19 @@ export function Board({
         return () => observer.disconnect();
     }, []);
 
+    // Before the browser draws, so that the page never shows the cards of the other view.
+    useLayoutEffect(() => {
+        onWholeChange(isAllShown);
+    }, [isAllShown, onWholeChange]);
+
     const goToView = useEffectEvent(() => {
         const { current: element } = scroller;
         const isSameScale = shownScale.current === scale;
-        const oldFrame = shownFrame.current;
+        const oldEdge = shownEdge.current;
         // Only the window has changed then, so the board stays where the player has it.
-        const isReframed = isSameScale && oldFrame !== frame;
+        const isReframed = isSameScale && oldEdge !== edge;
         shownScale.current = scale;
-        shownFrame.current = frame;
+        shownEdge.current = edge;
 
         if (element === null || view.centre === null) {
             return;
@@ -231,12 +265,17 @@ export function Board({
                   seen.current.scroll,
                   free(seen.current.view),
                   scale,
-                  oldFrame,
+                  oldEdge,
               )
             : view.centre;
 
         element.scrollTo({
-            ...scrollTo(centre, free(seenPart(element).view), scale, frame),
+            ...scrollTo(
+                centre,
+                free(seenPart(element, gutter).view),
+                scale,
+                edge,
+            ),
             behavior:
                 isSameScale && !isReframed && !isMotionReduced()
                     ? 'smooth'
@@ -246,7 +285,7 @@ export function Board({
 
     useLayoutEffect(() => {
         goToView();
-    }, [view, scale, frame]);
+    }, [view, scale, edge]);
 
     const showPicked = useEffectEvent(() => {
         const { current: element } = scroller;
@@ -257,14 +296,14 @@ export function Board({
             return;
         }
 
-        const { scroll, view: visible } = seenPart(element);
+        const { scroll, view: visible } = seenPart(element, gutter);
         const isFree =
             !isOverview &&
             isInPicture(endsOf(selectedRouteId), {
                 scroll,
                 view: free(visible),
                 scale,
-                frame,
+                edge,
             });
 
         // While the board is on its way, what shows now is not what will show.
@@ -285,7 +324,7 @@ export function Board({
 
     useImperativeHandle(ref, () => ({
         show(points) {
-            const fitting = fitScale(points, scale, whole, free(size));
+            const fitting = fitScale(points, scale, whole, room);
 
             changeView({
                 zoom:
@@ -310,11 +349,11 @@ export function Board({
 
     /** What the player sees now, to come back to. */
     function currentView(): View {
-        const { scroll, view: visible } = seenPart(scroller.current!);
+        const { scroll, view: visible } = seenPart(scroller.current!, gutter);
 
         return {
             zoom: view.zoom,
-            centre: centreOf(scroll, free(visible), scale, frame),
+            centre: centreOf(scroll, free(visible), scale, edge),
         };
     }
 
@@ -329,7 +368,7 @@ export function Board({
     /** Brings a route and its two stations into the free part, in the detail view. */
     function showRoute(routeId: string) {
         const ends = endsOf(routeId);
-        const fitting = routeScale(ends, scale, free(size));
+        const fitting = routeScale(ends, scale, room);
 
         changeView({
             zoom: fitting === scale ? view.zoom : fitting,
@@ -346,7 +385,7 @@ export function Board({
         const point = pointAt(
             { x: event.clientX - box.left, y: event.clientY - box.top },
             scale,
-            frame,
+            edge,
         );
 
         if (isOverview) {
@@ -373,14 +412,14 @@ export function Board({
                 aria-label={t('Map. Use the arrow keys to move.')}
                 tabIndex={0}
                 onScroll={(event) => {
-                    seen.current = seenPart(event.currentTarget);
+                    seen.current = seenPart(event.currentTarget, gutter);
                 }}
                 className={cn(
                     'absolute inset-0 flex scheme-light outline-none focus-visible:focus-table-inset',
                     // A scrollbar changes the size that these two scales come from, so it must not come and go.
                     isWhole
                         ? 'overflow-hidden'
-                        : scale === wide
+                        : isWideAndLower
                           ? 'overflow-x-hidden overflow-y-scroll'
                           : 'overflow-auto',
                 )}
@@ -389,7 +428,10 @@ export function Board({
                     // Under the board is room to scroll it up from under the slip.
                     <div
                         className="m-auto shrink-0"
-                        style={{ paddingBottom: covered }}
+                        style={{
+                            paddingBottom: covered,
+                            paddingInlineEnd: gutter,
+                        }}
                     >
                         <div
                             className="relative"
@@ -402,11 +444,11 @@ export function Board({
                                 map={map}
                                 rules={rules}
                                 scale={scale}
-                                frame={frame}
+                                edge={edge}
                                 hasSign={isSignClear(
-                                    free(size),
+                                    room,
                                     scale,
-                                    frame,
+                                    edge,
                                     buttonCount(layout),
                                     inset,
                                 )}
@@ -420,7 +462,7 @@ export function Board({
                                         count: map.routes.length,
                                     },
                                 )}
-                                viewBox={`${-frame} ${-frame} ${shown.width} ${shown.height}`}
+                                viewBox={`${-edge.frame} ${-edge.frame} ${shown.width} ${shown.height}`}
                                 onClick={handleTap}
                                 // The marks are checked on the colours of the ground, which keeps its own too.
                                 className="relative size-full forced-color-adjust-none select-none"
@@ -430,7 +472,7 @@ export function Board({
                                     game={game}
                                     rules={rules}
                                     scale={scale}
-                                    frame={frame}
+                                    edge={edge}
                                     claimable={claimable}
                                     selectedRouteId={selectedRouteId}
                                     selectedStationId={selectedStationId}
@@ -438,6 +480,18 @@ export function Board({
                                     isShaded={isShaded}
                                 />
                             </svg>
+                            {cards && (
+                                // Beside the drawing, so that a press on a card is no tap on the map.
+                                <div
+                                    className="absolute isolate"
+                                    style={{
+                                        left: edge.frame * scale,
+                                        top: edge.frame * scale,
+                                    }}
+                                >
+                                    {cards(scale)}
+                                </div>
+                            )}
                         </div>
                     </div>
                 )}
@@ -445,6 +499,7 @@ export function Board({
             {buttons !== 'none' && (
                 <BoardButtons
                     layout={layout}
+                    hasGuideOrOffer={isGuide || slip === 'keep_trips'}
                     isOverview={isOverview || isWhole}
                     isOnlyWholeMap={buttons === 'whole-map'}
                     isShaded={isShaded}
@@ -474,7 +529,8 @@ export function Board({
             <EdgeMarker
                 scroller={scroller}
                 scale={scale}
-                frame={frame}
+                edge={edge}
+                gutter={gutter}
                 size={outerSize}
                 game={game}
                 map={map}
@@ -516,8 +572,12 @@ export function shownButtons(
         : 'all';
 }
 
+/** With "Routes" where it can be, so that nothing beside the buttons moves when it comes. */
 function buttonCount(layout: TableLayout): number {
-    return layout === 'wide' ? 3 : layout === 'wide-low' ? 4 : 2;
+    return (
+        (isWideLayout(layout) ? 3 : 1) +
+        (hasRoutesOnBoard(layout, true) ? 1 : 0)
+    );
 }
 
 /** Tells what a tap in the detail view is on: the nearest station, otherwise the routes, otherwise nothing. */
@@ -556,7 +616,7 @@ export function BoardDrawing({
     game,
     rules,
     scale,
-    frame,
+    edge,
     claimable,
     selectedRouteId,
     selectedStationId,
@@ -567,7 +627,7 @@ export function BoardDrawing({
     game: GameData;
     rules: Rules;
     scale: number;
-    frame: number;
+    edge: Edge;
     claimable: Set<string>;
     selectedRouteId: string | null;
     selectedStationId: string | null;
@@ -637,14 +697,14 @@ export function BoardDrawing({
                 .map(({ trip }) => (
                     <TripLine key={trip.id} trip={trip} map={map} />
                 ))}
-            {frame > 0 && !isOverview && (
-                <ScoreEdge game={game} scale={scale} />
+            {edge.frame > 0 && !isOverview && (
+                <ScoreEdge game={game} scale={scale} edge={edge} />
             )}
             <Shade
                 isShaded={isShaded}
-                x={-frame}
-                y={-frame}
-                {...shownSize(frame)}
+                x={-edge.frame}
+                y={-edge.frame}
+                {...shownSize(edge)}
             />
             {selected !== null && shapeOf(selected)}
             {map.stations.map((station) => (
@@ -727,6 +787,7 @@ export function BoardDrawing({
 /** The buttons in the corner of the board. One that is given nothing to do is disabled. */
 export function BoardButtons({
     layout,
+    hasGuideOrOffer = false,
     isOverview,
     isOnlyWholeMap,
     isShaded,
@@ -738,6 +799,8 @@ export function BoardButtons({
     onOpenRoutes,
 }: {
     layout: TableLayout;
+    /** They lie where "Routes" has its place beside the board. */
+    hasGuideOrOffer?: boolean;
     isOverview: boolean;
     /** The other buttons are away. */
     isOnlyWholeMap: boolean;
@@ -781,7 +844,7 @@ export function BoardButtons({
                 isShaded={isShaded}
                 onClick={isReturn ? onReturn : onShowWhole}
             />
-            {layout !== 'wide' && !isOnlyWholeMap && (
+            {hasRoutesOnBoard(layout, hasGuideOrOffer) && !isOnlyWholeMap && (
                 <BoardButton
                     id={ROUTES_BUTTON_ID}
                     label={t('Routes')}

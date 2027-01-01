@@ -17,6 +17,9 @@
 @custom-variant table-tablet-low (@media (640px <= width < 1024px) and (560px <= height < 834px));
 @custom-variant table-tablet (@media (640px <= width < 1024px) and (height >= 834px));
 @custom-variant table-wide (@media (width >= 1024px) and (height >= 560px));
+/* Two of the wide layouts have the seats in the right column, and come after it so that they win. With the strip the board is 999 x 642 px at the scale where its names show, 0.75. The rest of the window grows with the text: 22.5rem are the margins (3), a gap (1) and the right column (18.5), and 10.75rem are a margin (1.5), a gap (1) and the hand (8.25). A window without room for that board needs 548 px for the seats and the piles over each other. Those grow faster than the rest when the text is larger, so the second height, the same 720 px with the usual text, then counts. */
+@custom-variant table-board (@media (width >= calc(999px + 22.5rem)) and (height >= calc(642px + 10.75rem)));
+@custom-variant table-column (@media (width >= 1024px) and (height >= calc(548px + 10.75rem)) and (height >= calc(240px + 30rem)) and ((width < calc(999px + 22.5rem)) or (height < calc(642px + 10.75rem))));
 
 /* The same layouts for Four Fevers, but only where the window also has room for the text size of the page: a rem in a container query follows it. The limits in rem are a little lower, since a scrollbar takes from the container. */
 @custom-variant four-fevers-side {
@@ -152,6 +155,10 @@
     --color-game-danger-tint: #ffe6e6;
     --color-game-success: #006640;
     --color-game-warning-tint: #ffe699;
+    /* The back of the cards. White text on it has 8.5:1. */
+    --color-game-rail: #204f7a;
+    /* The back of the trips. White text on it has 5.7:1. */
+    --color-game-sepia: #8f5a36;
 
     --color-type-1: #e6bf26;
     --color-type-2: #f28026;
