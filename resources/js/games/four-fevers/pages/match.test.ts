@@ -1,5 +1,5 @@
 import { isValidElement } from 'react';
-import type { FunctionComponent, ReactElement } from 'react';
+import type { FocusEvent, FunctionComponent, ReactElement } from 'react';
 import {
     afterEach,
     beforeAll,
@@ -11,7 +11,9 @@ import {
 } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
 import { Actions } from '../components/actions';
+import { Announcements } from '../components/announcements';
 import { Hand } from '../components/hand';
+import { RESULT_TITLE_ID, Result } from '../components/result';
 import { Seats } from '../components/seats';
 import { Sheets } from '../components/sheets';
 import { MESSAGE_ACTION_ID, Slip } from '../components/slip';
@@ -31,8 +33,9 @@ import {
     waysTo,
 } from '../lib/choices';
 import { EVENT_PAUSE } from '../lib/moment';
-import { saved } from '../lib/saved.test-helper';
-import type { Match, Table } from '../types';
+import { BOARD } from '../lib/map-view';
+import { event, saved } from '../lib/saved.test-helper';
+import type { Match, MatchEvent, Table } from '../types';
 import ShowMatch from './match';
 
 vi.mock('react', async (importOriginal) => ({
@@ -44,10 +47,6 @@ vi.mock(
     async () => (await import('../fakes.test-helper')).inertia,
 );
 vi.mock('@/hooks/use-arrival', () => ({ useArrival: () => {} }));
-vi.mock('@/hooks/use-focus-fallback', () => ({
-    openSheetHeading: () => null,
-    useFocusFallback: () => ({}),
-}));
 vi.mock('../components/use-map-view', () => ({
     useCoveredHeight: () => 0,
     useMapView: () => ({ isWhole: true, toggle: () => {} }),
@@ -58,20 +57,27 @@ let page: unknown;
 
 /** Runs the page as React does, but not the parts that it is made of. What it gives them is in `part`. */
 function render() {
-    page = draw(() => {
-        const { type, props } = ShowMatch(table) as ReactElement<
-            Table,
-            FunctionComponent<Table>
-        >;
-
-        return type(props);
-    });
+    draw(runPage);
 }
 
-function find(at: unknown, type: unknown): ReactElement | undefined {
+function runPage() {
+    const { type, props } = ShowMatch(table) as ReactElement<
+        Table,
+        FunctionComponent<Table>
+    >;
+
+    page = type(props);
+}
+
+type Found = ReactElement<Record<string, unknown>>;
+
+function findBy(
+    at: unknown,
+    isIt: (element: Found) => boolean,
+): Found | undefined {
     if (Array.isArray(at)) {
         for (const one of at) {
-            const found = find(one, type);
+            const found = findBy(one, isIt);
 
             if (found !== undefined) {
                 return found;
@@ -81,12 +87,15 @@ function find(at: unknown, type: unknown): ReactElement | undefined {
         return undefined;
     }
 
-    return !isValidElement(at)
+    return !isValidElement<Record<string, unknown>>(at)
         ? undefined
-        : at.type === type
+        : isIt(at)
           ? at
-          : find(Object.values(at.props as object), type);
+          : findBy(Object.values(at.props), isIt);
 }
+
+const find = (at: unknown, type: unknown) =>
+    findBy(at, (element) => element.type === type);
 
 /** What a part of the page gets. Undefined when it is not there. */
 function given<Props>(type: FunctionComponent<Props>): Props | undefined {
@@ -1053,4 +1062,533 @@ it('the map learns what an answer brought, and not what a lost one did', async (
     await send('offline', next(first));
     expect(part(WorldMap).table.match.version).toBe(match.version + 2);
     expect(part(WorldMap).news).toBeNull();
+});
+
+describe('"Show again"', () => {
+    const { match: chained } = saved('chain-of-outbreaks');
+    /** The position before the card that made the chain. */
+    const calm: Table = saved('chain-of-outbreaks', {
+        version: chained.version - 1,
+        pieces: { krakow: { glass: 3 }, prague: { glass: 3 } },
+        outbreaks: 0,
+        infectionDiscard: chained.infectionDiscard.slice(0, -1),
+        infectionDeckCount: chained.infectionDeckCount + 1,
+        events: [],
+    });
+    let isReduced: boolean;
+
+    beforeEach(() => {
+        isReduced = false;
+        vi.stubGlobal('matchMedia', () => ({ matches: isReduced }));
+    });
+
+    async function turnCard(changes: Partial<Match> = {}) {
+        table = calm;
+        render();
+        server.replies.push({ ...chained, ...changes });
+        press(() => slip().onSend(placeOf(calm.match, 'go_on')!));
+        await wait(600);
+    }
+
+    it('in the slip plays the chain on the map once more, and sends nothing', async () => {
+        await turnCard();
+        expect(part(WorldMap).replays).toBe(0);
+
+        press(() => slip().onShowAgain!());
+
+        expect(part(WorldMap).replays).toBe(1);
+        expect(part(WorldMap).table.match).toEqual(chained);
+        expect(server.requests).toHaveLength(1);
+    });
+
+    it('in the sheet closes that first', async () => {
+        await turnCard();
+        press(() => part(Turn).onOpenSince());
+        press(() => sheets().onShowAgain!());
+
+        expect(sheets().sheet).toBeNull();
+        expect(part(WorldMap).replays).toBe(1);
+    });
+
+    it('holds back a step that comes by itself, until it has played', async () => {
+        const only = { legalActions: [{ kind: 'go_on' as const }] };
+
+        await turnCard(only);
+        press(() => slip().onShowAgain!());
+        press(() => part(WorldMap).onPlay('again'));
+        await wait(10_000);
+        expect(server.requests).toHaveLength(1);
+
+        server.replies.push(next(chained, { legalActions: [] }));
+        press(() => part(WorldMap).onPlay(null));
+        // A second, and 900 ms for each of the two outbreaks.
+        await wait(2_900);
+        expect(server.requests).toHaveLength(2);
+    });
+
+    it('leaves the clock alone while the chain plays for the first time', async () => {
+        await turnCard({ legalActions: [{ kind: 'go_on' }] });
+        server.replies.push(next(chained, { legalActions: [] }));
+        press(() => part(WorldMap).onPlay('news'));
+        await wait(1_900);
+        expect(server.requests).toHaveLength(1);
+
+        await wait(600);
+        expect(server.requests).toHaveLength(2);
+    });
+
+    it('is not there with less motion', async () => {
+        isReduced = true;
+        await turnCard();
+
+        expect(slip().onShowAgain).toBeUndefined();
+        expect(sheets().onShowAgain).toBeUndefined();
+    });
+
+    it('is not there when the page was loaded after the chain, or the events do not add up', async () => {
+        start('chain-of-outbreaks');
+        expect(slip().onShowAgain).toBeUndefined();
+        leave();
+
+        await turnCard({ infectionDeckCount: 9 });
+        expect(slip().onShowAgain).toBeUndefined();
+    });
+
+    it('is gone after an answer without an outbreak', async () => {
+        await turnCard();
+        server.replies.push(next(chained));
+        press(() => slip().onSend(placeOf(chained, 'go_on')!));
+        await wait(600);
+
+        expect(slip().onShowAgain).toBeUndefined();
+    });
+});
+
+describe('the end of a match', () => {
+    const TOKENS: Record<string, string> = {
+        '--time-move': '320ms',
+        '--time-settle': '420ms',
+        '--time-moment': '1200ms',
+        '--ease-settle': 'ease-out',
+    };
+    const title = `#${RESULT_TITLE_ID}`;
+    const glass = { glass: 3 };
+    const calm = { krakow: glass, perth: { moss: 1 } };
+    const infected = event('city_infected', {
+        cityId: 'krakow',
+        fever: 'glass',
+        pieces: 0,
+        epidemic: false,
+        isProtected: false,
+    });
+    const outbreak = event('outbreak', {
+        cityId: 'krakow',
+        fever: 'glass',
+        number: 1,
+        infected: ['riga'],
+        waiting: [],
+        protected: [],
+    });
+    const won = [
+        event('cure_found', { seat: 0, fever: 'glass', cards: [] }),
+        event('match_won', { seat: 0, fever: 'glass' }),
+    ];
+    const lost = [
+        event('match_lost', { reason: 'outbreaks', cityId: 'krakow' }),
+    ];
+    let scale: number;
+    let isReduced: boolean;
+    /** What the page listens to, by the name of the event. */
+    let listeners: Record<string, Set<(event: object) => void>>;
+    let focused: string[];
+    let result: ReactElement<{
+        ref: { current: unknown };
+        onClickCapture: (event: object) => void;
+    }> | null;
+    const [onBoard, onResult] = [{ name: 'board' }, { name: 'result' }];
+
+    beforeEach(() => {
+        scale = 0.75;
+        isReduced = false;
+        listeners = {};
+        focused = [];
+        result = null;
+        vi.stubGlobal('matchMedia', () => ({
+            matches: isReduced,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+        }));
+        vi.stubGlobal(
+            'Image',
+            class {
+                decode = () => new Promise(() => {});
+            },
+        );
+        vi.stubGlobal('getComputedStyle', () => ({
+            getPropertyValue: (name: string) => TOKENS[name],
+        }));
+        vi.stubGlobal('requestAnimationFrame', (run: () => void) =>
+            setTimeout(run, 16),
+        );
+        vi.stubGlobal('cancelAnimationFrame', clearTimeout);
+        Object.assign(document, {
+            addEventListener: (type: string, listener: () => void) =>
+                (listeners[type] ??= new Set()).add(listener),
+            removeEventListener: (type: string, listener: () => void) =>
+                listeners[type]?.delete(listener),
+            // Also before the result is there, so that a focus that comes too soon is seen.
+            querySelectorAll: (selector: string) =>
+                selector === title ? [titleWith(RESULT_TITLE_ID)] : [],
+            getElementById: titleWith,
+        });
+    });
+
+    function titleWith(id: string) {
+        const element = Object.assign(new HTMLElement(), {
+            id,
+            isConnected: true,
+            getClientRects: () => [{}],
+            closest: () => null,
+            focus: () => {
+                focused.push(`#${id}`);
+                Object.assign(document, { activeElement: element });
+            },
+        });
+
+        return element;
+    }
+
+    /** Runs the page with its map, which tells what it plays, and its result. Of the board only its element is there. */
+    function renderAll() {
+        draw(() => {
+            runPage();
+
+            const map = WorldMap({
+                ...part(WorldMap),
+                view: {
+                    scroller: { current: null },
+                    scale,
+                    part: BOARD,
+                    space: { above: 0, below: 0 },
+                    isScrollable: true,
+                    arePlacesInUse: true,
+                } as unknown as Parameters<typeof WorldMap>[0]['view'],
+            });
+            const svg = findBy(map, ({ props }) => 'data-map' in props)!;
+
+            (svg.props.ref as { current: unknown }).current = {
+                querySelectorAll: () => [],
+            };
+
+            const open = given(Result);
+
+            if (open !== undefined) {
+                result = Result(open) as typeof result;
+                result!.props.ref.current = {
+                    contains: (target: unknown) => target === onResult,
+                };
+            }
+        });
+    }
+
+    async function pass(milliseconds: number) {
+        for (let passed = 0; passed < milliseconds; passed += 50) {
+            await vi.advanceTimersByTimeAsync(50);
+            renderAll();
+        }
+    }
+
+    /** The last answer of a match: what happened in it, after a press or by itself. */
+    async function end(
+        events: MatchEvent[],
+        {
+            isOwnPress = true,
+            isFocusInSlip = false,
+        }: { isOwnPress?: boolean; isFocusInSlip?: boolean } = {},
+    ) {
+        const hasChain = events.includes(outbreak);
+        const isWon = events.includes(won[0]);
+        const over = saved(isWon ? 'won' : 'lost-by-outbreaks').match;
+        const counts = {
+            pieces: calm,
+            outbreaks: 0,
+            cured: over.cured.slice(0, 3),
+            infectionDiscard: [],
+            infectionDeckCount: 20,
+        };
+
+        table = saved('chain-of-outbreaks', {
+            ...counts,
+            id: over.id,
+            seats: over.seats,
+            version: over.version - 1,
+            events: [],
+            legalActions: [{ kind: 'go_on' }],
+        });
+        renderAll();
+
+        if (isFocusInSlip) {
+            const body = {};
+
+            // The browser moves the focus to the body when what has it goes away.
+            Object.assign(document, { body, activeElement: body });
+            part(TableOfMatch).onFocusCapture!({
+                target: {
+                    get isConnected() {
+                        return given(Slip) !== undefined;
+                    },
+                    closest: () => null,
+                },
+            } as unknown as FocusEvent<HTMLDivElement>);
+        }
+
+        server.replies.push({
+            ...over,
+            ...counts,
+            cured: over.cured,
+            ...(hasChain && {
+                pieces: { ...calm, riga: { glass: 1 } },
+                outbreaks: 1,
+                infectionDiscard: ['krakow'],
+                infectionDeckCount: 19,
+            }),
+            events: events.map((one, index) => ({
+                ...one,
+                sequence: 1_000 + index,
+            })),
+        });
+
+        if (isOwnPress) {
+            slip().onSend(0);
+            await pass(50);
+        } else {
+            await pass(1_000);
+        }
+
+        expect(server.requests).toHaveLength(1);
+    }
+
+    const isResultOpen = () => given(Result) !== undefined;
+    /** Tells it as the browser does. Gives whether something kept the browser from its own part. */
+    function happen(type: string, target: object = onBoard): boolean {
+        const event = {
+            target,
+            preventDefault: vi.fn(),
+            stopPropagation: vi.fn(),
+        };
+
+        [...(listeners[type] ?? [])].forEach((listener) => listener(event));
+
+        if (type === 'click' && target === onResult) {
+            result!.props.onClickCapture(event);
+            expect(event.stopPropagation).toHaveBeenCalledTimes(
+                event.preventDefault.mock.calls.length,
+            );
+        }
+
+        renderAll();
+
+        return event.preventDefault.mock.calls.length > 0;
+    }
+
+    const pressAnywhere = () => happen('pointerdown');
+
+    it('shows the result of a win when the pieces have turned pale, and says it at once', async () => {
+        await end(won);
+        expect(isResultOpen()).toBe(false);
+        expect(given(Slip)).toBeUndefined();
+        expect(part(Announcements).announcements.at(-1)!.text).toContain(
+            'All four cures were found',
+        );
+
+        await pass(1_200);
+        expect(isResultOpen()).toBe(true);
+    });
+
+    it('gives the result the focus after an own win, once it is there', async () => {
+        await end(won);
+        expect(focused).toEqual([]);
+
+        await pass(1_200);
+        expect(focused).toEqual([title]);
+
+        await pass(1_000);
+        expect(focused).toEqual([title]);
+    });
+
+    it('leaves the focus after a win that came by itself', async () => {
+        await end(won, { isOwnPress: false });
+        await pass(1_500);
+
+        expect(isResultOpen()).toBe(true);
+        expect(focused).toEqual([]);
+    });
+
+    it('plays the chain before the last cure, and then shows the result', async () => {
+        await end([infected, outbreak, ...won]);
+        await pass(1_000);
+        expect(isResultOpen()).toBe(false);
+
+        await pass(1_200);
+        expect(isResultOpen()).toBe(true);
+    });
+
+    it.each([
+        ['in the chain', 300],
+        ['in the last cure', 1_000],
+    ])(
+        'shows the result of a win at once after a press %s',
+        async (_, time) => {
+            await end([infected, outbreak, ...won]);
+            await pass(time);
+            expect(isResultOpen()).toBe(false);
+
+            pressAnywhere();
+            expect(isResultOpen()).toBe(true);
+            expect(focused).toEqual([title]);
+        },
+    );
+
+    describe('a press', () => {
+        it.each([
+            ['let go at once', 50],
+            ['held for a second', 1_000],
+        ])(
+            'on the board that brings the result does not press what comes under the finger, %s',
+            async (_, held) => {
+                await end(won);
+                happen('pointerdown');
+                expect(isResultOpen()).toBe(true);
+
+                await pass(held);
+                happen('pointerup');
+                expect(happen('click', onResult)).toBe(true);
+
+                // The next one is meant.
+                happen('pointerdown', onResult);
+                happen('pointerup', onResult);
+                expect(happen('click', onResult)).toBe(false);
+            },
+        );
+
+        it('that was held since before the map played does not press the result either', async () => {
+            await end(won);
+            await pass(1_200);
+            happen('pointerup');
+
+            expect(happen('click', onResult)).toBe(true);
+        });
+
+        it('that begins beside the open result does not press it', async () => {
+            await end(won);
+            await pass(1_200);
+            happen('pointerdown');
+            happen('pointerup', onResult);
+
+            expect(happen('click', onResult)).toBe(true);
+        });
+
+        it.each([
+            ['when the board has played', () => pass(1_200)],
+            ['at once after a key', async () => void happen('keydown')],
+        ])(
+            'of the keyboard or a screen reader, without a pointer, works %s',
+            async (_, finish) => {
+                await end(won);
+                await finish();
+
+                expect(happen('click', onResult)).toBe(false);
+            },
+        );
+
+        it('that brings the result leaves the focus on its title, and the next one moves it', async () => {
+            await end(won);
+            happen('pointerdown');
+            expect(focused).toEqual([title]);
+            // Else the browser would give the focus to what is pressed.
+            expect(happen('mousedown')).toBe(true);
+
+            happen('pointerup');
+            happen('pointerdown');
+            expect(happen('mousedown')).toBe(false);
+        });
+
+        it('takes the focus as always when the result did not get it', async () => {
+            await end(won, { isOwnPress: false });
+            happen('pointerdown');
+
+            expect(isResultOpen()).toBe(true);
+            expect(happen('mousedown')).toBe(false);
+        });
+    });
+
+    it.each<[string, () => void, () => Promise<unknown>]>([
+        ['when it has played', () => {}, () => pass(1_500)],
+        ['after a press', () => {}, async () => pressAnywhere()],
+        ['with less motion', () => (isReduced = true), async () => {}],
+    ])(
+        'gives the result the focus that a slip had when another wins, %s',
+        async (_, change, finish) => {
+            change();
+            await end(won, { isOwnPress: false, isFocusInSlip: true });
+            await finish();
+
+            expect(isResultOpen()).toBe(true);
+            expect(focused.at(-1)).toBe(title);
+        },
+    );
+
+    it('does not show the result for a moment when the map zooms', async () => {
+        await end([infected, outbreak, ...won]);
+        scale = 0.3;
+        renderAll();
+
+        expect(isResultOpen()).toBe(false);
+        // The focus would have gone to it.
+        expect(focused).toEqual([]);
+    });
+
+    it.each<[string, () => void]>([
+        ['with less motion', () => (isReduced = true)],
+        ['in a hidden tab', () => Object.assign(document, { hidden: true })],
+    ])('shows the result at once %s', async (_, change) => {
+        change();
+        await end([infected, outbreak, ...won]);
+
+        expect(isResultOpen()).toBe(true);
+        expect(focused).toEqual([title]);
+    });
+
+    it('shows the result at once when the page is loaded after it', () => {
+        table = saved('won');
+        render();
+
+        expect(isResultOpen()).toBe(true);
+    });
+
+    it.each([
+        ['when the chain has played', () => pass(1_000)],
+        ['after a press', async () => pressAnywhere()],
+    ])(
+        'tells a loss at once, and the lamp and the map go to the city %s',
+        async (_, finish) => {
+            await end([infected, outbreak, ...lost]);
+            expect(slip().kind).toBe('loss');
+            expect(part(TableOfMatch).lamp).toBeNull();
+            expect(part(WorldMap).picked).toBeNull();
+
+            await finish();
+            expect(part(TableOfMatch).lamp?.target).toBe('city-krakow');
+            expect(part(WorldMap).picked?.cityId).toBe('krakow');
+        },
+    );
+
+    it('leaves the lamp of a loss on its city while the chain is shown again', async () => {
+        await end([infected, outbreak, ...lost]);
+        await pass(1_000);
+        slip().onShowAgain!();
+        renderAll();
+
+        expect(part(TableOfMatch).lamp?.target).toBe('city-krakow');
+    });
 });

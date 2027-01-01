@@ -508,13 +508,17 @@ For every task from T46 on: the game stays in beta, a change to the module bumps
     - Done when: each kind of move shows the right vehicle for every player in the match, also after a lost connection.
     - Decided: pawns travel at the same time, and each shows its last two trips at most, so that one answer never takes more than 1.2 seconds. The pieces change when the pawns have arrived. The position that comes right after a lost connection just shows, and the next move travels.
     - Left for the owner before the release: Safari and a real phone.
-- [ ] **T65 Outbreaks and other big moments** [#126](https://github.com/bjorkgard/destination/issues/126)
+- [x] **T65 Outbreaks and other big moments** [#126](https://github.com/bjorkgard/destination/issues/126)
       Blocked by: T63.
     - Make outbreaks, epidemics, cures, eradication, the win and the loss felt on the board.
     - An outbreak spreads from its city along the links, step by step in a chain, so everyone sees why the board changed.
     - Every effect has a version for reduced motion and a text for screen readers. No fast flashes.
     - Optional: slow light on the sea and along the routes, so that the board feels alive. It needs its own check of speed.
     - Done when: a tester can explain a chain of three outbreaks after seeing it once.
+    - The owner's test of a chain of three passed 2027-01-01.
+    - Decided: each outbreak takes 0.9 seconds and a chain at most 4.5. The number on a city is that of the outbreak track. The result of a win waits until the board has shown it. Any press ends it all.
+    - Not built: the slow light on the sea, and cards that fly for a cure, a draw and a share.
+    - Left for the owner before the release: Safari and a real phone.
 
 ## Phase 11: Sound and chat
 

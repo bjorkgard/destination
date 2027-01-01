@@ -1,4 +1,6 @@
+import { useLayoutEffect, useRef } from 'react';
 import { TactileButton } from '@/components/table/tactile-button';
+import { isStrayPress } from '@/lib/game';
 import { t } from '@/lib/i18n';
 import { create } from '@/routes/four-fevers/play';
 import { create as createRoom } from '@/routes/four-fevers/rooms';
@@ -20,6 +22,9 @@ export function Result({
     onSeeBoard: () => void;
 }) {
     const { match, rules } = table;
+    const paper = useRef<HTMLElement>(null);
+    /** When a press ended that did not begin on the result. The click of it comes right after that. */
+    const strayPressAt = useRef(-Infinity);
     const isWon = match.loss === null;
     const loss = lossOf(events, table);
     const line = isWon
@@ -29,11 +34,54 @@ export function Result({
           ).at(0)?.text
         : loss && `${loss.title}. ${loss.reason}`;
 
+    // A press on the board ends what plays, and the result can then come under the finger, for as long as that is held.
+    useLayoutEffect(() => {
+        /** One that is held since before the result opened. */
+        let isOlder = true;
+        let isOnResult = false;
+        const listeners = {
+            pointerdown: ({ target }: Event) => {
+                isOlder = false;
+                isOnResult = paper.current!.contains(target as Node);
+                strayPressAt.current = -Infinity;
+            },
+            pointerup: () => {
+                if (!isOnResult) {
+                    strayPressAt.current = performance.now();
+                }
+            },
+            // The rest of that press would take the focus from the title, which has just got it.
+            mousedown: (event: Event) => {
+                if (isOlder && document.activeElement?.id === RESULT_TITLE_ID) {
+                    event.preventDefault();
+                }
+            },
+        };
+        const all = Object.entries(listeners);
+
+        all.forEach(([type, listener]) =>
+            document.addEventListener(type, listener, { capture: true }),
+        );
+
+        return () =>
+            all.forEach(([type, listener]) =>
+                document.removeEventListener(type, listener, { capture: true }),
+            );
+    }, []);
+
     return (
         <section
+            ref={paper}
             data-lamp="result"
             data-part="result"
             aria-labelledby={RESULT_TITLE_ID}
+            // A click of the keyboard or a screen reader has no press before it.
+            onClickCapture={(event) => {
+                if (isStrayPress(performance.now(), strayPressAt.current)) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+            }}
             className="grid w-full gap-2 rounded-sheet border border-transparent bg-sheet p-3 text-center text-ink shadow-above [--focus-gap:var(--color-sheet)] dark:border-line four-fevers-side:gap-1.5 four-fevers-tablet-low:gap-3 four-fevers-tablet-low:p-5 four-fevers-tablet:gap-3 four-fevers-tablet:p-5 four-fevers-wide:gap-3 four-fevers-wide:p-5"
         >
             <h2

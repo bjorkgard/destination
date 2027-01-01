@@ -76,6 +76,8 @@ async function shownPicture(): Promise<string | null> {
         WorldMap({
             table: saved('chain-of-outbreaks'),
             news: null,
+            replays: 0,
+            onPlay: () => {},
             view: {
                 scroller: () => {},
                 scale: 0.75,

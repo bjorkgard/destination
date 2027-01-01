@@ -7,9 +7,11 @@ use App\Games\FourFevers\Actions\ChangePause;
 use App\Games\FourFevers\Actions\LeaveMatch;
 use App\Games\FourFevers\Actions\Move;
 use App\Games\FourFevers\Actions\Pass;
+use App\Games\FourFevers\Actions\SaveMatch;
 use App\Games\FourFevers\Actions\ShareKnowledge;
 use App\Games\FourFevers\Clock;
 use App\Games\FourFevers\FourFeversRules;
+use App\Games\FourFevers\GameEvent;
 use App\Games\FourFevers\Jobs\EndTimeAtDeadline;
 use App\Games\FourFevers\Jobs\LetBotAct;
 use App\Games\FourFevers\MatchState;
@@ -106,6 +108,32 @@ it('lets a bot make one step for each job, 1.5 seconds after the one before', fu
         ->and($game->refresh()->version)->toBe($version + 1);
     Sleep::assertSequence([Sleep::for(500)->milliseconds()]);
 });
+
+it('lets a bot in a room wait for the chain of outbreaks that the page shows', function (int $outbreaks, int $milliseconds) {
+    $game = ($this->botTurn)();
+    $chain = array_map(fn (int $number) => new GameEvent('outbreak', [
+        'cityId' => 'riga', 'fever' => 'glass', 'number' => $number, 'infected' => [], 'waiting' => [], 'protected' => [],
+    ]), $outbreaks > 0 ? range(1, $outbreaks) : []);
+    Queue::fake();
+
+    app(SaveMatch::class)->handle($game, MatchState::of($game)->with(events: [new GameEvent('spread_started', ['cards' => 2]), ...$chain]));
+
+    Queue::assertPushed(LetBotAct::class, fn (LetBotAct $job) => now()->diffInMilliseconds($job->actAt) === (float) $milliseconds);
+})->with([
+    'without an outbreak' => [0, 1500],
+    'with three' => [3, 4200],
+    'with seven, which is the most that a chain takes' => [7, 6000],
+]);
+
+it('counts a chain of outbreaks with the same times as the page', function (string $here, string $onPage) {
+    preg_match("/const {$onPage} = ([\\d_]+);/", projectFile('resources/js/games/four-fevers/lib/chain.ts'), $time);
+
+    expect((new ReflectionClassConstant(SaveMatch::class, $here))->getValue())
+        ->toBe((int) str_replace('_', '', $time[1] ?? ''));
+})->with([
+    'one outbreak' => ['OUTBREAK_MILLISECONDS', 'OUTBREAK_TIME'],
+    'all of one answer' => ['LONGEST_CHAIN_MILLISECONDS', 'LONGEST_CHAIN'],
+]);
 
 it('lets the job of a bot that runs twice, or for another version, change the match once', function () {
     $game = ($this->botTurn)();

@@ -532,18 +532,22 @@ Laid out: the epidemic before the reshuffle, the offer to play Airlift on anothe
 | No piece left        | R1.4 | "Moss has run out, and the team has lost"       | "Dakar needed 1 more piece. All 24 are on the map." |
 | Too few player cards | R1.5 | "The cards have run out, and the team has lost" | "Maximilian needed 2 cards, and 1 was left."        |
 
-A win stops everything else at once: no draw and no spread. It goes straight to the result. The result was laid out for a win only. A loss has the same sheet with the title "The team lost". All win or lose together (R1.1), so nobody is placed before another, and only a win has brass.
+A win stops everything else at once: no draw and no spread. The result comes when the board has shown the last cure (section 12), and any press brings it at once. The result was laid out for a win only. A loss has the same sheet with the title "The team lost". All win or lose together (R1.1), so nobody is placed before another, and only a win has brass.
 
 ### A chain of outbreaks
 
-Not laid out. T65 tries it with someone who has not seen it.
+Built in T65. The owner's test of a chain of three passed on 2027-01-01: it can be explained after seeing it once.
 
-1. The first city gets a badge with the number 1. The outbreak number goes up one step.
-2. One piece goes along each link to the cities next to it. They are taken in alphabetical order by their **English** name, also in Swedish (R12.1).
-3. A city that already has 3 gets no piece. It gets the next badge number and waits for its turn.
-4. When all links of the first are done, the city with the next number breaks out. A city with a badge takes no more pieces from this card (R9.3).
-5. The movement ends within one `moment` for the whole chain, whatever its length. Then the end position stands.
-6. The slip keeps the story in words, one line for each city, and scrolls when it is long: "1. Kraków spread to Bucharest, Prague, Riga and Tashkent." The badges stay on the map until the next card is turned. "Show again" plays one line at a time.
+1. The city that breaks out gets a badge with the number of the outbreak in the match, as on the track: the fourth outbreak has a 4. The marker of the track goes one step at the same time.
+2. One piece goes along each link to the cities next to it, all at the same time, and they land together. To a protected city it turns back at the edge.
+3. A city that already has 3 gets no piece: the one on its way goes clear at the edge. If it breaks out after this it gets its number when the pieces land, and waits for its turn.
+4. Then the next city breaks out. They are taken in alphabetical order by their **English** name, also in Swedish (R12.1). A city that has broken out takes no more pieces from this card (R9.3).
+5. **The time:** 900 ms for each outbreak. With more than five they share 4500 ms, and every part of a step shrinks as much. It is an exception in section 17 of the design language. A step that comes by itself, and a bot in a room, wait that much longer. On your own turn in a room it waits only when you have more than that and 10 seconds left.
+6. The slip keeps the story in words, one line for each city, and scrolls when it is long. It also names the cities that were already full. "Show again" plays the chain once more from the first outbreak, and is not there with reduced motion.
+
+**The numbers** are badges of 18 px with text of at least 12 px, in the colour of the outbreak marker, and the 8th in the colour of a loss. They stay until the next position, also with reduced motion. A city that broke out twice has both, "1, 4", in a wider badge. A badge lies in the nearest place by its city that covers no name, number or piece. It may cover the city's own pawns. On a phone some cities have no such place (section 15). All places are worked out once, from the end position, so no number moves while the chain plays.
+
+**What ends it:** a new position, a zoom, and any press or key. Then the end stands there at once with all numbers.
 
 ## 9. The fevers
 
@@ -722,7 +726,7 @@ The lamp adds no light and no shade to the board, so that its colours stay as dr
 
 ## 12. Effects
 
-Built by T62: the row Treat, and every new piece that drops, whatever placed it. T64 built the row "A pawn moves". T65 builds the rest, which is not laid out: among it the cards that turn over, pieces that travel along the links, and the sweep of a cure. Times are the tokens of the design language, and what is not named here has none.
+Built by T62: the row Treat, and every new piece that drops, whatever placed it. T64 built the row "A pawn moves". T65 built the rows Eradicated, Epidemic (steps 1 and 3), Outbreak, Protected, Won and Lost, and the pieces of the row Cure. Nobody has built the rows Your turn, A card is drawn, A card is shared and A station, the paying cards of a cure, the infection card that turns over, or the bottom card that slides out. There the end is just there. Times are the tokens of the design language, and what is not named here has none.
 
 **What T62 has built**
 
@@ -743,24 +747,33 @@ Built by T62: the row Treat, and every new piece that drops, whatever placed it.
 - **What ends it.** A new position and a zoom, as above. Also any press of a button, a key or the screen, anywhere on the page: then the pawns and pieces are in their places at once, and the press does what it does.
 - **After a break in the connection,** also one too short to be told of, the first position just shows. The next move travels.
 
-| What happens     | Movement                                                                                                      | Reduced motion            | In words                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------ |
-| Your turn        | As in the design language's five beats                                                                        | Ring and text             | "Your turn"                          |
-| A pawn moves     | Section 10. It lands with `settle`                                                                            | It stands there           | "Maximilian moved to Athens by boat" |
-| A card is drawn  | From the deck to the hand, `move`, turning over                                                               | It lies there             | "You drew Nairobi and Airlift"       |
-| A card is shared | From seat to seat, `move`                                                                                     | Both counts change        | "Alexandra gave you Alexandria"      |
-| Treat            | The piece goes clear and shrinks away with its shadow, `move`                                                 | It is gone                | "Moss in Tunis: 2 left"              |
-| A station        | It lands with `settle`. One that moves leaves an outline until it has landed                                  | It stands there           | "A station in Athens"                |
-| Cure             | The paying cards go to the fever's number, `move`. Then all its pieces turn pale at once, one `moment` in all | Check mark, pale pieces   | "Moss is cured"                      |
-| Eradicated       | The number turns grey and gets its cross, `settle`                                                            | The same, at once         | "Moss is eradicated"                 |
-| Infection card   | It turns over, 320 ms. The piece drops with `settle`                                                          | The piece is there        | "Hanoi: 2 Static"                    |
-| Epidemic, step 1 | The rate goes one place, `move`                                                                               | It stands there           | "The infection rate is 3"            |
-| Epidemic, step 2 | The bottom card slides out. Three pieces drop 60 ms apart                                                     | They are there            | "Perth: 3 Static"                    |
-| Epidemic, step 3 | The used pile turns and lies down on the deck, `move`                                                         | Both numbers change       | "12 cards were put back on top"      |
-| Outbreak         | Section 8. No flash, no shaking, and light never gets stronger twice in a second                              | Badges and pieces at once | "Outbreak 4 of 8 in Kraków"          |
-| Protected        | The piece turns back at the city's edge, `move`                                                               | Only the text             | "Tunis is protected"                 |
-| Won              | The pieces that are left turn pale from the last cure outwards, one `moment`                                  | They are pale             | "The team won"                       |
-| Lost             | The lamp goes to the city or the deck, `light`. Nothing else                                                  | At once                   | The reason                           |
+**What T65 has built**
+
+- **The order** in one answer: the pawns travel, the pieces change up to the first outbreak, the chain plays (section 8), and then what came after it. Without an outbreak all of it ends within 1200 ms.
+- **On the board** the markers go from their last place with `move`. The full vial of a cured fever and the cross of an eradicated one land with `settle`. The places show the same position as the map, so nothing there is ahead of it. Their names tell a screen reader the end at once. In windows where they do not lie on the board, the row of numbers just changes.
+- **An epidemic.** Its card goes from the deck to the used pile. At the reshuffle the used pile goes back to the deck and goes clear. When both come together they share 420 ms. A card that is turned after the reshuffle lies under the pile that leaves. When no card was reshuffled nothing goes back. Other infection cards are just there.
+- **A cure.** The old look of each piece lies over the pale one and goes clear, from the city where the cure was found and outwards. The farthest city with pieces of that fever is the last, and is pale when the 1200 ms are over, trips included. In an answer with an outbreak the pieces are pale at once, except for the cure that wins: that one comes after the chain and has 1200 ms of its own.
+- **The ends.** The result of a win opens when the map has played everything. The last cure always has its 1200 ms there, also with pieces in one city only, or none. The result gets the focus after your own press, and when what had the focus went away for it, also when a press ended the wait. After a loss the slip comes at once, and the lamp goes to the city or the deck when the chain is over. A screen reader is told at once.
+- **Nothing waits** after a press or a key, with reduced motion, in a hidden tab, or on a page that is opened after the end. Only a press that began on the open result presses its buttons, so one on the board never reaches "Play again" under the finger, however long it is held. A click without a press before it, of the keyboard or a screen reader, always does.
+
+| What happens     | Movement                                                                                                                                         | Reduced motion            | In words                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- | ------------------------------------ |
+| Your turn        | As in the design language's five beats                                                                                                           | Ring and text             | "Your turn"                          |
+| A pawn moves     | Section 10. It lands with `settle`                                                                                                               | It stands there           | "Maximilian moved to Athens by boat" |
+| A card is drawn  | From the deck to the hand, `move`, turning over                                                                                                  | It lies there             | "You drew Nairobi and Airlift"       |
+| A card is shared | From seat to seat, `move`                                                                                                                        | Both counts change        | "Alexandra gave you Alexandria"      |
+| Treat            | The piece goes clear and shrinks away with its shadow, `move`                                                                                    | It is gone                | "Moss in Tunis: 2 left"              |
+| A station        | It lands with `settle`. One that moves leaves an outline until it has landed                                                                     | It stands there           | "A station in Athens"                |
+| Cure             | The paying cards go to the fever's number, `move`. The vial lands full, `settle`. All its pieces turn pale from that city outwards, one `moment` | Check mark, pale pieces   | "Moss is cured"                      |
+| Eradicated       | The number turns grey and gets its cross, `settle`                                                                                               | The same, at once         | "Moss is eradicated"                 |
+| Infection card   | It turns over, 320 ms. The piece drops with `settle`                                                                                             | The piece is there        | "Hanoi: 2 Static"                    |
+| Epidemic, step 1 | The rate goes one place, `move`                                                                                                                  | It stands there           | "The infection rate is 3"            |
+| Epidemic, step 2 | The card goes to the used pile, `move`. Three pieces drop 60 ms apart                                                                            | They are there            | "Perth: 3 Static"                    |
+| Epidemic, step 3 | The used pile goes back to the deck and goes clear, `move`                                                                                       | Both numbers change       | "12 cards were put back on top"      |
+| Outbreak         | Section 8. No flash, no shaking, and light never gets stronger twice in a second                                                                 | Badges and pieces at once | "Outbreak 4 of 8 in Kraków"          |
+| Protected        | The piece turns back at the city's edge, `move`                                                                                                  | Only the text             | "Tunis is protected"                 |
+| Won              | The pieces that are left turn pale from the last cure outwards, one `moment`                                                                     | They are pale             | "The team won"                       |
+| Lost             | After the chain the lamp goes to the city or the deck, `light`. Nothing else                                                                     | At once                   | The reason                           |
 
 Everyone in the match sees the same effects. After a lost connection only the end position shows. Each effect gives T67 one place for one sound, and no sound comes without a text. In a chain only the first outbreak has the full sound.
 
@@ -1007,6 +1020,7 @@ A phone's seat has room for one word of about 10 letters:
 | On a phone on its side, and at 200% text, the area of the text "Actions" reaches a little over its neighbours                                                                                                            | Both can be pressed                                                                                                                                                 |
 | A list field with nothing chosen can be said twice by a screen reader                                                                                                                                                    | Left as it is                                                                                                                                                       |
 | A pawn shows no role symbol where it is covered, nor on a phone's whole map                                                                                                                                              | The seat's shape tells the players apart, and the seat names the role                                                                                               |
+| On a phone the number of an outbreak can touch a piece of a neighbour, or cover a number of pieces, where cities lie close                                                                                               | The slip and the log name the cities in order                                                                                                                       |
 | In forced colours the name on a used card on the board cannot be read                                                                                                                                                    | The sheet behind the pile lists the used cards                                                                                                                      |
 
 ## 16. What each task takes from here

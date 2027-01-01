@@ -182,10 +182,31 @@ describe('a sentence', () => {
             [
                 'The fevers spread to 2 cities',
                 'Glass hit Kraków, which was full',
-                'Outbreak 1 of 8 in Kraków. Kraków spread to Riga and Tashkent. Protected: Bucharest.',
+                'Outbreak 1 of 8 in Kraków. Kraków spread to Riga and Tashkent. Already full: Prague. Protected: Bucharest.',
                 'Outbreak 2 of 8 in Prague. Prague spread to Rotterdam. Protected: Bucharest and Marseille.',
             ],
         );
+    });
+
+    it('names the full cities that an outbreak hit, in both languages', () => {
+        const read = () =>
+            sentences(
+                event('outbreak', {
+                    cityId: 'halifax',
+                    fever: 'ember',
+                    number: 7,
+                    infected: ['denver'],
+                    waiting: ['havana', 'houston'],
+                    protected: [],
+                }),
+            );
+
+        expect(read()).toEqual([
+            'Outbreak 7 of 8 in Halifax. Halifax spread to Denver. Already full: Havana and Houston.',
+        ]);
+        expect(inSwedish(read)).toEqual([
+            'Utbrott 7 av 8 i Halifax. Halifax spred till Denver. Redan fulla: Havanna och Houston.',
+        ]);
     });
 
     it('tells a city with a piece from one that is protected or has no fever left', () => {
@@ -239,7 +260,7 @@ describe('a sentence', () => {
                 tell(table.match.events, table).map(({ text }) => text),
             ).slice(2),
         ).toEqual([
-            'Utbrott 1 av 8 i Kraków. Kraków spred till Riga och Tasjkent. Skyddade: Bukarest.',
+            'Utbrott 1 av 8 i Kraków. Kraków spred till Riga och Tasjkent. Redan fulla: Prag. Skyddade: Bukarest.',
             'Utbrott 2 av 8 i Prag. Prag spred till Rotterdam. Skyddade: Bukarest och Marseille.',
         ]);
     });

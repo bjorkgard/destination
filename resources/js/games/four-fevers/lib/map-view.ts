@@ -34,6 +34,28 @@ const PRESS_RADIUS = 22;
 /** From the box round a city to its name, in pixels. */
 const NAME_GAP = { beside: 3.5, above: 2 };
 
+/** As LETTER_WIDTHS in MapPictureTest.php: how wide the letters of a name are, in em, and never less than drawn. */
+const LETTERS: [string, number][] = [
+    [' ', 0.2],
+    ['ijl', 0.26],
+    ['tf', 0.33],
+    ['‹›r', 0.39],
+    ['sz', 0.48],
+    ['yLxvc', 0.52],
+    ['ekoóö', 0.55],
+    ['ughnabdpqT', 0.58],
+    ['SPBRAVKC', 0.63],
+    ['DGH', 0.68],
+    ['N', 0.71],
+    ['w', 0.8],
+    ['m', 0.85],
+];
+const WIDEST_LETTER = 0.9;
+
+/** The size of the text of a name, and the upper part of its line that has no letter in it, in pixels. */
+const NAME_SIZE = 12;
+export const ABOVE_LETTERS = 1.5;
+
 /** The scale that shows all of this part of the board. */
 export function wholeScale({ width, height }: Size, part: BoardPart): number {
     return Math.min(width / part.width, height / part.height);
@@ -80,6 +102,18 @@ export function namePlace(
         case 'w':
             return { left: box.left - NAME_GAP.beside - width, top: beside };
     }
+}
+
+/** How wide a name on the map is at most, in pixels. Only the browser knows it exactly. */
+export function nameWidth(name: string): number {
+    return Array.from(name).reduce(
+        (sum, letter) =>
+            sum +
+            NAME_SIZE *
+                (LETTERS.find(([letters]) => letters.includes(letter))?.[1] ??
+                    WIDEST_LETTER),
+        0,
+    );
 }
 
 /** Where the straight line from a city through its edge of the map leaves this part of the board. */

@@ -101,13 +101,16 @@ function partOnMap(string $name): array
     return array_map(fn (string $side): int => (int) numberOnMap('lib/map-view.ts', "/{$name}: BoardPart = [^}]*{$side}: (-?\\d+)/"), ['left', 'width', 'height']);
 }
 
-/** How wide a name is in em. The widths were measured in Familjen Grotesk 600 and rounded up, so it is never less than drawn. */
+/** How wide letters are, in em. They were measured in Familjen Grotesk 600 and rounded up. LETTERS in lib/map-view.ts has the same. */
+const LETTER_WIDTHS = [' ' => 0.2, 'ijl' => 0.26, 'tf' => 0.33, '‹›r' => 0.39, 'sz' => 0.48, 'yLxvc' => 0.52, 'ekoóö' => 0.55, 'ughnabdpqT' => 0.58, 'SPBRAVKC' => 0.63, 'DGH' => 0.68, 'N' => 0.71, 'w' => 0.8, 'm' => 0.85];
+
+const WIDEST_LETTER = 0.9;
+
+/** How wide a name is in em, and never less than drawn. */
 function widthOnMap(string $name): float
 {
-    $widths = [' ' => 0.2, 'ijl' => 0.26, 'tf' => 0.33, '‹›r' => 0.39, 'sz' => 0.48, 'yLxvc' => 0.52, 'ekoóö' => 0.55, 'ughnabdpqT' => 0.58, 'SPBRAVKC' => 0.63, 'DGH' => 0.68, 'N' => 0.71, 'w' => 0.8, 'm' => 0.85];
-
     return array_sum(array_map(
-        fn (string $letter): float => array_find($widths, fn (float $width, string $letters): bool => str_contains($letters, $letter)) ?? 0.9,
+        fn (string $letter): float => array_find(LETTER_WIDTHS, fn (float $width, string $letters): bool => str_contains($letters, $letter)) ?? WIDEST_LETTER,
         mb_str_split($name),
     ));
 }
@@ -271,6 +274,14 @@ it('is drawn from the cities and links that the game has now', function () {
 
     expect(hash('sha256', projectFile(WORLD_FILES.'/map.json')))
         ->toBe($drawnFrom[1] ?? null, 'map.json has changed since the world was drawn. Run resources/art/four-fevers/map.py again.');
+});
+
+it('measures the names with the same widths of letters as the page', function () {
+    preg_match('/const LETTERS: [^=]+= \[(.+?)\n\];/s', projectFile('resources/js/games/four-fevers/lib/map-view.ts'), $table);
+    preg_match_all("/\['([^']+)', ([\d.]+)\]/", $table[1] ?? '', $letters);
+
+    expect(array_combine($letters[1], array_map(floatval(...), $letters[2])))->toBe(LETTER_WIDTHS)
+        ->and(numberOnMap('lib/map-view.ts', '/WIDEST_LETTER = ([\d.]+)/'))->toBe(WIDEST_LETTER);
 });
 
 it('has every city on the land of its region', function () {

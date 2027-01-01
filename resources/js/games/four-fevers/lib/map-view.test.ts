@@ -10,18 +10,21 @@ import {
     numberBox,
 } from './city-picture';
 import {
+    ABOVE_LETTERS,
     BOARD,
     MIDDLE,
     citiesNear,
     edgeNames,
     linkPaths,
     namePlace,
+    nameWidth,
     pictureOf,
     placeOnBoard,
     showsNames,
     wholeScale,
 } from './map-view';
 import type { Box, Point } from './map-view';
+import { POSITIONS } from './positions.test-helper';
 import { saved } from './saved.test-helper';
 
 const { map } = saved('start');
@@ -190,43 +193,6 @@ describe('the names', () => {
         expect(at('w', 1)).toEqual({ left: -53.5, top: -17 });
     });
 
-    /** As widthOnMap in MapPictureTest.php: in em, and never less than drawn. */
-    const LETTERS: [string, number][] = [
-        [' ', 0.2],
-        ['ijl', 0.26],
-        ['tf', 0.33],
-        ['‹›r', 0.39],
-        ['sz', 0.48],
-        ['yLxvc', 0.52],
-        ['ekoóö', 0.55],
-        ['ughnabdpqT', 0.58],
-        ['SPBRAVKC', 0.63],
-        ['DGH', 0.68],
-        ['N', 0.71],
-        ['w', 0.8],
-        ['m', 0.85],
-    ];
-    const widthOf = (name: string) =>
-        Array.from(name).reduce(
-            (sum, letter) =>
-                sum +
-                12 *
-                    (LETTERS.find(([letters]) =>
-                        letters.includes(letter),
-                    )?.[1] ?? 0.9),
-            0,
-        );
-    /** The top of a line has no letter in it. */
-    const ABOVE_LETTERS = 1.5;
-
-    /** From real matches, the ones where most other places would fail, and the two that the owner approved. */
-    const POSITIONS = JSON.parse(
-        readFileSync(
-            'tests/Fixtures/Games/FourFevers/crowded-positions.json',
-            'utf8',
-        ),
-    ) as (Pick<Match, 'pieces' | 'stations' | 'cured'> & { seats: string[] })[];
-
     it.each([
         ['English', 'the whole board', (name: string) => name, BOARD],
         ['English', 'its middle', (name: string) => name, MIDDLE],
@@ -256,7 +222,7 @@ describe('the names', () => {
             for (const scale of [0.55, 0.58, 0.6, 0.67, 0.75, 1]) {
                 const edges = edgeNamePlaces(map, scale, part).map(
                     ({ cityId, side, x, middle }) => {
-                        const width = widthOf(
+                        const width = nameWidth(
                             `‹ ${translated(city(cityId).name)}`,
                         );
                         const left = side === 'left' ? x : x - width;
@@ -318,7 +284,7 @@ describe('the names', () => {
                         };
                     });
                     const names = map.cities.map((one) => {
-                        const width = widthOf(translated(one.name));
+                        const width = nameWidth(translated(one.name));
                         const { left, top } = namePlace(
                             one.label,
                             pictures.get(one.id)!.box,

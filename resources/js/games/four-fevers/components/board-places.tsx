@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 import {
     CardPile,
@@ -7,9 +8,11 @@ import {
 } from '@/components/table/card-pile';
 import { PlayingCard } from '@/components/table/playing-card';
 import { t } from '@/lib/i18n';
+import { RAISED, milliseconds, move, settle } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { PLACES } from '../lib/board-places';
 import type { BoardPlace } from '../lib/board-places';
+import type { BoardChange } from '../lib/chain';
 import { BOARD } from '../lib/map-view';
 import { cardName, feverOf, isEventCard } from '../lib/names';
 import { feverStatus, worldNames } from '../lib/world';
@@ -47,16 +50,22 @@ const textSize = (size: number, scale: number) =>
 /**
  * What all players share: the decks, the used cards, the two tracks and the fevers, in their printed places. They lie under
  * the routes and what stands in the cities. Outside the whole map they are only pictures, and the row of numbers has their
- * sheets.
+ * sheets. What is seen follows the map, and the names tell a screen reader the end at once.
  */
 export function BoardPlaces({
-    table: { match, map, rules },
+    table: { match: last, map, rules },
+    shown: match,
+    change,
     scale,
     picture,
     isInUse,
     onOpen,
 }: {
     table: Table;
+    /** The position that the map shows, which is an earlier one while it plays. */
+    shown: Match;
+    /** What moves now. Null is nothing. */
+    change: BoardChange | null;
     /** Pixels for each board unit. */
     scale: number;
     /** The address of the picture that the objects are cut out of. Null while drawings stand in for them. */
@@ -65,7 +74,7 @@ export function BoardPlaces({
     onOpen: (sheet: WorldSheet) => void;
 }) {
     const keys = useArrowKeys<HTMLElement>();
-    const names = worldNames(match, rules);
+    const names = worldNames(last, rules);
     const art = { picture, sheet: map.sheet, scale };
     const { playerDiscard, infectionDiscard } = match;
     /** The room of each pile. */
@@ -81,6 +90,9 @@ export function BoardPlaces({
             height: PLACES.infectionCards.height,
         },
     };
+    /** From the used infection cards to their deck, in pixels. */
+    const toDeck = `${-(halves.infection.width + PILE_GAP) * scale}px 0`;
+    const { isHit = false, returned = [] } = change?.cards ?? {};
     const usedCard = (card: string | undefined, isInfection = false) =>
         card !== undefined && (
             <UsedCard
@@ -90,6 +102,32 @@ export function BoardPlaces({
                 isInfection={isInfection}
             />
         );
+    /** The top one of some used infection cards. One that comes from the deck has the one before it under it. */
+    const topOf = (cards: string[], isComing: boolean) => (
+        <>
+            {isComing && cards.length > 1 && (
+                <span className="absolute inset-0 grid">
+                    {usedCard(cards.at(-2), true)}
+                </span>
+            )}
+            <span
+                data-hit={isComing ? toDeck : undefined}
+                className="relative grid"
+            >
+                {usedCard(cards.at(-1), true)}
+            </span>
+        </>
+    );
+
+    useLayoutEffect(() => {
+        if (change === null) {
+            return;
+        }
+
+        const ends = playChange(keys.ref.current!, change);
+
+        return () => ends.forEach((end) => end());
+    }, [change, keys.ref]);
 
     return (
         <section
@@ -116,7 +154,12 @@ export function BoardPlaces({
                 onClick={() => onOpen('tracks')}
                 className="forced-colors:bg-[Canvas]"
             >
-                <Outbreaks match={match} rules={rules} art={art} />
+                <Outbreaks
+                    match={match}
+                    before={change?.before}
+                    rules={rules}
+                    art={art}
+                />
             </Place>
             <Place
                 at={PLACES.rate}
@@ -124,7 +167,12 @@ export function BoardPlaces({
                 name={names.rate}
                 onClick={() => onOpen('tracks')}
             >
-                <Rate match={match} rules={rules} art={art} />
+                <Rate
+                    match={match}
+                    before={change?.before}
+                    rules={rules}
+                    art={art}
+                />
             </Place>
             <span
                 className="absolute flex items-end overflow-visible leading-none font-semibold whitespace-nowrap forced-colors:bg-[Canvas]"
@@ -156,12 +204,13 @@ export function BoardPlaces({
                             height: height / 2,
                         }}
                         scale={scale}
-                        name={feverStatus(fever, match, rules).name}
+                        name={feverStatus(fever, last, rules).name}
                         onClick={() => onOpen('fevers')}
                     >
                         <FeverPlace
                             fever={fever}
                             match={match}
+                            before={change?.before}
                             rules={rules}
                             art={art}
                         />
@@ -216,13 +265,73 @@ export function BoardPlaces({
                     label={t('Used')}
                     count={infectionDiscard.length}
                     isUsed
-                    className="border-(--color-print-infection)"
+                    className="col-start-2 row-start-1 border-(--color-print-infection)"
                 >
-                    {usedCard(infectionDiscard.at(-1), true)}
+                    {topOf(infectionDiscard, isHit && returned.length === 0)}
                 </Pile>
+                {returned.length > 0 && (
+                    // Over those that are used now, in the same place. Only its movement shows it, so it can leave nothing behind.
+                    <Pile
+                        {...halves.infection}
+                        data-returned={toDeck}
+                        aria-hidden
+                        label={t('Used')}
+                        count={returned.length}
+                        isUsed
+                        className="pointer-events-none col-start-2 row-start-1 border-transparent bg-transparent text-transparent opacity-0"
+                    >
+                        {topOf(returned, isHit)}
+                    </Pile>
+                )}
             </Place>
         </section>
     );
+}
+
+/** Starts what moves in these places, and gives what ends it. Nothing takes longer than a thing that lands. */
+export function playChange(
+    places: Element,
+    { cards: { isHit, returned }, share }: BoardChange,
+): (() => void)[] {
+    const settling = share * milliseconds(places, '--time-settle');
+    const moving = share * milliseconds(places, '--time-move');
+    // The card of an epidemic first, and then the pile.
+    const turn = isHit && returned.length > 0 ? settling / 2 : moving;
+    const all = (
+        name: string,
+        play: (part: Element, value: string) => (Animation | null)[],
+    ) =>
+        [...places.querySelectorAll(`[${name}]`)].flatMap((part) =>
+            play(part, part.getAttribute(name)!).map(
+                (animation) => () => animation?.finish(),
+            ),
+        );
+
+    return [
+        ...all('data-from', (part, translate) => [
+            move(part, { translate }, moving),
+        ]),
+        ...[...places.querySelectorAll('[data-lands]')].map((part) =>
+            settle(part, { translate: RAISED, opacity: 0 }, 0, settling),
+        ),
+        ...all('data-hit', (part, translate) => [
+            move(part, { translate, opacity: 0 }, turn),
+        ]),
+        ...all('data-returned', (part, translate) => {
+            const timing = {
+                delay: isHit ? turn : 0,
+                duration: turn,
+                easing: 'ease-in-out',
+                // It lies there while the card comes.
+                fill: 'backwards',
+            } as const;
+
+            return [
+                part.animate({ translate: ['0 0', translate] }, timing),
+                part.animate({ opacity: [1, 1, 1, 0] }, timing),
+            ];
+        }),
+    ];
 }
 
 const boxOf = ({ x, y, width, height }: BoardPlace, scale: number) => ({
@@ -517,15 +626,19 @@ function Text({
     size,
     className,
     children,
+    ...props
 }: {
     x: number;
     y: number;
     size: number;
     className?: string;
+    /** What lands there, when it does. */
+    'data-lands'?: string;
     children: ReactNode;
 }) {
     return (
         <text
+            {...props}
             x={x}
             y={y}
             dy="0.35em"
@@ -606,6 +719,7 @@ function Marker({
     track,
     x,
     y,
+    from,
     art,
     size,
     children,
@@ -613,6 +727,8 @@ function Marker({
     track: 'outbreaks' | 'rate';
     x: number;
     y: number;
+    /** Where it was. */
+    from: { x: number; y: number };
     art: Art;
     size: number;
     children: ReactNode;
@@ -623,7 +739,14 @@ function Marker({
     const dark = `color-mix(in oklab, ${colour}, black 48%)`;
 
     return (
-        <g data-marker="">
+        <g
+            data-marker=""
+            data-from={
+                from.x === x && from.y === y
+                    ? undefined
+                    : `${from.x - x}px ${from.y - y}px`
+            }
+        >
             <Solid name={`marker-${track}`} x={x} y={y} art={art}>
                 <g transform={`translate(${x} ${y})`}>
                     <ellipse
@@ -668,10 +791,13 @@ const hexagon = (x: number, y: number, radius: number) =>
 /** Two columns down to the place where the team loses. */
 function Outbreaks({
     match: { outbreaks },
+    before,
     rules: { outbreaks: last },
     art,
 }: {
     match: Match;
+    /** The position that the map came from, while it plays. */
+    before: Match | undefined;
     rules: Rules;
     art: Art;
 }) {
@@ -736,7 +862,13 @@ function Outbreaks({
             >
                 {t('Lost')}
             </text>
-            <Marker track="outbreaks" {...at(outbreaks)} art={art} size={digit}>
+            <Marker
+                track="outbreaks"
+                {...at(outbreaks)}
+                from={at(before?.outbreaks ?? outbreaks)}
+                art={art}
+                size={digit}
+            >
                 {outbreaks}
             </Marker>
         </Drawing>
@@ -749,10 +881,12 @@ const TITLE =
 
 function Rate({
     match: { infectionRate, infectionStep },
+    before,
     rules: { infectionRates },
     art,
 }: {
     match: Match;
+    before: Match | undefined;
     rules: Rules;
     art: Art;
 }) {
@@ -803,6 +937,10 @@ function Rate({
                 track="rate"
                 x={at(infectionStep - 1)}
                 y={middle + 2}
+                from={{
+                    x: at((before?.infectionStep ?? infectionStep) - 1),
+                    y: middle + 2,
+                }}
                 art={art}
                 size={digit}
             >
@@ -816,21 +954,27 @@ function Rate({
 function FeverPlace({
     fever,
     match,
+    before = match,
     rules,
     art,
 }: {
     fever: Fever;
     match: Match;
+    before: Match | undefined;
     rules: Rules;
     art: Art;
 }) {
     const { state, left, isFew } = feverStatus(fever, match, rules);
     const size = textSize(21, art.scale);
     const isCured = state !== 'spreading';
+    const had = feverStatus(fever, before, rules).state;
 
     return (
         <Drawing width={76} height={76}>
-            <g {...(state === 'eradicated' && GONE)}>
+            <g
+                data-lands={isCured && had === 'spreading' ? 'vial' : undefined}
+                {...(state === 'eradicated' && GONE)}
+            >
                 <Solid
                     name={`vial-${fever}${isCured ? '-full' : ''}`}
                     x={23}
@@ -861,7 +1005,16 @@ function FeverPlace({
                     className="fill-none stroke-white forced-colors:stroke-[CanvasText]"
                 />
             )}
-            <Text x={54} y={39} size={size}>
+            <Text
+                x={54}
+                y={39}
+                size={size}
+                data-lands={
+                    state === 'eradicated' && had !== state
+                        ? 'cross'
+                        : undefined
+                }
+            >
                 {state === 'eradicated' ? '✕' : left}
             </Text>
             {state === 'cured' && (

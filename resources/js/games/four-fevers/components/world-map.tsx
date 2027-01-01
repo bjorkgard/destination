@@ -1,9 +1,11 @@
-import { Fragment, useRef } from 'react';
+import { Fragment, useMemo, useRef } from 'react';
 import type { MouseEvent, ReactNode, SVGProps } from 'react';
 import { SHADE_FADE, shadeTime } from '@/components/table/marks';
 import { TableSurface } from '@/components/table/table-surface';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { numbersOf } from '../lib/chain';
+import type { Numbers, Traveller } from '../lib/chain';
 import {
     DISC,
     NAME_LINE,
@@ -29,6 +31,7 @@ import {
 } from '../lib/map-view';
 import type { BoardPart, Box, Point } from '../lib/map-view';
 import { cityName } from '../lib/names';
+import { BADGE_SIZE, badgePlaces, badgeWidth } from '../lib/outbreak-badges';
 import { sizeOf } from '../lib/trips';
 import type { Trip } from '../lib/trips';
 import { FEVERS } from '../types';
@@ -50,7 +53,7 @@ import { RoleSymbol } from './role-symbol';
 import { Station } from './station';
 import type { MapView } from './use-map-view';
 import { useMapMoves } from './use-map-moves';
-import type { Leaving } from './use-map-moves';
+import type { Leaving, Paling, Playing } from './use-map-moves';
 import { FlatVehicle } from './vehicle';
 import { WorldGround } from './world-ground';
 import type { WorldSheet } from '../lib/world';
@@ -89,35 +92,66 @@ type DrawingProps = {
     picture: string | null;
     /** The pieces that dissolve. */
     leaving?: Leaving | null;
+    /** The pieces that turn pale. */
+    paling?: Paling[];
     /** What travels, for pawns that are not yet seen where they stand. */
     trips?: Trip[];
+    /** The pieces of an outbreak that travel. */
+    travellers?: Traveller[];
+    /** The numbers of the cities that broke out, and where the one of each lies. */
+    numbers?: Numbers;
+    numberPlaces?: Map<string, Box>;
 };
 
 /** The board: the map in a window that scrolls. One stop for Tab, and the arrow keys move the picture. */
 export function WorldMap({
     view: { scroller, part, scale, space, isScrollable, arePlacesInUse },
     news,
+    replays,
+    onPlay,
     onPress,
     onOpen,
     ...drawing
-}: Omit<DrawingProps, 'scale' | 'part' | 'picture' | 'leaving' | 'trips'> & {
+}: Pick<DrawingProps, 'table' | 'marks' | 'picked' | 'isShaded'> & {
     view: MapView;
     /** What led to this position. Null when nothing is to move. */
     news: News | null;
+    /** How many times its outbreaks were asked for again. */
+    replays: number;
+    /** Something begins or ends on the map. This is the one answer to whether anything plays. */
+    onPlay: (playing: Playing) => void;
     /** The cities that the press may mean. None is a press beside them all. */
     onPress: (cityIds: string[]) => void;
     /** A press on a deck, a track or a fever that lies on the board. */
     onOpen: (sheet: WorldSheet) => void;
 }) {
-    const { map } = drawing.table;
+    const { map, match: last } = drawing.table;
+    const { cityId: pickedId, from } = drawing.picked ?? {};
     const picture = useSheetPicture(map.sheet);
     const board = useRef<SVGSVGElement>(null);
-    const { leaving, trips, match } = useMapMoves(
+    const { match, change, ...moving } = useMapMoves(
         board,
         { scroller, scale, part },
         news,
         drawing.table,
+        replays,
+        onPlay,
     );
+    // For all that the answer plays, from its last position and with all its numbers, so that none of them moves meanwhile.
+    const numberPlaces = useMemo(() => {
+        const numbers = numbersOf(news?.events ?? []);
+
+        return numbers.size === 0 || scale === 0
+            ? undefined
+            : badgePlaces(
+                  numbers,
+                  map,
+                  cityPictures({ match: last, map }, scale),
+                  namedCities(map, scale, [pickedId, from]),
+                  scale,
+                  part,
+              );
+    }, [news, map, last, scale, part, pickedId, from]);
 
     function handleClick({
         target,
@@ -176,6 +210,8 @@ export function WorldMap({
                         {part === BOARD && (
                             <BoardPlaces
                                 table={drawing.table}
+                                shown={match}
+                                change={change}
                                 scale={scale}
                                 picture={picture}
                                 isInUse={arePlacesInUse}
@@ -200,8 +236,8 @@ export function WorldMap({
                                 scale={scale}
                                 part={part}
                                 picture={picture}
-                                leaving={leaving}
-                                trips={trips}
+                                numberPlaces={numberPlaces}
+                                {...moving}
                             />
                         </svg>
                     </div>
@@ -224,7 +260,11 @@ export function MapDrawing({
     isShaded,
     picture,
     leaving = null,
+    paling = [],
     trips = [],
+    travellers = [],
+    numbers = new Map(),
+    numberPlaces = new Map(),
 }: DrawingProps) {
     const { map, match } = table;
     const isFar = scale < CLOSE_SCALE;
@@ -235,6 +275,7 @@ export function MapDrawing({
     );
     const others = map.cities.filter((city) => !clear.includes(city));
     const hasNames = showsNames(scale);
+    const named = namedCities(map, scale, [picked?.cityId, picked?.from]);
     const objectsOf = {
         map,
         fevers: match.fevers,
@@ -243,6 +284,7 @@ export function MapDrawing({
         pictures,
         picture,
         left: leaving && whatLeft(table, leaving, pictures, scale),
+        old: paling.length > 0 ? oldLooks(table, paling, scale) : null,
         marks: picked === null ? marks : new Map([[picked.cityId, 'picked']]),
     };
 
@@ -330,6 +372,13 @@ export function MapDrawing({
                     picture={picture}
                 />
             )}
+            {travellers.length > 0 && (
+                <SpreadingPieces
+                    travellers={travellers}
+                    sheet={map.sheet}
+                    picture={picture}
+                />
+            )}
             <g
                 data-layer="names"
                 fontSize={12}
@@ -338,7 +387,7 @@ export function MapDrawing({
                 strokeLinejoin="round"
                 className="fill-on-board stroke-(--color-print) [paint-order:stroke]"
             >
-                {(hasNames ? map.cities : clear).map((city) => (
+                {named.map((city) => (
                     <CityName
                         key={city.id}
                         city={city}
@@ -348,9 +397,24 @@ export function MapDrawing({
                 ))}
                 {hasNames && <EdgeNames map={map} scale={scale} part={part} />}
             </g>
+            {numbers.size > 0 && (
+                <OutbreakNumbers
+                    numbers={numbers}
+                    table={table}
+                    places={numberPlaces}
+                />
+            )}
         </>
     );
 }
+
+/** The cities whose names show: all of them, or those of a pick where there is no room. */
+const namedCities = (
+    { cities }: CityMap,
+    scale: number,
+    picked: (string | null | undefined)[],
+): City[] =>
+    showsNames(scale) ? cities : cities.filter(({ id }) => picked.includes(id));
 
 const dashes = (kind: Link['kind'], isFar: boolean) =>
     kind === 'sea' ? (isFar ? '3 2.6' : '7 4.5') : undefined;
@@ -395,6 +459,34 @@ function whatLeft(
     );
 }
 
+/** What lies over the new look of a cured fever. Only its movement shows it, so it can leave nothing behind. */
+const UNSEEN = {
+    'aria-hidden': true,
+    className: 'pointer-events-none',
+    opacity: 0,
+};
+
+/** The fevers that turn pale, and every city as it is but with the look that they had. */
+function oldLooks({ match, map }: Table, paling: Paling[], scale: number) {
+    const fevers = new Set<PlacedObject['kind']>(
+        paling.map(({ fever }) => fever),
+    );
+
+    return {
+        fevers,
+        pictures: cityPictures(
+            {
+                match: {
+                    ...match,
+                    cured: match.cured.filter((fever) => !fevers.has(fever)),
+                },
+                map,
+            },
+            scale,
+        ),
+    };
+}
+
 /**
  * What stands in these cities, one layer over all of them after another, so that no shadow, ground or ring covers what
  * stands in another city.
@@ -408,6 +500,7 @@ function CityLayers({
     pictures,
     picture,
     left,
+    old,
     marks,
 }: {
     cities: City[];
@@ -418,6 +511,7 @@ function CityLayers({
     pictures: Map<string, CityPicture>;
     picture: string | null;
     left: ReturnType<typeof whatLeft> | null;
+    old: ReturnType<typeof oldLooks> | null;
     marks: Map<string, string>;
 }) {
     const fromTheBack = cities.toSorted((a, b) => a.y - b.y);
@@ -510,9 +604,14 @@ function CityLayers({
             )}
             {layer('grounds', ({ grounds }, id) => [
                 ...fading(left?.get(id)?.grounds, ground),
-                ...grounds.map((object) => (
+                ...grounds.map((object, index) => (
                     <g key={object.name} data-full={object.kind}>
                         {ground(object)}
+                        {old?.fevers.has(object.kind) && (
+                            <g data-paling-ground={object.kind} {...UNSEEN}>
+                                {ground(old.pictures.get(id)!.grounds[index])}
+                            </g>
+                        )}
                     </g>
                 )),
             ])}
@@ -559,6 +658,13 @@ function CityLayers({
                         // Each thing that can drop has a group of its own.
                         <g key={index} {...markOf(object)}>
                             {thing(object)}
+                            {old?.fevers.has(object.kind) && (
+                                <g data-paling={object.kind} {...UNSEEN}>
+                                    {thing(
+                                        old.pictures.get(id)!.objects[index],
+                                    )}
+                                </g>
+                            )}
                         </g>
                     )),
                     ...(left?.get(id)?.objects ?? []).map((object, index) => (
@@ -692,6 +798,123 @@ function Travellers({
                     )}
                 </g>
             ))}
+        </g>
+    );
+}
+
+/** A piece for each link of a city that breaks out, each around 0 0. Only the movement shows them, so they can leave nothing behind. */
+function SpreadingPieces({
+    travellers,
+    sheet,
+    picture,
+}: {
+    travellers: Traveller[];
+    sheet: CityMap['sheet'];
+    picture: string | null;
+}) {
+    return (
+        <g data-layer="travellers" aria-hidden className="pointer-events-none">
+            {picture !== null && (
+                <g opacity={SHADOWS.object}>
+                    {travellers.map(({ cityId, piece }) => (
+                        <g key={cityId} data-spread-shadow={cityId} opacity={0}>
+                            <ObjectArt
+                                picture={picture}
+                                sheet={sheet}
+                                object={piece}
+                                part="shadow"
+                            />
+                        </g>
+                    ))}
+                </g>
+            )}
+            {travellers.map(({ cityId, piece }) => (
+                <g key={cityId} data-spread={cityId} opacity={0}>
+                    <g
+                        filter={
+                            picture === null ? undefined : 'url(#object-edge)'
+                        }
+                    >
+                        {picture === null ? (
+                            <FlatThing object={piece} />
+                        ) : (
+                            <ObjectArt
+                                picture={picture}
+                                sheet={sheet}
+                                object={piece}
+                            />
+                        )}
+                    </g>
+                </g>
+            ))}
+        </g>
+    );
+}
+
+/**
+ * On each city that broke out, over everything else. A later number in the same city has a wider badge that covers the one
+ * before, which stays in view until it lands.
+ */
+function OutbreakNumbers({
+    numbers,
+    table: { map, rules },
+    places,
+}: {
+    numbers: Numbers;
+    table: Table;
+    /** Each as wide as all the numbers that its city gets. */
+    places: Map<string, Box>;
+}) {
+    return (
+        <g
+            data-layer="numbers-of-outbreaks"
+            aria-hidden
+            fontSize={12}
+            fontWeight={700}
+            className="pointer-events-none"
+        >
+            {map.cities.flatMap(({ id }) =>
+                (numbers.get(id) ?? []).map((number, index, all) => {
+                    const width = badgeWidth(index + 1);
+                    const isLoss = number === rules.outbreaks;
+                    const { right, top } = places.get(id)!;
+
+                    return (
+                        <g
+                            key={`${id} ${number}`}
+                            transform={`translate(${right - width / 2} ${top + BADGE_SIZE / 2})`}
+                        >
+                            <g data-outbreak={`${id}-${number}`}>
+                                <rect
+                                    x={-width / 2}
+                                    y={-BADGE_SIZE / 2}
+                                    width={width}
+                                    height={BADGE_SIZE}
+                                    rx={BADGE_SIZE / 2}
+                                    strokeWidth={1.5}
+                                    className={cn(
+                                        'stroke-(--color-print)',
+                                        isLoss
+                                            ? 'fill-(--color-loss)'
+                                            : 'fill-(--color-marker-outbreaks)',
+                                    )}
+                                />
+                                <text
+                                    dy="0.345em"
+                                    textAnchor="middle"
+                                    className={
+                                        isLoss
+                                            ? 'fill-white'
+                                            : 'fill-(--color-print)'
+                                    }
+                                >
+                                    {all.slice(0, index + 1).join(', ')}
+                                </text>
+                            </g>
+                        </g>
+                    );
+                }),
+            )}
         </g>
     );
 }

@@ -183,7 +183,8 @@ function tripOf(
 ): Omit<Trip, 'id'> {
     const carrier = carrierOf(move)!;
     const length = (LENGTH * sizeOf(scale)) / scale;
-    const lines = linesOf(move, carrier, map).map((line) =>
+    const isOnLink = carrier === 'pawn' || carrier === 'boat';
+    const lines = linesOf(move.from, move.to, map, isOnLink).map((line) =>
         carrier === 'pawn' ? line : beside(line, move, map, place * length),
     );
     const way = withAngles(
@@ -195,24 +196,31 @@ function tripOf(
     return {
         seat: move.seat,
         carrier,
-        lines: way.map((line, index) =>
-            line.map((point) => ({
-                ...point,
-                // It goes clear at the edge of the board, where it jumps to the other one.
-                opacity:
-                    way.length === 1
-                        ? 1
-                        : Math.min(
-                              1,
-                              distance(
-                                  point,
-                                  index === 0 ? line.at(-1)! : line[0],
-                              ) / length,
-                          ),
-            })),
-        ),
+        lines: clearAtEdge(way, length),
         headings: [...new Set(way.flat().map(({ angle }) => headingOf(angle)))],
     };
+}
+
+/** What goes along two lines goes clear at the edge of the board, where it jumps to the other one, over this distance. */
+export function clearAtEdge<Place extends Point>(
+    lines: Place[][],
+    over: number,
+): (Place & { opacity: number })[][] {
+    return lines.map((line, index) =>
+        line.map((point) => ({
+            ...point,
+            opacity:
+                lines.length === 1
+                    ? 1
+                    : Math.min(
+                          1,
+                          distance(
+                              point,
+                              index === 0 ? line.at(-1)! : line[0],
+                          ) / over,
+                      ),
+        })),
+    );
 }
 
 /** The picture that heads most in this direction. */
@@ -221,12 +229,12 @@ export function headingOf(angle: number): number {
 }
 
 /** The lines on the map from one city to the other: those of linkPaths() along a link, and else a straight one. */
-function linesOf(
-    { from, to }: Moved,
-    carrier: Carrier,
+export function linesOf(
+    from: string,
+    to: string,
     map: WorldMap,
+    isOnLink = true,
 ): Point[][] {
-    const isOnLink = carrier === 'pawn' || carrier === 'boat';
     const link = isOnLink ? linkBetween(from, to, map) : straightLink(from, to);
     const [start, end] = [link.from, link.to].map((id) => cityOf(id, map));
     const { curve, edges } = link;
@@ -267,10 +275,10 @@ const between = (from: Point, to: Point, t: number): Point => ({
     y: from.y + (to.y - from.y) * t,
 });
 
-const distance = (one: Point, other: Point) =>
+export const distance = (one: Point, other: Point) =>
     Math.hypot(one.x - other.x, one.y - other.y);
 
-function cityOf(id: string, { cities }: WorldMap): Point {
+export function cityOf(id: string, { cities }: WorldMap): Point {
     const { x, y } = cities.find((city) => city.id === id)!;
 
     return { x, y };
@@ -427,9 +435,9 @@ function entry(from: TripPoint, to: TripPoint, box: Box): TripPoint {
 }
 
 /** Every point with the share of the time when it is there, by how far it has come over the map. */
-export function withOffsets(
-    lines: TripPoint[][],
-): (TripPoint & { offset: number })[] {
+export function withOffsets<Place extends Point>(
+    lines: Place[][],
+): (Place & { offset: number })[] {
     let gone = 0;
     const points = lines.flatMap((line) =>
         line.map((point, index) => {

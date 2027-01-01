@@ -27,9 +27,13 @@ export function lift(element: Element, from: Keyframe): void {
     moveFrom(element, from, '--time-lift', 'ease-out');
 }
 
-/** A thing travels to where it now stands, from where it was. */
-export function move(element: Element, from: Keyframe): Animation | null {
-    return moveFrom(element, from, '--time-move', 'ease-in-out');
+/** A thing travels to where it now stands, from where it was. It can be told how long it takes, in milliseconds. */
+export function move(
+    element: Element,
+    from: Keyframe,
+    time?: number,
+): Animation | null {
+    return moveFrom(element, from, time ?? '--time-move', 'ease-in-out');
 }
 
 /**
@@ -154,17 +158,18 @@ export function nudge(element: Element): () => void {
 
 /**
  * A thing lands where it now stands, from where it was, with one small bounce. With a delay in milliseconds it waits where
- * it was. The answer lands it at once.
+ * it was. It can be told how long it takes, also in milliseconds. The answer lands it at once.
  */
 export function settle(
     element: Element,
     from: Keyframe,
     delay = 0,
+    time?: number,
 ): () => void {
     const animation = moveFrom(
         element,
         from,
-        '--time-settle',
+        time ?? '--time-settle',
         token(element, '--ease-settle').trim(),
         delay,
     );
@@ -323,7 +328,7 @@ function makeCopy(copy: HTMLElement, place: Record<string, string>) {
 function moveFrom(
     element: Element,
     from: Keyframe,
-    time: string,
+    time: string | number,
     easing: string,
     delay = 0,
 ): Animation | null {
@@ -332,7 +337,8 @@ function moveFrom(
     return isMotionReduced()
         ? null
         : element.animate([{ ...from, offset: 0 }], {
-              duration: milliseconds(element, time),
+              duration:
+                  typeof time === 'number' ? time : milliseconds(element, time),
               easing,
               ...(delay > 0 && { delay, fill: 'backwards' }),
           });

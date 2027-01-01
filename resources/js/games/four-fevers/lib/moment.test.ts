@@ -11,6 +11,7 @@ import {
     unfold,
 } from './moment';
 import type { Picked } from './moment';
+import { inRoom } from './room-match.test-helper';
 import { event, saved } from './saved.test-helper';
 
 type Knowledge = Parameters<typeof tableMoment>[0];
@@ -109,6 +110,80 @@ describe('the match goes on by itself', () => {
 
     it('not once the person has begun to play an event', () => {
         expect(moment('turn-of-bot', { picked: airlift }).goesOn).toBeNull();
+    });
+});
+
+describe('the pause after a chain of outbreaks', () => {
+    const outbreaks = (count: number) =>
+        Array.from({ length: count }, (_, index) =>
+            event('outbreak', {
+                cityId: 'riga',
+                fever: 'glass',
+                number: index + 1,
+                infected: [],
+                waiting: [],
+                protected: [],
+            }),
+        );
+    /** A step in the own turn of a room that comes by itself, with so many seconds left. */
+    const ownStep = (seconds: number) =>
+        inRoom('second-epidemic', {
+            activeSeat: 0,
+            seat: 0,
+            legalActions: [{ kind: 'go_on' }],
+            clock: { seat: 0, seconds },
+        }).match;
+
+    it.each([
+        [0, 1_000],
+        [3, 3_700],
+        [8, 5_500],
+    ])('of %i is %i ms for a step that comes by itself', (count, after) => {
+        expect(
+            moment('second-epidemic', { latest: outbreaks(count) }).goesOn,
+        ).toEqual({ after, isStill: false });
+    });
+
+    it('is that of the latest answer alone', () => {
+        expect(
+            moment('second-epidemic', { events: outbreaks(3), latest: [] })
+                .goesOn?.after,
+        ).toBe(STEP_PAUSE);
+    });
+
+    it("is longer in a bot's turn with the slip folded too, but not for an offer", () => {
+        const { match } = saved('turn-of-bot');
+        const latest = outbreaks(3);
+
+        expect(
+            moment(match, { latest, pause: fold(match) }).goesOn?.after,
+        ).toBe(3_700);
+        expect(moment(match, { latest }).goesOn?.after).toBe(EVENT_PAUSE);
+    });
+
+    it.each([
+        [60, 3_700],
+        [13, 3_700],
+        [12, 1_000],
+    ])(
+        'on the own turn in a room with %i seconds left is %i ms after three',
+        (seconds, after) => {
+            expect(
+                moment(ownStep(seconds), { latest: outbreaks(3) }).goesOn
+                    ?.after,
+            ).toBe(after);
+        },
+    );
+
+    it('stands still in a solo match while the chain is shown again, and goes on in a room', () => {
+        const isShownAgain = true;
+
+        expect(
+            moment('second-epidemic', { isShownAgain }).goesOn?.isStill,
+        ).toBe(true);
+        expect(moment(ownStep(60), { isShownAgain }).goesOn?.isStill).toBe(
+            false,
+        );
     });
 });
 
@@ -224,6 +299,57 @@ describe('the slip', () => {
             slip: 'over',
             isResultOpen: false,
         });
+    });
+});
+
+describe('while the map plays what ended the match', () => {
+    const isPlaying = true;
+
+    it('the result of a win waits, and nothing shows in its place', () => {
+        expect(moment('won', { isPlaying })).toMatchObject({
+            slip: null,
+            isResultOpen: false,
+            isResultWaiting: true,
+            lamp: null,
+        });
+        expect(moment('won')).toMatchObject({
+            isResultOpen: true,
+            isResultWaiting: false,
+        });
+    });
+
+    it('a result that the person asked for does not wait, and the board stays when it was asked for', () => {
+        expect(moment('won', { isPlaying, ending: 'result' })).toMatchObject({
+            isResultOpen: true,
+            isResultWaiting: false,
+        });
+        expect(moment('won', { isPlaying, ending: 'board' })).toMatchObject({
+            slip: 'over',
+            isResultWaiting: false,
+        });
+    });
+
+    it.each(['lost-by-outbreaks', 'lost-by-pieces', 'lost-by-cards'])(
+        'the slip of a loss is there at once, and only its lamp waits: %s',
+        (name) => {
+            expect(moment(name, { isPlaying })).toMatchObject({
+                slip: 'loss',
+                lamp: null,
+                isResultWaiting: false,
+            });
+        },
+    );
+
+    it('the lamp on a failure waits for nothing', () => {
+        expect(
+            moment('lost-by-cards', { isPlaying, hasMessage: true }).lamp,
+        ).toEqual({ target: 'message', pool: 'object', isDown: false });
+    });
+
+    it('the lamp of a match that goes on waits for nothing', () => {
+        expect(moment('chain-of-outbreaks', { isPlaying }).lamp?.target).toBe(
+            'city-krakow',
+        );
     });
 });
 

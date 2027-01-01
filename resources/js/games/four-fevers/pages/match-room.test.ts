@@ -1055,3 +1055,51 @@ it('an event card in the hand opens it in the turn of another, also after "Do no
     press(() => part(Hand).onPress('airlift'));
     expect(slip().kind).toBe('pause');
 });
+
+it('"Show again" holds nothing back in a room, and is gone when a bot has acted', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+
+    const { match } = inRoom('turn-of-bot', {
+        pieces: { riga: { glass: 3 } },
+        outbreaks: 0,
+        infectionDiscard: [],
+        infectionDeckCount: 5,
+    });
+    const chained = after(
+        match,
+        [
+            event('city_infected', {
+                cityId: 'riga',
+                fever: 'glass',
+                pieces: 0,
+                epidemic: false,
+                isProtected: false,
+            }),
+            event('outbreak', {
+                cityId: 'riga',
+                fever: 'glass',
+                number: 1,
+                infected: ['goteborg'],
+                waiting: [],
+                protected: [],
+            }),
+        ],
+        {
+            pieces: { riga: { glass: 3 }, goteborg: { glass: 1 } },
+            outbreaks: 1,
+            infectionDiscard: ['riga'],
+            infectionDeckCount: 4,
+        },
+    );
+
+    start({ ...inRoom('turn-of-bot'), match });
+    hear(chained);
+    press(() => part(Turn).onOpenSince());
+    press(() => sheets().onShowAgain!());
+    press(() => part(WorldMap).onPlay('again'));
+    expect(part(WorldMap).replays).toBe(1);
+
+    hear(after(chained));
+    expect(shown().version).toBe(chained.version + 1);
+    expect(sheets().onShowAgain).toBeUndefined();
+});
