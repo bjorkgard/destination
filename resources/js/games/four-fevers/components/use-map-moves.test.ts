@@ -13,7 +13,7 @@ import { draw, leave } from '../fakes.test-helper';
 import { cityPictures } from '../lib/city-picture';
 import { BOARD } from '../lib/map-view';
 import { event, saved } from '../lib/saved.test-helper';
-import type { Fever, Match, MatchEvent, Table } from '../types';
+import type { EventData, Fever, Match, MatchEvent, Table } from '../types';
 import type { News } from '../use-match';
 import { WorldMap } from './world-map';
 
@@ -68,6 +68,10 @@ let drawnHtml: string;
 let started: Started[];
 let isReduced: boolean;
 let pictures: (() => void)[];
+/** What the page listens to, by the name of the event. */
+let listeners: Record<string, Set<(event?: object) => void>>;
+/** The part of the board that shows, in board units from its left edge. */
+let shown: { left: number; top: number; width: number; height: number };
 
 beforeEach(() => {
     vi.useFakeTimers();
@@ -78,7 +82,19 @@ beforeEach(() => {
     started = [];
     isReduced = false;
     pictures = [];
-    vi.stubGlobal('document', { hidden: false });
+    listeners = {
+        pointerdown: new Set(),
+        keydown: new Set(),
+        click: new Set(),
+    };
+    shown = { left: 0, top: 0, width: BOARD.width, height: BOARD.height };
+    vi.stubGlobal('document', {
+        hidden: false,
+        addEventListener: (type: string, listener: () => void) =>
+            listeners[type].add(listener),
+        removeEventListener: (type: string, listener: () => void) =>
+            listeners[type].delete(listener),
+    });
     vi.stubGlobal('requestAnimationFrame', (callback: () => void) =>
         setTimeout(callback, FRAME),
     );
@@ -148,6 +164,7 @@ function parse(html: string): Drawn {
                 ),
             getAttribute: (name: string) => element.attributes[name] ?? null,
             getAnimations: () => [],
+            getBoundingClientRect: () => ({ x: 0, y: 0 }),
             animate: (
                 keyframes: unknown,
                 options: Started['options'],
@@ -222,7 +239,16 @@ function render() {
             table,
             news,
             view: {
-                scroller: { current: null },
+                scroller: {
+                    current: {
+                        getBoundingClientRect: () => ({
+                            left: shown.left * scale,
+                            top: shown.top * scale,
+                            right: (shown.left + shown.width) * scale,
+                            bottom: (shown.top + shown.height) * scale,
+                        }),
+                    },
+                },
                 scale,
                 space: { above: 0, below: 0 },
                 part: BOARD,
@@ -1460,5 +1486,545 @@ describe('shadows and numbers too', () => {
                 leavingIn('shadows').map(({ element }) => shadowIn(element)),
             ).toEqual(shadowsOf({ moss: 3 }));
         });
+    });
+});
+
+describe('a pawn that travels', () => {
+    type Way = Pick<EventData['pawn_moved'], 'kind' | 'link'>;
+
+    const FLIGHT: Way = { kind: 'direct-flight', link: null };
+    const LIFT: Way = { kind: 'airlift', link: null };
+    const SEA: Way = { kind: 'drive-or-ferry', link: 'sea' };
+    const LAND: Way = { kind: 'drive-or-ferry', link: 'land' };
+
+    const moved = (from: string, to: string, way = FLIGHT, seat = 0) =>
+        event('pawn_moved', { seat, from, to, card: null, ...way });
+
+    /** The seats with their pawns in these cities, the first one first. The others stand in Perth. */
+    const at = (...cities: string[]): Partial<Match> => ({
+        seats: saved('start').match.seats.map((seat, index) => ({
+            ...seat,
+            cityId: cities[index] ?? 'perth',
+        })),
+    });
+
+    /** Everything on the map with this attribute, and what was started on it. */
+    const on = (name: string, value: string | number) =>
+        started.filter(
+            ({ element }) => element.attributes[name] === `${value}`,
+        );
+    const vehicles = () =>
+        started.filter(({ element }) => 'data-trip' in element.attributes);
+    const travellers = () =>
+        allIn(board).filter(({ attributes }) => 'data-trip' in attributes);
+    const times = () =>
+        vehicles().map(({ options: { delay = 0, duration } }) => [
+            Math.round(delay),
+            Math.round(delay + duration),
+        ]);
+    const isDone = ({ finish }: Started) =>
+        vi.mocked(finish).mock.calls.length > 0;
+    const isListening = () =>
+        Object.values(listeners).some((each) => each.size > 0);
+    /** How many pieces a city shows. */
+    const piecesIn = (cityId: string) =>
+        allIn(board).filter(
+            (element) =>
+                'data-piece' in element.attributes &&
+                zeroOf(element).cityId === cityId,
+        ).length;
+
+    function pass(milliseconds: number) {
+        vi.advanceTimersByTime(milliseconds);
+        render();
+    }
+
+    /** One pawn goes from Tunis to Riga, where a piece is treated. */
+    function fly(way = FLIGHT) {
+        open({ riga: { moss: 2 } }, at('tunis'));
+        answer(
+            { riga: { moss: 1 } },
+            [moved('tunis', 'riga', way), treated('riga', 'moss', 1)],
+            at('riga'),
+        );
+    }
+
+    /** Nothing is left of a trip: the pawn stands there, and nobody listens. */
+    function expectArrived() {
+        expect(travellers()).toEqual([]);
+        expect(isListening()).toBe(false);
+        expect(
+            started
+                .filter(
+                    ({ element: { attributes } }) =>
+                        'data-trip' in attributes ||
+                        'data-heading' in attributes ||
+                        'data-pawn' in attributes,
+                )
+                .every(isDone),
+        ).toBe(true);
+    }
+
+    it.each([
+        ['a plane', FLIGHT],
+        ['a helicopter', LIFT],
+    ])('by %s is not seen at its goal for 700 ms, and then lands', (_, way) => {
+        fly(way);
+
+        expect(times()).toEqual([[0, 700]]);
+        expect(vehicles()[0].keyframes).toMatchObject([
+            ...Array(24).fill({ opacity: 1 }),
+            // Riga, where it comes.
+            { opacity: 1, offset: 1 },
+        ]);
+
+        const hidden = [...on('data-pawn', 0), ...on('data-shadow', 'pawn-0')];
+
+        expect(hidden).toHaveLength(2);
+
+        for (const { element, keyframes, options } of hidden) {
+            expect(keyframes).toEqual({ opacity: [0, 0] });
+            expect(options.duration).toBeGreaterThanOrEqual(700);
+            // Only the movement hides it, so it shows when that ends, whatever ends it.
+            expect(element.attributes).not.toHaveProperty('opacity');
+            expect(element.attributes).not.toHaveProperty('class');
+            expect(element.attributes).not.toHaveProperty('style');
+        }
+
+        pass(699);
+        expect(hidden.some(isDone)).toBe(false);
+
+        started = [];
+        pass(1);
+        expect(hidden.every(isDone)).toBe(true);
+        expect(on('data-pawn', 0)).toMatchObject([
+            {
+                keyframes: [{ translate: '0 -18px', opacity: 0, offset: 0 }],
+                options: { duration: 420 },
+            },
+        ]);
+        expect(on('data-shadow', 'pawn-0')).toMatchObject([
+            { keyframes: [{ scale: 0.3, opacity: 0, offset: 0 }] },
+        ]);
+        expect(travellers()).toEqual([]);
+        expect(isListening()).toBe(false);
+    });
+
+    it('over land steps for 320 ms and is then just there', () => {
+        fly(LAND);
+
+        expect(times()).toEqual([[0, 320]]);
+        expect(on('data-pawn', 0)).toMatchObject([
+            { options: { duration: 320 } },
+        ]);
+
+        started = [];
+        pass(320);
+        expect(travellers()).toEqual([]);
+        expect(on('data-pawn', 0)).toEqual([]);
+        expect(dissolving()).toHaveLength(1);
+    });
+
+    it('goes along its way in pixels of the map, with its shadow under it', () => {
+        fly();
+
+        const { map } = table;
+        const [tunis, riga] = ['tunis', 'riga'].map((id) =>
+            map.cities.find((city) => city.id === id)!,
+        );
+        const [object, shadow] = ['data-trip', 'data-trip-shadow'].map((name) =>
+            (on(name, 0)[0].keyframes as { translate: string }[]).map(
+                ({ translate }) => translate.split(' ').map(parseFloat),
+            ),
+        );
+
+        expect([object[0], shadow[0]]).toEqual([
+            [tunis.x * CLOSE, tunis.y * CLOSE],
+            [tunis.x * CLOSE, tunis.y * CLOSE],
+        ]);
+        expect(object.at(-1)).toEqual([riga.x * CLOSE, riga.y * CLOSE]);
+        // In the middle the plane is high over its shadow.
+        expect(shadow[12][1] - object[12][1]).toBeGreaterThan(30);
+        expect(shadow[12][0]).toBe(object[12][0]);
+    });
+
+    it('shows one picture at a time, and turns it as the way turns', () => {
+        open({}, at('vancouver'));
+        answer({}, [moved('vancouver', 'panama-city', SEA)], at('panama-city'));
+
+        const boat = allIn(travellers()[0]);
+        const of = (property: string) =>
+            started
+                .filter(({ element }) => boat.includes(element))
+                .map(({ keyframes }) => keyframes as Record<string, unknown>[])
+                .filter(([first]) => property in first)
+                .map((each) => each.map((one) => one[property]));
+        const shows = of('opacity') as number[][];
+
+        expect(shows.length).toBeGreaterThan(1);
+        expect(of('rotate')).toHaveLength(shows.length);
+        shows[0].forEach((_, index) =>
+            expect(
+                shows.map((each) => each[index]).filter((one) => one !== 0),
+            ).toEqual([1]),
+        );
+
+        of('rotate').forEach((turns, picture) =>
+            turns.forEach((turn, index) => {
+                if (shows[picture][index] === 1) {
+                    expect(
+                        Math.abs(parseFloat(turn as string)),
+                    ).toBeLessThanOrEqual(22.5);
+                }
+            }),
+        );
+    });
+
+    it('shows its last two trips one after the other in the same time', () => {
+        open({}, at('goteborg'));
+        answer(
+            {},
+            [
+                moved('goteborg', 'tunis'),
+                moved('tunis', 'riga'),
+                moved('riga', 'athens', LIFT),
+            ],
+            at('athens'),
+        );
+
+        expect(times()).toEqual([
+            [0, 350],
+            [350, 700],
+        ]);
+        expect(on('data-pawn', 0)[0].options.duration).toBeGreaterThanOrEqual(
+            700,
+        );
+    });
+
+    it('starts together with the others, and each is hidden as long as it travels', () => {
+        open({}, at('goteborg', 'tunis', 'riga'));
+        answer(
+            {},
+            [
+                moved('goteborg', 'riga', LAND, 0),
+                moved('tunis', 'athens', FLIGHT, 1),
+            ],
+            at('riga', 'athens', 'riga'),
+        );
+
+        expect(times()).toEqual([
+            [0, 320],
+            [0, 700],
+        ]);
+        expect(on('data-pawn', 0)[0].options.duration).toBe(320);
+        // The one that stands there already stays in view.
+        expect(on('data-pawn', 2)).toEqual([]);
+
+        started = [];
+        pass(700);
+        expect(on('data-pawn', 0)).toEqual([]);
+        expect(on('data-pawn', 1)).toHaveLength(1);
+    });
+
+    it('in a long answer of a solo match is there within 1200 ms, with all the pieces', () => {
+        const before = { riga: { moss: 2 }, tunis: { glass: 3 } };
+        const cities = saved('start')
+            .map.cities.map(({ id }) => id)
+            .filter((id) => !(id in before))
+            .slice(0, 9);
+        const now = Object.fromEntries(cities.map((id) => [id, { static: 1 }]));
+
+        open(before, at('goteborg', 'tunis', 'perth', 'athens'));
+        answer(
+            now,
+            [
+                moved('goteborg', 'riga', FLIGHT, 0),
+                treated('riga', 'moss', 2),
+                moved('tunis', 'athens', SEA, 1),
+                moved('athens', 'riga', FLIGHT, 1),
+                moved('riga', 'tunis', FLIGHT, 1),
+                treated('tunis', 'glass', 3),
+                moved('perth', 'cebu', SEA, 2),
+                moved('cebu', 'riga', FLIGHT, 2),
+                moved('athens', 'riga', FLIGHT, 3),
+                moved('riga', 'cebu', FLIGHT, 3),
+                ...cities.map((id) => infected(id, 'static', 1)),
+            ],
+            at('riga', 'tunis', 'riga', 'cebu'),
+        );
+
+        // Two at most for each of the four.
+        expect(vehicles()).toHaveLength(7);
+
+        const arrived = Math.max(...times().map(([, end]) => end));
+
+        expect(arrived).toBeGreaterThanOrEqual(320);
+        expect(arrived).toBeLessThan(700);
+        expect(piecesIn('riga')).toBe(2);
+
+        started = [];
+        pass(arrived);
+        expect(drops()).toHaveLength(9);
+        expect(arrived + drops().at(-1)!.end).toBeLessThanOrEqual(1200);
+        expect(drops()[0].start).toBe(320);
+
+        pass(1200 - arrived);
+        expect(leaving()).toEqual([]);
+        expect(
+            Object.fromEntries(cities.map((id) => [id, piecesIn(id)])),
+        ).toEqual(Object.fromEntries(cities.map((id) => [id, 1])));
+        expect([piecesIn('riga'), piecesIn('tunis')]).toEqual([0, 0]);
+    });
+
+    it('takes less time when the pieces after it need more than 500 ms', () => {
+        open({ riga: { moss: 1 } }, at('tunis'));
+        answer(
+            { perth: { static: 1 } },
+            [
+                moved('tunis', 'riga'),
+                treated('riga', 'moss', 1),
+                infected('perth', 'static', 1),
+            ],
+            at('riga'),
+        );
+
+        // One dissolves, and then one drops: 320 and 420 ms.
+        expect(times()).toEqual([[0, 460]]);
+    });
+
+    it('comes before its city changes, and the pieces move when it is there', () => {
+        fly();
+        expect(piecesIn('riga')).toBe(2);
+        expect(leaving()).toEqual([]);
+
+        pass(699);
+        expect(piecesIn('riga')).toBe(2);
+
+        pass(1);
+        expect(piecesIn('riga')).toBe(1);
+        expect(dissolving()).toMatchObject([{ what: 'riga moss' }]);
+
+        pass(420);
+        expect(leaving()).toEqual([]);
+        expect(piecesIn('riga')).toBe(1);
+    });
+
+    it('comes before a city with cured pieces goes over from numbers to single pieces', async () => {
+        open(
+            { riga: { moss: 3, glass: 1 } },
+            { ...at('tunis'), cured: ['moss'] },
+        );
+        await loadPictures();
+        answer(
+            { riga: { glass: 1 } },
+            [
+                moved('tunis', 'riga'),
+                event('medic_cleared', {
+                    seat: 0,
+                    cityId: 'riga',
+                    fever: 'moss',
+                    pieces: 3,
+                }),
+            ],
+            { ...at('riga'), cured: ['moss'] },
+        );
+
+        const numbers = () =>
+            allIn(board)
+                .filter((one) => 'data-number' in one.attributes)
+                .map(({ text }) => text);
+
+        expect(numbers()).toEqual(['1', '3']);
+        pass(699);
+        expect(numbers()).toEqual(['1', '3']);
+        pass(1);
+        expect(numbers()).toEqual([]);
+        expect(piecesIn('riga')).toBe(1);
+    });
+
+    it('keeps the look of the pieces until it is there, also when the fever was cured since', async () => {
+        open({ riga: { moss: 1 } }, at('tunis'));
+        await loadPictures();
+        answer({ riga: { moss: 1 } }, [moved('tunis', 'riga')], {
+            ...at('riga'),
+            cured: ['moss'],
+        });
+
+        const pieces = () =>
+            artOf(board).filter((name) => name.startsWith('moss'));
+
+        expect(pieces()).toEqual(['moss-0']);
+        pass(700);
+        expect(pieces()).toEqual(['moss-cured-0']);
+    });
+
+    it.each(['pointerdown', 'keydown', 'click'])(
+        'is there at once on a %s, with the pieces, and nobody listens any more',
+        (type) => {
+            fly();
+            pass(300);
+            expect(isListening()).toBe(true);
+
+            const before = started.length;
+
+            const press = {
+                preventDefault: vi.fn(),
+                stopPropagation: vi.fn(),
+            };
+
+            listeners[type].forEach((listener) => listener(press));
+            render();
+
+            expectArrived();
+            // What was pressed still hears it.
+            expect(press.preventDefault).not.toHaveBeenCalled();
+            expect(press.stopPropagation).not.toHaveBeenCalled();
+            expect(piecesIn('riga')).toBe(1);
+            // Nothing is left to wait for.
+            pass(1000);
+            expect(started).toHaveLength(before);
+            expect(leaving()).toEqual([]);
+        },
+    );
+
+    it('is there at once for the next position, and the new trip starts where it stands', () => {
+        fly();
+        pass(300);
+
+        const old = [...started];
+
+        started = [];
+        answer({ riga: { moss: 1 } }, [moved('riga', 'athens')], at('athens'));
+
+        expect(old.every(isDone)).toBe(true);
+        expect(times()).toEqual([[0, 700]]);
+        expect(piecesIn('riga')).toBe(1);
+
+        // The timer of the old one does not end it.
+        pass(500);
+        expect(travellers()).toHaveLength(1);
+    });
+
+    it('is there at once for a position that was asked for', () => {
+        fly();
+        pass(300);
+        table = saved('start', {
+            pieces: {},
+            version: table.match.version + 1,
+            ...at('riga'),
+        });
+        news = null;
+        render();
+        expectArrived();
+        expect(piecesIn('riga')).toBe(0);
+    });
+
+    it('is there at once after a zoom', () => {
+        fly();
+        pass(300);
+        zoom(WHOLE);
+        expectArrived();
+        pass(1000);
+        expect(dissolving()).toEqual([]);
+    });
+
+    it('starts again at the new scale when the position brings a zoom', () => {
+        fly();
+
+        const old = [...started];
+
+        started = [];
+        zoom(WHOLE);
+
+        expect(old.every(isDone)).toBe(true);
+        expect(times()).toEqual([[0, 700]]);
+
+        const [{ translate }] = vehicles()[0].keyframes as {
+            translate: string;
+        }[];
+        const { x } = table.map.cities.find(({ id }) => id === 'tunis')!;
+
+        expect(parseFloat(translate)).toBeCloseTo(x * WHOLE);
+        pass(700);
+        expect(on('data-pawn', 0)).toHaveLength(2);
+    });
+
+    it('does not start again when the pictures arrive on the way', async () => {
+        fly();
+
+        const before = started.length;
+
+        await loadPictures();
+
+        expect(started).toHaveLength(before);
+        expect(
+            allIn(travellers()[0]).some(({ attributes }) =>
+                attributes['data-art']?.startsWith('plane-'),
+            ),
+        ).toBe(true);
+    });
+
+    it.each<[string, () => void]>([
+        [
+            'with reduced motion',
+            () => {
+                isReduced = true;
+            },
+        ],
+        ['in a hidden tab', () => vi.stubGlobal('document', { hidden: true })],
+    ])('is just there %s', (_, change) => {
+        change();
+        fly();
+
+        expectStill();
+        expect(travellers()).toEqual([]);
+        expect(piecesIn('riga')).toBe(1);
+    });
+
+    it('is just there when the page opens, and without news', () => {
+        news = {
+            before: saved('start').match,
+            events: [moved('tunis', 'riga')],
+        };
+        open({}, at('riga'));
+        expectStill();
+
+        news = null;
+        table = saved('start', { ...at('athens'), version: 6 });
+        render();
+        expectStill();
+        expect(travellers()).toEqual([]);
+    });
+
+    it('travels where it shows: from where it comes into the close map', () => {
+        const { x } = saved('start').map.cities.find(
+            ({ id }) => id === 'riga',
+        )!;
+
+        shown = { left: x - BOARD.left - 100, top: 0, width: 300, height: 900 };
+        open({}, at('anchorage'));
+        answer({}, [moved('anchorage', 'riga')], at('riga'));
+
+        const [first] = vehicles()[0].keyframes as { translate: string }[];
+
+        expect(times()).toEqual([[0, 700]]);
+        // Half a plane outside the edge of the picture.
+        expect(parseFloat(first.translate)).toBeCloseTo((x - 100) * CLOSE - 20);
+    });
+
+    it('is just there when none of its way shows, and nothing waits for it', () => {
+        shown = { left: 900, top: 600, width: 300, height: 300 };
+        open({ riga: { moss: 1 } }, at('tunis'));
+        answer(
+            {},
+            [moved('tunis', 'riga'), treated('riga', 'moss', 1)],
+            at('riga'),
+        );
+
+        expect(vehicles()).toEqual([]);
+        expect(on('data-pawn', 0)).toEqual([]);
+        expect(travellers()).toEqual([]);
+        expect(isListening()).toBe(false);
+        expect(dissolving()).toHaveLength(1);
     });
 });

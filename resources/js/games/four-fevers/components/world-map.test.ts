@@ -4,8 +4,10 @@ import { beforeEach, describe, expect, it } from 'vite-plus/test';
 import { setLocaleFrom } from '@/lib/i18n';
 import { cityMarks } from '../lib/choices';
 import { cityPictures } from '../lib/city-picture';
-import { saved } from '../lib/saved.test-helper';
-import type { Fever, Match } from '../types';
+import { event, saved } from '../lib/saved.test-helper';
+import { tripsOf } from '../lib/trips';
+import type { Trip } from '../lib/trips';
+import type { EventData, Fever, Match } from '../types';
 import { MapDrawing } from './world-map';
 
 const english = { locale: 'en', texts: {} };
@@ -18,10 +20,12 @@ function markup(
         scale = 0.6,
         picked = null,
         picture = null,
+        trips = [],
     }: {
         name?: string;
         scale?: number;
         picture?: string | null;
+        trips?: Trip[];
         picked?: Parameters<typeof MapDrawing>[0]['picked'];
     } = {},
     changes: Partial<Match> = {},
@@ -36,6 +40,7 @@ function markup(
             picked,
             isShaded: picked !== null,
             picture,
+            trips,
         }),
     );
 }
@@ -659,5 +664,196 @@ describe('the marks for where you can go', () => {
         // Gold, and whole.
         expect(cityOf(html, 'helsinki')).toContain('stroke-(--color-picked)');
         expect(cityOf(html, 'helsinki')).not.toContain('stroke-dasharray');
+    });
+});
+
+describe('what travels', () => {
+    const PICTURE = '/objects.avif';
+    const [WHOLE, CLOSE] = [0.3, 0.75];
+    const { map } = saved('start');
+    const { objects } = map.sheet;
+
+    const flight = event('pawn_moved', {
+        seat: 1,
+        from: 'goteborg',
+        to: 'helsinki',
+        kind: 'direct-flight',
+        link: null,
+        card: null,
+    });
+
+    /** The layer of it, with a trip of the second seat from Göteborg to Helsinki. */
+    function layer({
+        kind = 'direct-flight',
+        link = null,
+        scale = CLOSE,
+        picture = PICTURE,
+    }: Partial<Pick<EventData['pawn_moved'], 'kind' | 'link'>> & {
+        scale?: number;
+        picture?: string | null;
+    } = {}) {
+        const moved = event('pawn_moved', {
+            ...flight.data,
+            kind,
+            link,
+        } as EventData['pawn_moved']);
+        const html = markup(
+            { scale, picture, trips: tripsOf([moved], map, scale) },
+            {
+                seats: saved('start').match.seats.map((seat) => ({
+                    ...seat,
+                    cityId: 'helsinki',
+                })),
+            },
+        );
+
+        return html.slice(
+            html.indexOf('<g data-layer="travellers"'),
+            html.indexOf('<g data-layer="names"'),
+        );
+    }
+
+    /** The pictures of the sheet in a part of it, with their place. */
+    const artIn = (html: string, attribute: string) =>
+        placesIn(html.slice(html.indexOf(`<g ${attribute}="0"`))).filter(
+            ({ name }) => name !== 'svg',
+        );
+
+    it('lies over the cities and under the names, and nobody hears or presses it', () => {
+        const names = layersOf(
+            markup({
+                picked: { cityId: 'rotterdam', from: 'goteborg' },
+                trips: tripsOf([flight], map, CLOSE),
+            }),
+        ).map(({ name }) => name);
+
+        expect(names.slice(-2)).toEqual(['travellers', 'names']);
+        expect(names.filter((name) => name === 'travellers')).toHaveLength(1);
+        expect(layer()).toMatch(
+            /^<g data-layer="travellers" aria-hidden="true" class="pointer-events-none">/,
+        );
+    });
+
+    it('is its shadow, then the vehicle with its dark edge, and then the shape of its seat', () => {
+        const html = layer({ kind: 'airlift' });
+        const parts = [
+            'data-trip-shadow="0"',
+            'data-trip="0"',
+            'filter="url(#object-edge)"',
+            'data-art="helicopter-0"',
+            'var(--color-player-1)',
+        ].map((part) => html.lastIndexOf(part));
+
+        expect(parts).not.toContain(-1);
+        expect(parts).toEqual(parts.toSorted((a, b) => a - b));
+        expect(artIn(html, 'data-trip-shadow')[0]).toMatchObject({
+            name: 'helicopter-0',
+            x: objects['helicopter-0'].shadow.covers[0],
+            y: objects['helicopter-0'].shadow.covers[1],
+        });
+    });
+
+    it('can only be seen by its movement', () => {
+        const html = layer();
+
+        for (const attribute of [
+            'data-trip',
+            'data-trip-shadow',
+            'data-heading',
+        ]) {
+            const all = [
+                ...html.matchAll(new RegExp(`<g ${attribute}="[^>]*>`, 'g')),
+            ];
+
+            expect(all.length).toBeGreaterThan(0);
+            expect(all.every(([tag]) => tag.includes('opacity="0"'))).toBe(
+                true,
+            );
+        }
+    });
+
+    it.each([
+        ['close', CLOSE, 1, 11],
+        ['whole', WHOLE, 0.7, 8],
+    ])(
+        'has a vehicle of its own size in the %s map, with a smaller badge in its middle',
+        (_, scale, size, badge) => {
+            const html = layer({ kind: 'airlift', scale });
+            const [left, , right] = objects['helicopter-0'].covers;
+            const [art] = artIn(html, 'data-trip');
+            const [, x, y, width] =
+                /<svg viewBox="0 0 24 24"[^>]* x="(\S+)" y="(\S+)" width="(\S+)"/.exec(
+                    html,
+                )!;
+
+            expect(art).toMatchObject({
+                x: expect.closeTo(left * size),
+                width: expect.closeTo((right - left) * size),
+            });
+            expect([x, y, width].map(Number)).toEqual([
+                -badge / 2,
+                -badge / 2,
+                badge,
+            ]);
+        },
+    );
+
+    it.each([
+        ['plane', 'direct-flight', null],
+        ['boat', 'drive-or-ferry', 'sea'],
+        ['helicopter', 'to-pawn', null],
+    ] as const)(
+        'is a flat %s with the same badge while there is no picture',
+        (vehicle, kind, link) => {
+            const html = layer({ kind, link, picture: null });
+
+            expect(html).not.toContain('<image');
+            expect(html).not.toContain('filter=');
+            expect(html).toContain(`data-flat="${vehicle}"`);
+            expect(html).toContain('var(--color-player-1)');
+            expect(
+                new Set(
+                    ['plane', 'boat', 'helicopter'].filter((name) =>
+                        html.includes(`data-flat="${name}"`),
+                    ),
+                ),
+            ).toEqual(new Set([vehicle]));
+        },
+    );
+
+    it('is the pawn itself over land, as it stands at its goal', () => {
+        const html = layer({ kind: 'drive-or-ferry', link: 'land' });
+        const pawn = cityPictures(
+            saved('start', {
+                seats: saved('start').match.seats.map((seat) => ({
+                    ...seat,
+                    cityId: 'helsinki',
+                })),
+            }),
+            CLOSE,
+        )
+            .get('helsinki')!
+            .objects.find(({ name }) => name === 'pawn-1')!;
+
+        expect(html).not.toContain('data-heading');
+        expect(artIn(html, 'data-trip')[0]).toMatchObject({
+            name: 'pawn-1',
+            x: expect.closeTo(pawn.x + pawn.size * objects['pawn-1'].covers[0]),
+            y: expect.closeTo(pawn.y + pawn.size * objects['pawn-1'].covers[1]),
+        });
+    });
+
+    it('is nothing when nobody travels', () => {
+        expect(markup()).not.toContain('data-trip');
+    });
+
+    it('leaves the mark of its seat on the shadow of each pawn', () => {
+        const html = markup({ picture: PICTURE });
+
+        expect(
+            [...html.matchAll(/data-shadow="(pawn[^"]*)"/g)]
+                .map(([, mark]) => mark)
+                .toSorted(),
+        ).toEqual(saved('start').match.seats.map((_, seat) => `pawn-${seat}`));
     });
 });

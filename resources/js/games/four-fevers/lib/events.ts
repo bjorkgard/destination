@@ -1,6 +1,7 @@
 import { t, tc } from '@/lib/i18n';
 import type { EventData, EventType, MatchEvent, Table, Why } from '../types';
 import { cardName, feverName, listed } from './names';
+import { carrierOf } from './trips';
 
 type Teller<Type extends EventType> = (
     data: EventData[Type],
@@ -23,27 +24,33 @@ const TELLERS: { [Type in EventType]: Teller<Type> } = {
                   cities,
               });
     },
-    pawn_moved: ({ seat, to, card }, table) =>
+    pawn_moved: ({ seat, to, card, ...way }, table) =>
         withCost(
-            t(':name moved to :city', {
-                name: nameOf(seat, table),
-                city: cardName(to, table.map),
-            }),
+            withVehicle(
+                t(':name moved to :city', {
+                    name: nameOf(seat, table),
+                    city: cardName(to, table.map),
+                }),
+                way,
+            ),
             card,
             table,
         ),
-    pawn_moved_by_other: ({ seat, movedBy, to, card }, table) => {
+    pawn_moved_by_other: ({ seat, movedBy, to, card, ...way }, table) => {
         const name = nameOf(movedBy, table);
         const city = cardName(to, table.map);
 
         return withCost(
-            seat === table.match.seat
-                ? t(':name moved you to :city', { name, city })
-                : t(':name moved :other to :city', {
-                      name,
-                      other: nameOf(seat, table),
-                      city,
-                  }),
+            withVehicle(
+                seat === table.match.seat
+                    ? t(':name moved you to :city', { name, city })
+                    : t(':name moved :other to :city', {
+                          name,
+                          other: nameOf(seat, table),
+                          city,
+                      }),
+                way,
+            ),
             card,
             table,
         );
@@ -417,6 +424,23 @@ function infection(
 
 function refused({ seat }: { seat: number }, table: Table): string {
     return t(':name said no. Nothing was used.', { name: nameOf(seat, table) });
+}
+
+/** The same vehicle as on the map. A step over land says nothing more. */
+function withVehicle(
+    trip: string,
+    way: Parameters<typeof carrierOf>[0],
+): string {
+    switch (carrierOf(way)) {
+        case 'plane':
+            return t(':trip by plane', { trip });
+        case 'boat':
+            return t(':trip by boat', { trip });
+        case 'helicopter':
+            return t(':trip by helicopter', { trip });
+        default:
+            return trip;
+    }
 }
 
 function withCost(text: string, card: string | null, table: Table): string {

@@ -499,13 +499,15 @@ For every task from T46 on: the game stays in beta, a change to the module bumps
     - Approved by the owner 2027-01-01 at those sizes, by day and in the evening.
     - Decided: city cards show the painted map, not a drawing of each city. A pawn on the map shows its role's symbol only where 14 px are free. Cards that move are not built.
     - Left for the owner before the release: Safari and a real phone.
-- [ ] **T64 Plane, boat and helicopter** [#125](https://github.com/bjorkgard/destination/issues/125)
+- [x] **T64 Plane, boat and helicopter** [#125](https://github.com/bjorkgard/destination/issues/125)
       Blocked by: T63.
     - Show how a pawn travels: a plane for the direct, charter and shuttle flight and the Operations Expert's own, a boat on a sea link, and a helicopter for Airlift and when the Dispatcher moves a pawn to another pawn.
     - The vehicles are 3D objects, made as the objects of T62.
     - The vehicle follows from the event of the engine, never from a guess in the page. A land move is a plain step.
     - Short enough never to hold up play, can be skipped, and with reduced motion the pawn is simply there.
     - Done when: each kind of move shows the right vehicle for every player in the match, also after a lost connection.
+    - Decided: pawns travel at the same time, and each shows its last two trips at most, so that one answer never takes more than 1.2 seconds. The pieces change when the pawns have arrived. The position that comes right after a lost connection just shows, and the next move travels.
+    - Left for the owner before the release: Safari and a real phone.
 - [ ] **T65 Outbreaks and other big moments** [#126](https://github.com/bjorkgard/destination/issues/126)
       Blocked by: T63.
     - Make outbreaks, epidemics, cures, eradication, the win and the loss felt on the board.

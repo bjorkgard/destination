@@ -98,12 +98,69 @@ describe('a sentence', () => {
                 event('card_shared', { card: 'riga', giver: 1, receiver: 2 }),
             ),
         ).toEqual([
-            'Ingrid moved to Riga',
-            'You moved to Riga. It cost the Riga card.',
-            'Maximilian moved you to Riga',
+            'Ingrid moved to Riga by plane',
+            'You moved to Riga by plane. It cost the Riga card.',
+            'Maximilian moved you to Riga by plane',
             'Ingrid gave you Riga',
             'Ingrid gave Maximilian Riga',
         ]);
+    });
+
+    it('says what the pawn travelled by, and nothing more about a step over land', () => {
+        const trip = { from: 'goteborg', to: 'helsinki', card: null } as const;
+        const events = [
+            event('pawn_moved', {
+                ...trip,
+                seat: 1,
+                kind: 'drive-or-ferry',
+                link: 'sea',
+            }),
+            event('pawn_moved', {
+                ...trip,
+                seat: 1,
+                kind: 'shuttle-flight',
+                link: null,
+            }),
+            event('pawn_moved_by_other', {
+                ...trip,
+                seat: 1,
+                movedBy: 2,
+                kind: 'to-pawn',
+                link: null,
+            }),
+            event('pawn_moved', {
+                ...trip,
+                seat: 1,
+                kind: 'drive-or-ferry',
+                link: 'land',
+            }),
+        ];
+
+        expect(sentences(...events)).toEqual([
+            'Ingrid moved to Helsinki by boat',
+            'Ingrid moved to Helsinki by plane',
+            'Maximilian moved Ingrid to Helsinki by helicopter',
+            'Ingrid moved to Helsinki',
+        ]);
+        expect(inSwedish(() => sentences(...events))).toEqual([
+            'Ingrid flyttade till Helsingfors med båt',
+            'Ingrid flyttade till Helsingfors med flyg',
+            'Maximilian flyttade Ingrid till Helsingfors med helikopter',
+            'Ingrid flyttade till Helsingfors',
+        ]);
+    });
+
+    it('leaves out a way to travel that the page does not know', () => {
+        const unknown = event('pawn_moved', {
+            seat: 1,
+            from: 'goteborg',
+            to: 'riga',
+            kind: 'submarine' as 'airlift',
+            link: null,
+            card: null,
+        });
+
+        expect(sentences(unknown)).toEqual(['Ingrid moved to Riga']);
     });
 
     it('says who took back an action', () => {

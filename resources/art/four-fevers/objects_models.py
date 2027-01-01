@@ -1,6 +1,7 @@
 """The models of the objects on the board of Four Fevers (T62, T80): four fevers alive and cured, the ground under three
-pieces, four pawns, a research station, two markers and four vials. objects.py renders them. One unit is about the height
-of a piece. A marker and a vial have a radius of one, and objects.py makes them as large as their places.
+pieces, four pawns, a research station, two markers, four vials, a plane, a boat and a helicopter. objects.py renders them.
+One unit is about the height of a piece. A marker and a vial have a radius of one, and a vehicle has a length of one.
+objects.py makes them as large as their places.
 
 A model is a function that gives its parts, and takes the materials, a number that chance starts from, and "" or " cured".
 Another order of the draws of chance gives another shape.
@@ -333,6 +334,13 @@ def materials():
     for f in COLOUR:
         M[f'{f} stopper'] = material(f'{f} stopper', lin(COLOUR[f]), 0.4, Coat_Weight=0.4)
         M[f'{f} cure'] = material(f'{f} cure', lin(COLOUR[f]), 0.2, Emission_Color=lin(COLOUR[f]), Emission_Strength=0.5)
+    # Vehicles. The lamp is warm, so these are greyer than they look: cream would come near the peach of a seat.
+    M['enamel'] = material('enamel', lin('#f0f1ef'), 0.28, Coat_Weight=1, Coat_Roughness=0.1)
+    M['grey enamel'] = material('grey enamel', lin('#8d9499'), 0.3, Coat_Weight=0.8, Coat_Roughness=0.1)
+    M['pale enamel'] = material('pale enamel', lin('#ccd0cf'), 0.3, Coat_Weight=0.8, Coat_Roughness=0.1)
+    M['pane'] = material('pane', lin('#4d5b68'), 0.15, Coat_Weight=1)
+    M['deck'] = bump(material('deck', lin('#c4bfb3'), 0.5, Coat_Weight=0.3), 14, 0.15)
+    M['brass'] = material('brass', lin('#d8b877'), 0.3, Metallic=0.7)
     for x in list(M.values()):
         if x.name != 'lit':
             keep_light_in(x)
@@ -1035,3 +1043,105 @@ def vial(M, fever, is_full):
         cure = [(0.03, 0.29), (0.78, 0.32), (0.845, 0.46), (0.845, 2.7), (0.80, 2.72), (0.02, 2.7)]
         parts.append(add('cure', lathe(cure, 96), [M[f'{fever} cure']]))
     return parts
+
+
+# --- Vehicles ----------------------------------------------------------------------------
+# About one unit long, with the nose to the right. They stand on the board.
+
+
+def hull(sections, sides=40):
+    """A round body along its length. Each section has its place, half its width, its lowest and its highest point."""
+    v, f = [], []
+    for x, wide, low, high in sections:
+        for i in range(sides):
+            a = math.tau * i / sides
+            v.append((x, wide * math.cos(a), (low + high) / 2 + (high - low) / 2 * math.sin(a)))
+    for j in range(len(sections) - 1):
+        for i in range(sides):
+            k = (i + 1) % sides
+            f.append((j * sides + i, j * sides + k, (j + 1) * sides + k, (j + 1) * sides + i))
+    return v, f + [tuple(range(sides))[::-1], tuple((len(sections) - 1) * sides + i for i in range(sides))]
+
+
+def slab(outline, low, high, under=1.0, is_upright=False):
+    """A board sawn along an outline. It lies between two heights, or stands between two places across the vehicle. `under`
+    makes its lower side smaller."""
+    n = len(outline)
+    v = [(x * k, y * k, z) for z, k in ((low, under), (high, 1)) for x, y in outline]
+    if is_upright:
+        v = [(x, z, y) for x, y, z in v]
+    return v, [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+
+
+def both_sides(half):
+    """An outline that is the same on both sides of the middle, from its one half, back to front."""
+    return [(x, -y) for x, y in half] + [(x, y) for x, y in half[::-1] if y]
+
+
+def plane(M):
+    """A short body with broad wings, and a propeller of brass."""
+    body = [(-0.48, 0.02, 0.17, 0.23), (-0.30, 0.06, 0.10, 0.25), (-0.05, 0.10, 0.04, 0.28), (0.20, 0.11, 0.03, 0.28)]
+    body += [(0.36, 0.095, 0.05, 0.25), (0.43, 0.06, 0.09, 0.21)]
+    cabin = [(-0.02, 0.02, 0.24, 0.28), (0.05, 0.075, 0.20, 0.33), (0.15, 0.085, 0.18, 0.345), (0.26, 0.02, 0.20, 0.27)]
+    nose = [(0.42, 0.055, 0.095, 0.205), (0.46, 0.045, 0.105, 0.195), (0.50, 0.01, 0.14, 0.16)]
+    wings = both_sides([(-0.04, 0.01), *rounded([(-0.04, 0.36), (-0.02, 0.45), (0.06, 0.49), (0.15, 0.46), (0.20, 0.36)]), (0.23, 0.01)])
+    tail = both_sides([(-0.50, 0.01), *rounded([(-0.50, 0.14), (-0.48, 0.19), (-0.42, 0.20), (-0.38, 0.15)]), (-0.34, 0.01)])
+    fin = [(-0.50, 0.20), (-0.33, 0.20), (-0.41, 0.40), (-0.45, 0.43), (-0.50, 0.43)]
+    boards = [slab(wings, 0.11, 0.165), slab(tail, 0.19, 0.235), slab(fin, -0.022, 0.022, is_upright=True)]
+    return [
+        add('body', raw(*hull(rounded(body))), [M['enamel']]),
+        bevelled(add('wings', joined(boards), [M['enamel']], False), 0.015, 3),
+        add('cabin', raw(*hull(rounded(cabin))), [M['band']]),
+        add('nose', raw(*hull(rounded(nose))), [M['brass']]),
+        bevelled(add('propeller', raw(*box(0.435, 0.468, -0.18, 0.18, 0.12, 0.18)), [M['brass']], False)),
+    ]
+
+
+def boat(M):
+    """A broad hull with a sharp bow and a deck of wood, a house with dark windows, and a funnel."""
+    half = [(-0.50, 0.10), (-0.48, 0.17), (-0.40, 0.21), (-0.20, 0.23), (0.05, 0.225), (0.22, 0.185), (0.36, 0.11), (0.50, 0)]
+    line = both_sides(rounded(half))
+    funnel = [(0.075, 0.38), *((0.075 - 0.012 * (1 - math.cos(a)), 0.55 + 0.012 * math.sin(a)) for a in np.linspace(0, math.pi, 9))]
+    funnel += [(0.05, 0.50), (0.01, 0.50)]
+    chimney = bevelled(add('funnel', lathe(funnel, 40), [M['brass']], False))
+    chimney.data.transform(Matrix.Translation((-0.17, 0, 0)))
+    return [
+        bevelled(add('hull', raw(*slab(line, 0, 0.17, 0.80)), [M['enamel']], False), 0.015, 3),
+        bevelled(add('stripe', raw(*slab([(x, y * 1.03) for x, y in line], 0.095, 0.13)), [M['band']], False), 0.006),
+        add('deck', raw(*slab([(x * 0.88 - 0.01, y * 0.80) for x, y in line], 0.15, 0.178)), [M['deck']], False),
+        bevelled(add('house', raw(*box(-0.30, 0.06, -0.115, 0.115, 0.16, 0.36)), [M['enamel']], False), 0.02, 3),
+        bevelled(add('windows', raw(*box(-0.26, 0.068, -0.123, 0.123, 0.255, 0.325)), [M['band']], False)),
+        bevelled(add('roof', raw(*box(-0.33, 0.10, -0.14, 0.14, 0.355, 0.395)), [M['grey enamel']], False), 0.015, 3),
+        chimney,
+    ]
+
+
+def helicopter(M):
+    """A round cabin on two skids, a thin tail, and four blades that are broad enough to be seen from afar."""
+    cabin = [(-0.20, 0.03, 0.17, 0.27), (-0.11, 0.12, 0.09, 0.34), (0.06, 0.19, 0.05, 0.385), (0.22, 0.185, 0.05, 0.37)]
+    cabin += [(0.35, 0.125, 0.08, 0.30), (0.42, 0.02, 0.15, 0.20)]
+    glass = [(0.19, 0.11, 0.22, 0.35), (0.27, 0.16, 0.18, 0.365), (0.35, 0.13, 0.16, 0.32), (0.415, 0.03, 0.18, 0.23)]
+    tail = tube([(-0.10, 0, 0.24), (-0.30, 0, 0.24), (-0.47, 0, 0.25)], [0.085, 0.06, 0.045], 20)[:2]
+    fin = slab([(-0.53, 0.16), (-0.42, 0.16), (-0.37, 0.27), (-0.45, 0.42), (-0.53, 0.42)], -0.028, 0.028, is_upright=True)
+    blade = both_sides([(0.02, 0.05), (0.10, 0.07), *rounded([(0.33, 0.08), (0.38, 0.065), (0.39, 0.03)])])
+    hub, turned = Vector((0.11, 0, 0)), []
+    for quarter in range(4):
+        turn = Matrix.Translation(hub) @ Matrix.Rotation(math.radians(45 + 90 * quarter), 4, 'Z')
+        v, f = slab(blade, 0.42, 0.45)
+        turned.append(([turn @ Vector(p) for p in v], f))
+    mast = lathe([(0.045, 0.35), (0.045, 0.41), (0.075, 0.415), (0.075, 0.465), (0.04, 0.485)], 32)
+    mast.transform(Matrix.Translation(hub))
+    skids = [tube([(-0.14, y, 0.025), (0.30, y, 0.025), (0.37, y, 0.06)], [0.025] * 3)[:2] for y in (-0.175, 0.175)]
+    legs = [tube([(x, 0, 0.10), (x, y, 0.025)], [0.02] * 2)[:2] for x in (-0.02, 0.22) for y in (-0.175, 0.175)]
+    return [
+        add('cabin', raw(*hull(rounded(cabin))), [M['enamel']]),
+        add('glass', raw(*hull(rounded(glass))), [M['pane']]),
+        add('tail', raw(*tail), [M['enamel']]),
+        bevelled(add('fin', raw(*fin), [M['enamel']], False)),
+        bevelled(add('blades', joined(turned), [M['pale enamel']], False), 0.006),
+        add('mast', mast, [M['brass']]),
+        add('skids', joined(skids + legs), [M['brass']]),
+    ]
+
+
+VEHICLES = {'plane': plane, 'boat': boat, 'helicopter': helicopter}

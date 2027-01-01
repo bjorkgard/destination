@@ -21,6 +21,7 @@ import type {
 import {
     BOARD,
     CLOSE_SCALE,
+    linkBetween,
     linkPaths,
     namePlace,
     placeOnBoard,
@@ -28,6 +29,8 @@ import {
 } from '../lib/map-view';
 import type { BoardPart, Box, Point } from '../lib/map-view';
 import { cityName } from '../lib/names';
+import { sizeOf } from '../lib/trips';
+import type { Trip } from '../lib/trips';
 import { FEVERS } from '../types';
 import type {
     City,
@@ -46,8 +49,9 @@ import { ObjectArt, SHADOWS, useSheetPicture } from './piece-art';
 import { RoleSymbol } from './role-symbol';
 import { Station } from './station';
 import type { MapView } from './use-map-view';
-import { usePieceMoves } from './use-piece-moves';
-import type { Leaving } from './use-piece-moves';
+import { useMapMoves } from './use-map-moves';
+import type { Leaving } from './use-map-moves';
+import { FlatVehicle } from './vehicle';
 import { WorldGround } from './world-ground';
 import type { WorldSheet } from '../lib/world';
 import { BoardPlaces } from './board-places';
@@ -85,6 +89,8 @@ type DrawingProps = {
     picture: string | null;
     /** The pieces that dissolve. */
     leaving?: Leaving | null;
+    /** What travels, for pawns that are not yet seen where they stand. */
+    trips?: Trip[];
 };
 
 /** The board: the map in a window that scrolls. One stop for Tab, and the arrow keys move the picture. */
@@ -94,7 +100,7 @@ export function WorldMap({
     onPress,
     onOpen,
     ...drawing
-}: Omit<DrawingProps, 'scale' | 'part' | 'picture' | 'leaving'> & {
+}: Omit<DrawingProps, 'scale' | 'part' | 'picture' | 'leaving' | 'trips'> & {
     view: MapView;
     /** What led to this position. Null when nothing is to move. */
     news: News | null;
@@ -103,10 +109,15 @@ export function WorldMap({
     /** A press on a deck, a track or a fever that lies on the board. */
     onOpen: (sheet: WorldSheet) => void;
 }) {
-    const { map, match } = drawing.table;
+    const { map } = drawing.table;
     const picture = useSheetPicture(map.sheet);
     const board = useRef<SVGSVGElement>(null);
-    const leaving = usePieceMoves(board, news, match, scale);
+    const { leaving, trips, match } = useMapMoves(
+        board,
+        { scroller, scale, part },
+        news,
+        drawing.table,
+    );
 
     function handleClick({
         target,
@@ -185,10 +196,12 @@ export function WorldMap({
                         >
                             <MapDrawing
                                 {...drawing}
+                                table={{ ...drawing.table, match }}
                                 scale={scale}
                                 part={part}
                                 picture={picture}
                                 leaving={leaving}
+                                trips={trips}
                             />
                         </svg>
                     </div>
@@ -211,6 +224,7 @@ export function MapDrawing({
     isShaded,
     picture,
     leaving = null,
+    trips = [],
 }: DrawingProps) {
     const { map, match } = table;
     const isFar = scale < CLOSE_SCALE;
@@ -306,6 +320,16 @@ export function MapDrawing({
                 />
             )}
             <CityLayers cities={clear} {...objectsOf} />
+            {trips.length > 0 && (
+                <Travellers
+                    trips={trips}
+                    map={map}
+                    seats={match.seats}
+                    scale={scale}
+                    pictures={pictures}
+                    picture={picture}
+                />
+            )}
             <g
                 data-layer="names"
                 fontSize={12}
@@ -331,15 +355,9 @@ export function MapDrawing({
 const dashes = (kind: Link['kind'], isFar: boolean) =>
     kind === 'sea' ? (isFar ? '3 2.6' : '7 4.5') : undefined;
 
-/** Along the link between two cities, or straight for a flight. Vehicles and arcs come with T64. */
+/** Along the link between two cities, or straight for a flight. */
 function wayPath(from: string, to: string, map: CityMap): string {
-    const link: Link = map.links.find(
-        (one) =>
-            (one.from === from && one.to === to) ||
-            (one.from === to && one.to === from),
-    ) ?? { from, to, kind: 'land', curve: null, edges: null };
-
-    return linkPaths(link, map).join('');
+    return linkPaths(linkBetween(from, to, map), map).join('');
 }
 
 /** What dissolves in each city, as it stood there. */
@@ -445,12 +463,14 @@ function CityLayers({
         ) : (
             <ObjectArt picture={picture} sheet={map.sheet} object={object} />
         );
-    const thing = (object: PlacedObject) =>
-        picture === null ? (
-            <FlatThing object={object} />
-        ) : (
-            <ObjectArt picture={picture} sheet={map.sheet} object={object} />
-        );
+    const thing = (object: PlacedObject) => (
+        <Thing
+            object={object}
+            picture={picture}
+            sheet={map.sheet}
+            seats={seats}
+        />
+    );
     /** Fever pieces and their ground lie on the disc. What stands beside it throws no shadow on the symbol. */
     const disc = (name: string, isUnderPieces: boolean) =>
         layer(name, ({ objects }, _, region) => [
@@ -510,7 +530,13 @@ function CityLayers({
                             key={index}
                             transform={`translate(${object.x} ${object.y})`}
                         >
-                            <g data-shadow={object.kind}>
+                            <g
+                                data-shadow={
+                                    object.kind === 'pawn'
+                                        ? `pawn-${object.which}`
+                                        : object.kind
+                                }
+                            >
                                 {shadow({ ...object, x: 0, y: 0 })}
                             </g>
                         </g>
@@ -533,12 +559,6 @@ function CityLayers({
                         // Each thing that can drop has a group of its own.
                         <g key={index} {...markOf(object)}>
                             {thing(object)}
-                            {object.roleDisc && (
-                                <RoleDisc
-                                    role={seats[object.which].role}
-                                    place={object.roleDisc}
-                                />
-                            )}
                         </g>
                     )),
                     ...(left?.get(id)?.objects ?? []).map((object, index) => (
@@ -561,6 +581,145 @@ function CityLayers({
                             <Count key={name} number={number} kind={kind} />
                         ),
                 ),
+            )}
+        </>
+    );
+}
+
+/** How wide the seat's shape is on a vehicle, in pixels: where that is 28 px long, and where it is 40. */
+const BADGE = { far: 8, near: 11 };
+
+/**
+ * What the pawns travel in, over all cities, each around 0 0. A pawn that steps over land is as it stands at its goal. Only
+ * the movement shows them, so they can leave nothing behind.
+ */
+function Travellers({
+    trips,
+    map: { sheet },
+    seats,
+    scale,
+    pictures,
+    picture,
+}: {
+    trips: Trip[];
+    map: CityMap;
+    seats: Match['seats'];
+    scale: number;
+    pictures: Map<string, CityPicture>;
+    picture: string | null;
+}) {
+    const size = sizeOf(scale);
+    const badge = scale < CLOSE_SCALE ? BADGE.far : BADGE.near;
+    const pawnOf = (seat: number) =>
+        pictures
+            .get(seats[seat].cityId)!
+            .objects.find(
+                ({ kind, which }) => kind === 'pawn' && which === seat,
+            )!;
+    /** Each picture of a vehicle that its way needs, or the flat one turned as much. */
+    const vehicle = ({ carrier, headings }: Trip, part: 'object' | 'shadow') =>
+        carrier !== 'pawn' &&
+        headings.map((heading) => (
+            <g key={heading} data-heading={heading} opacity={0}>
+                {picture !== null ? (
+                    <ObjectArt
+                        picture={picture}
+                        sheet={sheet}
+                        object={{
+                            name: `${carrier}-${heading}`,
+                            x: 0,
+                            y: 0,
+                            size,
+                        }}
+                        part={part}
+                    />
+                ) : (
+                    part === 'object' && (
+                        <FlatVehicle
+                            vehicle={carrier}
+                            heading={heading}
+                            size={size}
+                        />
+                    )
+                )}
+            </g>
+        ));
+
+    return (
+        <g data-layer="travellers" aria-hidden className="pointer-events-none">
+            <g opacity={SHADOWS.object}>
+                {trips.map((trip) => (
+                    <g key={trip.id} data-trip-shadow={trip.id} opacity={0}>
+                        {trip.carrier === 'pawn'
+                            ? picture !== null && (
+                                  <ObjectArt
+                                      picture={picture}
+                                      sheet={sheet}
+                                      object={pawnOf(trip.seat)}
+                                      part="shadow"
+                                  />
+                              )
+                            : vehicle(trip, 'shadow')}
+                    </g>
+                ))}
+            </g>
+            {trips.map((trip) => (
+                <g key={trip.id} data-trip={trip.id} opacity={0}>
+                    <g
+                        filter={
+                            picture === null ? undefined : 'url(#object-edge)'
+                        }
+                    >
+                        {trip.carrier === 'pawn' ? (
+                            <Thing
+                                object={pawnOf(trip.seat)}
+                                picture={picture}
+                                sheet={sheet}
+                                seats={seats}
+                            />
+                        ) : (
+                            vehicle(trip, 'object')
+                        )}
+                    </g>
+                    {trip.carrier !== 'pawn' && (
+                        <Pawn
+                            seat={trip.seat}
+                            x={-badge / 2}
+                            y={-badge / 2}
+                            width={badge}
+                            height={badge}
+                        />
+                    )}
+                </g>
+            ))}
+        </g>
+    );
+}
+
+/** An object where it stands, with the disc of its role on a pawn. */
+function Thing({
+    object,
+    picture,
+    sheet,
+    seats,
+}: {
+    object: PlacedObject;
+    picture: string | null;
+    sheet: CityMap['sheet'];
+    seats: Match['seats'];
+}) {
+    return (
+        <>
+            {picture === null ? (
+                <FlatThing object={object} />
+            ) : (
+                <ObjectArt picture={picture} sheet={sheet} object={object} />
+            )}
+            {object.roleDisc && (
+                <RoleDisc
+                    role={seats[object.which].role}
+                    place={object.roleDisc}
+                />
             )}
         </>
     );

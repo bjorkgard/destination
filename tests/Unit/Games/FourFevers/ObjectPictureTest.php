@@ -16,6 +16,7 @@ use Symfony\Component\Process\Process;
 const OBJECT_FOLDER = 'resources/games/four-fevers';
 const DRAWING_FOLDER = 'resources/art/four-fevers/cards';
 const OBJECT_FEVERS = ['ember', 'glass', 'moss', 'static'];
+const VEHICLES = ['plane', 'boat', 'helicopter'];
 
 /** @return array{width: int, height: int, objects: array<string, array{cell: list<int>, covers: list<float>, body: list<float>, shadow: array{cell: list<int>, covers: list<float>}}>} */
 function objectSheet(): array
@@ -260,11 +261,11 @@ it('is one sheet in two formats, whole, as large as objects.json says, within it
         ->and(partsOf($content))->not->toBeNull('the file is cut off')
         ->and(metadataOf($content))->toBe([]);
 })->with([
-    'AVIF' => ['objects.avif', IMAGETYPE_AVIF, 164_500],
-    'WebP' => ['objects.webp', IMAGETYPE_WEBP, 273_500],
+    'AVIF' => ['objects.avif', IMAGETYPE_AVIF, 195_500],
+    'WebP' => ['objects.webp', IMAGETYPE_WEBP, 331_000],
 ]);
 
-it('has four fevers in three bodies, living and cured, the ground of each, four pawns, a station, two markers and the vials', function () {
+it('has four fevers in three bodies, living and cured, the ground of each, four pawns, a station, two markers, the vials and three vehicles in eight directions', function () {
     $names = ['station', 'marker-outbreaks', 'marker-rate', ...array_map(fn (int $seat): string => "pawn-{$seat}", range(0, 3))];
 
     foreach (OBJECT_FEVERS as $fever) {
@@ -275,13 +276,19 @@ it('has four fevers in three bodies, living and cured, the ground of each, four 
         array_push($names, "vial-{$fever}", "vial-{$fever}-full");
     }
 
+    foreach (VEHICLES as $vehicle) {
+        array_push($names, ...array_map(fn (int $direction): string => "{$vehicle}-{$direction}", range(0, 7)));
+    }
+
     expect(array_keys(objectSheet()['objects']))->toEqualCanonicalizing($names);
 });
 
 it('has something in every cell, a clear edge round it and no cell on another', function () {
     $picture = objectPicture();
     ['width' => $sheetWidth, 'height' => $sheetHeight] = objectSheet();
-    [$faults, $taken] = [[], []];
+    $faults = [];
+    // A string, since a list with each pixel of the sheet does not fit in the memory that PHP has by default.
+    $taken = str_repeat('.', $sheetWidth * $sheetHeight);
 
     foreach (objectCells() as $name => ['cell' => [$x, $y, $width, $height]]) {
         if (min($x, $y) < 0 || $x + $width > $sheetWidth || $y + $height > $sheetHeight) {
@@ -296,8 +303,8 @@ it('has something in every cell, a clear edge round it and no cell on another', 
             for ($across = $x; $across < $x + $width; $across++) {
                 $cover = coverAt($picture, $across, $down);
                 $filled += $cover > 0.1 ? 1 : 0;
-                $isOnAnother = $isOnAnother || isset($taken[$down * $sheetWidth + $across]);
-                $taken[$down * $sheetWidth + $across] = true;
+                $isOnAnother = $isOnAnother || $taken[$down * $sheetWidth + $across] === 'x';
+                $taken[$down * $sheetWidth + $across] = 'x';
 
                 if (in_array($across, [$x, $x + $width - 1], true) || in_array($down, [$y, $y + $height - 1], true)) {
                     $edge = max($edge, $cover);
@@ -442,8 +449,82 @@ it('stands on its point, with a shadow that starts at its foot and falls away fr
         ->and(max($shadeAcross) - $reach)->toBeBetween(-24, 3);
 })->with(function (): iterable {
     foreach (array_keys(objectSheet()['objects']) as $name) {
-        yield $name => [$name];
+        if (! in_array(strstr($name, '-', true), VEHICLES, true)) {
+            yield $name => [$name];
+        }
     }
+});
+
+it('has the middle of each vehicle on its point, 40 units long, with a shadow that falls away from the lamp', function (string $vehicle) {
+    $picture = objectPicture();
+    $faults = [];
+
+    foreach (range(0, 7) as $direction) {
+        $object = objectSheet()['objects']["{$vehicle}-{$direction}"];
+        [$left, $top, $right, $bottom] = $object['body'];
+        [$shadeAcross, $shadeDown] = pointsOf($picture, $object['shadow'], 0.5);
+        [$width, $height] = [$right - $left, $bottom - $top];
+        // To the right and to the left it is as wide as it is long. Up and down its height adds to its length.
+        $isLong = match ($direction % 4) {
+            0 => abs($width - 40) < 1,
+            2 => $height > 39 && $height < 56,
+            default => max($width, $height) > 28 && max($width, $height) < 50,
+        };
+
+        if (! $isLong) {
+            $faults[] = sprintf('%d is %.1f x %.1f units', $direction, $width, $height);
+        }
+
+        if (abs($left + $right) / 2 > 4 || abs($top + $bottom) / 2 > 4) {
+            $faults[] = sprintf('%d has its middle at %.1f, %.1f', $direction, ($left + $right) / 2, ($top + $bottom) / 2);
+        }
+
+        // It stands on the board, so the shadow begins under it and comes out on the side that the lamp does not reach.
+        if (min($shadeAcross) < $left - 2 || min($shadeAcross) > 0 || max($shadeAcross) < $right + 2 || max($shadeAcross) > $right + 24
+            || min($shadeDown) < $top - 2 || max($shadeDown) < $bottom - 3 || max($shadeDown) > $bottom + 12) {
+            $faults[] = sprintf('the shadow of %d lies from %.1f, %.1f to %.1f, %.1f', $direction, min($shadeAcross), min($shadeDown), max($shadeAcross), max($shadeDown));
+        }
+    }
+
+    expect($faults)->toBe([]);
+})->with(VEHICLES);
+
+it('turns each vehicle clockwise by 45 degrees from one picture to the next, from the right', function (string $vehicle) {
+    $picture = objectPicture();
+    $middles = array_map(function (int $direction) use ($picture, $vehicle): array {
+        [$across, $down] = pointsOf($picture, objectSheet()['objects']["{$vehicle}-{$direction}"], 0.5);
+
+        return [array_sum($across) / count($across), array_sum($down) / count($down)];
+    }, range(0, 7));
+    $mean = [array_sum(array_column($middles, 0)) / 8, array_sum(array_column($middles, 1)) / 8];
+
+    foreach ($middles as $direction => [$across, $down]) {
+        // A plane and a helicopter have most of themselves in front, and a boat with its sharp bow has it behind.
+        $sign = $vehicle === 'boat' ? -1 : 1;
+        $angle = rad2deg(atan2($sign * ($down - $mean[1]), $sign * ($across - $mean[0])));
+
+        expect(abs(fmod($angle - 45 * $direction + 900, 360) - 180))->toBeLessThan(20, "{$vehicle}-{$direction}");
+    }
+})->with(VEHICLES);
+
+it('shows three vehicles that can be told apart without colour in each direction, and that are too pale to pass for a seat', function () {
+    $picture = objectPicture();
+    // The lamp makes what is white a little warm, as the pawn of the second seat is.
+    $strongest = 0.5 * strengthOf(objectCast($picture, 'pawn-1'));
+    $faults = [];
+
+    foreach (range(0, 7) as $direction) {
+        foreach ([['plane', 'boat'], ['plane', 'helicopter'], ['boat', 'helicopter']] as [$one, $other]) {
+            $faults[] = likeness($picture, "{$one}-{$direction}", "{$other}-{$direction}");
+        }
+
+        foreach (VEHICLES as $vehicle) {
+            $strength = strengthOf(objectCast($picture, "{$vehicle}-{$direction}"));
+            $faults[] = $strength < $strongest ? null : sprintf('%s-%d has a cast of %.3f, and may have %.3f', $vehicle, $direction, $strength, $strongest);
+        }
+    }
+
+    expect(array_values(array_filter($faults)))->toBe([]);
 });
 
 it('shows four fevers that can be told apart without colour, living and cured', function () {

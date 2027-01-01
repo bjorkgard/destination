@@ -179,10 +179,15 @@ export type InTurn = { moves: TimeToken; waits?: TimeToken };
 
 /**
  * When each of several things starts, in milliseconds. They start one after another. Many come closer together, so that
- * everything has ended within one moment. The element has the tokens.
+ * everything has ended within one moment, of which something else can have `taken` the first part. The element has the
+ * tokens.
  */
-export function startsInTurn(element: Element, things: InTurn[]): number[] {
-    const moment = milliseconds(element, '--time-moment');
+export function startsInTurn(
+    element: Element,
+    things: InTurn[],
+    taken = 0,
+): number[] {
+    const moment = milliseconds(element, '--time-moment') - taken;
     const times = things.map(({ moves, waits }) => ({
         wait: waits === undefined ? 0 : milliseconds(element, waits),
         time: milliseconds(element, moves),

@@ -676,16 +676,22 @@ While a picture loads, and when it fails, a city card shows the flat map and the
 
 **The disc on a pawn.** On the map the symbol lies on a light disc over the foot of the pawn, inside its outline. The disc is 40% of the pawn's height and at least 14 px. It shows only where 14 px of the pawn under its head are free of all that stands in front, numbers too: 14 px or nothing. The heads reach down to different heights, so one seat's pawn can show it where another's does not. There is none where three or four pawns share a city with a station, as at the start, nor on a phone's whole map.
 
-**Vehicles** (T64, not laid out). They follow the event from the server, never a guess in the page.
+**Vehicles** (T64). They follow the event from the server, never a guess in the page. Each is a 3D object in off-white paint, wood and brass, as a picture in eight directions.
 
-| Vehicle              | For                                         | Path                                                                               | Length                       |
-| -------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------- |
-| None, the pawn steps | A land link (R5.1)                          | Along the link                                                                     |                              |
-| Boat                 | A sea link (R5.1)                           | Along the link, also the curve. Over the edge: out on one side and in on the other | 28 px on a phone, 40 px wide |
-| Plane                | R5.2, R5.3, R5.4 and R11.10                 | An arc, raised by 22% of the distance                                              | The same                     |
-| Helicopter           | Airlift (R10.4), and the Dispatcher's R11.3 | A straight line                                                                    | The same                     |
+| Vehicle              | For                                         | Path                                                                                                           | Time   |
+| -------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------ |
+| None, the pawn steps | A land link (R5.1)                          | Along the link                                                                                                 | 320 ms |
+| Boat                 | A sea link (R5.1)                           | Along the link, also the curve. Over the edge: it goes clear on one side and comes in on the other             | 700 ms |
+| Plane                | R5.2, R5.3, R5.4 and R11.10                 | An arc, raised by 22% of the distance, and less near the top of the map. Its shadow stays on the straight line | 700 ms |
+| Helicopter           | Airlift (R10.4), and the Dispatcher's R11.3 | A straight line, with its shadow beside and below it                                                           | 700 ms |
 
-When the Dispatcher uses R11.4, the vehicle is that of the way chosen. The flight always takes the short way over the picture, never over the edge. The vehicle carries the seat's colour and shape. All take at most one `moment`, 1200 ms, however far they go. The next press ends them at once. If only the goal is in the picture, the vehicle comes in at the edge.
+- **Size.** A vehicle is 40 px long, and 28 px where the cities have numbers. The picture nearest to its direction shows, turned by the rest, at most about 22 degrees. The seat's shape and colour lie in its middle, always upright: 11 px, and 8 px on the small one.
+- **Way chosen.** When the Dispatcher uses R11.4, the vehicle is that of the way chosen. A flight always takes the short way over the picture, never over the edge.
+- **Beside each other.** Vehicles between the same two cities at the same time go one length apart, towards the middle of the map, so that both shapes show.
+- **Only the goal shows.** The trip begins where it comes into the picture, so that all of its time is seen. When none of it shows, nothing travels, and the map does not move for it.
+- **Flat stand-ins,** white and seen from above, travel while the picture loads, when it fails and with more contrast.
+
+Section 12 says when they go, what waits for them and what ends them.
 
 ## 11. The lamp
 
@@ -716,7 +722,7 @@ The lamp adds no light and no shade to the board, so that its colours stay as dr
 
 ## 12. Effects
 
-Built by T62: the row Treat, and every new piece that drops, whatever placed it. T64 and T65 build the rest, which is not laid out: among it the cards that turn over, pieces that travel along the links, and the sweep of a cure. Times are the tokens of the design language, and what is not named here has none.
+Built by T62: the row Treat, and every new piece that drops, whatever placed it. T64 built the row "A pawn moves". T65 builds the rest, which is not laid out: among it the cards that turn over, pieces that travel along the links, and the sweep of a cure. Times are the tokens of the design language, and what is not named here has none.
 
 **What T62 has built**
 
@@ -728,24 +734,33 @@ Built by T62: the row Treat, and every new piece that drops, whatever placed it.
 - **What ends it.** A new position or a zoom ends all of it, and nothing waits for it. When the map zooms by itself for a new position, as for a slip that covers the city, the zoom comes first and all of the movement plays after it.
 - **When nothing moves:** when the page opens, for an action that was taken back, in a hidden tab, with reduced motion, and after a lost connection. The flat stand-in moves in the same way, without shadows.
 
-| What happens     | Movement                                                                                                      | Reduced motion            | In words                        |
-| ---------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------- |
-| Your turn        | As in the design language's five beats                                                                        | Ring and text             | "Your turn"                     |
-| A pawn moves     | Section 10. It lands with `settle`                                                                            | It stands there           | "Maximilian moved to Athens"    |
-| A card is drawn  | From the deck to the hand, `move`, turning over                                                               | It lies there             | "You drew Nairobi and Airlift"  |
-| A card is shared | From seat to seat, `move`                                                                                     | Both counts change        | "Alexandra gave you Alexandria" |
-| Treat            | The piece goes clear and shrinks away with its shadow, `move`                                                 | It is gone                | "Moss in Tunis: 2 left"         |
-| A station        | It lands with `settle`. One that moves leaves an outline until it has landed                                  | It stands there           | "A station in Athens"           |
-| Cure             | The paying cards go to the fever's number, `move`. Then all its pieces turn pale at once, one `moment` in all | Check mark, pale pieces   | "Moss is cured"                 |
-| Eradicated       | The number turns grey and gets its cross, `settle`                                                            | The same, at once         | "Moss is eradicated"            |
-| Infection card   | It turns over, 320 ms. The piece drops with `settle`                                                          | The piece is there        | "Hanoi: 2 Static"               |
-| Epidemic, step 1 | The rate goes one place, `move`                                                                               | It stands there           | "The infection rate is 3"       |
-| Epidemic, step 2 | The bottom card slides out. Three pieces drop 60 ms apart                                                     | They are there            | "Perth: 3 Static"               |
-| Epidemic, step 3 | The used pile turns and lies down on the deck, `move`                                                         | Both numbers change       | "12 cards were put back on top" |
-| Outbreak         | Section 8. No flash, no shaking, and light never gets stronger twice in a second                              | Badges and pieces at once | "Outbreak 4 of 8 in Kraków"     |
-| Protected        | The piece turns back at the city's edge, `move`                                                               | Only the text             | "Tunis is protected"            |
-| Won              | The pieces that are left turn pale from the last cure outwards, one `moment`                                  | They are pale             | "The team won"                  |
-| Lost             | The lamp goes to the city or the deck, `light`. Nothing else                                                  | At once                   | The reason                      |
+**What T64 has built**
+
+- **A trip.** The pawn is not seen at its goal until its vehicle has arrived, and then lands with `settle`. After a step over land it is just there. Pawns travel at the same time.
+- **Several trips in one answer,** as when bots play on. Each pawn shows its last two, one after the other, within the same 700 ms. The log has them all. An action that was taken back has no trip, and nothing travels back.
+- **The pieces wait.** The map keeps the pieces of the position before, with their look, until the last trip has ended. Then they dissolve and drop as above. When nobody travels they do not wait.
+- **All of it within 1200 ms** (`moment`). When the pieces need more than 500 ms the trips get less, but never less than 320 ms. Then the pieces drop closer together.
+- **What ends it.** A new position and a zoom, as above. Also any press of a button, a key or the screen, anywhere on the page: then the pawns and pieces are in their places at once, and the press does what it does.
+- **After a break in the connection,** also one too short to be told of, the first position just shows. The next move travels.
+
+| What happens     | Movement                                                                                                      | Reduced motion            | In words                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------ |
+| Your turn        | As in the design language's five beats                                                                        | Ring and text             | "Your turn"                          |
+| A pawn moves     | Section 10. It lands with `settle`                                                                            | It stands there           | "Maximilian moved to Athens by boat" |
+| A card is drawn  | From the deck to the hand, `move`, turning over                                                               | It lies there             | "You drew Nairobi and Airlift"       |
+| A card is shared | From seat to seat, `move`                                                                                     | Both counts change        | "Alexandra gave you Alexandria"      |
+| Treat            | The piece goes clear and shrinks away with its shadow, `move`                                                 | It is gone                | "Moss in Tunis: 2 left"              |
+| A station        | It lands with `settle`. One that moves leaves an outline until it has landed                                  | It stands there           | "A station in Athens"                |
+| Cure             | The paying cards go to the fever's number, `move`. Then all its pieces turn pale at once, one `moment` in all | Check mark, pale pieces   | "Moss is cured"                      |
+| Eradicated       | The number turns grey and gets its cross, `settle`                                                            | The same, at once         | "Moss is eradicated"                 |
+| Infection card   | It turns over, 320 ms. The piece drops with `settle`                                                          | The piece is there        | "Hanoi: 2 Static"                    |
+| Epidemic, step 1 | The rate goes one place, `move`                                                                               | It stands there           | "The infection rate is 3"            |
+| Epidemic, step 2 | The bottom card slides out. Three pieces drop 60 ms apart                                                     | They are there            | "Perth: 3 Static"                    |
+| Epidemic, step 3 | The used pile turns and lies down on the deck, `move`                                                         | Both numbers change       | "12 cards were put back on top"      |
+| Outbreak         | Section 8. No flash, no shaking, and light never gets stronger twice in a second                              | Badges and pieces at once | "Outbreak 4 of 8 in Kraków"          |
+| Protected        | The piece turns back at the city's edge, `move`                                                               | Only the text             | "Tunis is protected"                 |
+| Won              | The pieces that are left turn pale from the last cure outwards, one `moment`                                  | They are pale             | "The team won"                       |
+| Lost             | The lamp goes to the city or the deck, `light`. Nothing else                                                  | At once                   | The reason                           |
 
 Everyone in the match sees the same effects. After a lost connection only the end position shows. Each effect gives T67 one place for one sound, and no sound comes without a text. In a chain only the first outbreak has the full sound.
 
@@ -909,6 +924,7 @@ The Swedish is a proposal. Texts in the trial had room in both languages at ever
 | :name needed 2 cards, and 1 was left.                                   | :name behövde 2 kort, och 1 fanns kvar.                       | No           |
 | Turns / Outbreaks / Player cards left                                   | Turer / Utbrott / Spelkort kvar                               | Yes          |
 | :name moved to :city                                                    | :name flyttade till :city                                     | No           |
+| :trip by plane / by boat / by helicopter                                | :trip med flyg / med båt / med helikopter                     | No           |
 | You drew :cards / :name gave you :city                                  | Du drog :cards / :name gav dig :city                          | No           |
 | :fever in :city: 2 left                                                 | :fever i :city: 2 kvar                                        | No           |
 | A station in :city                                                      | En station i :city                                            | No           |
