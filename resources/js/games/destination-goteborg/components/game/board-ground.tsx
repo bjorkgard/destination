@@ -1,11 +1,21 @@
 import { Land } from '@/components/game/board-shapes';
 import { t } from '@/lib/i18n';
 import type { GameMap, Rules } from '@/types/game';
-import largeAvif from '../../board-2400.avif';
-import largeWebp from '../../board-2400.webp';
-import smallAvif from '../../board-1200.avif';
-import smallWebp from '../../board-1200.webp';
-import { DETAIL_SCALE, FRAME, SIGN, shownSize } from '../../lib/board-view';
+import largeAvif from '../../board-2550.avif';
+import largeWebp from '../../board-2550.webp';
+import smallAvif from '../../board-1275.avif';
+import smallWebp from '../../board-1275.webp';
+import {
+    DETAIL_SCALE,
+    FRAME,
+    NO_EDGE,
+    SIGN,
+    shownSize,
+} from '../../lib/board-view';
+import type { Edge } from '../../lib/board-view';
+
+/** The picture is wider than the map, in board units: it has a strip of land on the right. */
+const PICTURE_WIDTH = 1275;
 
 /** Under this scale the small letters of the sign are only a blur. */
 const SIGN_SCALE = 0.5;
@@ -19,19 +29,20 @@ export function BoardGround({
     map,
     rules,
     scale,
-    frame,
+    edge,
     hasSign,
 }: {
     map: GameMap;
     rules: Rules;
     scale: number;
-    frame: number;
+    edge: Edge;
     /** False where the board buttons would lie over the sign. */
     hasSign: boolean;
 }) {
-    const { width, height } = shownSize(frame);
+    const { frame, strip } = edge;
+    const { width, height } = shownSize(edge);
     const viewBox = `${-frame} ${-frame} ${width} ${height}`;
-    const sizes = `${Math.round(shownSize(0).width * scale)}px`;
+    const sizes = `${Math.round(PICTURE_WIDTH * scale)}px`;
 
     return (
         <div
@@ -40,20 +51,33 @@ export function BoardGround({
             className="pointer-events-none absolute inset-0 -z-2 forced-color-adjust-none select-none"
         >
             <svg viewBox={viewBox} className="absolute inset-0 size-full">
-                <rect {...shownSize(0)} className="fill-(--color-sea)" />
+                <rect {...shownSize(NO_EDGE)} className="fill-(--color-sea)" />
+                {strip > 0 && (
+                    // Under the land of the map, whose soft edge covers the joint.
+                    <rect
+                        x={shownSize(NO_EDGE).width}
+                        width={strip}
+                        height={shownSize(NO_EDGE).height}
+                        className="fill-(--color-land)"
+                    />
+                )}
                 <Land map={map} />
             </svg>
-            <div className="absolute" style={{ inset: frame * scale }}>
+            <div
+                // Cuts the picture off at the edge of the map, or of its strip, where the picture ends too.
+                className="absolute overflow-hidden"
+                style={{ inset: frame * scale }}
+            >
                 <picture className="contrast-more:hidden forced-colors:hidden">
                     <source
                         type="image/avif"
-                        srcSet={`${smallAvif} 1200w, ${largeAvif} 2400w`}
+                        srcSet={`${smallAvif} 1275w, ${largeAvif} 2550w`}
                         sizes={sizes}
                     />
                     <img
                         // Before the address, or the browser starts to load at once.
                         sizes={sizes}
-                        srcSet={`${smallWebp} 1200w, ${largeWebp} 2400w`}
+                        srcSet={`${smallWebp} 1275w, ${largeWebp} 2550w`}
                         src={smallWebp}
                         alt=""
                         draggable={false}
@@ -63,7 +87,7 @@ export function BoardGround({
                 </picture>
             </div>
             <svg viewBox={viewBox} className="absolute inset-0 size-full">
-                {frame > 0 && <Frame />}
+                {frame > 0 && <Frame strip={strip} />}
                 {hasSign && scale >= SIGN_SCALE && <Sign />}
                 {scale >= DETAIL_SCALE && <PointsTable rules={rules} />}
             </svg>
@@ -71,15 +95,21 @@ export function BoardGround({
     );
 }
 
-/** A rectangle whose sides lie this far outside the map. */
-function around(distance: number) {
-    return { x: -distance, y: -distance, ...shownSize(distance) };
-}
+/** How long one sleeper and its gap are, in board units. */
+const SLEEPER = 8;
 
 /** Tram rail round the map, under the score track: sleepers, two rails and a copper plate in each corner. */
-function Frame() {
+function Frame({ strip }: { strip: number }) {
+    /** A rectangle whose sides lie this far outside the map and its strip. */
+    const around = (distance: number) => ({
+        x: -distance,
+        y: -distance,
+        ...shownSize({ frame: distance, strip }),
+    });
     const middle = FRAME / 2;
-    const { width, height } = shownSize(0);
+    const { width, height } = around(0);
+    const track = around(middle);
+    const wayRound = 2 * (track.width + track.height);
     const corners = [-middle, width + middle].flatMap((x) =>
         [-middle, height + middle].map((y) => ({ x, y })),
     );
@@ -96,10 +126,11 @@ function Frame() {
                 strokeWidth={1.4}
                 className="stroke-(--color-track-edge)"
             />
-            {/* The way round is 514 times one sleeper and its gap. */}
             <rect
-                {...around(middle)}
+                {...track}
                 strokeWidth={22}
+                // A whole number of sleepers, or two of them would meet where the way round ends.
+                pathLength={Math.round(wayRound / SLEEPER) * SLEEPER}
                 strokeDasharray="3 5"
                 className="stroke-(--color-sleeper)"
             />

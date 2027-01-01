@@ -8,7 +8,8 @@ import type { GameData, GameMap } from '@/types/game';
 import type { TableLayout } from '../../lib/table-layout';
 import type { Slip } from '../../lib/table-moment';
 import { Board, BoardButtons, BoardDrawing, shownButtons } from './board';
-import { FRAME } from '../../lib/board-view';
+import { FRAME_EDGE, NO_EDGE, STRIP_EDGE } from '../../lib/board-view';
+import type { Edge } from '../../lib/board-view';
 import { CardBack } from './card-back';
 
 beforeAll(() =>
@@ -42,7 +43,11 @@ const rules = {
 };
 
 /** Without a browser the board has no size, so this is all but the drawing. */
-function board(layout: TableLayout, slip: Slip | null = null): string {
+function board(
+    layout: TableLayout,
+    slip: Slip | null = null,
+    isGuide = false,
+): string {
     return renderToStaticMarkup(
         createElement(
             TableSurface,
@@ -59,12 +64,14 @@ function board(layout: TableLayout, slip: Slip | null = null): string {
                 isShaded: false,
                 trips: [],
                 slip,
+                isGuide,
                 message: null,
                 onTapStation: () => {},
                 onTapRoutes: () => {},
                 onTapEmpty: () => {},
                 onOpenRoutes: () => {},
                 onDrop: () => {},
+                onWholeChange: () => {},
             }),
         ),
     );
@@ -98,11 +105,22 @@ const buttons = (
 
 describe('the buttons on the board', () => {
     it.each([
+        ['board', ['Zoom out', 'Zoom in', 'Show whole map']],
+        ['column', ['Zoom out', 'Zoom in', 'Show whole map']],
         ['wide', ['Zoom out', 'Zoom in', 'Show whole map']],
         ['wide-low', ['Zoom out', 'Zoom in', 'Show whole map', 'Routes']],
     ] as const)('are the same in both views in %s windows', (layout, names) => {
         expect(buttons(layout, true)).toEqual(names);
         expect(buttons(layout, false)).toEqual(names);
+    });
+
+    it('have "Routes" beside the cards on the board while the guide or offered trips take its place', () => {
+        expect(namesIn(board('board'))).not.toContain('Routes');
+        expect(namesIn(board('board', 'route'))).not.toContain('Routes');
+        expect(namesIn(board('board', 'keep_trips'))).toContain('Routes');
+        expect(namesIn(board('board', null, true))).toContain('Routes');
+        // There it is among the piles.
+        expect(namesIn(board('column', null, true))).not.toContain('Routes');
     });
 
     it.each(['tablet', 'tablet-low', 'side', 'phone'] as const)(
@@ -191,7 +209,7 @@ describe('the board on the table', () => {
     });
 
     it('has the score track on its edge in the detail view only', () => {
-        const draw = (scale: number, frame: number) =>
+        const draw = (scale: number, edge: Edge) =>
             renderToStaticMarkup(
                 createElement(
                     'svg',
@@ -201,7 +219,7 @@ describe('the board on the table', () => {
                         game,
                         rules,
                         scale,
-                        frame,
+                        edge,
                         claimable: new Set<string>(),
                         selectedRouteId: null,
                         selectedStationId: null,
@@ -210,9 +228,35 @@ describe('the board on the table', () => {
                 ),
             );
 
-        expect(draw(0.757, FRAME)).toContain('>95</text>');
-        expect(draw(0.6, FRAME)).not.toContain('>95</text>');
-        expect(draw(0.757, 0)).not.toContain('>95</text>');
+        expect(draw(0.757, FRAME_EDGE)).toContain('>95</text>');
+        expect(draw(0.6, FRAME_EDGE)).not.toContain('>95</text>');
+        expect(draw(0.757, NO_EDGE)).not.toContain('>95</text>');
+    });
+
+    it('has its shade and its score track out to the edge of the strip', () => {
+        const html = renderToStaticMarkup(
+            createElement(
+                'svg',
+                null,
+                createElement(BoardDrawing, {
+                    map,
+                    game,
+                    rules,
+                    scale: 1,
+                    edge: STRIP_EDGE,
+                    claimable: new Set<string>(),
+                    selectedRouteId: null,
+                    selectedStationId: null,
+                    trips: [],
+                    isShaded: true,
+                }),
+            ),
+        );
+
+        expect(html).toMatch(
+            /<rect x="-28" y="-28" width="1331" height="856" class="[^"]*fill-shade-down/,
+        );
+        expect(html).toContain('<text x="1289" y="20" dy="0.35em">30</text>');
     });
 
     it('has the score track under the shade of the board, numbers and markers', () => {
@@ -225,7 +269,7 @@ describe('the board on the table', () => {
                     game,
                     rules,
                     scale: 1,
-                    frame: FRAME,
+                    edge: FRAME_EDGE,
                     claimable: new Set<string>(),
                     selectedRouteId: null,
                     selectedStationId: null,

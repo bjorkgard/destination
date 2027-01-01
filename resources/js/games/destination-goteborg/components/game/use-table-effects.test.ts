@@ -561,6 +561,36 @@ it('waits for its own position, also when React runs the effects of the one befo
     expect(copies).toHaveLength(1);
 });
 
+it('brings your card from a deck on its side turned a quarter, with its back drawn for a card that stands', () => {
+    const lines = { removeAttribute: vi.fn() };
+    const drawing = Object.assign(at(0, 0), { firstElementChild: lines });
+    const redraw = vi.spyOn(drawing, 'setAttribute');
+    const side = at(0, 0, { svg: drawing });
+    const deck = { x: 900, y: 200, width: 84, height: 60 };
+
+    page.inside['[data-action="0"] > *'] = new Thing(deck, {
+        '[data-side]': side,
+    });
+    page.inside['[data-card="5"]'] = new Thing(
+        { x: 200, y: 700, width: 120, height: 168 },
+        { '[data-side]': at(0, 0) },
+        { ul: new Thing() },
+    );
+
+    hook.play(
+        game(),
+        after([['blind_card_drawn', { seat: 0, type: '5' }]], seated),
+        0,
+    );
+    draw();
+
+    expect(movementsOf(...copies)).toMatchObject([
+        { keyframes: [{ scale: 0.5, rotate: '-90deg' }] },
+    ]);
+    expect(redraw.mock.calls).toEqual([['viewBox', '0 0 50 70']]);
+    expect(lines.removeAttribute.mock.calls).toEqual([['transform']]);
+});
+
 describe('two positions before the page is drawn', () => {
     const FIRST = at(1000, 300);
     const events: [string, object][] = [

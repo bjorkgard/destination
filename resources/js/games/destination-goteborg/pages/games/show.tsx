@@ -20,6 +20,7 @@ import {
 import {
     PILES_ID,
     Piles,
+    RoutesButton,
 } from '@/games/destination-goteborg/components/game/piles';
 import {
     RESULT_HEADING_ID,
@@ -62,8 +63,12 @@ import { useCoveredHeight } from '@/games/destination-goteborg/components/game/u
 import { usePaperChange } from '@/games/destination-goteborg/components/game/use-paper-change';
 import { tellCompletedTrips } from '@/games/destination-goteborg/components/game/trips-toast';
 import { useTableEffects } from '@/games/destination-goteborg/components/game/use-table-effects';
-import { useTableLayout } from '@/games/destination-goteborg/components/game/use-table-layout';
 import {
+    useHasTicketRoom,
+    useTableLayout,
+} from '@/games/destination-goteborg/components/game/use-table-layout';
+import {
+    hasRoutesOnBoard,
     isWideLayout,
     needsTripRows,
 } from '@/games/destination-goteborg/lib/table-layout';
@@ -167,13 +172,21 @@ function pointerSelector(target: PointerTarget): string {
         : `[data-action="${target.action}"]`;
 }
 
-/** An offered trip is a ticket or a row, and has the same box in both. */
-function findTripBox(gone: Element): HTMLElement | null {
-    const id = gone.getAttribute('data-trip');
+/** An offered trip is a ticket or a row, and a card and "Routes" lie on the board or beside it. Each has the same name in both places. */
+function findAgain(gone: Element): HTMLElement | null {
+    if (gone.id === ROUTES_BUTTON_ID) {
+        return document.getElementById(ROUTES_BUTTON_ID);
+    }
 
-    return id === null
+    const name = ['data-trip', 'data-pile'].find(
+        (attribute) => gone.getAttribute(attribute) !== null,
+    );
+
+    return name === undefined
         ? null
-        : document.querySelector<HTMLElement>(`[data-trip="${id}"]`);
+        : document.querySelector<HTMLElement>(
+              `[${name}="${gone.getAttribute(name)}"]`,
+          );
 }
 
 function noticeOnly(notice: Notice): Banners {
@@ -241,6 +254,8 @@ export function GameTable({
     const [selectedTripIds, setSelectedTripIds] = useState<string[]>([]);
     const [shownTripId, setShownTripId] = useState<string | null>(null);
     const [isResultClosed, setIsResultClosed] = useState(false);
+    /** All of the board shows, so the cards on it can be taken. */
+    const [isBoardWhole, setIsBoardWhole] = useState(true);
     /** A message has come while trips are offered. */
     const [wasOfferCrowded, setWasOfferCrowded] = useState(false);
     /** The position is being fetched after a move without an answer. */
@@ -266,6 +281,9 @@ export function GameTable({
     const [slipPaper, setSlipPaper] = useState<HTMLElement | null>(null);
     const covered = useCoveredHeight(slipPaper);
     const layout = useTableLayout();
+    // Beside the cards on the board the guide's card takes the room of the tickets.
+    const hasTicketRoom =
+        useHasTicketRoom() && (guide === undefined || layout !== 'board');
     const http = useHttp<{ version: number; action: number }, GameData>({
         version: 0,
         action: 0,
@@ -344,7 +362,13 @@ export function GameTable({
     const isOfferCrowded =
         slip === 'keep_trips' && (message !== null || wasOfferCrowded);
     const hasTripRows =
-        slip === 'keep_trips' && needsTripRows(layout, isOfferCrowded);
+        slip === 'keep_trips' &&
+        needsTripRows(layout, isOfferCrowded, hasTicketRoom);
+    // Only larger text makes it so. In `column` the classes of the slip know it by themselves.
+    const isSlipTight =
+        hasTripRows &&
+        (layout === 'wide' || layout === 'wide-low') &&
+        !hasTicketRoom;
 
     if (isOfferCrowded !== wasOfferCrowded) {
         setWasOfferCrowded(isOfferCrowded);
@@ -367,7 +391,9 @@ export function GameTable({
             .map((target) =>
                 typeof target === 'string'
                     ? document.querySelector<HTMLElement>(target)
-                    : target,
+                    : target?.isConnected === false
+                      ? findAgain(target)
+                      : target,
             )
             .find(
                 (element): element is HTMLElement =>
@@ -379,7 +405,7 @@ export function GameTable({
     /** Where the focus goes when what had it is gone, or lies under the result. */
     const fallbackId =
         isOver && !isResultClosed ? RESULT_HEADING_ID : STATUS_TITLE_ID;
-    const focusFallback = useFocusFallback(fallbackId, findTripBox);
+    const focusFallback = useFocusFallback(fallbackId, findAgain);
 
     // The result is news, so a sheet that is open now does not lead back to where it was opened.
     useEffect(() => {
@@ -1043,6 +1069,28 @@ export function GameTable({
                   },
     };
 
+    /** On the board with a scale, or else beside it. Only one set is in use at any time. */
+    const piles = (scale?: number) => {
+        const isPicture =
+            scale !== undefined && (!isBoardWhole || slip === 'keep_trips');
+
+        return (
+            <Piles
+                // A new set, so that no card stays raised from before.
+                key={isPicture ? 'picture' : 'in-use'}
+                game={game}
+                moves={moves}
+                layout={layout}
+                isDrawingTrips={slip === 'draw_trips'}
+                isShaded={isPicked}
+                scale={scale}
+                isPicture={isPicture}
+                onPickTrips={pickTrips}
+                onOpenRoutes={() => openRoutes(null)}
+            />
+        );
+    };
+
     const shownSlip = slipContent();
     const closeSheet = () => setSheet(null);
 
@@ -1121,7 +1169,9 @@ export function GameTable({
                         game={game}
                         rules={rules}
                         layout={layout}
+                        cards={layout === 'board' ? piles : undefined}
                         slip={slip}
+                        isGuide={guide !== undefined}
                         message={message}
                         // A message that comes by itself must not move the board.
                         coveredHeight={
@@ -1158,21 +1208,25 @@ export function GameTable({
                         onTapEmpty={letGo}
                         onOpenRoutes={() => openRoutes(null)}
                         onDrop={effects.drop}
+                        onWholeChange={setIsBoardWhole}
                     />
                 }
                 piles={
                     // The offered trips lie there.
-                    slip !== 'keep_trips' && (
-                        <Piles
-                            game={game}
-                            moves={moves}
-                            layout={layout}
-                            isDrawingTrips={slip === 'draw_trips'}
-                            isShaded={isPicked}
-                            onPickTrips={pickTrips}
-                            onOpenRoutes={() => openRoutes(null)}
-                        />
-                    )
+                    slip !== 'keep_trips' &&
+                    (layout === 'board' ? (
+                        <div className="grid gap-4">
+                            {!isBoardWhole && piles()}
+                            {!hasRoutesOnBoard(layout, guide !== undefined) && (
+                                <RoutesButton
+                                    isShaded={isPicked}
+                                    onClick={() => openRoutes(null)}
+                                />
+                            )}
+                        </div>
+                    ) : (
+                        piles()
+                    ))
                 }
                 offer={slip === 'keep_trips' && !hasTripRows && offeredTrips()}
                 tickets={
@@ -1201,6 +1255,7 @@ export function GameTable({
                     />
                 }
                 hasTripRows={hasTripRows}
+                isSlipTight={isSlipTight}
                 slip={
                     message !== null || shownSlip !== null ? (
                         <SlipPaper
@@ -1351,6 +1406,7 @@ export function GameTable({
                         game={game}
                         selectedTripIds={selectedTripIds}
                         moves={moves}
+                        isTight={isSlipTight}
                     >
                         {hasTripRows && offeredTrips()}
                     </KeepTripsSlip>

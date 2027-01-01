@@ -35,7 +35,7 @@ export function Seats({ game }: { game: GameData }) {
     return (
         <section aria-label={t('Players')}>
             {/* At most five in a row, so that fewer keep their width. Large text makes more rows. */}
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(max(var(--seat-least),(100%-4*var(--seat-gap))/5.01),1fr))] gap-(--seat-gap) [--seat-gap:6px] [--seat-least:4rem] table-tablet-low:[--seat-least:6.75rem] table-tablet:[--seat-gap:10px] table-tablet:[--seat-least:6.75rem] table-wide:[--seat-gap:16px] table-wide:[--seat-least:6.75rem]">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(max(var(--seat-least),(100%-4*var(--seat-gap))/5.01),1fr))] gap-(--seat-gap) [--seat-gap:6px] [--seat-least:4rem] table-tablet-low:[--seat-least:6.75rem] table-tablet:[--seat-gap:10px] table-tablet:[--seat-least:6.75rem] table-wide:[--seat-gap:16px] table-wide:[--seat-least:6.75rem] table-board:[--seat-gap:8px] table-board:[--seat-least:8.5rem] table-column:[--seat-gap:4px] table-column:[--seat-least:5.75rem]">
                 {seats.map((seat) => (
                     <li
                         key={seat}
@@ -60,7 +60,7 @@ export function Seats({ game }: { game: GameData }) {
                                             event.currentTarget.closest('ul')!,
                                         )
                                     }
-                                    className="relative grid min-h-11 w-full cursor-pointer grid-cols-[auto_auto_1fr] content-center items-center gap-x-1 rounded-piece px-0.5 text-start outline-none [--text-score:1.25rem] [grid-template-areas:'marker_score_score'_'counts_counts_counts'] hover:bg-white/10 focus-visible:focus-table @min-[6.5rem]:px-1.5 @min-[6.5rem]:[grid-template-areas:'marker_name_name'_'counts_counts_score'] @min-[10.5rem]:gap-x-2 @min-[10.5rem]:px-2 @min-[10.5rem]:[grid-template-areas:'marker_name_name'_'marker_counts_score'] table-tablet:min-h-16 table-wide:min-h-16 table-wide:[--text-score:1.75rem]"
+                                    className="relative grid min-h-11 w-full cursor-pointer grid-cols-[auto_auto_1fr] content-center items-center gap-x-1 rounded-piece px-0.5 text-start outline-none [--text-score:1.25rem] [grid-template-areas:'marker_score_score'_'counts_counts_counts'] hover:bg-white/10 focus-visible:focus-table @min-[6.5rem]:px-1.5 @min-[6.5rem]:[grid-template-areas:'marker_name_name'_'counts_counts_score'] @min-[10.5rem]:gap-x-2 @min-[10.5rem]:px-2 @min-[10.5rem]:[grid-template-areas:'marker_name_name'_'marker_counts_score'] table-tablet:min-h-16 table-wide:min-h-16 table-wide:[--text-score:1.75rem] table-board:min-h-[64px] table-board:grid-cols-[auto_1fr_auto] table-board:[--text-score:1.5rem] table-board:[grid-template-areas:'marker_name_score'_'marker_counts_score'] table-column:min-h-[52px] table-column:px-0.5 table-column:[--text-score:1.25rem] table-column:[grid-template-areas:'marker_name_name'_'counts_counts_score']"
                                 >
                                     <SeatFace game={game} seat={seat} />
                                 </SheetDialogTrigger>
@@ -145,10 +145,11 @@ function whoPlays(game: GameData, seat: number): string | null {
 function SeatFace({ game, seat }: { game: GameData; seat: number }) {
     const { name, heldByBot } = game.seats[seat];
     const { carsLeft, cardCount } = game.view.seats[seat];
+    const score = signed(scoreOf(game, seat));
 
     return (
         <>
-            <span className="relative size-5 [grid-area:marker] table-tablet:size-6 table-wide:size-8">
+            <span className="relative size-5 [grid-area:marker] table-tablet:size-6 table-wide:size-8 table-board:size-6 table-column:size-4">
                 <Piece
                     seat={seat}
                     isMarker
@@ -166,16 +167,16 @@ function SeatFace({ game, seat }: { game: GameData; seat: number }) {
                 )}
                 {isReady(game, seat) && (
                     <Check
-                        className="absolute -end-1 -top-1 size-3.5 rounded-full border border-key bg-card-stock text-key"
+                        className="absolute -end-1 -top-1 size-3.5 rounded-full border border-key bg-card-stock text-key table-column:size-2.5"
                         strokeWidth={4}
                         aria-hidden
                     />
                 )}
             </span>
-            <span className="hidden truncate text-label [grid-area:name] @min-[6.5rem]:block">
+            <span className="hidden truncate text-label [grid-area:name] @min-[6.5rem]:block table-column:block">
                 {name}
             </span>
-            <span className="flex items-center gap-1 text-count tabular-nums [grid-area:counts]">
+            <span className="flex items-center gap-1 text-count tabular-nums [grid-area:counts] table-column:[&_svg]:size-3">
                 <Count
                     icon={<TramFront className="size-3.5" aria-hidden />}
                     className={
@@ -196,8 +197,15 @@ function SeatFace({ game, seat }: { game: GameData; seat: number }) {
             </span>
             <span className="text-end text-score tabular-nums [grid-area:score]">
                 {/* Points for a route travel here. */}
-                <span data-score="" className="inline-block">
-                    {signed(scoreOf(game, seat))}
+                <span
+                    data-score=""
+                    className={cn(
+                        'inline-block',
+                        // The narrowest seat has no room for three signs of full size.
+                        score.length > 2 && 'table-column:text-base/none',
+                    )}
+                >
+                    {score}
                 </span>
             </span>
         </>

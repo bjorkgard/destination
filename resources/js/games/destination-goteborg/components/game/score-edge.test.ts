@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vite-plus/test';
 import type { GameData } from '@/types/game';
+import { FRAME_EDGE, STRIP_EDGE } from '../../lib/board-view';
 import { ScoreEdge } from './score-edge';
 
 /** A game with these scores. The results are the scores after the end. */
@@ -12,12 +13,12 @@ function game(scores: number[], results: number[] | null = null): GameData {
     } as unknown as GameData;
 }
 
-function draw(position: GameData, scale = 0.75): string {
+function draw(position: GameData, scale = 0.75, edge = FRAME_EDGE): string {
     return renderToStaticMarkup(
         createElement(
             'svg',
             null,
-            createElement(ScoreEdge, { game: position, scale }),
+            createElement(ScoreEdge, { game: position, scale, edge }),
         ),
     );
 }
@@ -79,6 +80,17 @@ describe('the score track on the edge of the board', () => {
         expect(markers).toContainEqual({ x: 1214, y: 60, size: 25 });
         expect(markers).toContainEqual({ x: 180, y: -14, size: 25 });
         expect(markers).toContainEqual({ x: 20, y: -14, size: 25 });
+    });
+
+    it('stands on the edge of the strip too', () => {
+        const html = draw(game([31, 4]), 0.8, STRIP_EDGE);
+
+        expect(html.match(/<text /g)).toHaveLength(100);
+        expect(html).toContain('<text x="1289" y="60" dy="0.35em">31</text>');
+        expect(markersIn(html)).toEqual([
+            { x: 191.25, y: -14, size: 25 },
+            { x: 1289, y: 60, size: 25 },
+        ]);
     });
 
     it('shows the final scores after the end', () => {

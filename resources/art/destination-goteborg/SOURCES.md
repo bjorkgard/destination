@@ -2,7 +2,7 @@
 
 ## The board map
 
-Every input of the pale map in `resources/js/games/destination-goteborg/board-*`, the ground under the routes of Destination Göteborg. `board.py` draws it. The page draws the frame, the sign and the points table, and the picture leaves their places free. The credits page of the site carries the credits.
+Every input of the pale map in `resources/js/games/destination-goteborg/board-*`, the ground under the routes of Destination Göteborg. `board.py` draws it. It shows the 1200 x 800 units of the map and 75 more units of land on its right. The page draws the frame, the sign and the points table, and the picture leaves their places free. It also leaves three places free on the right for the cards. The credits page of the site carries the credits.
 
 "To a generator" says whether we may give the input to an image generator. It is our own rule. Nothing in this list was given to one, and no part of the map comes from one.
 
@@ -62,17 +62,17 @@ Run it again when one of the inputs changes, and update the SHA-256 and the tabl
 
 | File              | Quality | Bytes   | Limit   | Beds against the map | Area names against the map |
 | ----------------- | ------- | ------- | ------- | -------------------- | -------------------------- |
-| `board-1200.avif` | 86      | 139,798 | 150,000 | 4.89 / 3.33          | 8.02 / 5.18                |
-| `board-1200.webp` | 96      | 178,992 | 187,500 | 4.76 / 3.25          | 8.03 / 5.19                |
-| `board-2400.avif` | 85      | 343,612 | 350,000 | 4.80 / 3.28          | 7.68 / 4.99                |
-| `board-2400.webp` | 95      | 428,694 | 437,500 | 4.57 / 3.14          | 7.82 / 5.07                |
+| `board-1275.avif` | 86      | 147,099 | 150,000 | 4.85 / 3.30          | 8.02 / 5.18                |
+| `board-1275.webp` | 95      | 170,208 | 187,500 | 4.81 / 3.28          | 8.15 / 5.26                |
+| `board-2550.avif` | 83      | 331,393 | 350,000 | 4.72 / 3.23          | 7.83 / 5.07                |
+| `board-2550.webp` | 94      | 423,288 | 437,500 | 4.72 / 3.22          | 7.82 / 5.07                |
 
 SHA-256:
 
-- `board-1200.avif`: `d07637fd164f43cf8b155f85c7f60d9db6809601c4f39aa6eb2c8c07ba32fdd8`
-- `board-1200.webp`: `9424ce1da20c47c7e4f92b1ba1f84054e97b97bc35b4f85f10492e060e477620`
-- `board-2400.avif`: `4cfeb1572229406af167a1181ca0e0c9254513a81165966400bd5e7e3fbf465d`
-- `board-2400.webp`: `63086d71c49b2b64ad1a7fd37bdcf0087e767d44df68d28201c00cf1f0aa5423`
+- `board-1275.avif`: `3532eb1a5dee4a199415a3790e3addc112a540a1426b918424bc0e98ea8e02f0`
+- `board-1275.webp`: `b89ebf2d87e000c2660c98cd99047162037e9d7ad9f17d36e8ddf8b0fec3fc41`
+- `board-2550.avif`: `9f0f2e431fb9dddcaa0673ad5e6abe76550091b0e5eac5a9e9f5923020aec7f5`
+- `board-2550.webp`: `016a60165c9e67b40fde0427e82b040ff021ee69514bef256941d47b46cbe9db`
 
 A new Chrome, another build of Python or another version of an encoder can give other bytes.
 

@@ -628,7 +628,7 @@ Plan, approved by the owner 2026-12-30: `docs/designs/t78-boards-like-the-printe
     - Plan the board and the table from the printed board: layout, colours, places for cards, the score track and what is 3D.
     - Finds out if the shared cards fit on the board, and where the room for a larger board comes from. If they do not fit, the plan says why.
     - The photo is not added to the repository.
-    - Plan and pictures, approved by the owner 2026-12-30: `docs/designs/t81-destination-board-plan.md` and `docs/designs/t81-board/`. The cards fit, and lie on the board from 1358 x 814 px.
+    - Plan and pictures, approved by the owner 2026-12-30: `docs/designs/t81-destination-board-plan.md` and `docs/designs/t81-board/`. The cards fit, and lie on the board from 1359 x 814 px.
     - Done when: the owner has approved the plan and a picture of the whole table at 375, 768 and 1440 px.
 - [x] **T82 Destination Göteborg: draw the new board** [#169](https://github.com/bjorkgard/destination/issues/169)
       Blocked by: T81.
@@ -637,13 +637,13 @@ Plan, approved by the owner 2026-12-30: `docs/designs/t78-boards-like-the-printe
     - The few sepia drawings include a crane, which the trial picture does not have.
     - The profile's map and the shared flight page look the same as before.
     - Done when: every route, station and name can be read at 375, 768 and 1440 px, contrast is checked, and the README picture of a match shows the new board.
-- [ ] **T83 Destination Göteborg: cards on the board, in 3D piles** [#170](https://github.com/bjorkgard/destination/issues/170)
+- [x] **T83 Destination Göteborg: cards on the board, in 3D piles** [#170](https://github.com/bjorkgard/destination/issues/170)
       Blocked by: T79, T82.
     - Move the decks and the open cards onto the board where they fit, with `CardPile` from T79, and give the room to the board. Small windows keep the row of piles.
-    - From 1358 x 814 px the cards lie on the board, which is then 1331 x 856 units with 75 units of land added on the right. The decks lie on their side, one above the other, and show at least five edges when full. The places are in the plan.
+    - From 1359 x 814 px the cards lie on the board, which is then 1331 x 856 units with 75 units of land added on the right. The decks lie on their side, one above the other, and show at least five edges when full. The places are in the plan.
     - The seats move to a right column of 296 px, from 1024 x 720 px.
     - Drawing, the guide, the flying cards and the keyboard work as today.
-    - Done when: the map is at least at scale 0.81 at 1440 x 900 (0.757 today), at least 90% of its height shows at 1366 x 768 at scale 0.826 (78% today), and a player can see which pile is thick and which is thin.
+    - Done when: the map is at least at scale 0.81 at 1440 x 900 (0.757 before), at least 90% of its height shows at 1366 x 768 at scale 0.826 (78% before), and a player can see which pile is thick and which is thin.
 - [ ] **T84 Destination Göteborg: everything on the board in 3D** [#171](https://github.com/bjorkgard/destination/issues/171)
       Blocked by: T82.
     - Turn the placed pieces, the stations, the owner markers, the score markers and the trip pins into 3D objects with a side and a shadow.

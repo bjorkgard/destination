@@ -21,7 +21,7 @@ Then you take turns. On yours, you do one thing: draw cards, claim a route with 
 
 Finish a trip and you score its points. Miss it and you lose just as many. Everyone starts with 45 cars to lay on the board. When somebody has fewer than three left, each player gets one last turn. The longest unbroken line earns ten extra points.
 
-<img src="docs/images/match.webp" alt="A match on a wooden table, by day. On the left lies a bright printed map of Göteborg with sand-coloured land, a pale blue sea and coloured routes on dark beds. Round it runs a frame of tram rail with the numbers 0 to 99, and above it are four player plates. To the right are a status paper, the two decks and the open cards. Below lie three trip tickets and the player's fan of cards." width="100%">
+<img src="docs/images/match.webp" alt="A match on a wooden table, by day. On the left lies a bright printed map of Göteborg with sand-coloured land, a pale blue sea and coloured routes on dark beds. Round it runs a frame of tram rail with the numbers 0 to 99, and in its lower right corner lie two thick decks, blue for cards and brown for trips, and five open cards. To the right are a status paper, four player plates and a button for the routes. Below lie three trip tickets and the player's fan of cards." width="100%">
 
 _Your turn. The white pieces are yours. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)._
 

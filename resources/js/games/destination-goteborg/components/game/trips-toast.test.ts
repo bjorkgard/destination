@@ -47,9 +47,12 @@ it.each(['wide', 'side', 'phone'] as const)(
     },
 );
 
-it('lies in the corner of the piles where the table is wide', () => {
-    expect(options('wide').style).not.toHaveProperty('position');
-});
+it.each(['board', 'column', 'wide'] as const)(
+    'lies in the corner of the piles in the layout %s',
+    (layout) => {
+        expect(options(layout).style).not.toHaveProperty('position');
+    },
+);
 
 it('lies over the board, under its buttons, where it is not', () => {
     expect(options('side').style).toMatchObject({

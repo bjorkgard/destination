@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.7.18.0] - 2027-01-01
+
+### Changed
+
+- **In Destination Göteborg, the cards lie on the board on large screens.** The two decks and the five open cards have printed places there, and a deck looks thinner as it runs out. On computers the players sit to the right of the board, so you see more of the map at once. Phones and tablets keep their table. The rules do not change, and a match that is being played goes on.
+
 ## [0.7.17.0] - 2026-12-31
 
 ### Added

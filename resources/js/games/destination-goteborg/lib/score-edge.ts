@@ -1,25 +1,35 @@
 import type { Point, Size } from '@/lib/game';
 import { FRAME } from './board-view';
-
-/** How long a space is along the frame, in board units. It is as wide as the frame. */
-const SPACE = 40;
+import type { Edge } from './board-view';
 
 /** From one marker of 20 px to the next where they share a space, in pixels: a radius and half a shape, so that each shape shows. */
 const MARKER_STEP = 14;
 
-/** Along the middle of the frame, clockwise from the top left. The corners between them are empty. */
-const SIDES = [
-    { spaces: 30, start: { x: 0, y: -FRAME / 2 }, way: { x: 1, y: 0 } },
-    { spaces: 20, start: { x: 1200 + FRAME / 2, y: 0 }, way: { x: 0, y: 1 } },
-    {
-        spaces: 30,
-        start: { x: 1200, y: 800 + FRAME / 2 },
-        way: { x: -1, y: 0 },
-    },
-    { spaces: 20, start: { x: -FRAME / 2, y: 800 }, way: { x: 0, y: -1 } },
-];
+type Side = {
+    spaces: number;
+    /** How long a space is along the frame, in board units. It is as wide as the frame. */
+    space: number;
+    start: Point;
+    way: Point;
+};
 
-type Side = (typeof SIDES)[number];
+/** Along the middle of the frame, clockwise from the top left. The corners between them are empty. */
+function sidesOf({ strip }: Edge): Side[] {
+    const width = 1200 + strip;
+    const across = { spaces: 30, space: width / 30 };
+    const down = { spaces: 20, space: 40 };
+
+    return [
+        { ...across, start: { x: 0, y: -FRAME / 2 }, way: { x: 1, y: 0 } },
+        { ...down, start: { x: width + FRAME / 2, y: 0 }, way: { x: 0, y: 1 } },
+        {
+            ...across,
+            start: { x: width, y: 800 + FRAME / 2 },
+            way: { x: -1, y: 0 },
+        },
+        { ...down, start: { x: -FRAME / 2, y: 800 }, way: { x: 0, y: -1 } },
+    ];
+}
 
 /** The score that the first space of each side stands for. */
 const FIRST_SPACES = [0, 30, 50, 80];
@@ -29,12 +39,12 @@ function pointOn({ start, way }: Side, along: number): Point {
 }
 
 /** The 100 spaces, 0 to 99, in the units of the map. The frame lies outside it. */
-export function scoreSpaces(): (Point & Size & { space: number })[] {
-    return SIDES.flatMap((side, index) =>
+export function scoreSpaces(edge: Edge): (Point & Size & { space: number })[] {
+    return sidesOf(edge).flatMap((side, index) =>
         Array.from({ length: side.spaces }, (_, place) => {
-            const middle = pointOn(side, (place + 0.5) * SPACE);
-            const width = side.way.x === 0 ? FRAME : SPACE;
-            const height = side.way.x === 0 ? SPACE : FRAME;
+            const middle = pointOn(side, (place + 0.5) * side.space);
+            const width = side.way.x === 0 ? FRAME : side.space;
+            const height = side.way.x === 0 ? side.space : FRAME;
 
             return {
                 space: FIRST_SPACES[index] + place,
@@ -54,8 +64,9 @@ export function scoreSpaces(): (Point & Size & { space: number })[] {
 export function scoreMarkers(
     players: readonly { seat: number; score: number }[],
     scale: number,
+    edge: Edge,
 ): (Point & { seat: number })[] {
-    return SIDES.flatMap((side, index) => {
+    return sidesOf(edge).flatMap((side, index) => {
         const first = FIRST_SPACES[index];
         const here = players
             .map(({ seat, score }) => ({
@@ -65,9 +76,9 @@ export function scoreMarkers(
             .filter(({ place }) => place >= 0 && place < side.spaces)
             .sort((a, b) => a.place - b.place);
         const places = movedApart(
-            here.map(({ place }) => (place + 0.5) * SPACE),
+            here.map(({ place }) => (place + 0.5) * side.space),
             MARKER_STEP / scale,
-            side.spaces * SPACE,
+            side.spaces * side.space,
         );
 
         return here.map(({ seat }, order) => ({

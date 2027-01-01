@@ -241,6 +241,20 @@ describe('the slip of a route', () => {
         expect(html).toContain('data-action="1"');
     });
 
+    it.each(['table-board', 'table-column'])(
+        'has the field over the button in the narrow column of %s, at every width',
+        (layout) => {
+            const field = /<div class="([^"]*)"><div[^>]*><select/;
+
+            expect(field.exec(slip())![1].split(' ')).toEqual(
+                expect.arrayContaining([
+                    `${layout}:flex-col`,
+                    `${layout}:items-stretch`,
+                ]),
+            );
+        },
+    );
+
     // The closed field cuts its own text on a phone on its side.
     it('writes the chosen payment over the field, where it can take two lines', () => {
         expect(slip({ chosen: withTaxi })).toMatch(

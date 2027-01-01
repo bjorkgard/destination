@@ -87,7 +87,7 @@ export function stepHint(step: number): string | null {
     }
 }
 
-/** The guide's sheet between the seats and the board. Its buttons lie beside the step, to leave height for the board. */
+/** The guide's sheet between the seats and the board, or under the seats in the right column, where its text scrolls. Beside the board its buttons lie beside the step, to leave height for the board. */
 export function CoachCard({
     coach,
     isBotsPlaying,
@@ -110,7 +110,7 @@ export function CoachCard({
         <PaperPanel
             role="region"
             aria-label={t('How to play')}
-            className="grid shrink-0 grid-cols-[1fr_auto_auto] items-center gap-x-2 gap-y-1 px-3 py-1 table-tablet:px-4 table-tablet:py-3 table-wide:px-4 table-wide:py-2"
+            className="grid shrink-0 grid-cols-[1fr_auto_auto] items-center gap-x-2 gap-y-1 px-3 py-1 table-tablet:px-4 table-tablet:py-3 table-wide:px-4 table-wide:py-2 table-board:min-h-0 table-board:grid-rows-[auto_minmax(0,1fr)]"
         >
             <p className="text-small text-ink-soft">
                 {t('Step :n of :total', {
@@ -118,7 +118,7 @@ export function CoachCard({
                     total: GUIDE_STEPS,
                 })}
             </p>
-            <div className="col-span-full row-start-2 flex flex-col gap-1 pb-1">
+            <div className="col-span-full row-start-2 flex flex-col gap-1 pb-1 table-board:max-h-full table-board:self-start table-board:overflow-y-auto">
                 <p
                     // A new element for each text, so that the focus reads it out.
                     key={`${coach.step}-${isBotsPlaying}`}
@@ -141,7 +141,7 @@ export function CoachCard({
                 </div>
             </div>
             {isAtEnd && (
-                <div className="col-span-full row-start-3 flex flex-wrap gap-2 pb-1 table-tablet-low:col-[2] table-tablet-low:row-start-1 table-tablet-low:pb-0 table-tablet:col-[2] table-tablet:row-start-1 table-tablet:pb-0 table-wide:col-[2] table-wide:row-start-1 table-wide:pb-0">
+                <div className="col-span-full row-start-3 flex flex-wrap gap-2 pb-1 table-tablet-low:col-[2] table-tablet-low:row-start-1 table-tablet-low:pb-0 table-tablet:col-[2] table-tablet:row-start-1 table-tablet:pb-0 table-wide:col-[2] table-wide:row-start-1 table-wide:pb-0 table-board:col-span-full table-board:row-start-3 table-board:pb-1">
                     <TactileButton
                         href={create()}
                         replace

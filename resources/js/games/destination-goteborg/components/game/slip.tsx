@@ -113,7 +113,7 @@ export function RouteSlip({
                     className={
                         // The narrow column has no room for the field beside the button.
                         payments.length > 1
-                            ? 'table-wide:flex-col table-wide:items-stretch table-wide:min-[1435px]:flex-row table-wide:min-[1435px]:items-center'
+                            ? 'table-wide:flex-col table-wide:items-stretch table-wide:min-[1435px]:flex-row table-wide:min-[1435px]:items-center table-board:flex-col table-board:items-stretch table-column:flex-col table-column:items-stretch'
                             : undefined
                     }
                 >
@@ -226,11 +226,14 @@ export function KeepTripsSlip({
     game: { view, legalActions },
     selectedTripIds,
     moves,
+    isTight = false,
     children,
 }: {
     game: GameData;
     selectedTripIds: string[];
     moves: Moves;
+    /** Large text in a window of `wide` or `wide-low`: the text scrolls with the rows. */
+    isTight?: boolean;
     /** The rows. */
     children?: ReactNode;
 }) {
@@ -250,8 +253,14 @@ export function KeepTripsSlip({
                     : t('Choose trips to keep')}
             </h2>
             {children}
-            {/* On a phone on its side the text scrolls with the rows, to leave them room. */}
-            <SlipAction className="table-side:contents">
+            {/* On a phone on its side, and with large text under the seats of a low window, the text scrolls with the rows, to leave them room. */}
+            <SlipAction
+                className={cn(
+                    'table-side:contents',
+                    children && 'table-column:[@media(height<45rem)]:contents',
+                    isTight && 'contents',
+                )}
+            >
                 <p className="min-w-0 flex-1 leading-tight">
                     {!isEnough && (
                         <>
@@ -267,7 +276,15 @@ export function KeepTripsSlip({
                         'Completed trips add points. Missed trips take the same points away.',
                     )}
                 </p>
-                <div className="table-side:sticky table-side:bottom-0 table-side:-mb-2 table-side:grid table-side:bg-card-stock table-side:pb-2">
+                <div
+                    className={cn(
+                        'table-side:sticky table-side:bottom-0 table-side:-mb-2 table-side:grid table-side:bg-card-stock table-side:pb-2',
+                        children &&
+                            'table-column:[@media(height<45rem)]:sticky table-column:[@media(height<45rem)]:bottom-0 table-column:[@media(height<45rem)]:-mb-(--slip-y) table-column:[@media(height<45rem)]:grid table-column:[@media(height<45rem)]:bg-card-stock table-column:[@media(height<45rem)]:pb-(--slip-y)',
+                        isTight &&
+                            'sticky bottom-0 -mb-(--slip-y) grid bg-card-stock pb-(--slip-y)',
+                    )}
+                >
                     <MoveButton
                         action={isEnough ? action : null}
                         moves={moves}

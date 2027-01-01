@@ -40,7 +40,8 @@ function darkestIn(GdImage $image, array $covers, float $left, float $top, float
         }, range(0, 255)),
         [0, 1, 2],
     );
-    $scale = imagesx($image) / 1200;
+    // The map and the strip of land on its right.
+    $scale = imagesx($image) / 1275;
     $darkest = 1.0;
     $counted = 0;
 
@@ -134,10 +135,10 @@ it('has the four files of the map in their size and within their bytes, without 
     expect(filesize($file))->toBeLessThanOrEqual($most);
     expect($metadata[0])->toBe([]);
 })->with([
-    'small AVIF' => ['board-1200.avif', 1200, 800, 150_000],
-    'small WebP' => ['board-1200.webp', 1200, 800, 187_500],
-    'large AVIF' => ['board-2400.avif', 2400, 1600, 350_000],
-    'large WebP' => ['board-2400.webp', 2400, 1600, 437_500],
+    'small AVIF' => ['board-1275.avif', 1275, 800, 150_000],
+    'small WebP' => ['board-1275.webp', 1275, 800, 187_500],
+    'large AVIF' => ['board-2550.avif', 2550, 1600, 350_000],
+    'large WebP' => ['board-2550.webp', 2550, 1600, 437_500],
 ]);
 
 it('is drawn from the stations and shores that the game has now', function (string $path) {
@@ -194,7 +195,7 @@ it('lets the strip of every route stand out from every pixel beside it', functio
     }
 
     expect($failures)->toBe([]);
-})->with(['board-1200.webp', 'board-2400.webp'])->with('lights');
+})->with(['board-1275.webp', 'board-2550.webp'])->with('lights');
 
 it('keeps the names readable on their pale edge', function (string $pattern, string $file, array $covers) {
     [$ink, $edge] = writtenOnBoard($pattern, $file);
@@ -234,4 +235,4 @@ it('keeps the names of the areas readable on every pixel under them', function (
     }
 
     expect($failures)->toBe([]);
-})->with(['board-1200.webp', 'board-2400.webp'])->with('lights');
+})->with(['board-1275.webp', 'board-2550.webp'])->with('lights');

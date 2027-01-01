@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { middleOf } from '@/lib/game';
 import type { GameData, GameMap } from '@/types/game';
-import { centreOf, routeScale, scrollTo } from './board-view';
+import {
+    FRAME_EDGE,
+    NO_EDGE,
+    centreOf,
+    routeScale,
+    scrollTo,
+} from './board-view';
 import { besideButtons, claimOffView, watchClaims } from './off-view';
 
 /** Level routes of 100 units with one step, so that the marker of each stands 50 to the right of its first station. */
@@ -56,7 +62,7 @@ const picture = {
     scroll: { x: 400, y: 300 },
     view: { width: 400, height: 200 },
     scale: 1,
-    frame: 0,
+    edge: NO_EDGE,
 };
 
 describe('a claim outside the picture', () => {
@@ -99,7 +105,7 @@ describe('a claim outside the picture', () => {
     });
 
     it('counts the frame and the scale', () => {
-        const scaled = { ...picture, scale: 1.5, frame: 28 };
+        const scaled = { ...picture, scale: 1.5, edge: FRAME_EDGE };
         const marked = (left: number) =>
             claimOffView({
                 game: game(['middle', 1]),
@@ -198,7 +204,7 @@ describe('which claim was seen', () => {
             scroll: { x: 0, y: 0 },
             view: { width: 360, height: 240 },
             scale: 0.3,
-            frame: 0,
+            edge: NO_EDGE,
         };
         const seen = watch(unseen, game(['left', 1]), { picture: whole });
 
@@ -235,17 +241,17 @@ it('goes to the claim and back to the same place and scale', () => {
     const [from, to] = ['left-from', 'left-to'].map((id) =>
         map.stations.find((station) => station.id === id)!,
     );
-    const { scroll, view, scale, frame } = {
+    const { scroll, view, scale, edge } = {
         ...picture,
         scroll: { x: 713, y: 331 },
         scale: 1.5,
     };
-    const place = centreOf(scroll, view, scale, frame);
+    const place = centreOf(scroll, view, scale, edge);
     const there = scrollTo(
         middleOf([from, to]),
         view,
         routeScale([from, to], scale, view),
-        frame,
+        edge,
     );
 
     expect(
@@ -256,12 +262,12 @@ it('goes to the claim and back to the same place and scale', () => {
                 scroll: { x: Math.max(0, there.left), y: there.top },
                 view,
                 scale: routeScale([from, to], scale, view),
-                frame,
+                edge,
             },
             ...nothing,
         }),
     ).toBeNull();
-    expect(scrollTo(place, view, scale, frame)).toEqual({
+    expect(scrollTo(place, view, scale, edge)).toEqual({
         left: 713,
         top: 331,
     });

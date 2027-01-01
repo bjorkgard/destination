@@ -6,6 +6,7 @@ import type { Point, Size } from '@/lib/game';
 import { t } from '@/lib/i18n';
 import type { GameData, GameMap } from '@/types/game';
 import { seenPart } from '../../lib/board-view';
+import type { Edge } from '../../lib/board-view';
 import { besideButtons, watchClaims } from '../../lib/off-view';
 import type { ClaimWatch, OffView } from '../../lib/off-view';
 import type { TableMoment } from '../../lib/table-moment';
@@ -14,7 +15,8 @@ import type { TableMoment } from '../../lib/table-moment';
 export function EdgeMarker({
     scroller,
     scale,
-    frame,
+    edge,
+    gutter,
     size,
     game,
     map,
@@ -28,7 +30,9 @@ export function EdgeMarker({
 }: Pick<TableMoment, 'slip' | 'message'> & {
     scroller: RefObject<Element | null>;
     scale: number;
-    frame: number;
+    edge: Edge;
+    /** What the board keeps free on its right for a scrollbar, in pixels. */
+    gutter: number;
     /** Of the window on the board, which can change without a scroll. */
     size: Size;
     game: GameData;
@@ -53,7 +57,11 @@ export function EdgeMarker({
             return;
         }
 
-        const picture = { ...seenPart(scroller.current!), scale, frame };
+        const picture = {
+            ...seenPart(scroller.current!, gutter),
+            scale,
+            edge,
+        };
         const next = watchClaims(watch, { game, map, picture, slip, message });
         const offView = next.offView && {
             ...next.offView,
@@ -77,7 +85,8 @@ export function EdgeMarker({
         look();
     }, [
         scale,
-        frame,
+        edge,
+        gutter,
         size,
         game,
         map,
