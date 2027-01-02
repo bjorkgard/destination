@@ -116,7 +116,7 @@ final readonly class SummarizeGames
      */
     private function tally(Collection $seats): array
     {
-        return ['games' => $seats->count(), 'wins' => $seats->filter($this->isWin(...))->count()];
+        return ['games' => $seats->count(), 'wins' => $seats->filter(fn (GameSeat $seat) => $seat->hasWon())->count()];
     }
 
     /**
@@ -128,7 +128,7 @@ final readonly class SummarizeGames
         return [
             ...$this->tally($seats),
             'leftEarly' => $seats->where('left_early', true)->count(),
-            'streak' => $seats->reverse()->takeWhile($this->isWin(...))->count(),
+            'streak' => $seats->reverse()->takeWhile(fn (GameSeat $seat) => $seat->hasWon())->count(),
         ];
     }
 
@@ -147,15 +147,10 @@ final readonly class SummarizeGames
                 'date' => $this->date($seat->finished_at),
                 'score' => (int) $seat->score,
                 'placement' => $seat->placement,
-                'isWin' => $this->isWin($seat),
+                'isWin' => $seat->hasWon(),
                 'leftEarly' => $seat->left_early,
             ])->all()),
         ];
-    }
-
-    private function isWin(GameSeat $seat): bool
-    {
-        return $seat->placement === 1 && ! $seat->left_early;
     }
 
     private function date(CarbonInterface $date): string

@@ -82,6 +82,14 @@ class GameSeat extends Model
     }
 
     /**
+     * Whether the person won the finished game. One whose seat a bot held at the end never did.
+     */
+    public function hasWon(): bool
+    {
+        return $this->placement === 1 && ! $this->left_early;
+    }
+
+    /**
      * Get the columns that give a new seat to the player who is logged in, or else to the guest of this browser.
      *
      * @return array{user_id: int}|array{guest_hash: string}

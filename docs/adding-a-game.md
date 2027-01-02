@@ -692,8 +692,9 @@ fills in any that are missing:
 `score` null. The page that attaches guest games to an account then says won or lost instead of a place, or only finished
 to someone who left early.
 
-Anything else that a game wants to show lives in the game's own tables, found by `game_id`. Do not add columns for it to
-`game_seats`. The trip, route and vehicle columns there belong to Destination Göteborg, and are older than this rule.
+Anything else that a game wants to show comes from its own saved matches (`games.state`) when they hold it, or else from
+the game's own tables, found by `game_id`. Do not add columns for it to `game_seats`. The trip, route and vehicle columns
+there belong to Destination Göteborg, and are older than this rule.
 
 A game has two ways to add its own part. Both are optional:
 

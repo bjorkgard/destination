@@ -1151,5 +1151,11 @@
     "The roles": "Rollerna",
     "How it ends": "Så slutar det",
     "You win as soon as all :count cures are found.": "Ni vinner så fort alla :count botemedel är hittade.",
-    "You lose at outbreak number :outbreaks, when a piece is needed and all :pieces of that fever are on the map, or when a player must draw and fewer than :cards cards are left.": "Ni förlorar vid utbrott nummer :outbreaks, när en bit behövs och alla :pieces av den febern ligger på kartan, eller när någon ska dra kort och färre än :cards finns kvar."
+    "You lose at outbreak number :outbreaks, when a piece is needed and all :pieces of that fever are on the map, or when a player must draw and fewer than :cards cards are left.": "Ni förlorar vid utbrott nummer :outbreaks, när en bit behövs och alla :pieces av den febern ligger på kartan, eller när någon ska dra kort och färre än :cards finns kvar.",
+    "Cured :count time|Cured :count times": "Botad :count gång|Botad :count gånger",
+    "Eradicated :count time|Eradicated :count times": "Utrotad :count gång|Utrotad :count gånger",
+    "Not cured yet": "Inte botad än",
+    ":outbreaks in :games": ":outbreaks i :games",
+    ":count outbreak|:count outbreaks": ":count utbrott|:count utbrott",
+    "Difficulty": "Svårighet"
 }
