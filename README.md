@@ -15,27 +15,13 @@ _Artwork of the look being built. The game as it plays today is in the next pict
 
 ## The game
 
-You are dealt three trips, such as Köpstadsö to Sahlgrenska for 16 points. Keep at least two. Nobody else sees them until the match is over.
-
-Then you take turns. On yours, you do one thing: draw cards, claim a route with the cards you hold, or draw more trips. A route you claim is yours for the rest of the match, and the others have to find another way.
-
-Finish a trip and you score its points. Miss it and you lose just as many. Everyone starts with 45 cars to lay on the board. When somebody has fewer than three left, each player gets one last turn. The longest unbroken line earns ten extra points.
+You are dealt secret trips between places in Göteborg, and take turns to draw cards and claim routes that connect them. A route you claim is yours for the rest of the match, and the others have to find another way. When it is over, you fly along your longest line over the city in 3D.
 
 <img src="docs/images/match.webp" alt="A match on a wooden table, by day. On the left lies a bright printed map of Göteborg with sand-coloured land, a pale blue sea and coloured routes on dark beds. Round it runs a frame of tram rail with the numbers 0 to 99, and in its lower right corner lie two thick decks, blue for cards and brown for trips, and five open cards. To the right are a status paper, four player plates and a button for the routes. Below lie three trip tickets and the player's fan of cards." width="100%">
 
 _Your turn. The white pieces are yours. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)._
 
-### The city is the board
-
-The board has 34 stations, 86 routes and 38 trips. The stations are real places, from Angered in the north-east to the islands Asperö and Köpstadsö in the sea. Between them run six tram lines, ferries and bike routes. A grey route takes any one kind of card, and a taxi card stands in for whatever you are missing.
-
-### Then you fly over it
-
-When the match ends, the camera takes off and follows your longest line over Göteborg at dusk. The hills, the water and the buildings come from open data, and so do the tracks that the trams follow.
-
-<img src="docs/images/flight.webp" alt="Göteborg in 3D at dusk, seen from the air. A glowing turquoise line passes under the suspension bridge Älvsborgsbron and on towards a harbour district with lit windows." width="100%">
-
-_The flight, following a claimed line under Älvsborgsbron. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)._
+[Read about Destination Göteborg](docs/games/destination-goteborg.md): how to play, what the bots do, and the flight.
 
 ## A room for more games
 
@@ -44,15 +30,10 @@ Game Room is the place around the game: accounts, player profiles, seats and the
 ### What you can do today
 
 - Touch the table on the first page: the small trams roll when you press them, and on a computer the cards lift under the pointer.
-- As an admin, open the game's own front page from the lobby, over Göteborg in 3D. There you can also go straight to a friend's room with its code.
-- Learn by playing: a short guided match against two bots.
-- Play one to four bots, easy or normal.
-- Play on a bright printed map of Göteborg, with the harbour, the islands and Älvsborgsbron.
-- Open a room, share the link, and play with up to five in all. The host can give free seats to bots, and a bot plays your turn if your time runs out.
+- Play against bots when you are on your own.
+- Open a room, share the link and play with your friends. The host can give free seats to bots, and a bot plays your turn if your time runs out.
 - See your games and your statistics in the lobby, and go back to a match you have not finished.
-- Play on one table, with the board, your cards, your trips and the other players in view, and a lamp that shows whose turn it is.
-- Hold a fan of cards with ink and watercolour drawings, six trams, a ferry, a bike and a taxi, and keep your trips as tickets with a small map.
-- Watch the flight after a match, and share it as a link. For now, only admins can open the link.
+- Play on one table, with the board, your cards and the other players in view, and a lamp that shows whose turn it is.
 - Create an account to keep your results. Your profile stays private until you choose to show it. You can log in with a passkey and turn on two-factor authentication.
 - Pick one of 12 avatars for your account, such as a pawn, a crown or a knight, and change it in the settings. Admins have two more from Destination Göteborg, one of them a herring gull.
 - Play in English or Swedish, on a computer or a phone.
@@ -162,6 +143,7 @@ To find it by hand, go to the last `text/plain` part of the file and copy the wh
 
 ## Documentation
 
+- [Destination Göteborg](docs/games/destination-goteborg.md) tells how the game is played.
 - [Adding a game](docs/adding-a-game.md) documents the architecture: modules, matches, beta access and releases.
 - [Design language](docs/design/design-language.md) describes the table, the light and the logo.
 - [Platform design](docs/designs/game-room-platform.md) records why Game Room is built this way.

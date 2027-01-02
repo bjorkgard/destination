@@ -8,6 +8,12 @@ All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` 
 
 - The player profile shows how the team did: how often each fever was cured and eradicated, the outbreaks, and the matches and wins for each difficulty and role. Matches with people and matches with bots only are shown apart. Matches that were finished before count too, and a match that you left counts as played, not as a win.
 
+## [1.22.1] - 2027-01-02
+
+### Added
+
+- A document about the game for new players, `docs/four-fevers.md` in the module's folder: how to play, and what the bots do. Nothing on screen has changed by it.
+
 ## [1.22.0] - 2027-01-02
 
 ### Added

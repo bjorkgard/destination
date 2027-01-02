@@ -28,6 +28,7 @@ how to change and release a game. The rules behind it are in `.ai/rules/game-mod
 13. [See it in the lobby](#see-it-in-the-lobby).
 14. When you release it, go through the list [Before release](#before-release) and add the
     [lid picture](#lid-picture), the pictures of its [avatars](#avatars) and the [landing page](#landing-page).
+    Move its document to `docs/games/` and link to it from `README.md`, see [Beta access](#beta-access).
 
 For the table, cards, pieces and buttons on that page, see "Building with the table primitives" in `.ai/rules/design-quality.md` and the preview at `/dev/table`.
 
@@ -387,7 +388,7 @@ texts holds for a game in closed beta too.
   for news every few seconds.
 - **Files.** Never write a public file, such as a preview picture, for a beta game: the web server gives it to anyone. Ask
   `GameRegistry::isVisibleTo($key, null)` first, as `DrawFlightPreview` does.
-- **Release.** Let `stage()` return `GameStage::Released`, with a version bump, add the [lid picture](#lid-picture) and the pictures of its [avatars](#avatars), and present the game in `README.md`. Before the release, the README does not mention it. A released game does not go back to beta or closed beta. The one exception is the owner's, in rule 4 of [game-modules.md](../.ai/rules/game-modules.md).
+- **Release.** Let `stage()` return `GameStage::Released`, with a version bump, add the [lid picture](#lid-picture) and the pictures of its [avatars](#avatars), move its document and the pictures in it to `docs/games/` and `docs/images/`, and present the game in `README.md` with a link to the document. Before the release, the README does not mention it. [documentation.md](../.ai/rules/documentation.md) has the form of the document. A released game does not go back to beta or closed beta. The one exception is the owner's, in rule 4 of [game-modules.md](../.ai/rules/game-modules.md).
 
 The goal is no access and no announcement, not a secret source. The built JavaScript and the `t()` texts of your pages are
 public, so someone who reads them can learn that the game exists.
