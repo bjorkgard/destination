@@ -696,6 +696,32 @@ describe('the marks for where you can go', () => {
         expect(lineOf('card')).not.toContain('stroke-linecap');
     });
 
+    it('have a dashed line round the one that the guide waits for', () => {
+        const { match, map, rules } = saved('start');
+        const html = renderToStaticMarkup(
+            createElement(MapDrawing, {
+                table: { match, map, rules },
+                scale: 0.6,
+                marks: new Map([['rotterdam', 'guide' as const]]),
+                picked: null,
+                isShaded: false,
+                picture: null,
+            }),
+        );
+        const [ring, , dark, dashed] = [
+            .../data-mark="guide".*?<\/g>/
+                .exec(cityOf(html, 'rotterdam'))![0]
+                .matchAll(/<ellipse[^>]*>/g),
+        ].map(([ellipse]) => ellipse);
+        const widthOf = (ellipse: string) =>
+            Number(/rx="([\d.]+)"/.exec(ellipse)![1]);
+
+        expect(marksOf(html)).toEqual([['rotterdam', 'guide']]);
+        expect(dashed).toContain('stroke-dasharray');
+        expect(dark).not.toContain('stroke-dasharray');
+        expect(widthOf(dashed)).toBeGreaterThan(widthOf(ring));
+    });
+
     it('give way to the one of the picked city', () => {
         const html = markup({
             picked: { cityId: 'helsinki', from: 'goteborg' },

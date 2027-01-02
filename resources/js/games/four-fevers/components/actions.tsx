@@ -65,7 +65,8 @@ export function ActionRows({
                         aria-pressed={isPicked}
                         onClick={isUsable ? () => onPick(name) : undefined}
                         className={cn(
-                            'grid content-center rounded-enamel border text-start outline-none focus-visible:focus-table',
+                            // The list cuts what lies outside its rows.
+                            'grid content-center rounded-enamel border text-start outline-none [--guide-pointer-gap:-2px] focus-visible:focus-table',
                             isUsable
                                 ? 'cursor-pointer border-key bg-enamel-white text-key shadow-rest hover:bg-white active:translate-y-px active:shadow-none'
                                 : // Only text on the paper. In forced colours a clear edge would show.

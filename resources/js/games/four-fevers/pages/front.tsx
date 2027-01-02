@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { VisitErrorBanner } from '@/components/game/banner';
@@ -15,6 +15,7 @@ import { TactileButton } from '@/components/table/tactile-button';
 import { useArrival } from '@/hooks/use-arrival';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { howToPlay } from '@/routes/four-fevers';
 import { create as playBots } from '@/routes/four-fevers/play';
 import { create as createRoom } from '@/routes/four-fevers/rooms';
 import { findRoomErrors, useFindRoom } from '../components/rooms/use-find-room';
@@ -111,6 +112,12 @@ export default function Front({
                                             >
                                                 {t('Create a room')}
                                             </TactileButton>
+                                            <Link
+                                                href={howToPlay()}
+                                                className="inline-flex min-h-11 items-center self-center rounded-sm px-2 text-label underline underline-offset-4 focus-visible:focus-table"
+                                            >
+                                                {t('How to play')}
+                                            </Link>
                                         </div>
                                     </div>
                                 </div>

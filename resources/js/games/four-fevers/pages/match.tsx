@@ -1,15 +1,16 @@
 import { Head } from '@inertiajs/react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { MouseEvent } from 'react';
+import type { ComponentProps, MouseEvent } from 'react';
 import { useAnnouncements } from '@/hooks/use-announcements';
 import { useArrival } from '@/hooks/use-arrival';
 import { openSheetHeading, useFocusFallback } from '@/hooks/use-focus-fallback';
 import { useSecondsLeft } from '@/hooks/use-seconds-left';
-import { tc } from '@/lib/i18n';
+import { t, tc } from '@/lib/i18n';
 import { LAST_SECONDS } from '@/lib/lamp';
 import { isMotionReduced } from '@/lib/motion';
 import { Actions } from '../components/actions';
 import { Announcements } from '../components/announcements';
+import { COACH_TEXT_ID, Coach } from '../components/coach';
 import { Hand } from '../components/hand';
 import { RESULT_TITLE_ID, Result } from '../components/result';
 import { Seats } from '../components/seats';
@@ -39,6 +40,13 @@ import {
 } from '../lib/choices';
 import type { RowName } from '../lib/choices';
 import { cityGoals, pressCity } from '../lib/goals';
+import {
+    expectedPlace,
+    guideStep,
+    pointerSelector,
+    scriptedAnswer,
+} from '../lib/guide';
+import type { GuideScript } from '../lib/guide';
 import { protectedCities } from '../lib/facts';
 import { tableMoment } from '../lib/moment';
 import type { Picked } from '../lib/moment';
@@ -59,6 +67,9 @@ import type { Message, News } from '../use-match';
 /** Everything that lies on the table. A press beside it lets go of what is picked. */
 const OBJECTS = 'button, a, label, select, [data-board], [data-part]';
 
+/** Marks what the guide waits for. */
+const POINTER_ATTRIBUTE = 'data-guide-pointer';
+
 /** After the person's own move the focus goes to the first of these that shows: what can be done next. */
 const NEXT = [
     `#${RESULT_TITLE_ID}`,
@@ -72,12 +83,33 @@ export default function ShowMatch(table: TableProps) {
     return <MatchTable key={table.match.id} {...table} />;
 }
 
-function MatchTable({ match: loaded, map, rules }: TableProps) {
+/** The page of a match, which the guide also uses: it then plays its script and sends nothing. */
+export function MatchTable({
+    match: loaded,
+    map,
+    rules,
+    guide,
+}: TableProps & {
+    guide?: {
+        script: GuideScript;
+        /** Whether it was started again on this page, which dropped the focus. */
+        isRestarted: boolean;
+        onRestart: () => void;
+    };
+}) {
+    /** In the guide: the version whose text to read is ended, the step whose hint shows, and how many hints there have been. */
+    const [coach, setCoach] = useState({
+        readVersion: 0,
+        hintStep: 0,
+        hints: 0,
+    });
     const [ending, setEnding] = useState<'new' | 'result' | 'board'>('new');
     /** What is to get the focus: the first of these selectors and elements that shows. */
-    const [focusOn, setFocusOn] = useState<(string | Element | null)[]>([]);
+    const [focusOn, setFocusOn] = useState<(string | Element | null)[]>(
+        guide === undefined ? [] : [`#${COACH_TEXT_ID}`],
+    );
     /** What it was when it last got that. */
-    const focusedOn = useRef(focusOn);
+    const focusedOn = useRef(guide?.isRestarted ? null : focusOn);
     /** Until the next press or position, the map has these marks and no others. */
     const [isShowingProtected, setIsShowingProtected] = useState(false);
     const [slipPaper, setSlipPaper] = useState<HTMLElement | null>(null);
@@ -93,9 +125,18 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
             announce,
             onShown: handleShown,
             onShownInRoom: handleShownInRoom,
+            script:
+                guide &&
+                ((now, place) => answerFromScript(guide.script, now, place)),
         },
     );
     const { match, events, sending, message } = play;
+    const step =
+        guide === undefined ? null : guideStep(match, coach.readVersion);
+    const expected =
+        guide === undefined
+            ? null
+            : expectedPlace(guide.script, match, coach.readVersion);
     // From the position that shows, which after the back button is not the one that was loaded.
     const [sheet, setSheet] = useState(() => sheetAfter(match, null));
     /** Set by `change`, and by a new position. */
@@ -152,7 +193,8 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
     });
     /** For the open slip or sheet: the person's own time, or that of whom the slip waits for. */
     const time = isOwnTime || slip === 'waiting' ? seconds : null;
-    const secondsLeft = useClock(goesOn, match.version, {
+    // Nothing in the guide goes on before its text is read.
+    const secondsLeft = useClock(guide ? null : goesOn, match.version, {
         onEnd: () => {
             const place = placeOf(match, 'go_on');
 
@@ -238,6 +280,36 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
         }
     }
 
+    /** Any other move than the one that the guide waits for shows what to do instead. */
+    function answerFromScript(
+        script: GuideScript,
+        now: Match,
+        place: number | null,
+    ): Match | null {
+        const next = scriptedAnswer(script, now, coach.readVersion, place);
+
+        if (next === null && place !== null) {
+            setCoach((earlier) => ({
+                ...earlier,
+                hintStep: guideStep(now, earlier.readVersion),
+                hints: earlier.hints + 1,
+            }));
+        }
+
+        return next;
+    }
+
+    /** Ends a step of the guide that is only a text. */
+    function readOn() {
+        play.advance(() => {
+            setCoach((earlier) => ({
+                ...earlier,
+                readVersion: match.version,
+            }));
+            setFocusOn([`#${COACH_TEXT_ID}`]);
+        });
+    }
+
     function handleShown(next: Match, isOwnPress: boolean) {
         setIsShowingProtected(false);
         setChoices((earlier) => ({
@@ -248,7 +320,12 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
         setSheet((earlier) => sheetAfter(next, earlier));
 
         if (isOwnPress) {
-            setFocusOn([...NEXT]);
+            setFocusOn(
+                // Between the two presses of one step there is nothing new to read.
+                step === null || step === guideStep(next, coach.readVersion)
+                    ? [...NEXT]
+                    : [`#${COACH_TEXT_ID}`],
+            );
         }
     }
 
@@ -290,7 +367,48 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
         }
     }, [message]);
 
-    useArrival(() => setFocusOn([`#${STATUS_TITLE_ID}`]));
+    useArrival(() =>
+        setFocusOn([`#${guide ? COACH_TEXT_ID : STATUS_TITLE_ID}`]),
+    );
+
+    // After every render, because what it marks comes and goes. React does not know the attribute, so it stays until then.
+    useEffect(() => {
+        const selector =
+            guide === undefined
+                ? ''
+                : pointerSelector(match, expected, { sheet, picked, cards });
+
+        if (selector === '') {
+            return;
+        }
+
+        const marked = new Set<Element>();
+        const mark = () =>
+            document.querySelectorAll(selector).forEach((element) => {
+                element.setAttribute(POINTER_ATTRIBUTE, '');
+                marked.add(element);
+            });
+
+        mark();
+        // A sheet that opens is only drawn after this.
+        const frame = requestAnimationFrame(mark);
+
+        return () => {
+            cancelAnimationFrame(frame);
+            marked.forEach((element) =>
+                element.removeAttribute(POINTER_ATTRIBUTE),
+            );
+        };
+    });
+
+    // In a low window the list of actions scrolls. Only when it opens, so that the person can scroll it after that.
+    useEffect(() => {
+        if (picked !== null) {
+            document
+                .querySelector('[data-slip] [data-guide-pointer]')
+                ?.scrollIntoView({ block: 'nearest' });
+        }
+    }, [picked]);
 
     const focusFallback = useFocusFallback(
         isResultOpen
@@ -570,6 +688,24 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
         }
     }
 
+    /** The marks on the map. Where the guide waits for a move, only the city to go to has one. */
+    function mapMarks(): ComponentProps<typeof WorldMap>['marks'] {
+        if (isShowingProtected) {
+            return new Map(
+                protectedCities(table).map((id) => [id, 'protected']),
+            );
+        }
+
+        const action = expected === null ? null : match.legalActions[expected];
+
+        return action?.kind === 'move'
+            ? new Map([
+                  // Something else is to be pressed first while anything is picked.
+                  [action.cityId, picked === null ? 'guide' : 'free'],
+              ])
+            : (goals ?? pawnMarks ?? cityMarks(match));
+    }
+
     const openSince = () => openSheet({ kind: 'since' });
     const showAgain = canShowAgain(play.news, match)
         ? () => {
@@ -580,7 +716,16 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
 
     return (
         <>
-            <Head title="Four Fevers" />
+            <Head title={guide ? t('How to play') : 'Four Fevers'} />
+            {guide && step !== null && (
+                <Coach
+                    step={step}
+                    hintNumber={coach.hintStep === step ? coach.hints : null}
+                    isWaitingForMove={expected !== null}
+                    onNext={readOn}
+                    onRestart={guide.onRestart}
+                />
+            )}
             <Table
                 lamp={lamp}
                 onClick={pressTable}
@@ -591,6 +736,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                         rules={rules}
                         seconds={seconds}
                         onOpenSince={openSince}
+                        onRestart={guide?.onRestart}
                         onLeave={
                             canLeave(match)
                                 ? () => openSheet({ kind: 'leave' })
@@ -615,16 +761,7 @@ function MatchTable({ match: loaded, map, rules }: TableProps) {
                             setTold({ version: match.version, playing })
                         }
                         view={view}
-                        marks={
-                            isShowingProtected
-                                ? new Map(
-                                      protectedCities(table).map((id) => [
-                                          id,
-                                          'protected',
-                                      ]),
-                                  )
-                                : (goals ?? pawnMarks ?? cityMarks(match))
-                        }
+                        marks={mapMarks()}
                         picked={isShowingProtected ? null : onMap}
                         isShaded={isDown}
                         onPress={pressMap}

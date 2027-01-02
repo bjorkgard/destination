@@ -2,6 +2,16 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.7.22.0] - 2027-01-02
+
+### Added
+
+- **Beta testers can learn the game in beta by playing it.** "How to play" has the short rules and a guided match of twelve steps on the real table, with two bots. It says what to do one step at a time, and nothing is saved. It opens from the game's front page and from the menu of a match, with a way back to the match. Nothing changes for other players yet.
+
+### Fixed
+
+- A link to a guide with a broken return address no longer opens a blank page. This also goes for Destination Göteborg.
+
 ## [0.7.21.0] - 2027-01-01
 
 ### Added

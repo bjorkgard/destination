@@ -4,6 +4,7 @@ namespace App\Games\FourFevers\Http\Resources;
 
 use App\Avatars\Avatars;
 use App\Enums\BotLevel;
+use App\Enums\GameStatus;
 use App\Events\GameChanged;
 use App\Games\FourFevers\Actions\Action;
 use App\Games\FourFevers\Actions\Move;
@@ -11,6 +12,7 @@ use App\Games\FourFevers\Actions\OrderForecast;
 use App\Games\FourFevers\Engine;
 use App\Games\FourFevers\MatchState;
 use App\Games\FourFevers\Rules;
+use App\Games\FourFevers\State\GameState;
 use App\Games\FourFevers\TakenActions;
 use App\Http\Middleware\IdentifyGuest;
 use App\Models\Game;
@@ -52,8 +54,6 @@ class MatchResource extends JsonResource
     public function toArray(Request $request): array
     {
         $match = MatchState::of($this->resource);
-        $position = $match->position;
-        $seen = $position->withoutSecrets();
         $own = $this->seatOf(IdentifyGuest::hash($request), $request->user()) ?? abort(404);
         $since = $request->query('since') === null ? $own->acted_version : min($request->integer('since'), $this->version);
         $avatars = app(Avatars::class);
@@ -67,27 +67,74 @@ class MatchResource extends JsonResource
         $turnStarts = $events()->where('type', 'turn_started')->pluck('sequence');
 
         return [
-            'id' => $this->id,
-            'version' => $this->version,
-            'status' => $this->status,
+            ...self::fields(
+                $engine,
+                $match->position,
+                id: $this->id,
+                version: $this->version,
+                status: $this->status,
+                seat: $own->seat,
+                people: $this->seats->mapWithKeys(fn (GameSeat $seat) => [$seat->seat => [
+                    'name' => $seat->is($own) ? __('You') : $seat->name,
+                    'avatar' => $avatars->shownTo($seat->user?->avatar, $request->user()),
+                    'botLevel' => $seat->bot_level,
+                    ...$bots === null ? [] : ['heldByBot' => $seat->held_by_bot],
+                ]])->all(),
+                actions: $match->personActions($engine, $own->seat, $bots),
+                turns: 1 + $turnStarts->count(),
+                turnEvents: $events()->where('sequence', '>', $turnStarts->last() ?? 0)->get(),
+                events: $events()->where('version', '>', $since)->get(),
+            ),
+            ...$bots === null ? [] : $this->roomFields($match, $own, $engine, $bots),
+        ];
+    }
+
+    /**
+     * Get the fields of a solo match. The guide uses them too, for a match that is not stored.
+     *
+     * @param  array<int, array{name: string, avatar: mixed, botLevel: BotLevel|null, heldByBot?: bool}>  $people  By seat.
+     * @param  list<Action>  $actions  What the person can choose from.
+     * @param  iterable<GameEvent>  $turnEvents  Those of this turn, in order.
+     * @param  iterable<GameEvent>  $events  Those to show, in order.
+     * @return array<string, mixed>
+     */
+    public static function fields(
+        Engine $engine,
+        GameState $position,
+        string $id,
+        int $version,
+        GameStatus $status,
+        int $seat,
+        array $people,
+        array $actions,
+        int $turns,
+        iterable $turnEvents,
+        iterable $events,
+    ): array {
+        $seen = $position->withoutSecrets();
+
+        return [
+            'id' => $id,
+            'version' => $version,
+            'status' => $status,
             'difficulty' => $seen->difficulty,
-            'seat' => $own->seat,
-            'seats' => $this->seats->map(fn (GameSeat $seat) => [
-                'name' => $seat->is($own) ? __('You') : $seat->name,
-                'avatar' => $avatars->shownTo($seat->user?->avatar, $request->user()),
-                'botLevel' => $seat->bot_level,
-                'role' => $seen->seats[$seat->seat]->role,
-                'cityId' => $seen->seats[$seat->seat]->cityId,
-                'cards' => $seen->seats[$seat->seat]->cards,
-                'storedEvent' => $seen->seats[$seat->seat]->storedEvent,
-                ...$bots === null ? [] : ['heldByBot' => $seat->held_by_bot],
-            ])->all(),
+            'seat' => $seat,
+            'seats' => array_map(fn (array $person, int $at) => [
+                'name' => $person['name'],
+                'avatar' => $person['avatar'],
+                'botLevel' => $person['botLevel'],
+                'role' => $seen->seats[$at]->role,
+                'cityId' => $seen->seats[$at]->cityId,
+                'cards' => $seen->seats[$at]->cards,
+                'storedEvent' => $seen->seats[$at]->storedEvent,
+                ...isset($person['heldByBot']) ? ['heldByBot' => $person['heldByBot']] : [],
+            ], $people, array_keys($people)),
             'activeSeat' => $seen->activeSeat,
             // The one asked, with a Forecast or over the hand limit goes before the one whose turn it is.
             'seatToAct' => $seen->seatToAct(),
             'phase' => $seen->phase,
             'actionsLeft' => $seen->actionsLeft,
-            'turns' => 1 + $turnStarts->count(),
+            'turns' => $turns,
             'pieces' => (object) $seen->pieces, // An object also when it is empty.
             'fevers' => $seen->fevers,
             'cured' => $seen->cured,
@@ -108,13 +155,12 @@ class MatchResource extends JsonResource
             'loss' => $seen->loss,
             // From the real position, as PlayAction reads the list.
             'legalActions' => array_map(
-                fn (Action $action) => self::action($action, $action instanceof Move ? $engine->cardFor($position, $own->seat, $action) : null),
-                $match->personActions($engine, $own->seat, $bots),
+                fn (Action $action) => self::action($action, $action instanceof Move ? $engine->cardFor($position, $seat, $action) : null),
+                $actions,
             ),
             // What has used an action this turn, for the seat that has it.
-            'taken' => array_map(self::event(...), TakenActions::among($events()->where('sequence', '>', $turnStarts->last() ?? 0)->get())),
-            'events' => $events()->where('version', '>', $since)->get()->map(self::event(...))->all(),
-            ...$bots === null ? [] : $this->roomFields($match, $own, $engine, $bots),
+            'taken' => array_map(self::event(...), TakenActions::among($turnEvents)),
+            'events' => array_map(self::event(...), [...$events]),
         ];
     }
 

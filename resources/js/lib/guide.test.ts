@@ -224,7 +224,7 @@ describe('returnPath', () => {
         ).toBe('/games/destination-goteborg/rooms');
     });
 
-    it('falls back for a missing or foreign address', () => {
+    it('falls back for a missing, foreign or broken address', () => {
         for (const from of [
             '',
             '?from=',
@@ -240,6 +240,11 @@ describe('returnPath', () => {
             '?from=%5Cevil.example',
             '?from=https%3A%2F%2Fevil.example%2Fx',
             '?from=javascript%3Aalert(1)',
+            // What the address parser refuses.
+            '?from=http%3A%2F%2F',
+            '?from=https%3A%2F%2F%5B',
+            '?from=%2F%2F%5B',
+            '?from=https%3A%2F%2Fevil%3A99999%2F',
         ]) {
             expect(
                 returnPath(

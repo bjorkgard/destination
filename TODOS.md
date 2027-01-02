@@ -561,6 +561,7 @@ For every task from T46 on: the game stays in beta, a change to the module bumps
     - A fixed match with bots where each step teaches one thing: move, treat, share, cure, outbreak and roles. It can be left and started again at any time.
     - The page `/games/four-fevers/how-to-play` also has the short rules as text. Reachable from the front page and from a match, for guests too.
     - Done when: a test plays the guide to its end, and three people who do not know the game finish it without help.
+    - Built 2027-01-02 in Four Fevers 1.21.0, plan in `docs/designs/t70-how-to-play.md`. Left for the owner: the three people who do not know the game. The task stays open until then.
 - [x] **T71 Split and isolate each game's profile part** [#132](https://github.com/bjorkgard/destination/issues/132)
     - Load a game's part of the profile only when it is needed, and keep a broken one from breaking the page.
     - Today every visitor to a profile downloads every game's `profile.tsx`, and one that fails breaks the page (`resources/js/components/players/game-parts.ts`).
@@ -572,7 +573,7 @@ For every task from T46 on: the game stays in beta, a change to the module bumps
     - Matches, wins and win rate come from the platform. The game adds cures, eradicated diseases, outbreaks, the difficulty and the roles played.
     - What it needs is stored in a table of the game's own when a match ends, not in `game_seats`. The page is public: no names of others and no IDs.
     - Done when: tests cover a win, a loss, a match that was left early, a guest who later makes an account, and a player who never played it.
-- [ ] **T73 Front page, lid picture and avatars** [#134](https://github.com/bjorkgard/destination/issues/134)
+- [x] **T73 Front page, lid picture and avatars** [#134](https://github.com/bjorkgard/destination/issues/134)
       Blocked by: T57, T63.
     - Give the game its own front page, the picture on its box in the lobby and at most two avatars.
     - The front page has everything under "Before release" in `docs/adding-a-game.md`: play with bots, open a room, join with a code, how to play, version and Open Graph picture. Guests can start from it.

@@ -91,6 +91,7 @@ export default defineConfig({
             'tests/Fixtures/maps/goteborg-tracks.json',
             'tests/Fixtures/simulation/trace.json',
             'tests/Fixtures/Games/FourFevers/answers/**',
+            'tests/Fixtures/Games/FourFevers/guide.json',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
         ],

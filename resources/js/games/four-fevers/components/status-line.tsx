@@ -1,5 +1,6 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Menu } from 'lucide-react';
+import type { ComponentProps } from 'react';
 import { LanguageMenuItem } from '@/components/language-switch';
 import { PaperPanel } from '@/components/table/paper-panel';
 import {
@@ -11,9 +12,11 @@ import {
 import { t, tc } from '@/lib/i18n';
 import { timeLabel } from '@/lib/live';
 import { lobby } from '@/routes';
+import { howToPlay } from '@/routes/four-fevers';
 import {
     hasPressedWait,
     isBotPlaying,
+    isRoom,
     turnTitle,
     waitingTitle,
     waitsForOther,
@@ -32,6 +35,7 @@ export function StatusLine({
     seconds = null,
     onOpenSince,
     onLeave,
+    onRestart,
 }: {
     match: Match;
     rules: Rules;
@@ -41,6 +45,8 @@ export function StatusLine({
     seconds?: number | null;
     /** Asks whether to leave. Only for whoever plays in a room. */
     onLeave?: () => void;
+    /** Only in the guide. */
+    onRestart?: () => void;
 }) {
     const { title, line } = statusText(match, rules);
 
@@ -71,7 +77,12 @@ export function StatusLine({
                     </span>
                 )}
             </div>
-            <TableMenu onOpenSince={onOpenSince} onLeave={onLeave} />
+            <TableMenu
+                isRoomPlaying={isRoom(match) && match.status === 'playing'}
+                onOpenSince={onOpenSince}
+                onLeave={onLeave}
+                onRestart={onRestart}
+            />
         </PaperPanel>
     );
 }
@@ -152,11 +163,15 @@ function stepText(match: Match, rules: Rules): string {
 }
 
 function TableMenu({
+    isRoomPlaying,
     onOpenSince,
     onLeave,
+    onRestart,
 }: {
+    isRoomPlaying: boolean;
     onOpenSince: () => void;
     onLeave?: () => void;
+    onRestart?: () => void;
 }) {
     return (
         <DropdownMenu>
@@ -178,11 +193,39 @@ function TableMenu({
                         {t('Leave the match')}
                     </DropdownMenuItem>
                 )}
+                {onRestart ? (
+                    <DropdownMenuItem onSelect={onRestart}>
+                        {t('Start again')}
+                    </DropdownMenuItem>
+                ) : (
+                    <DropdownMenuItem asChild>
+                        <HowToPlayLink isRoomPlaying={isRoomPlaying} />
+                    </DropdownMenuItem>
+                )}
                 <LanguageMenuItem />
                 <DropdownMenuItem asChild>
                     <Link href={lobby()}>{t('Lobby')}</Link>
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
+    );
+}
+
+/** With the way back to this match. Nothing in its address tells a room, where the others do not wait, so the link does. */
+function HowToPlayLink({
+    isRoomPlaying,
+    ...props
+}: { isRoomPlaying: boolean } & Omit<ComponentProps<typeof Link>, 'href'>) {
+    const { url } = usePage();
+
+    return (
+        <Link
+            href={howToPlay({
+                query: { from: url, room: isRoomPlaying ? 1 : undefined },
+            })}
+            {...props}
+        >
+            {t('How to play')}
+        </Link>
     );
 }

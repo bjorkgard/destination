@@ -111,13 +111,14 @@ it('takes the focus to its heading after a visit', () => {
     expect(arrivals).toEqual([focusPageHeading]);
 });
 
-it('leads to the bots, to a room and back to the lobby', () => {
+it('leads to the bots, to a room, to the rules and back to the lobby', () => {
     expect(linksOf(renderToStaticMarkup(page))).toEqual(
         expect.arrayContaining([
             ['#main', 'Skip to content'],
             ['/lobby', 'Lobby'],
             ['/games/four-fevers/play', 'Play with bots'],
             ['/games/four-fevers/rooms', 'Create a room'],
+            ['/games/four-fevers/how-to-play', 'How to play'],
             ['/privacy', 'Privacy notice'],
         ]),
     );
