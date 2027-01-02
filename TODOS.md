@@ -597,7 +597,7 @@ For every task from T46 on: the game stays in beta, a change to the module bumps
     - Note from T46: the lobby says "Play" for a game that has a front page but cannot be played.
     - Done when: someone who has not seen this game can list every step for a third one from the guide alone, and `AddingAGameGuideTest` passes.
     - Open question: Must every game have hard bots, chat and sound, or are they recommended? Destination Göteborg has none of them. Proposal: how to play, bots, the start page and the profile are required, chat and sound are recommended.
-- [ ] **T76 A document for each game** [#137](https://github.com/bjorkgard/destination/issues/137)
+- [x] **T76 A document for each game** [#137](https://github.com/bjorkgard/destination/issues/137)
       Blocked by: T70.
     - Give each game a document of its own, linked from the README, with a "Go back" link to it.
     - `docs/games/destination-goteborg.md` takes the long text about that game from the README, which keeps a short presentation and the link.
@@ -611,6 +611,7 @@ For every task from T46 on: the game stays in beta, a change to the module bumps
     - From T73: move the four lid files from `resources/games/four-fevers/release/` to `resources/js/games/four-fevers/`, and the avatars from `release/avatars/` to `resources/js/games/four-fevers/avatars/`. No test fails for a game without a lid, so look at the box in the lobby.
     - From T73: declare the avatars in the manifest, `four-fevers/vial` ("Medicine vial") and `four-fevers/helicopter` ("Helicopter"), with "Medicinflaska" and "Helikopter" in `lang/sv/avatars.php`.
     - From T73: add `Allow: /games/four-fevers$` and `Allow: /games/four-fevers/map/front-wide-1280.webp` to `public/robots.txt`, so that the other pictures stay closed. `PublicPagesTest` then needs both lines in its list, and its check that each address exists must match a real GET request: it compares text, and cannot see that `map/{file}` covers the picture.
+    - From T76: move `app/Games/FourFevers/docs/four-fevers.md` to `docs/games/four-fevers.md`, and the pictures in `app/Games/FourFevers/docs/images/` to `docs/images/` under names that say the game, such as `four-fevers-match.webp`. Correct every link in the document, "Go back" too, take out the lines that say it is in beta, and link to it and to its changelog from the README. `GameDocumentsTest` fails until it is right.
     - Checked first: a whole match with four people, a guest, bots at each level, keyboard only, a screen reader, reduced motion, and 375, 768 and 1440 px. The full test suite passes.
     - Done when: a visitor who is not signed in can find it on `/`, start it and finish a match, and it is on the profile of a player who finished one.
     - Open question: Release before or after Destination Göteborg leaves closed beta (T35)? The first published game gives `/` its link preview.

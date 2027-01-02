@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.7.24.0] - 2027-01-02
+
+### Added
+
+- **Destination Göteborg has a document of its own**, linked from the README: how to play, what the bots do, and the flight. The README is shorter and keeps a presentation and a picture of a match. Nothing changes on the site or in a match.
+
 ## [0.7.23.0] - 2027-01-02
 
 ### Added
