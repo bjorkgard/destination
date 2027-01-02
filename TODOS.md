@@ -555,13 +555,13 @@ For every task from T46 on: the game stays in beta, a change to the module bumps
 
 ## Phase 12: Four Fevers, learning, profile, start page and release
 
-- [ ] **T70 How to play: a guided match** [#131](https://github.com/bjorkgard/destination/issues/131)
+- [x] **T70 How to play: a guided match** [#131](https://github.com/bjorkgard/destination/issues/131)
       Blocked by: T58, T63.
     - Teach the game with a short guided match that starts from "How to play".
     - A fixed match with bots where each step teaches one thing: move, treat, share, cure, outbreak and roles. It can be left and started again at any time.
     - The page `/games/four-fevers/how-to-play` also has the short rules as text. Reachable from the front page and from a match, for guests too.
     - Done when: a test plays the guide to its end, and three people who do not know the game finish it without help.
-    - Built 2027-01-02 in Four Fevers 1.21.0, plan in `docs/designs/t70-how-to-play.md`. Left for the owner: the three people who do not know the game. The task stays open until then.
+    - Built 2027-01-02 in Four Fevers 1.21.0, plan in `docs/designs/t70-how-to-play.md`. Tested by three players; the owner confirmed on 2027-01-02 that the guide works.
 - [x] **T71 Split and isolate each game's profile part** [#132](https://github.com/bjorkgard/destination/issues/132)
     - Load a game's part of the profile only when it is needed, and keep a broken one from breaking the page.
     - Today every visitor to a profile downloads every game's `profile.tsx`, and one that fails breaks the page (`resources/js/components/players/game-parts.ts`).
