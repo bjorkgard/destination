@@ -227,3 +227,117 @@ Another version of an encoder can give other bytes. `page.json` has a short hash
 | ------------ | ---------- | ------- | ------- | ------- |
 | `cards.avif` | 1920 x 960 | 73      | 294,191 | 300,000 |
 | `cards.webp` | 1920 x 960 | 88      | 364,572 | 375,000 |
+
+## The front picture
+
+`front.py` makes the still of the open box for the front page: wide, 2560 x 1440, and tall, 1080 x 1920. The page reads eight files of it in `resources/games/four-fevers/`. The lid in the scene is plain card until its drawing, a square `lid.webp`, lies beside the script. In the wide picture the box and every piece lie between 52 and 90% of the width, because the page puts text on the left and crops both sides in a narrow window.
+
+| Input                                                                                      | Where it comes from                                                                                                | Licence                   |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | ------------------------- |
+| The board: `map-large.webp`, `map.json`, and the shapes of the fevers in `fever.tsx`       | Our own, see above. The script draws the routes and the cities over the map, without names                         | Ours, all rights reserved |
+| The fevers, the pawns, the station, the plane and the boat                                 | Our own models in `objects_models.py`                                                                              | Ours, all rights reserved |
+| The box, the lid and the two decks                                                         | Our own, made in the script                                                                                        | Ours, all rights reserved |
+| The wood: `wood_table_worn_*_8k.jpg` in `resources/art/landing/work/`, which is not in git | Wood Table Worn, Poly Haven. `resources/art/landing/SOURCES.md` has the address, and `scene.py` checks the SHA-256 | CC0                       |
+
+- **May be published:** yes, by us, when the game is released.
+- **To a generator:** no, there is no need. None made the scene. The drawing on the lid comes from one, see below.
+
+Run `npm run build` first, because `map.py` reads the font of the page. Then, from the root of the repository:
+
+```bash
+python3 -I resources/art/four-fevers/front.py try <folder for the pictures>
+```
+
+`check` only looks at the places, in about 10 seconds, and `final` makes the full size. The script stops when the box or a piece is not in its room in the picture, when something lies where the text goes, or when text would have less than 4.5:1 there.
+
+The full size took 14 minutes for both. Then, with `magick`, `avifenc` and `cwebp` installed and `folder` set to the same folder:
+
+```bash
+front() { # shape, width, height, AVIF quality, WebP quality
+    local png target
+    png="$(mktemp -d)/front.png"
+    target="resources/games/four-fevers/front-$1-$2"
+    magick "$folder/$1.png" -alpha off -strip -filter Lanczos -resize "$2x$3!" -depth 8 "$png"
+    avifenc -q "$4" -s 4 -d 10 -y 444 --cicp 1/13/6 --ignore-exif --ignore-xmp --ignore-profile "$png" "$target.avif"
+    cwebp -quiet -q "$5" -m 6 -sharp_yuv -metadata none "$png" -o "$target.webp"
+}
+front wide 1280 720 83 92
+front wide 2560 1440 79 89
+front tall 720 1280 85 92
+front tall 1080 1920 86 92
+```
+
+Each quality is the highest whose file is within the limit, and at most 92. Another version of an encoder can give other bytes.
+
+| File                   | Size        | Quality | Bytes   | Limit   |
+| ---------------------- | ----------- | ------- | ------- | ------- |
+| `front-wide-1280.avif` | 1280 x 720  | 83      | 123,081 | 130,000 |
+| `front-wide-1280.webp` | 1280 x 720  | 92      | 137,610 | 162,500 |
+| `front-wide-2560.avif` | 2560 x 1440 | 79      | 259,319 | 260,000 |
+| `front-wide-2560.webp` | 2560 x 1440 | 89      | 296,228 | 325,000 |
+| `front-tall-720.avif`  | 720 x 1280  | 85      | 89,821  | 90,000  |
+| `front-tall-720.webp`  | 720 x 1280  | 92      | 102,130 | 112,500 |
+| `front-tall-1080.avif` | 1080 x 1920 | 86      | 158,210 | 160,000 |
+| `front-tall-1080.webp` | 1080 x 1920 | 92      | 177,036 | 200,000 |
+
+## The lid picture
+
+The drawing on the lid of the box. The source is `lid.webp` here, 1440 x 1440 px, which `front.py` puts on the box of the front picture. The game's box in the lobby takes `lid-448` and `lid-896`, each as `.avif` and `.webp`, which wait in `resources/games/four-fevers/release/` until the game is released. It is our own drawing. **All rights reserved.**
+
+- **May be published:** yes, by us, when the game is released.
+- **To a generator:** yes.
+
+### How it was made
+
+- **Generator:** OpenAI, model `gpt-image-2.6-sunburst`, quality `high`, 1440 x 1440 px, one picture, no picture given as input. It was used, and no second one was drawn.
+- **Date:** 2027-01-01.
+- **Terms:** [OpenAI's services agreement](https://openai.com/policies/services-agreement/) gives the customer the output.
+- **Changed afterwards:** each colour channel was scaled so that the empty paper is (252, 252, 250). The drawing was scaled to 95% with paper round it. Saved as WebP quality 95 without metadata.
+
+SHA-256:
+
+- `lid.webp`: `6c73190e58478a27084c37b07a00e2f829975af9d1abb5927de76aea714ddfbf`
+
+Prompt:
+
+> Illustration for the lid of a printed board game box, square format. Precise thin ink drawing with delicate cross-hatching and layered watercolour glazes, like an engraved vintage print coloured by hand. One subject only, whole and uncut, filling most of the picture, with large clear shapes that can be read when it is small: an old globe in deep blue on a low brass stand, and a small cream propeller plane flying round it. Four strange invented growths sit on the globe, far apart: a spiky ember-orange ball, a cluster of pale blue crystals, a mound of bright green moss and a broken violet ring. Behind it only a loose pale watercolour wash that fades completely to warm off-white paper (#fbf9f4) well before all four edges. Light from the top left, warm highlights, shadows with colour in them, never pure black. No people. Absolutely no text, letters, numbers, logos, emblems, flags, crosses, border, frame or signature anywhere.
+
+### How the files are made
+
+The encoder options are those of the lid picture of Destination Göteborg in `resources/art/landing/SOURCES.md`. Each quality is the highest whose file is within the limit.
+
+| File           | Quality | Bytes   | Limit   |
+| -------------- | ------- | ------- | ------- |
+| `lid-448.avif` | 65      | 29,676  | 30,000  |
+| `lid-896.avif` | 61      | 97,322  | 100,000 |
+| `lid-448.webp` | 82      | 36,184  | 37,500  |
+| `lid-896.webp` | 79      | 122,388 | 125,000 |
+
+From the root of the repository, with `magick`, `avifenc` and `cwebp` installed. The first step needs the generator's original, which is not in git:
+
+```bash
+original=<the generator's PNG>
+work="$(mktemp -d)"
+
+# lid.webp: the corner of the original gives the colour of its paper.
+read -r r g b <<<"$(for c in r g b; do magick "$original" -crop 40x40+1390+10 +repage -resize '1x1!' -format "%[fx:mean.$c]\n" info:; done |
+    awk '{ printf "%.17g ", (NR < 3 ? 252 : 250) / 255 / $1 }')"
+magick "$original" -channel R -evaluate multiply "$r" -channel G -evaluate multiply "$g" -channel B -evaluate multiply "$b" +channel \
+    -gravity center -background '#fcfcfa' -resize 1368x1368 -extent 1440x1440 -strip -depth 8 "$work/lid.png"
+cwebp -quiet -q 95 -metadata none "$work/lid.png" -o resources/art/four-fevers/lid.webp
+
+lid() { # width, AVIF quality, WebP quality
+    local png="$work/lid-$1.png" target="resources/games/four-fevers/release/lid-$1"
+    magick resources/art/four-fevers/lid.webp -alpha off -strip -filter Lanczos -resize "$1x$1!" "$png"
+    avifenc -q "$2" -s 4 -d 10 -y 444 --cicp 1/13/6 --ignore-exif --ignore-xmp --ignore-profile "$png" "$target.avif"
+    cwebp -quiet -q "$3" -m 6 -sharp_yuv -metadata none "$png" -o "$target.webp"
+}
+lid 448 65 82
+lid 896 61 79
+```
+
+Another version of an encoder can give other bytes.
+
+## The avatars
+
+`vial.svg` and `helicopter.svg` in `resources/games/four-fevers/release/avatars/` are our own drawings, made by hand in the manner of the 12 general ones. **All rights reserved.** They wait there until the game is released, because built files are public.

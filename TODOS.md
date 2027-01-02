@@ -573,7 +573,7 @@ For every task from T46 on: the game stays in beta, a change to the module bumps
     - Matches, wins and win rate come from the platform. The game adds cures, eradicated diseases, outbreaks, the difficulty and the roles played.
     - What it needs is stored in a table of the game's own when a match ends, not in `game_seats`. The page is public: no names of others and no IDs.
     - Done when: tests cover a win, a loss, a match that was left early, a guest who later makes an account, and a player who never played it.
-- [ ] **T73 Front page, lid picture and avatars** [#134](https://github.com/bjorkgard/destination/issues/134)
+- [x] **T73 Front page, lid picture and avatars** [#134](https://github.com/bjorkgard/destination/issues/134)
       Blocked by: T57, T63.
     - Give the game its own front page, the picture on its box in the lobby and at most two avatars.
     - The front page has everything under "Before release" in `docs/adding-a-game.md`: play with bots, open a room, join with a code, how to play, version and Open Graph picture. Guests can start from it.
@@ -608,6 +608,9 @@ For every task from T46 on: the game stays in beta, a change to the module bumps
       Blocked by: T67, T69, T72, T73, T74, T75, T76, T80.
     - Turn off beta and publish the game with everything that had to wait for it.
     - In one pull request: `stage()` set to `GameStage::Released`, the version and changelog, the landing files, lid pictures, avatars, `public/robots.txt`, the game's document, and the README with one real picture of a match.
+    - From T73: move the four lid files from `resources/games/four-fevers/release/` to `resources/js/games/four-fevers/`, and the avatars from `release/avatars/` to `resources/js/games/four-fevers/avatars/`. No test fails for a game without a lid, so look at the box in the lobby.
+    - From T73: declare the avatars in the manifest, `four-fevers/vial` ("Medicine vial") and `four-fevers/helicopter` ("Helicopter"), with "Medicinflaska" and "Helikopter" in `lang/sv/avatars.php`.
+    - From T73: add `Allow: /games/four-fevers$` and `Allow: /games/four-fevers/map/front-wide-1280.webp` to `public/robots.txt`, so that the other pictures stay closed. `PublicPagesTest` then needs both lines in its list, and its check that each address exists must match a real GET request: it compares text, and cannot see that `map/{file}` covers the picture.
     - Checked first: a whole match with four people, a guest, bots at each level, keyboard only, a screen reader, reduced motion, and 375, 768 and 1440 px. The full test suite passes.
     - Done when: a visitor who is not signed in can find it on `/`, start it and finish a match, and it is on the profile of a player who finished one.
     - Open question: Release before or after Destination Göteborg leaves closed beta (T35)? The first published game gives `/` its link preview.

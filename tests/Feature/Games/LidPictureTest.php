@@ -22,18 +22,28 @@ function unreleasedLidFiles(): array
     return $files;
 }
 
+/**
+ * The lid files that are public, and those that wait in release/ until their game is.
+ *
+ * @return list<string>
+ */
+function lidFiles(string $name = '*'): array
+{
+    return [...glob(resource_path("js/games/*/lid-{$name}")), ...glob(resource_path("games/*/release/lid-{$name}"))];
+}
+
 it('has all four lid files of a game that has any, and Destination Göteborg has them', function () {
     $lids = [];
-    foreach (glob(resource_path('js/games/*/lid-*')) as $file) {
-        $lids[basename(dirname($file))][] = basename($file);
+    foreach (lidFiles() as $file) {
+        $lids[dirname($file)][] = basename($file);
     }
 
-    expect($lids)->toHaveKey('destination-goteborg')
+    expect($lids)->toHaveKey(resource_path('js/games/destination-goteborg'))
         ->each->toBe(['lid-448.avif', 'lid-448.webp', 'lid-896.avif', 'lid-896.webp']);
 });
 
 it('keeps each lid file at its size, within its bytes and without EXIF or XMP', function (int $width, string $format, int $limit) {
-    $files = glob(resource_path("js/games/*/lid-{$width}.{$format}"));
+    $files = lidFiles("{$width}.{$format}");
 
     expect($files)->not->toBeEmpty();
     foreach ($files as $file) {

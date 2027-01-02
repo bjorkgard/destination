@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.7.23.0] - 2027-01-02
+
+### Added
+
+- **Beta testers get a front page for the game in beta.** It shows the open box on a table in the evening, in a wide and a tall picture. From it you play with bots, create a room, type a friend's room code or learn how to play, without an account once the game is released. It also gives a shared link its name, text and picture. Nothing changes for other players yet.
+
 ## [0.7.22.0] - 2027-01-02
 
 ### Added
