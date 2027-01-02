@@ -2,6 +2,12 @@
 
 All notable changes to Game Room are listed here. Versions use four parts: `MAJOR.MINOR.PATCH.MICRO`.
 
+## [0.7.25.0] - 2027-01-02
+
+### Added
+
+- **Beta testers see more of the game in beta on the profile.** Under the wins it shows how often the team cured and wiped out each disease, the number of outbreaks, and the games and wins for each difficulty and role. Matches that are already finished count too. Nothing changes for other players yet.
+
 ## [0.7.24.0] - 2027-01-02
 
 ### Added

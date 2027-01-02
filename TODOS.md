@@ -567,11 +567,11 @@ For every task from T46 on: the game stays in beta, a change to the module bumps
     - Today every visitor to a profile downloads every game's `profile.tsx`, and one that fails breaks the page (`resources/js/components/players/game-parts.ts`).
     - Done when: a profile loads only the parts of the games it shows, a part that throws leaves the rest of the page standing, a part that comes late does not make the page jump, tests cover a failing part and a profile without games, and the profile of Destination Göteborg looks as before.
     - **Changes Game Room**, approved by the owner 2026-12-26. `docs/adding-a-game.md` asks for this before a second game has a part of its own.
-- [ ] **T72 Results and statistics on the profile** [#133](https://github.com/bjorkgard/destination/issues/133)
+- [x] **T72 Results and statistics on the profile** [#133](https://github.com/bjorkgard/destination/issues/133)
       Blocked by: T54, T71.
     - Show this game on the profile of everyone who has played it.
     - Matches, wins and win rate come from the platform. The game adds cures, eradicated diseases, outbreaks, the difficulty and the roles played.
-    - What it needs is stored in a table of the game's own when a match ends, not in `game_seats`. The page is public: no names of others and no IDs.
+    - It is counted from the finished matches themselves, which hold all of it. So there is no table, and matches from before count too (decided by the owner 2027-01-02). The page is public: no names of others and no IDs.
     - Done when: tests cover a win, a loss, a match that was left early, a guest who later makes an account, and a player who never played it.
 - [x] **T73 Front page, lid picture and avatars** [#134](https://github.com/bjorkgard/destination/issues/134)
       Blocked by: T57, T63.

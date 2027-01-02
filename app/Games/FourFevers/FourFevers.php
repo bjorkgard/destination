@@ -6,11 +6,14 @@ use App\Enums\GameStage;
 use App\Games\Contracts\GameManifest;
 use App\Games\Contracts\MatchRules;
 use App\Games\Contracts\SharesResult;
+use App\Games\Contracts\ShowsProfileDetails;
+use App\Games\FourFevers\Actions\SummarizeProfile;
+use Illuminate\Support\Collection;
 
 /**
  * The manifest of Four Fevers, a co-op game: the team wins or loses together.
  */
-class FourFevers implements GameManifest, SharesResult
+class FourFevers implements GameManifest, SharesResult, ShowsProfileDetails
 {
     public function key(): string
     {
@@ -34,7 +37,7 @@ class FourFevers implements GameManifest, SharesResult
 
     public function version(): string
     {
-        return '1.22.1';
+        return '1.23.0';
     }
 
     public function stage(): GameStage
@@ -70,5 +73,10 @@ class FourFevers implements GameManifest, SharesResult
     public function rules(): MatchRules
     {
         return app(FourFeversRules::class);
+    }
+
+    public function profileDetails(Collection $seats): array
+    {
+        return app(SummarizeProfile::class)->handle($seats);
     }
 }
