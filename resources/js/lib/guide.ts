@@ -165,12 +165,17 @@ export function returnPath(url: string, fallback: string): string {
         return fallback;
     }
 
-    // The address parser drops tabs and line breaks and reads a backslash as a slash, so the check is on its result.
-    const target = new URL(from, origin);
+    try {
+        // The address parser drops tabs and line breaks and reads a backslash as a slash, so the check is on its result.
+        const target = new URL(from, origin);
 
-    return target.origin === origin
-        ? `${target.pathname}${target.search}${target.hash}`
-        : fallback;
+        return target.origin === origin
+            ? `${target.pathname}${target.search}${target.hash}`
+            : fallback;
+    } catch {
+        // It refuses an address such as "http://".
+        return fallback;
+    }
 }
 
 /** The browser's storage, or undefined where it is not there or refused. */

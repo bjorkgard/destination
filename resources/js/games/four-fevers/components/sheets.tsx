@@ -246,6 +246,7 @@ function CityList({
                 <li key={id} className="grid">
                     <button
                         type="button"
+                        data-city-row={id}
                         onClick={() => onPressCity(id)}
                         className="min-h-11 cursor-pointer rounded-enamel border border-line px-3 py-1.5 text-start outline-none hover:bg-sheet-soft focus-visible:focus-table"
                     >

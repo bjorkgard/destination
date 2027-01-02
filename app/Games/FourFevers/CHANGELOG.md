@@ -2,6 +2,13 @@
 
 All notable changes to Four Fevers are listed here. Versions use SemVer `X.Y.Z` (see `.ai/rules/game-modules.md`).
 
+## [1.21.0] - 2027-01-02
+
+### Added
+
+- "How to play": a page with the short rules, and a guided match. You play it on the real table with Anna and Erik, both bots. A strip at the top says what to do one step at a time, and a dashed line marks what to press. You move, treat, share a card, draw, see an outbreak and find a cure. Nothing is saved.
+- A link to "How to play" on the front page and in the menu of a match, with a way back to the match. From a room, the page warns that the match goes on without you.
+
 ## [1.20.0] - 2027-01-01
 
 ### Added

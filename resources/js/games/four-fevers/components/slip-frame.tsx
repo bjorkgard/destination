@@ -22,7 +22,7 @@ export const IsLockedContext = createContext(false);
 
 /** The colours of what lies on the slip. It is the same slip in both appearances, so they do not follow the theme, and neither do its radio buttons. */
 const SLIP_COLOURS =
-    'scheme-light text-key [--color-ink:var(--color-key)] [--color-ink-soft:var(--color-game-muted)] [--color-line:var(--color-key)] [--color-sheet-soft:var(--color-game-tint)] [--focus-gap:var(--color-card-stock)]';
+    'scheme-light text-key [--guide-pointer:var(--color-enamel)] [--color-ink:var(--color-key)] [--color-ink-soft:var(--color-game-muted)] [--color-line:var(--color-key)] [--color-sheet-soft:var(--color-game-tint)] [--focus-gap:var(--color-card-stock)]';
 
 /** The same on a dark card. What lies on its buttons keeps its own colours. */
 const DARK_COLOURS =
@@ -47,7 +47,13 @@ export function SlipPaper({
             className={cn(
                 'flex min-h-0 flex-col overflow-hidden rounded-sheet bg-card-stock text-small/4.5 shadow-above @max-[21.25rem]/table:max-h-none! forced-colors:border',
                 // On a high phone or tablet the rows need no scrolling under the actions that are taken.
-                isTall ? 'max-h-[max(15rem,100dvh-27.5rem)]' : 'max-h-54',
+                isTall
+                    ? [
+                          'max-h-[max(15rem,var(--match-height,100dvh)-27.5rem)]',
+                          // Under the strip of the guide it gets what the other rows leave, so that the page does not scroll.
+                          'four-fevers-side:four-fevers-guide:max-h-[calc(var(--match-height)-4.75rem)] four-fevers-wide:four-fevers-guide:max-h-[calc(var(--match-height)-29.125rem)]',
+                      ]
+                    : 'max-h-54',
                 SLIP_COLOURS,
             )}
         >
@@ -116,7 +122,10 @@ export function SlipContent({
                 </div>
             )}
             {!isLocked && buttons && (
-                <div className="flex shrink-0 flex-wrap gap-2">{buttons}</div>
+                // Room for the mark of the guide under the text.
+                <div className="flex shrink-0 flex-wrap gap-2 has-data-guide-pointer:mt-1.5">
+                    {buttons}
+                </div>
             )}
             {!isLocked && onOpenCities && (
                 <TactileButton
@@ -132,7 +141,8 @@ export function SlipContent({
                     type="button"
                     data-close=""
                     onClick={onClose}
-                    className="absolute end-0 top-0 grid size-11 cursor-pointer place-items-center rounded-sheet outline-none hover:bg-sheet-soft focus-visible:focus-table-inset"
+                    // The slip cuts what lies outside it, so the mark of the guide lies inside.
+                    className="absolute end-0 top-0 grid size-11 cursor-pointer place-items-center rounded-sheet outline-none [--guide-pointer-gap:-9px] hover:bg-sheet-soft focus-visible:focus-table-inset"
                 >
                     <X className="size-5" aria-hidden />
                     <span className="sr-only">{t('Close')}</span>
@@ -156,6 +166,7 @@ export function MoveButton({
 }) {
     return (
         <SlipButton
+            data-place={place}
             variant={variant}
             isBusy={place !== null && place === sending}
             isDisabled={place === null || sending !== null}
@@ -172,6 +183,7 @@ export function SlipButton({
     isDisabled = false,
     onClick,
     children,
+    ...props
 }: {
     variant?: 'blue' | 'white';
     isBusy?: boolean;
@@ -187,6 +199,7 @@ export function SlipButton({
             onClick={onClick}
             // Never narrower than its longest word. What does not fit beside the others takes a new row.
             className="min-h-11 min-w-min flex-1 px-3 py-1.5"
+            {...props}
         >
             {children}
         </TactileButton>

@@ -1,6 +1,6 @@
 # Table design for Four Fevers
 
-Status: written 2026-12-27 for T45 (#106). Approved by the owner 2026-12-27. T47, T55 to T57 and T61 to T69 build from it. T79 (2026-12-30) built the printed board. T57 (2026-12-30) built the rooms. T58 (2026-12-31) added the normal bot, and T60 (2026-12-31) the hard one. T63 (2027-01-01) added the drawings on the cards and the symbols of the roles, and laid the turn and the actions on one sheet.
+Status: written 2026-12-27 for T45 (#106). Approved by the owner 2026-12-27. T47, T55 to T57 and T61 to T69 build from it. T79 (2026-12-30) built the printed board. T57 (2026-12-30) built the rooms. T58 (2026-12-31) added the normal bot, and T60 (2026-12-31) the hard one. T63 (2027-01-01) added the drawings on the cards and the symbols of the roles, and laid the turn and the actions on one sheet. T70 (2027-01-02) added the guided match and the rules page (section 17).
 
 ## 1. What this document decides
 
@@ -201,7 +201,7 @@ Whole board                                          Panels
 - **Close view** on the whole board: the places are only pictures, and the row of numbers lies over the top edge of the board, 32 px high, 14 px down and at most 640 px wide. It can be pressed down to 52 px. As much is free over the map, so that Göteborg, Reykjavik and Helsinki can be scrolled out from under it. A picked city, and the one that the pawn leaves, stay clear of it with all that stands in them. When both would need a map under 1.25 times the whole map, the picked city shows alone, at the present scale or closer. These heights follow the text size.
 - **The slip** takes the place of the actions, and the sheet then holds only the turn. The slip lies over the tools' gap, 16 px on the whole board and 10 px in the panel layout, and grows upwards. It is as wide as the column and 104 to 216 px high. Only the list of actions is higher: 264 px on the whole board (measured), where it covers nothing at 1143 x 710 px, and 239 px in the panel layout. The slip when the match begins has the same limit, so that the longest role needs no scrolling at 1440 x 900.
 - **Hand.** From 1435 px wide, up to seven cards lie side by side, 120 px wide, with at least 90 px of each showing. They are cut by the hand's lower edge, and a picked card rises 10 px. When a card would show less than 90 px, and always under 1435 px, the hand is two rows of whole cards: four in a row, five from nine cards.
-- **The list of actions** lies on the turn's sheet from 764 px high (47.75 rem), and on the whole board with one or two players from 710 px. In lower windows the button "Actions" stands in the checklist and opens it as a slip.
+- **The list of actions** lies on the turn's sheet from 764 px high (47.75 rem), and on the whole board with one or two players from 710 px. In the guide, where the strip takes some of the height, it lies there from 888 px. In lower windows the button "Actions" stands in the checklist and opens it as a slip.
 - **What a slip covers in the panel layout.** It may cover the checklist and the decks until it is closed, but never the status line. The list covers 45 px of the checklist at 1366 x 650. At 1024 x 570 it covers the whole checklist and 11 px of the decks. The table has the heights from which nothing is covered (calculated, with the chat closed. Section 14 has the open chat).
 
 | Slip                 | Panel layout, covers nothing from |
@@ -1040,3 +1040,13 @@ A phone's seat has room for one word of about 10 letters:
 | T67 Sounds of the game                                | 12, 14                                                                                  |
 | T68 Shared chat                                       | 14: the sizes it must fit, 13                                                           |
 | T69 Chat in the match                                 | 14, the log in 6, the chat in 13, the limits in 15                                      |
+
+## 17. The guided match and the rules page
+
+The guided match is the table of a match, played from a fixed script. It sends nothing and stores nothing.
+
+- **The strip** is a paper sheet above the table in every layout, and stays at the top where the page scrolls. The table takes the height that is left. It is as high as its text needs, and a very long text scrolls inside it. It holds "Step 3 of 12", the text of the step, "Leave guide", and "Start" or "Next" on a step that no move ends. The last step has "Start a real match", "Play again" and "The rules".
+- **Focus and hint.** The text gets the focus at the start and at each new step, and is then read out. Between the two presses of step 7 the focus goes where a match puts it. Any other move than the expected one sends nothing and shows a hint under the text, which is said at once. So does a move made while the strip waits for "Start" or "Next".
+- **Marks.** A dashed line goes round what to press next: "Start" or "Next", a button, a row, a city in "Cities", a card in the hand when the wrong cards are chosen, or the cross of a sheet or slip that is not on the way. On the map it goes round the expected city, and no other city is marked while the guide waits for a move there.
+- **Not in the guide.** There is no clock, nothing goes on by itself, and there is no "Take back". The menu has "Start again" in place of "How to play".
+- **The rules page** is a paper card: the goal, a turn, the actions, outbreaks and epidemics, the roles in one sentence each, and how it ends. "Play the guided match" stands first and last. From a match it has "Back to the match" in place of "Back". From a room it also warns at the top that the match goes on without you.

@@ -60,7 +60,7 @@ import type { WorldSheet } from '../lib/world';
 import { BoardPlaces } from './board-places';
 
 /** Why a city is marked on the map. */
-type Mark = 'free' | 'card' | 'protected';
+type Mark = 'free' | 'card' | 'protected' | 'guide';
 
 /** The line of each ring over its dark one. Without anything it is whole and white. */
 const LINES: Partial<Record<string, SVGProps<SVGEllipseElement>>> = {
@@ -1098,6 +1098,21 @@ function Ring({ mark, scale }: { mark: string; scale: number }) {
                 className="stroke-white"
                 {...LINES[mark]}
             />
+            {/* The dashed line of the guide goes round what to press, here as everywhere. */}
+            {mark === 'guide' &&
+                ['stroke-(--color-print)', 'stroke-white'].map(
+                    (colour, index) => (
+                        <ellipse
+                            key={colour}
+                            {...ellipse}
+                            rx={ellipse.rx + 6}
+                            ry={ellipse.ry + 6}
+                            strokeWidth={index === 0 ? 5 : 3}
+                            strokeDasharray={index === 0 ? undefined : '7 5'}
+                            className={colour}
+                        />
+                    ),
+                )}
         </g>
     );
 }

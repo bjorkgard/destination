@@ -40,10 +40,12 @@ export function Tools({
                 {isWholeMap ? t('Close view') : t('Whole map')}
             </Tool>
             <Tool
+                data-cities=""
                 isShaded={isShaded}
                 onClick={onOpenCities}
                 className={cn(
-                    'four-fevers-side:self-start four-fevers-side:justify-self-end',
+                    // The mark of the guide lies on the map there.
+                    'four-fevers-side:self-start four-fevers-side:justify-self-end four-fevers-side:[--guide-pointer:white]',
                     isSlipOpen && 'four-fevers-side:hidden',
                 )}
             >
@@ -62,6 +64,7 @@ function Tool({
     onClick,
     className,
     children,
+    ...props
 }: {
     isShaded: boolean;
     onClick: () => void;
@@ -79,6 +82,7 @@ function Tool({
                 variant="white"
                 onClick={onClick}
                 className="min-h-11 px-2 whitespace-nowrap"
+                {...props}
             >
                 {children}
             </TactileButton>

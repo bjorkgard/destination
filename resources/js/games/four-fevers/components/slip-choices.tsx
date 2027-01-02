@@ -271,6 +271,7 @@ function CitiesSlip({
             buttons={cityIds.map((id) => (
                 <SlipButton
                     key={id}
+                    data-city-row={id}
                     variant="white"
                     onClick={() => onPressCity(id)}
                 >

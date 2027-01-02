@@ -71,7 +71,7 @@ export function Turn({
             data-turn=""
             {...keys}
             className={cn(
-                '-my-px grid h-full items-center gap-x-1',
+                '-my-px grid h-full items-center gap-x-1 four-fevers-side:[--guide-pointer-gap:0px]',
                 canAct
                     ? [
                           // "Actions" is a button, and stands first where all is in one row.
@@ -102,6 +102,7 @@ export function Turn({
                 >
                     {canAct && (
                         <TactileButton
+                            data-actions=""
                             variant="white"
                             onClick={() => onPick({ kind: 'actions' })}
                             aria-pressed={picked?.kind === 'actions'}
@@ -186,6 +187,7 @@ export function Turn({
             )}
             {canDraw && (
                 <TactileButton
+                    data-place={placeOf(match, 'go_on')}
                     onClick={onDraw}
                     isBusy={sending !== null && sending !== takeBack}
                     isDisabled={sending !== null}
